@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when an AI video, image or voice came out wrong: a face changes between shots, the style drifts, sound and picture are out of sync, or the export will not play. Goes from the symptom to the fix.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "learning",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "media-lessons",
+  "keywords": [
+    "face keeps changing",
+    "video came out wrong",
+    "voice out of sync",
+    "video will not play",
+    "style drift",
+    "phone in selfie shot",
+    "ghost face",
+    "garbled text in image",
+    "dark border",
+    "video gotchas",
+    "fix generated clips"
+  ],
+  "kind": "learning",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "fixing one video after review notes",
+      "use": null
+    },
+    {
+      "text": "testing web pages",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b3b05619"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-assets",
+  "summary": "Fix a generated or exported clip, picture or voiceover that looks or sounds wrong. Use when the result is off.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "AI video, image or voice came out wrong: symptom, cause, fix",
+  "use_when": [
+    "the face changes between clips, or the style drifts from one shot to the next",
+    "a stray phone, dark border, ghost face or garbled text shows up in a generated picture",
+    "the exported video will not play, the trim lost the picture, or the voiceover is out of sync",
+    "you want the known gotchas with AI video, images or voice before you spend credits on them"
+  ],
+  "version": 1
+}

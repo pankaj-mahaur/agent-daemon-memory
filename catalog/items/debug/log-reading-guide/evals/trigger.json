@@ -1,0 +1,12 @@
+{"schema": 1, "item": "log-reading-guide", "cases": [
+  {"id": "f1", "q": "How should I read through these server logs to work out what actually broke?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The service died overnight and the output is thousands of lines of red. I do not know where to start.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "The dashboard shows zero orders since lunch and nothing is obviously erroring. What should I check first, step by step?", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f3", "q": "I have a stack trace and want to separate what it proves from what I am only guessing.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Our outage is over. Help me write up what happened, the timeline and the follow-up actions.", "expect": "not", "style": "near-miss", "competitor": "incident-postmortem"},
+  {"id": "f4", "q": "reading a crash dump", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "While I patch this live box I want to note every change I make and how to undo it.", "expect": "not", "style": "near-miss", "competitor": "incident-log"},
+  {"id": "f5", "q": "okay so i got two log files from two machines and the times dont line up how do i figure out what happened first", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "I want to find the first thing that went wrong in this trace without restarting anything.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "My coding agent keeps repeating the same failing command and going nowhere. How does it get unstuck?", "expect": "not", "style": "near-miss", "competitor": "agent-self-debug"}
+]}

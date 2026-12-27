@@ -1,0 +1,99 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a software build is too big for one session. Splits it into deliveries you can try, keeps one run file, and has the next session confirm what the last one claimed before building on.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "feature-list-run",
+  "keywords": [
+    "long running build",
+    "multi session",
+    "feature list",
+    "overnight",
+    "several sessions",
+    "run file",
+    "resume",
+    "context resets",
+    "verified features"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "lists of documents, profiles or assets rather than code",
+      "use": "checklist-harness"
+    },
+    {
+      "text": "a single change or bug",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "2cd8dde3"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "checklist-harness",
+      "note": "use for non-code item lists tracked over many sessions"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "implementation",
+  "summary": "Build software over many sessions, in deliveries confirmed by a fresh session. Use when it outgrows one context. Not for non-code lists, use checklist-harness.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "ledger",
+      "loop"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Feature list run",
+  "use_when": [
+    "a software project is too large for one session and has a list of features to build",
+    "an overnight or multi-session build claimed success early, redid work or left half-built code"
+  ],
+  "version": 1
+}

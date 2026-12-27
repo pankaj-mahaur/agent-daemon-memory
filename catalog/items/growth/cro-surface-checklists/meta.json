@@ -1,0 +1,88 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a signup, lead or contact form, onboarding flow, checkout, paywall or popup loses people or is about to launch: a list of things to try on that screen as a visitor, by hand.",
+  "eval": {
+    "cases": 16,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read the guidance against current practice and drop anything that no longer holds"
+  },
+  "id": "cro-surface-checklists",
+  "keywords": [
+    "cro",
+    "conversion checklist",
+    "onboarding screens",
+    "lead capture form",
+    "form completions",
+    "signup form",
+    "first useful action",
+    "paywall",
+    "popup",
+    "checkout",
+    "form fields"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "running a full conversion audit",
+      "use": "cro-audit"
+    },
+    {
+      "text": "what each marketing page type must prove",
+      "use": "cro-surface-page-types"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "89b07861"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "conversion-and-pricing",
+  "summary": "What to check on a signup form, checkout, paywall, popup or onboarding screen. Use when people drop off.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CRO surface checklists",
+  "use_when": [
+    "new accounts stall on the welcome or onboarding screens before doing anything useful",
+    "a lead or enquiry form is started far more often than it is sent",
+    "a single page, signup, checkout, paywall or popup needs a hands-on conversion check before release"
+  ],
+  "version": 1
+}

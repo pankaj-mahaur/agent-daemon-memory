@@ -1,0 +1,81 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when setting up what an assistant remembers about testing and proof in a project. Eleven starter lessons on checks that misled, failed early or were oversized, each with its limit.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "test-learning-seeds",
+  "keywords": [
+    "starter lessons",
+    "false pass",
+    "verification",
+    "learning seeds",
+    "testing memory"
+  ],
+  "kind": "learning",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a full list of ways a single test can lie",
+      "use": null
+    },
+    {
+      "text": "watching one change prove itself now",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f224e240"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "verification",
+  "summary": "Starter lessons on checking and proof. Use when seeding a project's memory about testing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Test and proof lessons",
+  "use_when": [
+    "a project's memory about testing and verification is being seeded",
+    "checks keep passing while the thing they cover is broken"
+  ],
+  "version": 1
+}

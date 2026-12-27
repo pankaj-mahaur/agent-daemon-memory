@@ -1,0 +1,85 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a drafted skill, rule, note, prompt or agent instructions need a reader who did not write them. Lists flaws and defects; edits nothing.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "artifact-critic",
+  "keywords": [
+    "second reader",
+    "second pair of eyes",
+    "independent review",
+    "poke holes",
+    "list defects",
+    "blind spots",
+    "review a draft",
+    "prompt injection"
+  ],
+  "kind": "agent",
+  "needs": [
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "checking your own skill before you submit it",
+      "use": "skill-writing-guide"
+    },
+    {
+      "text": "deciding whether to accept a proposed skill",
+      "use": "skill-proposal-review-checklist"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1657fe87"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "build",
+  "summary": "Independent read of a drafted skill or note. Use when its author needs flaws listed.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Artifact critic",
+  "use_when": [
+    "a skill, rule file, note or agent instructions you authored need an outside reviewer to find their weak spots",
+    "an independent review of a draft is wanted: defects reported, nothing changed",
+    "a draft was built from pasted or outside material and may carry claims or text that should not ship"
+  ],
+  "version": 1
+}

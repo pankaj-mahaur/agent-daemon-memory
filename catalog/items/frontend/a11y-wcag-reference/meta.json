@@ -1,0 +1,110 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you ask what the accessibility standard requires of a control, such as a combobox, toggle switch or dialog, or whether something counts as a failure: criterion, level, how to check.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "criterion numbers, levels, target size exceptions, large text",
+        "url": "https://www.w3.org/TR/WCAG22/"
+      },
+      {
+        "facts": "accessibility prop names",
+        "url": "https://reactnative.dev/docs/accessibility"
+      },
+      {
+        "facts": "Compose semantics names",
+        "url": "https://developer.android.com/develop/ui/compose/accessibility/semantics"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2.2",
+        "what": "WCAG"
+      }
+    ]
+  },
+  "id": "a11y-wcag-reference",
+  "keywords": [
+    "aa criteria",
+    "accessibility standard",
+    "success criterion",
+    "combobox",
+    "toggle switch",
+    "screen reader",
+    "hit area",
+    "target size",
+    "dragging",
+    "focus not obscured",
+    "voiceover",
+    "talkback"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "auditing a running page, fixing it and checking again",
+      "use": "a11y-pass"
+    },
+    {
+      "text": "measuring text contrast over a photo or gradient",
+      "use": "contrast-ground-sampler"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "1faef17d"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "accessibility",
+  "summary": "Look up what WCAG 2.2 level AA says a UI component must do. Use when you need the criterion or a ruling.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "WCAG 2.2 AA component checks",
+  "use_when": [
+    "you ask what a combobox, toggle switch or other control has to announce to a screen reader",
+    "you are unsure whether something such as a focus ring hidden under a sticky header counts as a failure",
+    "you need the exact AA criterion for minimum hit area, dragging alternatives, contrast or focus",
+    "a web control has to be expressed on iOS or Android"
+  ],
+  "version": 1
+}

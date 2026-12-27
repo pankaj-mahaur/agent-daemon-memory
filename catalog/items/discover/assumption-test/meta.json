@@ -1,0 +1,83 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when a plan rests on guesses nobody has checked, such as that users will pay. Ranks them, then tries the riskiest with a cheap experiment and pass or fail lines fixed beforehand.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "assumption-test",
+  "keywords": [
+    "assumptions",
+    "riskiest assumption",
+    "hypothesis",
+    "validate an idea",
+    "cheap experiment",
+    "will users pay",
+    "do people want it",
+    "fake door",
+    "evidence not opinion"
+  ],
+  "kind": "workflow",
+  "not_for": [
+    {
+      "text": "finding facts that are already published",
+      "use": null
+    },
+    {
+      "text": "listing how a plan could fail once it is decided",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "146daf73"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "decide",
+  "summary": "Test the riskiest guess before building. Use when a plan rests on things nobody proved.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Assumption test",
+  "use_when": [
+    "you want to validate an idea with evidence, not opinion, before you build it",
+    "the whole plan rests on a guess nobody has checked: people want it, will pay or sign up, or the service can take the load",
+    "you need the cheapest experiment that could prove the plan wrong"
+  ],
+  "version": 1
+}

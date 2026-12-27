@@ -1,0 +1,12 @@
+{"schema": 1, "item": "cloud-infra-security-checklist", "cases": [
+  {"id": "f1", "q": "give me a security checklist for our cloud account and build pipelines", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "a storage bucket turned out to be publicly readable and I wonder what else we left open", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "our pipeline is slow and flaky, review the workflow files and speed it up", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-audit"},
+  {"id": "f3", "q": "go over our roles, secrets, firewall rules and deploy jobs for the usual mistakes", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "review the login and session handling in our web application for security mistakes", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f4", "q": "I want to be confident our hosting setup would not embarrass us before an audit", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "actually restore last night's database backup somewhere safe and prove it works", "expect": "not", "style": "near-miss", "competitor": "backup-restore-drill"},
+  {"id": "f5", "q": "cloud hardening list", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "can you check like whether our CI has way too many permissions and if logging and alerts are even on", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "someone is signed in to our cloud console from an unknown place right now, what do we do", "expect": "not", "style": "near-miss", "competitor": "compromise-response"}
+]}

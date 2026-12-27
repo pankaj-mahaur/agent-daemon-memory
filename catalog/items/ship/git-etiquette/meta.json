@@ -1,15 +1,43 @@
 {
-  "schema": 1,
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Description and found-by words reworded; body rewritten with new sections; tidy-up limited to your own files.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use for any commit, branch or push: look first, message-only by default, commit only on a go, stage files by name, hand you the push command, say what is committed and pushed.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "git-etiquette",
+  "keywords": [
+    "write a commit message",
+    "commit this",
+    "save my work in git",
+    "start a new branch",
+    "branch naming",
+    "unrelated changes",
+    "only commit these files",
+    "push my code",
+    "contribute to a team",
+    "is it pushed yet",
+    "which branch"
+  ],
   "kind": "skill",
-  "title": "Git etiquette",
-  "summary": "The good path for commits, branches and pushes. Use when committing, branching or pushing.",
-  "description": "Use around any commit, branch or push: look first, message-only by default, commit and push only on a go, stage by name, print a sync line.",
-  "use_when": [
-    "you commit, branch or push in a repository",
-    "you want commits and branches that the rest of the team can read and follow",
-    "you ask whether it is committed or pushed yet, or which branch the work is on",
-    "you want a save point before the next change, with no secrets or stray files in it"
+  "needs": [
+    "git"
   ],
   "not_for": [
     {
@@ -19,54 +47,57 @@
     {
       "text": "worktree housekeeping",
       "use": "worktree-lifecycle"
+    },
+    {
+      "text": "choosing a branching model or commit convention",
+      "use": "git-branching-and-commits"
+    },
+    {
+      "text": "committing and then deploying, each step on its own yes",
+      "use": "commit-ship"
+    },
+    {
+      "text": "a standing rule that every git write needs permission",
+      "use": "git-write-gates"
     }
   ],
-  "keywords": ["branch name", "commit message", "convention", "how to commit", "branching habits", "push rules", "new branch", "describe commits", "clean history", "commit msg", "commit this", "push my code"],
-  "category": "ship",
-  "sub": "git-and-worktrees",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "ship"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "git"
-  ],
-  "delivery": "listed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
+    "ideas_only": "unverified",
     "license": "MIT",
     "lineage": [
       "68f1ce32"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Start a branch, write a commit message, commit and push the right way. Use when saving work in git.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Git etiquette: clean commits, branches and pushes",
+  "use_when": [
+    "you start a new branch for a new feature, ticket or bugfix and want it done the right way, with a good name",
+    "you say commit this, save or check in my work, or only want a commit message or wording for these changes",
+    "you contribute or push to a repository other people use, without a messy history, unrelated files, debug code or secrets",
+    "you ask which branch you are on, what is not committed yet, whether it is pushed, or what command pushes it"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

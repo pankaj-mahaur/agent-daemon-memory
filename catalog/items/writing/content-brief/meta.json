@@ -1,0 +1,86 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a writer or you need to know who a page or article is for, what it should achieve, its main message and sources. Fill a one-page brief and agree it before any draft.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "content-brief",
+  "keywords": [
+    "content brief",
+    "writing brief",
+    "brief for a writer",
+    "article brief template",
+    "brief a freelancer",
+    "before writing starts",
+    "target audience and goal",
+    "key message",
+    "plan a blog post"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "article-pipeline",
+      "voice-profile"
+    ]
+  },
+  "needs": [],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "5154da8c"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "One-page brief: who a piece is for and what it should do. Use when writing has not started and that is not agreed.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Content brief for a writer",
+  "use_when": [
+    "brief a freelance writer on an article or landing page before they start",
+    "agree the audience, goal and key message of a piece before anyone writes it",
+    "drafts keep getting rewritten because the audience and purpose were never decided",
+    "plan a blog post: who will read it, what it argues and what they should do next"
+  ],
+  "version": 1
+}

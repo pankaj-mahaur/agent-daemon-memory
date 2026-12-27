@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "id": "data-to-report",
+  "title": "Data to report",
+  "summary": "From a question about your product's numbers to a test plan and a report others can read.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing",
+      "ecommerce",
+      "data-ml"
+    ]
+  },
+  "members": [
+    {
+      "id": "grill",
+      "why": "pin down the question"
+    },
+    {
+      "id": "event-library",
+      "why": "name the actions worth counting"
+    },
+    {
+      "id": "tracking-plan",
+      "why": "plan events and tags you can trust",
+      "on_demand": true
+    },
+    {
+      "id": "funnel-diagnosis",
+      "why": "find where people fall away"
+    },
+    {
+      "id": "experiment-plan",
+      "why": "plan an A/B test for the next change",
+      "on_demand": true
+    },
+    {
+      "id": "chart-picker",
+      "why": "choose the chart that fits"
+    },
+    {
+      "id": "report-build",
+      "why": "build the report with charts"
+    },
+    {
+      "id": "slide-deck",
+      "why": "turn the report into a deck",
+      "on_demand": true
+    },
+    {
+      "id": "attribution-audit",
+      "why": "check that traffic credit is right",
+      "on_demand": true
+    },
+    {
+      "id": "cro-audit",
+      "why": "find why a weak page loses signups",
+      "on_demand": true
+    },
+    {
+      "id": "layman-debrief",
+      "why": "say the result in four plain lines",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "grill",
+      "in": "a vague question",
+      "out": "one precise question",
+      "stop": "it is clear which decision it serves"
+    },
+    {
+      "n": 2,
+      "member": "tracking-plan",
+      "in": "the question",
+      "out": "events that answer it",
+      "stop": "the data exists or is being collected; with none, stop here",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "attribution-audit",
+      "in": "traffic data",
+      "out": "known faults in the credit",
+      "stop": "the faults are fixed or stated",
+      "optional": true
+    },
+    {
+      "n": 4,
+      "member": "funnel-diagnosis",
+      "in": "counts per stage",
+      "out": "the weakest stage and one test",
+      "stop": "one next test is picked"
+    },
+    {
+      "n": 5,
+      "member": "experiment-plan",
+      "in": "the picked test",
+      "out": "a test plan",
+      "stop": "size and stop rule are set before it starts",
+      "optional": true
+    },
+    {
+      "n": 6,
+      "member": "report-build",
+      "in": "the findings",
+      "out": "a report with charts",
+      "stop": "each number traces to its source"
+    },
+    {
+      "n": 7,
+      "member": "layman-debrief",
+      "in": "the report",
+      "out": "a plain summary",
+      "stop": "a reader can act on it",
+      "optional": true
+    }
+  ]
+}

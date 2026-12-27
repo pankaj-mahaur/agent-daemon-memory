@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "id": "ecommerce",
+  "title": "Online store and product selling",
+  "summary": "Product photos, sales pages, checkout and price checks, reviews and follow-up email for selling online.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "ecommerce"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "ecommerce": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "product-image-brief",
+      "why": "brief a photo shoot with matching facts",
+      "on_demand": true
+    },
+    {
+      "id": "pricing-review",
+      "why": "check plans, charging unit and price",
+      "on_demand": true
+    },
+    {
+      "id": "tracking-plan",
+      "why": "plan events that show where buyers leave",
+      "on_demand": true
+    },
+    {
+      "id": "landing-page-build",
+      "why": "build a page for one product or offer"
+    },
+    {
+      "id": "email-lifecycle",
+      "why": "write mail for new and lapsed customers"
+    },
+    {
+      "id": "schema-markup",
+      "why": "let search read product pages"
+    },
+    {
+      "id": "dark-pattern-guard",
+      "why": "keep prices and cancelling honest",
+      "on_demand": true
+    },
+    {
+      "id": "claim-check",
+      "why": "verify product claims against sources",
+      "on_demand": true
+    },
+    {
+      "id": "cro-audit",
+      "why": "find why visitors do not buy"
+    },
+    {
+      "id": "cro-surface-checklists",
+      "why": "check signup, checkout and popups",
+      "on_demand": true
+    },
+    {
+      "id": "seo-audit",
+      "why": "find why search misses product pages",
+      "on_demand": true
+    },
+    {
+      "id": "review-generation",
+      "why": "ask for honest reviews within the rules",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

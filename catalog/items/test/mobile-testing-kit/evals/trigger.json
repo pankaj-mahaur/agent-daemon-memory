@@ -1,0 +1,12 @@
+{"schema": 1, "item": "mobile-testing-kit", "cases": [
+  {"id": "f1", "q": "How do I set up tests for my Expo app?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Set up unit tests for a plain TypeScript library that runs on Node.", "expect": "not", "style": "near-miss", "competitor": "js-ts-testing-kit"},
+  {"id": "f2", "q": "Jest crashes on a native module the moment a screen is rendered in my React Native project.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Check my phone app for insecure token storage before the store release.", "expect": "not", "style": "near-miss", "competitor": "mobile-app-security-checklist"},
+  {"id": "f3", "q": "Which kind of check should cover a login screen on iOS and Android: component, hook or end to end?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "My pytest fixtures are a mess, help me tidy the suite for this API.", "expect": "not", "style": "near-miss", "competitor": "python-testing-kit"},
+  {"id": "f4", "q": "I want the checkout screen in our React Native build covered so refactors stop breaking it.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "A test in my backend passes alone and fails when the whole suite runs.", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "f5", "q": "React Native testing", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so I need to add some tests to the expo app but I am not sure where to start", "expect": "find", "style": "dictated"}
+]}

@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when writing the prompt for one task you hand to a subagent, another agent or model, or a background run: goal, files to read and own, what is out of scope, the check and what to report back.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "delegation-brief",
+  "keywords": [
+    "subagent prompt",
+    "agent brief",
+    "write instructions for an agent",
+    "hand off a task",
+    "delegate",
+    "task description",
+    "context for a helper",
+    "out of scope list",
+    "report back",
+    "background run"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "deciding whether to split work, wave size or failure handling",
+      "use": "fanout-rules"
+    },
+    {
+      "text": "checking what the helper sends back",
+      "use": "delegated-output-check"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1e1e1dce"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "delegation",
+  "summary": "Write the brief for one task given to another agent. Use when delegating.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Delegation brief",
+  "use_when": [
+    "you are about to give a task to a subagent, another agent or a model on another runtime",
+    "you need to write the prompt for a helper so it has the context and does not guess",
+    "a background or scheduled run needs its instructions written",
+    "a helper came back with the wrong thing because the request was vague"
+  ],
+  "version": 1
+}

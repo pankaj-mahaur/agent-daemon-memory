@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "item": "workflow-patterns-reference",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Which workflow patterns can I choose from for running a large task?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Explain how to design a self-running loop with a stop condition and a budget, loops only.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "bounded-loop"
+    },
+    {
+      "id": "f2",
+      "q": "Before we start, help me pick the right way to organise this piece of work.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "Take this feature from spec all the way to a shipped release now.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "spec-to-ship"
+    },
+    {
+      "id": "f3",
+      "q": "We dive straight into big jobs and halfway through realise the approach was wrong for them.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "Decide which specialist agent should handle each part of this request.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "specialist-routing"
+    },
+    {
+      "id": "f4",
+      "q": "I want to design how the agents will move through this job, with stages and stopping points.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "Look back at last week's runs and tell me why the pipeline we used kept stalling.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "workflow-forensics"
+    },
+    {
+      "id": "f5",
+      "q": "compare process shapes",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "I have got this migration coming and I do not know if it should be a loop or a fan out or stages with checks what are my options",
+      "expect": "find",
+      "style": "dictated"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "attribution-audit", "cases": [
+  {"id":"f1","q":"Almost half of our conversions show up as direct and I do not believe it.","expect":"find","style":"symptom"},
+  {"id":"n1","q":"Come up with a set of event names and a tagging convention for our new product.","expect":"not","style":"near-miss","competitor":"event-library"},
+  {"id":"f2","q":"Check whether our analytics is giving credit to the right traffic sources.","expect":"find","style":"paraphrase"},
+  {"id":"n2","q":"Find out which step of the signup flow loses the most people.","expect":"not","style":"near-miss","competitor":"funnel-diagnosis"},
+  {"id":"f3","q":"Our own payment page appears as a top referrer for sales, what is going on?","expect":"find","style":"symptom"},
+  {"id":"n3","q":"Plan how to split next month of ad budget across the channels.","expect":"not","style":"near-miss","competitor":"media-spend-plan"},
+  {"id":"f4","q":"Before we move budget from search to social, I need to know the channel numbers can be trusted.","expect":"find","style":"goal"},
+  {"id":"n4","q":"Our pages dropped in search rankings, look over the site and tell me why.","expect":"not","style":"direct","competitor":"seo-sweep"},
+  {"id":"f5","q":"broken campaign tagging report","expect":"find","style":"terse"},
+  {"id":"f6","q":"so the same newsletter shows up three different ways in the source report, can you sort out why that happens","expect":"find","style":"dictated"}
+]}

@@ -1,14 +1,50 @@
 {
-  "schema": 1,
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Rewritten fresh with parameters, stops, failure modes and phone-check steps.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want a page, screen or component designed and built, redesigned or copied from a reference, or one looks ugly or cluttered. Checked by screenshots in a real browser; typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "ui-build",
+  "keywords": [
+    "design a page",
+    "redesign the screen",
+    "build a component",
+    "looks ugly",
+    "make it look good",
+    "polish the ui",
+    "landing page",
+    "copy this design",
+    "verify it visually",
+    "mobile and desktop",
+    "visual hierarchy"
+  ],
   "kind": "preset",
-  "title": "UI build",
-  "summary": "Build a page to a chosen design direction and check it in a browser. Use when looks count.",
-  "description": "Build a page or component to a chosen design direction, check it in a real browser at phone and desktop width, run an accessibility pass, then iterate on your corrections. Typed only.",
-  "use_when": [
-    "the main deliverable is something people look at, such as a page, a component or a redesign",
-    "an existing page or screen looks cramped, plain or untrustworthy and needs a better design",
-    "you ask for a website or form that looks modern on a phone"
+  "links": {
+    "pairs_with": [
+      "figma-page",
+      "nudge-loop",
+      "anti-generic-ui-checklist"
+    ]
+  },
+  "needs": [
+    "browser"
   ],
   "not_for": [
     {
@@ -20,55 +56,46 @@
       "use": "nudge-loop"
     }
   ],
-  "keywords": ["design a page", "redesign", "landing page", "dashboard", "component", "visual style", "look and feel", "screen", "no mockups", "nice looking", "interface"],
-  "category": "frontend",
-  "sub": "ui-engineering",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
+  "params": [],
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "bbfd6790"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
   "since": "3.5.1",
-  "checked": "2026-12-22",
+  "status": "accepted",
+  "sub": "ui-engineering",
+  "summary": "Design and build a web page, screen or component and check it in a browser. Use when it must look good.",
   "tags": {
-    "phase": [
-      "build",
-      "verify"
-    ],
-    "stack": [
-      "any"
-    ],
     "field": [
       "software",
       "web",
       "design"
     ],
-    "scope": "generic",
-    "form": []
-  },
-  "params": [],
-  "needs": [
-    "browser"
-  ],
-  "delivery": "typed",
-  "provenance": {
-    "origin": "own",
-    "written": "fresh",
-    "license": "MIT",
-    "lineage": [
-      "bbfd6790"
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "tier": "curated",
+  "title": "UI build: design or redesign a page or component",
+  "use_when": [
+    "build a new landing page, dashboard, form or card component that looks professional",
+    "this screen looks ugly, dated or cheap: redesign it and make it look clean and modern",
+    "the layout works but feels cluttered or flat: fix the spacing, type and visual hierarchy",
+    "make a page look like this screenshot or reference, and verify it visually on phone and desktop"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

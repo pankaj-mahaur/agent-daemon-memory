@@ -1,0 +1,101 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when every AI image, clip and voiceover of a brand must show the same face and product and use the same voice. A fill-once file: cast wording, product details, voice settings, consent, label.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "brand-rules-file",
+  "keywords": [
+    "same face in every image",
+    "same product in every clip",
+    "same voice in every voiceover",
+    "character consistency",
+    "identity prompt block",
+    "product lock",
+    "likeness consent",
+    "voice settings",
+    "ai disclosure label",
+    "on-brand ai media"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "brand-profile",
+      "brand-guidelines",
+      "video-design-spec"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "interface colours, type and component tokens",
+      "use": null
+    },
+    {
+      "text": "project facts for UI work",
+      "use": "ui-context-card"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2fa471fe"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-assets",
+  "summary": "Keep the same face, product and voice in every AI image and clip. Use when a brand drifts.",
+  "tags": {
+    "field": [
+      "media",
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Same face, product and voice in AI media",
+  "use_when": [
+    "our character's face or our product changes from one AI image or clip to the next",
+    "write down what every generated picture, video and voiceover of the brand must repeat",
+    "the AI voiceover sounds different each time and needs fixed voice settings",
+    "record who agreed to their likeness or cloned voice and how output is labelled as AI-made"
+  ],
+  "version": 1
+}

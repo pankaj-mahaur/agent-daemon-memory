@@ -1,0 +1,80 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need the right word for a shot: framing, angle, lens, camera move, lighting or sound. For describing images and video when 'cinematic' is not enough.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "camera-and-light-vocabulary",
+  "keywords": [
+    "shot size",
+    "camera angle",
+    "lens",
+    "focal length",
+    "camera movement",
+    "lighting",
+    "framing"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "writing a whole image or video prompt",
+      "use": null
+    },
+    {
+      "text": "planning the sequence of shots",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "90c7675e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "ai-generation",
+  "summary": "Exact words for framing, lens, movement and light. Use when a visual brief is vague.",
+  "tags": {
+    "field": [
+      "media",
+      "design"
+    ],
+    "form": [
+      "lens"
+    ],
+    "phase": [
+      "define",
+      "communicate"
+    ],
+    "scope": "field",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Camera and light words",
+  "use_when": [
+    "someone describes a look as cinematic or premium and you need concrete camera and light terms",
+    "you want the name for a camera angle, a shot size, a camera move or a lighting setup",
+    "a generated image or clip has the wrong framing or light and you need words to correct it"
+  ],
+  "version": 1
+}

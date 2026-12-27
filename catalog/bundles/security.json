@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "id": "security",
+  "title": "Security",
+  "summary": "Review changes for faults, keep secrets and packages safe, and act on advisories, leaks and break-ins.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "security-policy-template",
+      "why": "tell people how to report a hole",
+      "on_demand": true
+    },
+    {
+      "id": "threat-model-lite",
+      "why": "list what could go wrong first",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "security-context-card",
+      "why": "record trust boundaries and accepted risks",
+      "on_demand": true
+    },
+    {
+      "id": "web-app-security-patterns",
+      "why": "avoid login, session and form mistakes"
+    },
+    {
+      "id": "stack-security-overlays",
+      "why": "harden Django, Next.js and row security",
+      "on_demand": true
+    },
+    {
+      "id": "api-authz-test-matrix",
+      "why": "test who may call what",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "crypto-misuse-checklist",
+      "why": "mistakes with keys, hashes and encryption",
+      "on_demand": true
+    },
+    {
+      "id": "ci-security-gates",
+      "why": "add checks to the build pipeline",
+      "on_demand": true
+    },
+    {
+      "id": "secrets-handling-playbook",
+      "why": "keep keys out of code and logs",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "dependency-hygiene",
+      "why": "add and update packages with checks",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "appsec-review-checklist",
+      "why": "review rows for a web or API change",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "cloud-infra-security-checklist",
+      "why": "check accounts, network and storage",
+      "on_demand": true
+    },
+    {
+      "id": "vulnerability-triage-filter",
+      "why": "drop findings that are not real risks",
+      "on_demand": true
+    },
+    {
+      "id": "traps-security-verification",
+      "why": "ways a check passes while the hole stays",
+      "on_demand": true
+    },
+    {
+      "id": "security-audit",
+      "why": "review a change or project for faults"
+    },
+    {
+      "id": "security-pass",
+      "why": "a fixed review of sign-in, injection, secrets and more",
+      "on_demand": true
+    },
+    {
+      "id": "dependency-audit",
+      "why": "check packages for known holes",
+      "on_demand": true
+    },
+    {
+      "id": "vulnerability-report-template",
+      "why": "write up one finding so it can be fixed",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "security-advisory-triage",
+      "why": "decide if an advisory affects you"
+    },
+    {
+      "id": "responsible-disclosure-playbook",
+      "why": "handle an outside finder's report",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "secret-leak-response",
+      "why": "act in order when a secret leaks"
+    },
+    {
+      "id": "compromise-response",
+      "why": "act in order after a break-in",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 400
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

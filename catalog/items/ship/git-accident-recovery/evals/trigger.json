@@ -12,7 +12,7 @@
     {"id":"n5","q":"resolve conflict markers while merging","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
     {"id":"f6","q":"my branch vanished after a rebase went wrong","expect":"find","style":"symptom"},
     {"id":"n4","q":"remove a worktree I no longer use","expect":"not","competitor":"worktree-lifecycle","style":"near-miss"},
-    {"id":"f7","q":"a teammate says their changes disappeared after my force push","expect":"find","style":"symptom"},
+    {"id":"f7","q":"a teammate says their changes disappeared after my forced push","expect":"find","style":"symptom"},
     {"id":"n7","q":"an advisory says git itself has a flaw","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
     {"id":"f8","q":"recover safely from a version control blunder","expect":"find","style":"goal"},
     {"id":"f2","q":"roll back the bad merge on the shared branch","expect":"find","style":"direct"},

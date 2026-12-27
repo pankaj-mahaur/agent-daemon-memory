@@ -1,0 +1,74 @@
+{
+ "schema": 1,
+ "item": "question-bank",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a list of things to ask before we start building a mobile app",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "Every time I start a library project I forget to ask something important and find out halfway",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want to cover the usual unknowns for a data and machine learning piece of work up front",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "intake questions for API",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "okay so uh what should I be asking the client about their docs site before I plan it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "Interview me hard about this idea, one question at a time, until the holes are gone",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grill"
+  },
+  {
+   "id": "n2",
+   "q": "Quiz me on whether to go with a server rendered or single page stack for this app",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-decision-grill"
+  },
+  {
+   "id": "n3",
+   "q": "Turn my rough answers into a written statement of what is really needed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "needs-brief"
+  },
+  {
+   "id": "n4",
+   "q": "Write a product requirements document from this brief",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-from-brief"
+  },
+    {"id": "f6", "q": "Give me ready-made questions to ask about a mobile app project.", "expect": "find", "style": "direct"},
+    {"id": "f7", "q": "interview questions by project type", "expect": "find", "style": "terse"},
+    {"id": "n5", "q": "Write up the answers we collected into a short summary of what the project requires.", "expect": "not", "style": "near-miss", "competitor": "needs-brief"},
+    {"id": "f8", "q": "I am about to interview someone about their library and want good things to ask", "expect": "find", "style": "goal"},
+    {"id": "f9", "q": "Is there a stock list of things to ask, sorted by whether the work is an API, a docs site or research?", "expect": "find", "style": "paraphrase"},
+    {"id": "n6", "q": "Challenge my choice of database and framework with tough questions.", "expect": "not", "style": "near-miss", "competitor": "stack-decision-grill"},
+    {"id": "f10", "q": "I never know what to ask a data and machine learning team at the start and I miss important points.", "expect": "find", "style": "symptom"},
+    {"id": "f11", "q": "uh what should I be asking someone who runs a web app before I set up the agent for them", "expect": "find", "style": "dictated"},
+    {"id": "n7", "q": "Turn this product brief into a requirements document.", "expect": "not", "style": "near-miss", "competitor": "prd-from-brief"},
+    {"id": "f12", "q": "Show sample discovery questions for an operations project.", "expect": "find", "style": "direct"}
+  ]
+}

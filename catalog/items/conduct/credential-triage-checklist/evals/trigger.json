@@ -1,0 +1,17 @@
+{"schema": 1, "item": "credential-triage-checklist", "cases": [
+  {"id":"f1","q":"the service rejects my key even though I just copied it from the dashboard","expect":"find","style":"symptom"},
+  {"id":"f2","q":"before I blame the SDK for this authentication failure, what should I verify about the secret itself","expect":"find","style":"paraphrase"},
+  {"id":"f3","q":"I want to rule out a bad or truncated value before touching any request code","expect":"find","style":"goal"},
+  {"id":"n1","q":"warn me ahead of time about tokens that are going to run out soon","expect":"not","style":"near-miss","competitor":"credential-expiry-preflight"},
+  {"id":"f4","q":"token rejected 401","expect":"find","style":"terse"},
+  {"id":"f5","q":"so the API keeps saying invalid key and I'm pretty sure my code is fine, what do I check first","expect":"find","style":"dictated"},
+  {"id":"n2","q":"a secret got pushed to a public repo, what do we do right now","expect":"not","style":"near-miss","competitor":"secret-leak-response"},
+  {"id":"f6","q":"checklist for an API key that is not accepted","expect":"find","style":"direct"},
+  {"id":"n3","q":"the browser request fails with a CORS message in the console","expect":"not","style":"near-miss","competitor":"diagnose-fetch-failure"},
+  {"id":"n4","q":"the page is blank and showing zero records, figure out why","expect":"not","style":"near-miss","competitor":"debug-triage"},
+  {"id": "f7", "q": "authentication keeps failing with the secret I pasted into the env file, where do I start", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "our access token was posted in a public chat, help me rotate it and contain the damage", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "f8", "q": "unauthorized error with new key", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "The same key works in my terminal but the running server says it is not valid", "expect": "find", "style": "symptom"},
+  {"id": "f10", "q": "Give me the order of checks to run on a rejected API token before I open a support ticket", "expect": "find", "style": "direct"}
+]}

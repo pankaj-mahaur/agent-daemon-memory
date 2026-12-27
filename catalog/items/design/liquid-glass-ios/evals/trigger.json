@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "item": "liquid-glass-ios",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "how do I apply the Liquid Glass effect to a custom button in SwiftUI",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "my iPhone app's translucent panels fail a contrast check, audit the whole screen for accessibility problems",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f2",
+      "q": "after moving to iOS 26 my floating toolbar looks flat instead of glassy like the system bars",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "what are the APIs for that new see-through, refracting material Apple added on iPhone",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "review our App Store listing for the iOS app before we release the update",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "aso-audit"
+    },
+    {
+      "id": "f4",
+      "q": "UIKit glass effect view",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f5",
+      "q": "I want my home screen widget to look right with the new glass appearance",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n3",
+      "q": "build a new settings page for our web app with a frosted glass look and check it in a browser",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ui-build"
+    },
+    {
+      "id": "f6",
+      "q": "okay so um I need the tab bar on our iPhone app to have that new glass thing, how do we do it",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n4",
+      "q": "the backdrop blur animation on our website is janky, which animated properties are expensive",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web-animation-perf-rules"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a helper should doubt your tests or try your app like a real user. Two briefs: test skeptic and explorer tester.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "test-role-cards",
+  "keywords": [
+    "test skeptic",
+    "exploratory tester",
+    "tester agent",
+    "helper briefs",
+    "stale state",
+    "bug repro"
+  ],
+  "kind": "agent",
+  "links": {},
+  "needs": [
+    "subagents",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "running the loop that strengthens weak tests",
+      "use": "test-harden"
+    },
+    {
+      "text": "planning or running a whole exploratory session yourself",
+      "use": null
+    },
+    {
+      "text": "writing the tests and the code together",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5a6f997d"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "verification",
+  "summary": "Briefs for a test skeptic and an exploratory tester. Use when delegating a test check.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Test role cards",
+  "use_when": [
+    "you want a helper to doubt whether passing tests would catch a real break",
+    "you want a helper to use a screen like a careless real user and report bugs",
+    "a UI change needs an independent tester who does not edit the code"
+  ],
+  "version": 1
+}

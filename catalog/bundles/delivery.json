@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "id": "delivery",
+  "title": "Delivery",
+  "summary": "From a finished branch to a watched release: git habits, CI checks, merging, release decision, deploy handover, rollback and watch.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "rollout-strategy-picker",
+      "why": "choose gradual, full or switchable",
+      "on_demand": true
+    },
+    {
+      "id": "quality-gates-setup",
+      "why": "set edit, commit and CI checks",
+      "on_demand": true
+    },
+    {
+      "id": "worktree-lifecycle",
+      "why": "make and remove worktrees safely",
+      "on_demand": true
+    },
+    {
+      "id": "merge-branch-safely",
+      "why": "bring the main branch into yours"
+    },
+    {
+      "id": "ci-local-gate",
+      "why": "run the pipeline's checks before pushing"
+    },
+    {
+      "id": "green-pr",
+      "why": "wait for CI and fix failures"
+    },
+    {
+      "id": "fresh-clone-smoke-test",
+      "why": "show that others can set it up",
+      "on_demand": true
+    },
+    {
+      "id": "env-parity-check",
+      "why": "compare settings before release",
+      "on_demand": true
+    },
+    {
+      "id": "ci-bootstrap",
+      "why": "add checks on each push",
+      "on_demand": true
+    },
+    {
+      "id": "git-etiquette",
+      "why": "the normal path for commits and pushes"
+    },
+    {
+      "id": "merge-train",
+      "why": "land several pull requests in order",
+      "on_demand": true
+    },
+    {
+      "id": "ci-deploy-debug",
+      "why": "find why a deploy fails only in CI",
+      "on_demand": true
+    },
+    {
+      "id": "write-release-notes",
+      "why": "tell users what is new"
+    },
+    {
+      "id": "release-cut",
+      "why": "verify the range and give go or no go"
+    },
+    {
+      "id": "ship-it",
+      "why": "go live with a yes per action and proof"
+    },
+    {
+      "id": "deploy-handoff",
+      "why": "instruct whoever has access",
+      "on_demand": true
+    },
+    {
+      "id": "rollback-release",
+      "why": "restore the last working version"
+    },
+    {
+      "id": "post-deploy-watch",
+      "why": "watch the live site for drift",
+      "on_demand": true
+    },
+    {
+      "id": "git-accident-recovery",
+      "why": "undo a mistake from a rescue point"
+    }
+  ],
+  "budget": {
+    "listed_chars": 600
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

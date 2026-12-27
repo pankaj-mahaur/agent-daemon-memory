@@ -1,0 +1,105 @@
+{
+  "also": [],
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when a written document such as a report, proposal, whitepaper, PDF or README should become a short narrated video: sourced claims, animated graphics, captions and a render check.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "explainer-from-doc",
+  "keywords": [
+    "explainer video",
+    "document to video",
+    "article to video",
+    "report to video",
+    "write-up to video",
+    "blog post to video",
+    "turn a document into a video",
+    "watch instead of read",
+    "narrated video",
+    "video with voiceover",
+    "documentation to video",
+    "video from a paper"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "proof-script",
+      "explainer-animation",
+      "caption-pass",
+      "ugc-ad-from-brief",
+      "synthetic-media-disclosure-and-consent"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "only animating an idea whose script is ready",
+      "use": "explainer-animation"
+    },
+    {
+      "text": "only adding subtitles to an existing video",
+      "use": "caption-pass"
+    },
+    {
+      "text": "a product advert with a presenter",
+      "use": "ugc-ad-from-brief"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "87e7c70a"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "video-pipelines",
+  "summary": "Turn a report, proposal or README into a narrated video. Use when people will not read the document.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Explainer video from a document",
+  "use_when": [
+    "you want to turn a long write-up, written proposal or README into a video people can watch",
+    "a document needs a narrated video with animated graphics that explain its argument",
+    "nobody reads your report, spec or article, and a few minutes of animation with a voiceover would get it across",
+    "people would rather watch than read a whitepaper or research paper you wrote"
+  ],
+  "version": 1
+}

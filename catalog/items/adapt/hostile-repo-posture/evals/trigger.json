@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "hostile-repo-posture",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "how do I safely look at a repository I do not trust",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "someone sent me a take-home project and I want to inspect it without anything running on my laptop",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "what files in an unknown codebase could execute code or steer my coding agent just by opening it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "this cloned project has install scripts and odd text addressed to coding agents, I am nervous",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "should we pay for this third-party service, check their terms and data handling",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "vendor-review"
+  },
+  {
+   "id": "f5",
+   "q": "precautions before building and testing code from a stranger",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "check our own project's packages for known vulnerabilities",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dependency-audit"
+  },
+  {
+   "id": "f6",
+   "q": "sketchy repo, safe reading",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "hey before you run npm install on that random github thing what should we be careful about",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n3",
+   "q": "do a security review of the auth code I just wrote",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-pass"
+  },
+  {
+   "id": "f8",
+   "q": "the stars look great but the postinstall step downloads something, how careful should I be",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "sort through my own repositories and say which ones are abandoned",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "repo-triage"
+  }
+ ]
+}

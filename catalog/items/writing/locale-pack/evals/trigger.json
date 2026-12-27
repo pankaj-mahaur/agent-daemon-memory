@@ -1,0 +1,13 @@
+{"schema": 1, "item": "locale-pack", "cases": [
+  {"id": "f1", "q": "Create a language settings file so the assistant handles requests written in Portuguese correctly.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Our team writes in Polish; I want the words that mean yes, stop and go ahead defined once.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "The assistant keeps reading a hesitant reply in German as permission to carry on.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want session summaries headed in French while commands and file names stay in English.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "I rambled this request into my microphone, restate what I meant before doing anything.", "expect": "not", "style": "near-miss", "competitor": "dictation-restate"},
+  {"id": "f5", "q": "new language word list", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Clean up this voice typed paragraph so it reads properly without changing the meaning.", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f6", "q": "so I mostly talk in Turkish and I want it to know which of my words are approvals and which are not", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "What minimum quality checks apply to code in a language we have no test setup for?", "expect": "not", "style": "near-miss", "competitor": "quality-floor-languages"},
+  {"id": "f7", "q": "Fill in a skeleton for a new locale, including words that look alike but mean different things.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Tighten this vague request into a clear prompt before I send it to the model.", "expect": "not", "style": "goal", "competitor": "dictation-edit"}
+]}

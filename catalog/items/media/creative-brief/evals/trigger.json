@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "creative-brief",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Fill in a one page brief for our promo video",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Pitch me several different ideas for the video, I have no angle yet",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "concept-pitch-round"
+  },
+  {
+   "id": "f2",
+   "q": "Write down once what this poster has to achieve, for whom, and within which limits",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Our open day poster looks like every other one, offer me a few bolder ways to present it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "concept-pitch-round"
+  },
+  {
+   "id": "f3",
+   "q": "People keep asking me the same questions about the script we are supposed to make",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "Before the design starts, come up with several ways the onboarding clip could open and wait for my pick",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "concept-pitch-round"
+  },
+  {
+   "id": "f4",
+   "q": "I want everyone making these campaign images to work from one agreed sheet",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Show me a few directions for the campaign so I can choose before production",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "concept-pitch-round"
+  },
+  {
+   "id": "f5",
+   "q": "Capture the requirements for the design job before anyone starts drawing",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "brief template for video",
+   "expect": "find",
+   "style": "terse"
+  }
+ ]
+}

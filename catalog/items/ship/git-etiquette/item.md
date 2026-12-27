@@ -1,51 +1,67 @@
 ---
 name: git-etiquette
-description: "Use around any commit, branch or push: look first, message-only by default, commit and push only on a go, stage by name, print a sync line."
+description: "Use for any commit, branch or push: look first, message-only by default, commit only on a go, stage files by name, hand you the push command, say what is committed and pushed."
 ---
 
 # Git etiquette: the good path
 
-Guardrail hooks block the dangerous commands. This skill is the other half: what correct, low-surprise git behaviour looks like, so the user never has to ask "did you commit?", "which branch?" or "pushed?".
+Hooks can block dangerous commands. This covers the rest: git handled so predictably that nobody has to wonder whether it was committed, what branch it is on or whether it went up.
 
 ## When to use
 
-Any time a change is ready to be recorded or shared, and any time the user asks about the state of the repo.
+A change is ready to be saved or shared, or someone asks what state the repository is in.
 
-## Procedure
+## Not for
 
-1. **Look before acting.** `git status`, the current branch, `git log -3`. The user may work in their own terminal in parallel and may already have committed, pulled or pushed. If they have, say so and stop.
-2. **Read the project's branch policy first**: main only, feature branch by pull request, staging only, or one stacked branch. It lives in the project's agent instructions or memory, and it wins. When it says nothing: a new branch from the default branch for each piece of work, never from another feature branch unless the user says to stack.
-   - Create it **without tracking** the default branch: `git switch --no-track -c <branch> origin/main`, then confirm with `git branch -vv`. A branch that tracks `origin/main` pushes its commits straight to the remote default branch on the next plain push.
-   - Say the branch name and its base in one line.
-3. **Message-only is the default.** When the user asks for a commit message, or work is done and they haven't said to commit: give a short conventional message (`fix(cart): …`, one line, a body only when the why isn't obvious) and stop. If they say they will commit it themselves, never run the commit.
-4. **Commit only on a go for the commit.** "Looks good" is not a go. Then:
-   - organise first: remove scratch files, debug prints, stray logs
-   - one concern per commit
-   - stage files **by name**; never `git add -A` or `git add .`
-   - before the first of several per-file commits, read the staged column of `git status --short`: staging one file by name does not empty what was already staged
-   - check each split commit with `git show --stat`, and state the branch when you report it
-   - never skip hooks; if a hook fails, fix the cause and make a new commit
-5. **Pushing is the user's.** When the work is ready, name the remote branch it would go to and print the command for the user to run; do not run it.
+- Undoing something that already went wrong.
+- Tidying up worktrees.
+
+## Steps
+
+1. **Check before you touch.** Read `git status`, the branch you are on and `git log -3`. The user can be busy in a second terminal and have committed, pushed or pulled meanwhile; when that is so, report it and stop.
+2. **Find the project's rule for branches** in its agent instructions or memory: work straight on main, pull requests from feature branches, staging alone, or a single stacked branch. That rule beats the default, which is a fresh branch off the default one per piece of work and no stacking on a feature branch unless the user asks.
+   - Make it **with no tracking link** to the default branch, `git switch --no-track -c <branch> origin/main`, and check using `git branch -vv`. With a link to `origin/main`, a bare push would deliver your commits directly onto the remote default.
+   - State the new branch and what it grew from, in one line.
+3. **Offer words, not a commit, by default.** Asked for a message, or finished without any request to commit: write one short conventional line (`fix(cart): …`), add a body only for a non-obvious reason, and stop there. A user who says they will do the commit does it; you do not.
+4. **Commit once they ask for the commit.** Praise such as "looks good" does not ask for it. After that:
+   - tidy away the scratch files, stray logs and debugging output that you made yourself
+   - keep each commit to a single concern
+   - add files **by name**, never `git add -A` and never `git add .`
+   - when splitting into per-file commits, first inspect what is staged in `git status --short`, as adding one named file leaves earlier staged ones in place
+   - confirm each part with `git show --stat` and mention its branch in your report
+   - every commit runs its hooks, never bypassed; a failing one means fixing the cause and committing anew
+5. **The user does the pushing.** Say which remote branch would receive the work and give them the command to run themselves; do not run it.
 
 ```print
 git push -u origin <branch>
 ```
 
-6. **Merges are the user's** unless they hand them over: the branch goes up, they merge it.
-7. **After a commit, print the sync line**: `HEAD=<short hash> on <branch> · ahead/behind origin 0/0 · tree clean`. "Ahead" and "unpushed" are measured against the branch's **own** upstream, not against `main`.
-8. **Before a new phase of work**, offer a checkpoint commit so a failed experiment can be thrown away cheaply.
-9. **Scan what is staged for secrets before any commit**: keys, tokens, passwords, private hostnames, env files. If something matches, unstage it and stop; do not commit around it.
+6. **The user also merges**, unless that job was given to you: once the branch is pushed, the user merges it.
+7. **Follow each commit with a status line**: `HEAD=<short hash> on <branch> · ahead/behind origin 0/0 · tree clean`. Count ahead and unpushed against the upstream of this very branch rather than `main`.
+8. **Ahead of a new phase**, suggest a checkpoint commit, which makes a bad experiment cheap to drop.
+9. **Before any commit, search the staged changes for secrets**: tokens, keys, passwords, env files, internal hostnames. On a hit, take it out of the stage and halt instead of working around it.
+
+## Stops
+
+- They have already committed, pushed or pulled: tell them and stop.
+- Nobody asked for a commit: supply the message alone.
+- A likely secret is staged: unstage it and halt.
+- Push and merge belong to the user.
+
+## Done means
+
+What was asked for is in their hands: the message, or the requested commit with its status line, or a push command ready to run.
 
 ## Examples
 
-- "Give me a commit message": reply with one line, `feat(orders): add CSV export with date filter`, in a code block, and nothing else. No commit is run.
-- "Commit it and move on": stage the four changed files by name, commit with a conventional message, print the short hash, start the next part. Nothing is pushed.
-- "Push it": check which remote branch the local one tracks; if it is a shared branch, stop and ask. Otherwise print the push command for the user.
+- "I need a commit message": answer with just `feat(orders): add CSV export with date filter` in a code block and run nothing.
+- "Commit this, then carry on": add the four edited files one by one by name, commit, show the short hash and begin the following part, leaving the remote untouched.
+- "Push it": look up what the local branch tracks. A shared target means stopping to ask; else hand over the push command.
 
-## Anti-patterns
+## Failure modes
 
-- Committing because the code was approved: approval of code is not approval to commit.
-- Pushing to whatever the branch tracks without reading it: this can rewind a colleague's work.
-- Stacking branches so one fix leaks into every later branch.
-- `git reset --hard` or `git checkout -- <file>` as an undo on work that was never committed: it destroys it.
-- Rewriting history without first saying, in plain words, what will change and what cannot be undone.
+- Taking approval of the code as a request to commit it.
+- Pushing wherever the branch happens to point, unread; a colleague's work can be rolled back that way.
+- Branches stacked so that one fix seeps into all the later ones.
+- Using `git reset --hard` or `git checkout -- <file>` to undo never-committed work, which destroys it.
+- Changing history before explaining plainly what moves and what cannot come back.

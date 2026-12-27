@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "thumbnail-theme",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a theme file for the look of my video thumbnails",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want every cover image on my channel to feel like one series",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "Each thumbnail I make ends up with different colours and fonts from the last",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "A fill in sheet for the palette, type and layout used on video covers",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Set the shared visual style for preview images so new episodes match",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "thumbnail style template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "right so um I want a thing where I write down the colors and font for thumbnails",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "Make three thumbnail options for my new video about home servers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "thumbnail-pack"
+  },
+  {
+   "id": "n2",
+   "q": "Write the visual design spec for the animation inside the video itself",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-design-spec"
+  },
+  {
+   "id": "n3",
+   "q": "Capture who our brand is, the audience and how we want to come across",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "brand-profile"
+  },
+  {
+   "id": "n4",
+   "q": "Set up a file for correcting wrong words in my video subtitles",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caption-fix-files"
+  },
+  {
+   "id": "n5",
+   "q": "Describe my writing voice so drafts sound like me",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "voice-profile"
+  }
+ ]
+}

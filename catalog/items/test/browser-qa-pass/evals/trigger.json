@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "browser-qa-pass",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Do a browser QA pass on the checkout screen before we release it.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Act as a picky user of the editor and poke around until something surprising breaks.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "explore-qa"
+  },
+  {
+   "id": "f2",
+   "q": "I want proof that the new form really works on screen before the review.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n2",
+   "q": "I just need one fact: does this page overflow horizontally at this width?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "browser-probe-snippets"
+  },
+  {
+   "id": "f3",
+   "q": "Open the app and go through the changed screens in order, then report what passes and what fails.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Put live and preview screenshots side by side to show the layout edit looks right.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "before-after-visual-check"
+  },
+  {
+   "id": "f4",
+   "q": "Can you confirm in a real browser that my front end change behaves, ahead of merging it for release?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Audit the built page for WCAG AA problems, fix them and scan again.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "a11y-pass"
+  },
+  {
+   "id": "f5",
+   "q": "This change writes records and alters who may edit them, verify it through the interface against its own database.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Write stable Playwright tests with auth setup, ours keep flaking.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f6",
+   "q": "The unit tests are green but nobody has actually looked at whether the modal works when clicked.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "Read through the yes or no list before calling this UI finished.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-delivery-checklist"
+  },
+  {
+   "id": "f7",
+   "q": "A permissions tweak went in and we have no idea if a viewer account still gets blocked on screen.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Follow what each button writes to state, the screen disagrees with what I clicked.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "click-path-audit"
+  },
+  {
+   "id": "f8",
+   "q": "qa the ui",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "The settings page lags badly when typing, fix that one page.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-perf-pass"
+  },
+  {
+   "id": "f9",
+   "q": "okay so the profile page changed can you check in the browser that it actually works before we ship",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "Give me a go or no-go audit for the whole service launch.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "readiness-audit"
+  },
+  {
+   "id": "f10",
+   "q": "Run the ordered on-screen checks for this pull request's UI changes.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "The deploy is done, keep an eye on the live addresses for regressions.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "post-deploy-watch"
+  }
+ ]
+}

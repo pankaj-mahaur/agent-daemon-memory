@@ -1,0 +1,110 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing or reviewing model training or evaluation code, or when loss is odd, identical runs differ, a resume fails or GPU memory runs out.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "Weights-only loading and its allowlist.",
+        "url": "https://docs.pytorch.org/docs/2.16/notes/serialization.html"
+      },
+      {
+        "facts": "Seeds, loader workers and deterministic settings.",
+        "url": "https://docs.pytorch.org/docs/2.16/notes/randomness.html"
+      },
+      {
+        "facts": "Autocast, gradient scaling and clipping order.",
+        "url": "https://docs.pytorch.org/docs/2.16/notes/amp_examples.html"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "PyTorch 2.16",
+        "what": "python"
+      }
+    ],
+    "verify_hint": "recheck PyTorch mixed precision, seeding and weights-only loading calls"
+  },
+  "gate": [],
+  "id": "ml-training-hygiene",
+  "keywords": [
+    "training loop",
+    "pytorch",
+    "data leakage",
+    "reproducibility",
+    "checkpoint resume",
+    "out of memory",
+    "model eval mode"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing tables or data models",
+      "use": null
+    },
+    {
+      "text": "serving a model or prompt work",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0e2e784f"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Checklist for correct, repeatable, resumable training runs. Use when writing or reviewing a training loop or data loader. Not for data model design or serving.",
+  "tags": {
+    "field": [
+      "data-ml"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "ML training hygiene",
+  "use_when": [
+    "a training or evaluation loop is being written or reviewed",
+    "loss is odd, identical runs differ, a resume fails or memory runs out"
+  ],
+  "version": 1
+}

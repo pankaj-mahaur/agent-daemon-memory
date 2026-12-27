@@ -1,0 +1,96 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you are about to design a page or screen and nobody wrote down who uses it or what it has to do. A one-page sheet to fill in: audience, one job, pass-or-fail tests, banned looks.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "design-brief",
+  "keywords": [
+    "design brief",
+    "sheet to fill in",
+    "before we design",
+    "who uses it",
+    "what it has to do",
+    "design goal",
+    "target audience",
+    "redesign purpose",
+    "design success criteria",
+    "arguments about taste"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "design-critique-rubric"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running a round of design options",
+      "use": null
+    },
+    {
+      "text": "scoring a finished design",
+      "use": "design-critique-rubric"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "5c593b3b"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "Fill-in sheet: who uses a screen and what it must do. Use when design is about to start.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Design brief",
+  "use_when": [
+    "before we design a page or screen, fill in a sheet with who uses it and what it has to do",
+    "someone asks for a design or redesign and cannot say what the goal is",
+    "mockup rounds keep coming back wrong because the audience and aim were never agreed",
+    "feedback turns into arguments about taste and you need agreed pass-or-fail criteria"
+  ],
+  "version": 1
+}

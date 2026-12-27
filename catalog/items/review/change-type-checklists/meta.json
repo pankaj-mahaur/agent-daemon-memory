@@ -1,0 +1,90 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when the diff under review is clearly a migration, API, security, dependency, CI, feature flag, prompt, model or public docs change. Extra checks for each type.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "change-type-checklists",
+  "keywords": [
+    "checklist",
+    "migration review",
+    "api change",
+    "dependency review",
+    "ci config",
+    "feature flag",
+    "prompt change"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing review comments or ordering a general review",
+      "use": null
+    },
+    {
+      "text": "the sign-off before a merge or deploy",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": "pr-review-craft",
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7ad8e59d"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "sign-off",
+  "summary": "Extra review checks per change type. Use when a diff is clearly a migration, API or CI change.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Change type checklists",
+  "use_when": [
+    "the diff under review is clearly a schema migration or an API change",
+    "a review touches security code, dependencies or CI config",
+    "a change adds a feature flag, changes a prompt or model, or edits public docs"
+  ],
+  "version": 1
+}

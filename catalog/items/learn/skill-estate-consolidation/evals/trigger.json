@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "item": "skill-estate-consolidation",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "consolidate my pile of agent skills into a smaller set",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "is there a ready made skill pack for our web framework that I can add",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "source-adoption-rubric"
+    },
+    {
+      "id": "f2",
+      "q": "I have near duplicate skills spread across three projects and two agents and they disagree",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "mark this half finished skill as a draft so nobody else picks it up yet",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-lifecycle-states"
+    },
+    {
+      "id": "f3",
+      "q": "too many overlapping instruction files have built up, shrink them without dropping any rule",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "check the licence of an outside skill collection before we install it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "source-adoption-rubric"
+    },
+    {
+      "id": "f4",
+      "q": "I want one shared library instead of copies of the same skill everywhere",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "retire one old skill that should not be used any more, no merging needed",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-lifecycle-states"
+    },
+    {
+      "id": "f5",
+      "q": "merge duplicate skills",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "okay so my skills folder has grown like crazy and half of them say the same thing, help me clean that up",
+      "expect": "find",
+      "style": "dictated"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when an idea that already failed or was ruled out keeps being suggested again. A table of what was tried, why it failed, the rule now and what would have to change to reopen it.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "locked-decisions",
+  "keywords": [
+    "suggested again",
+    "proposes again",
+    "already tried",
+    "failed before",
+    "unless something changed",
+    "nobody should suggest",
+    "rejected approaches",
+    "do not retry",
+    "keeps coming back",
+    "reopen"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "making one new decision now",
+      "use": null
+    },
+    {
+      "text": "keeping a ledger of visual design choices",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "157a67ce"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "decisions-and-logs",
+  "summary": "Stop failed ideas being suggested again. Use when something already rejected keeps returning.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Rejected and settled approaches table",
+  "use_when": [
+    "the same failed trick is proposed every few weeks",
+    "an old setup or approach should not be suggested again unless something has changed",
+    "you are about to change an area with a history of failed attempts",
+    "an approach failed and was replaced by a rule"
+  ],
+  "version": 1
+}

@@ -1,0 +1,103 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when someone wants a screen video of a web app flow. Explores the screens, rehearses a browser script with no recording, then captures with a visible pointer, captions and readable pacing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "demo-recording",
+  "keywords": [
+    "screen recording",
+    "demo video",
+    "walkthrough",
+    "browser automation",
+    "tutorial clip",
+    "gif"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "caption-pass",
+      "preview-share"
+    ]
+  },
+  "needs": [
+    "browser",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "checking that the app works",
+      "use": null
+    },
+    {
+      "text": "a narrated animated explainer",
+      "use": null
+    },
+    {
+      "text": "subtitling a finished voice track",
+      "use": "caption-pass"
+    },
+    {
+      "text": "letting someone use the app themselves",
+      "use": "preview-share"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0c8e8daa"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-production",
+  "summary": "Record a rehearsed screen video of a web flow. Use when a demo or walkthrough is needed.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Demo recording",
+  "use_when": [
+    "a demo video, walkthrough, tutorial clip or screen recording of a web app is wanted",
+    "a feature must be shown to people who will not run it"
+  ],
+  "version": 1
+}

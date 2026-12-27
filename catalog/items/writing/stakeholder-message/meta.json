@@ -1,63 +1,101 @@
 {
-  "schema": 1,
-  "id": "stakeholder-message",
-  "kind": "workflow",
-  "title": "Stakeholder message",
-  "summary": "A short plain message for someone else, ready to paste. Use when you need text to send.",
-  "description": "Text for someone else (a client, a lead, a colleague): a short plain message ready to paste, built from what the session already knows. You send it yourself. Typed only.",
-  "use_when": [
-    "you need text for a client, a lead or a colleague and will send it yourself"
-  ],
-  "not_for": [
+  "category": "writing",
+  "changes": [
     {
-      "text": "a simple explanation for yourself of what was just done",
-      "use": "layman-debrief"
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Rewritten: order by purpose, fact tracing, polishing limits, stops and a check before handover.",
+      "v": 2
     }
   ],
-  "keywords": ["client message", "email draft", "reply", "boss update", "colleague", "customer note", "what to say", "announcement"],
-  "category": "writing",
-  "sub": "messages-and-status",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "communicate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
-  "params": [],
-  "needs": [],
+  "checked": "2026-12-24",
   "delivery": "typed",
+  "description": "Use when you need the words to tell or ask someone: a message or email to a client, customer, boss or teammate with a question, a delay, a problem or a done report. Gives paste-ready text.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "stakeholder-message",
+  "keywords": [
+    "message to client",
+    "tell the customer",
+    "message to manager",
+    "status update",
+    "draft an email",
+    "what should i send",
+    "report a problem",
+    "tell my boss"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "text that must sound like your own writing",
+      "use": "draft-in-voice"
+    },
+    {
+      "text": "explaining finished work to you in simple words",
+      "use": "layman-debrief"
+    },
+    {
+      "text": "a long document or article",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "ced42a3e"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
   },
-  "changes": [
+  "schema": 1,
+  "siblings": [
     {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
+      "id": "draft-in-voice",
+      "note": "use when the text goes out in your own voice"
     }
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "messages-and-status",
+  "summary": "A short paste-ready note to a client or manager. Use when you must ask, report or flag. Not for text in your own voice, use draft-in-voice.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Stakeholder message",
+  "use_when": [
+    "you ask what to say, write or send to a client, customer, boss, senior or teammate",
+    "you have to give a status update, ask a question, or report a delay, blocker or problem",
+    "I have to tell the customer we found a problem, or tell my manager the work is done or will be late"
+  ],
+  "version": 2
 }

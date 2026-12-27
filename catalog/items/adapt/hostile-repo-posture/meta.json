@@ -1,0 +1,89 @@
+{
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when about to open, install or run a repo you do not trust, such as a sketchy download or a stranger's take-home project: what could run on your machine and how to read it safely.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "hostile-repo-posture",
+  "keywords": [
+    "sketchy repo",
+    "suspicious repository",
+    "untrusted code",
+    "malicious repo",
+    "take-home project",
+    "postinstall downloads",
+    "safe reading",
+    "nothing running on my laptop",
+    "git hooks",
+    "prompt injection"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing whether to adopt parts of an outside project",
+      "use": null
+    },
+    {
+      "text": "auditing your own code for vulnerabilities",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "bc92eaea"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "How to inspect a sketchy or unknown repo safely. Use when about to open, install or run one.",
+  "tags": {
+    "field": [
+      "software",
+      "ops"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Untrusted repository safety",
+  "use_when": [
+    "someone sent you a take-home or test project and you want to inspect it without anything running on your laptop",
+    "a repo looks sketchy or suspicious and you want to read it safely",
+    "a postinstall or setup step downloads or runs something and you wonder how careful to be, however popular the repo looks",
+    "a repository contains text or settings that try to steer your agent"
+  ],
+  "version": 1
+}

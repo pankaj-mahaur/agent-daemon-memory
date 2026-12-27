@@ -1,0 +1,100 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when working on a Django or DRF backend: key conventions at a glance for ORM queries, a query per row, where logic goes, migrations, serializers and viewsets.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "6.1",
+        "what": "Django"
+      }
+    ],
+    "verify_hint": "check bulk calls, signals and object permissions in the current Django and DRF docs"
+  },
+  "gate": [],
+  "id": "django-stack-card",
+  "keywords": [
+    "django",
+    "drf",
+    "conventions",
+    "cheat sheet",
+    "orm",
+    "migrations",
+    "api views",
+    "n+1",
+    "serializer"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the test suite",
+      "use": null
+    },
+    {
+      "text": "a security review",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "8a854f21"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-cards",
+  "summary": "Short sheet of Django ORM, migration and API view habits. Use when working on such a backend.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "stack",
+    "stack": [
+      "django",
+      "drf"
+    ]
+  },
+  "tier": "curated",
+  "title": "Django conventions card (with DRF)",
+  "use_when": [
+    "you are picking up a Python web backend built on Django and want its key conventions at a glance",
+    "a list or queryset issues one query per row, or you are deciding where business logic lives",
+    "you change a model and write a migration",
+    "you add a signal, cache, transaction, serializer or viewset"
+  ],
+  "version": 1
+}

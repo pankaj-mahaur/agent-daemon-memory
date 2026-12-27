@@ -1,0 +1,22 @@
+{"schema": 1, "item": "test-harden", "cases": [
+  {"id": "f1", "q": "check whether our test suite actually tests anything", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "just run the test suite and tell me what fails", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "f2", "q": "the whole suite was green and the release still broke for real users", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "this test fails about one time in ten on CI, make it stable", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "f3", "q": "prove the migration gate would really fail if the migration were wrong, since we cannot undo it", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "write the tests first for the new refund feature and then implement it", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "f4", "q": "I want to trust the deploy check before it guards a production deletion", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "review this diff and check nobody weakened or skipped assertions", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f5", "q": "the vendor changed their API version and our mocked tests keep passing anyway", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "list every mock in the suite and flag the ones that replace the thing under test", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+  {"id": "f6", "q": "are these tests hollow", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "add characterization tests to old code that has none", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "f7", "q": "um so all the tests pass but honestly I do not believe them, can you try breaking the code and see", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "add a test so this fixed bug never comes back", "expect": "not", "style": "near-miss", "competitor": "regression-test-for-bug"},
+  {"id": "f8", "q": "mutate the code on purpose and see which tests notice", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "my lint script exits zero even when it scanned no files, what other ways can a check mislead", "expect": "not", "style": "near-miss", "competitor": "checks-that-can-lie"},
+  {"id": "f9", "q": "our fixtures may no longer match the real protocol, find what the passing tests are missing", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "tests interfere with each other through a shared database, isolate them", "expect": "not", "style": "direct", "competitor": "flake-hunt"},
+  {"id": "f10", "q": "make the existing green tests strong enough that a real defect turns them red", "expect": "find", "style": "goal"},
+  {"id": "n10", "q": "I want a written rule that every new check is shown failing once", "expect": "not", "style": "goal", "competitor": "verification-evidence-rules"}
+]}

@@ -1,0 +1,102 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when images make a page jump, the largest paint is slow, opening a view stutters, or you need the right sizes and srcset for a card or grid. Each rule has a check.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "responsive-images",
+  "keywords": [
+    "srcset",
+    "sizes attribute",
+    "lazy loading",
+    "fetchpriority",
+    "layout shift",
+    "lcp",
+    "image decode",
+    "picture element",
+    "aspect-ratio",
+    "avif"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing format and scale when exporting from a design",
+      "use": "design-asset-export"
+    },
+    {
+      "text": "measuring the speed of a whole page",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e4185c1f"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "design-asset-export",
+      "note": "use when choosing format and scale while exporting from a design"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "performance",
+  "summary": "Stop images slowing or shifting a page. Use when images jump or load late. Not for export formats, use design-asset-export.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Responsive image rules",
+  "use_when": [
+    "the page jumps as images load",
+    "the largest contentful paint is an image and it is slow",
+    "you need the sizes and srcset values for a card, grid or hero",
+    "showing a photo makes the page stutter"
+  ],
+  "version": 1
+}

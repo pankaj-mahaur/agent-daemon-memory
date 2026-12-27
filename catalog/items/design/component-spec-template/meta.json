@@ -1,0 +1,86 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you need a written spec for one UI component, before building or for handoff: anatomy, variants, sizes, state tokens, keyboard and announcements, content rules, open questions.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop what no longer holds"
+  },
+  "id": "component-spec-template",
+  "keywords": [
+    "component spec",
+    "component documentation",
+    "handoff",
+    "states",
+    "anatomy",
+    "keyboard behaviour",
+    "design spec"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "variant code and class merging",
+      "use": "component-authoring-contract"
+    },
+    {
+      "text": "project-wide design rules and tokens",
+      "use": "design-contract"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "328e13b0"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Fill-in spec for one UI component. Use when its behaviour must be written down.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Component spec",
+  "use_when": [
+    "a component is about to be designed or built and its behaviour is not written down",
+    "a built component needs documentation for reuse or handoff",
+    "review finds states or keys nobody decided"
+  ],
+  "version": 1
+}

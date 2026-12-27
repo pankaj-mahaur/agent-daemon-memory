@@ -1,57 +1,83 @@
 ---
 name: stakeholder-message
-description: "Text for someone else (a client, a lead, a colleague): a short plain message ready to paste, built from what the session already knows. You send it yourself. Typed only."
-argument-hint: "<who it is for and what it needs to say>"
+description: "Use when you need the words to tell or ask someone: a message or email to a client, customer, boss or teammate with a question, a delay, a problem or a done report. Gives paste-ready text."
+argument-hint: "[who it goes to] [what it is about]"
 ---
+# Stakeholder message
 
-# Stakeholder message: the text, ready to paste
+A short message someone else will read, ready to paste. You send it; nothing is sent for you.
 
-Message: $ARGUMENTS
+## When to use
 
-You need words for a person: a lead, a client, a colleague. The session already holds the facts. The job is to hand over a clean block of text quickly, not to investigate.
-It writes the text and stops. Sending is your action.
+- You need to ask a manager, client or reviewer something and want the wording.
+- Work is finished or blocked and somebody has to be told.
+- You have a rough message and want it cleaned up.
 
-**Use when**
+## Not for
 
-- You ask what to say or send to someone.
-- You paste your own draft and ask to fix it up.
-- You want a status update, a question for a lead, or a one-paragraph summary for a time-tracking note.
+- A message that has to sound like your own writing, such as an application or a public post. Use <<item:draft-in-voice>>.
+- Walking you through what was just built or changed. Ask for a plain-words debrief instead.
+- A long document or article.
 
 ## Steps
 
-1. **Produce the text immediately** from what the session already knows. Do not re-read files or the commit log first unless a fact is genuinely unknown; if one is, ask for that single fact.
-2. **Plain language.** Write in the language the recipient uses. No slang, no private shorthand, no mixing languages.
-3. **Plain text.** No markdown, no symbol bullets, no headers, no code fences inside the message. Chat and mail apps show them as clutter.
-4. **Short.** One short paragraph by default, three or four sentences. Longer only if you ask.
-5. **Match the purpose:**
-   - *asking:* the question first, then one line of context, then what you have already tried
-   - *reporting done:* what is done, where to see it, what is next
-   - *reporting a problem:* what happened, the impact, what you need from them
-6. **Keep your content when polishing.** Fix grammar and order. Do not add claims, promises, dates or apologies you did not make.
-7. **Check every fact in it:** names, numbers, branch names, links, dates.
-8. **Deliver it as one block,** so it copies cleanly, with nothing after it except one line if something needs your confirmation.
-9. **Never send it.** Sending is your action unless you explicitly say to send that message to that person.
+### Parameters
 
-## Example
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | glance |
+| scope | brief |
+| roles | none |
+| gate | review, per-action |
+| isolation | none |
 
-You ask for a note to your lead about the chat page:
+1. Write from what the conversation already holds. Do not reread logs or files to "get the full picture": a delayed two-line message costs more than a missing detail. If one needed fact is unknown, ask for that one fact and nothing else.
+2. Take the recipient's language. If nothing says otherwise, use plain English, even when you were asked in another language.
+3. Pick the purpose and keep its order.
 
-```print
-Hi, the chat page is complete and pushed to the feature branch. Streaming responses, source citations and the empty and error states all work. Could you review it when you get a chance? Next I plan to start on the history sidebar unless you would prefer something else first.
+| Purpose | Order |
+|---|---|
+| Asking | the question, one line of context, what you tried or the options you see |
+| Done | what is finished, where to see it, what happens next |
+| Problem | what happened, who or what it affects, what you need from them |
+
+4. Keep it to one paragraph of 3 or 4 sentences. Go longer only when asked. A request for "shorter" holds for the rest of the session.
+5. Write plain text: no headings, bold, list symbols or code fences inside the message, because many chat and mail boxes show them as raw characters.
+6. When polishing a draft, fix grammar and order only. Add no claim, promise, date or apology that the writer did not make. If something in it looks wrong, say so below the message and leave the decision to them.
+7. Trace each name, number, link, branch and date to something already in the conversation. If one cannot be traced, do that single lookup or ask for that fact. State the real level of testing: run once is not "tested".
+8. Put the message in one code block so it copies cleanly. After it, add at most one line, and only for something that needs confirming.
+
+Shape for a question:
+
+```text
+Should the export keep the old column names or switch to the new ones? The
+import on the other side still expects the old ones. I can do either today;
+keeping the old ones is the smaller change.
 ```
 
-## Stop and ask
+## Stops
 
-- When a fact in the message is unknown and cannot be read from the session.
-- Before sending anything to anyone.
+- A fact the message depends on is unknown and not in the conversation: ask for it.
+- The request is to send it: sending, posting or forwarding needs an explicit instruction naming the message and the recipient.
+- The draft claims something the session shows is false: say which part before handing over.
 
 ## Done means
 
-You have one short, plain, fact-checked block of text and nothing was sent. Hand any lesson worth keeping to wrap-up.
+- One block of plain text that can be pasted with no editing.
+- The first sentence carries the purpose, so a reader who stops there still knows what is wanted.
+- Every fact in it has a source in the conversation or was confirmed.
+- Any lesson about how this person writes to this recipient was offered at wrap-up.
+
+Check before handing over: read only the first sentence and say what the reader would do next. If you cannot, reorder.
 
 ## Failure modes
 
-- "Let me check the log for a complete picture first" when you asked for the text.
-- Markdown in a chat message.
-- Padding: greetings that add nothing, "I hope you are doing well", "please let me know if you have any questions".
-- Overclaiming: "fully tested" when it was run once.
+- Investigating first and producing the text late, when the person was waiting to send it.
+- Padding with greetings, well-wishes and closing offers that carry nothing.
+- Making a tentative statement firmer while tidying the grammar.
+- Writing for yourself: internal names and file paths that mean nothing to the reader.
+
+## Project add-on
+
+Empty by default. A project can add its recipients, the language and tone each expects, and the status format they prefer.

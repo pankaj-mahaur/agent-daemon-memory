@@ -1,0 +1,89 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when you doubt that a test really tests anything. Comment out, flip or remove the safeguard on a copy, confirm a test fails for that reason, then put it back.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "mutation-check-guards",
+  "keywords": [
+    "would the tests catch it",
+    "does this test actually test anything",
+    "break the code on purpose",
+    "remove the check and see",
+    "make sure the test can fail",
+    "test always passes",
+    "sabotage a check",
+    "gate really blocks",
+    "mutation check"
+  ],
+  "kind": "skill",
+  "not_for": [
+    {
+      "text": "auditing a whole suite for tests that pass vacuously",
+      "use": null
+    },
+    {
+      "text": "writing ordinary tests",
+      "use": null
+    },
+    {
+      "text": "making tests faster",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "feca0649"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "part-delivery",
+  "summary": "Break a check on purpose to see the tests go red. Use when you doubt a test would catch it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Mutation check a guard",
+  "use_when": [
+    "tests pass but you do not trust that they would fail if the code were wrong",
+    "you want to comment out or remove a permission, token or validation check and see if a test fails",
+    "you want to be sure a gate really blocks, or a test that only ever passed can fail",
+    "you want to sabotage a check you wrote and see if the tests catch it"
+  ],
+  "version": 1
+}

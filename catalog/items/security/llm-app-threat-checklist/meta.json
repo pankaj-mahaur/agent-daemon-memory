@@ -1,0 +1,94 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use for an LLM security review of a chatbot, assistant or agent: prompt injection, data leaks, risky tool actions, runaway cost. What to guard and how to test it works.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "llm-app-threat-checklist",
+  "keywords": [
+    "llm security review",
+    "chatbot security",
+    "ai agent security",
+    "prompt injection",
+    "jailbreak",
+    "guardrails",
+    "data leak",
+    "risky tool actions",
+    "cost abuse",
+    "threat model"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "safely changing a prompt, model or fallback",
+      "use": "llm-feature-change"
+    },
+    {
+      "text": "general application security beyond the model",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3b3242b0"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "What can go wrong with a chatbot or LLM app and how to guard it. Use when reviewing one.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "LLM app threat checklist",
+  "use_when": [
+    "a security review of an AI feature, chatbot or agent is wanted before launch",
+    "a bot could leak another user's data, its hidden prompt or secret keys",
+    "an agent can send, delete, pay or run things and you worry a document or web page could trick it",
+    "someone could abuse the model calls and run up a huge bill, or you want to test whether the guardrails stop it"
+  ],
+  "version": 1
+}

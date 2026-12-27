@@ -1,0 +1,16 @@
+{"schema": 1, "item": "migration-engine-cards", "cases": [
+  {"id": "f1", "q": "What does SQLite allow with ALTER TABLE, and when do I have to rebuild the table?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I need the per-tool rules for writing a safe schema migration in Django.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Adding an index in Postgres locked writes on a busy table during the release.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Alembic autogenerate pitfalls", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "The service restarts over and over because the same migration file fails on every boot.", "expect": "not", "style": "near-miss", "competitor": "migration-rerun-loop-recovery"},
+  {"id": "f5", "q": "I want to know the MySQL specific hazards before altering a large table online.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "For this column removal, should the code ship first or the database change?", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"},
+  {"id": "f6", "q": "so we use prisma and I want to rename a column without it dropping the data, what should I watch for", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "How does Drizzle or Kysely handle a rename, and what should I check in the generated SQL?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "The migration reported success, how could it still be broken without me noticing?", "expect": "not", "style": "near-miss", "competitor": "traps-data-and-migrations"},
+  {"id": "n4", "q": "Which column type and index should I choose for tags in Postgres?", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f8", "q": "Show me the engine specific notes for adding a foreign key to an existing table.", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "Our very old MariaDB server may be silently truncating data, how can I probe for that?", "expect": "not", "style": "near-miss", "competitor": "legacy-mysql-mariadb-traps"},
+  {"id": "f9", "q": "The generated migration wants to drop and recreate my table after a small model edit.", "expect": "find", "style": "symptom"}
+]}

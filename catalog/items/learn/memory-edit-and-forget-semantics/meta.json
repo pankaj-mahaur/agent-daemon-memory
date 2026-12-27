@@ -1,0 +1,87 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when designing or reviewing how people see, edit and erase what an agent remembers about them. Sets what edit and forget must do, including derived rules, logs and tracked files.",
+  "eval": {
+    "cases": 9,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "memory-edit-and-forget-semantics",
+  "keywords": [
+    "forget memory",
+    "right to erase",
+    "edit memory",
+    "memory management",
+    "derived rules"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "who is allowed to run the changing actions",
+      "use": "human-gated-memory-changes"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "bd350d00"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "human-gated-memory-changes",
+      "note": "use for who may run changes when an agent writes its own memory"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "memory-upkeep",
+  "summary": "What edit and erase must do. Use when designing memory management. Not for who may run it, use human-gated-memory-changes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Edit and forget semantics",
+  "use_when": [
+    "you design or review how a person views, edits or erases what an agent remembers",
+    "a forgotten memory still turns up or a derived rule keeps acting",
+    "you need a right-to-erase checklist for an agent memory store"
+  ],
+  "version": 1
+}

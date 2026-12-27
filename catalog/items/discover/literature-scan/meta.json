@@ -1,0 +1,109 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use for a literature review: find and compare studies, what the research or evidence says, why papers contradict each other. Returns a shortlist, a row per source and a synthesis.",
+  "eval": {
+    "cases": 19,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "literature-scan",
+  "keywords": [
+    "literature review",
+    "research papers",
+    "what research says",
+    "studies disagree",
+    "find studies",
+    "evidence",
+    "prior work",
+    "academic sources",
+    "cite",
+    "synthesis"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "current-docs-lookup",
+      "research"
+    ],
+    "requires": [
+      "deep-sweep",
+      "research-note"
+    ]
+  },
+  "needs": [
+    "web",
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "one library or API question for the version in use",
+      "use": "current-docs-lookup"
+    },
+    {
+      "text": "choosing a tool or vendor from current facts",
+      "use": "research"
+    },
+    {
+      "text": "a single quick fact",
+      "use": null
+    },
+    {
+      "text": "drafting and publishing the article itself",
+      "use": "article-pipeline"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9cbc0c7f"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Review what several papers or studies say on a question. Use when they disagree or one is not enough.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Literature scan",
+  "use_when": [
+    "you want to know what published research or the evidence says about a topic",
+    "two papers or reports reach opposite conclusions and you want to know why",
+    "a claim in a write-up should be backed by several studies, not a single blog post",
+    "prior work should be gathered and compared before a decision"
+  ],
+  "version": 1
+}

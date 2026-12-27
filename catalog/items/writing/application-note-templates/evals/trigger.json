@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "application-note-templates",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a short template for applying to this role by direct message",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "I need to tell my manager the feature is blocked and ask how to proceed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f2",
+   "q": "I keep sending long cover letters and never hear back from anyone",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Our sellers have nothing good to send prospects when the same objection comes up",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "sales-collateral"
+  },
+  {
+   "id": "f3",
+   "q": "What is the briefest way to put myself forward for an opening and show one thing I built",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "How should I order a message that turns down a request from a colleague",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "message-shapes"
+  },
+  {
+   "id": "f4",
+   "q": "I want a reviewer with a huge stack of applicants to notice mine in a few seconds",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Read this draft and flag whatever sounds padded or generic before I send it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "copy-editor"
+  },
+  {
+   "id": "f5",
+   "q": "job application note",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Write a product requirements document for the job board feature",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "write-prd"
+  },
+  {
+   "id": "f6",
+   "q": "um there is this opening on a team I like and the box only takes a few lines what should I put in there",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Help me pitch myself for a freelance gig in a handful of sentences with a link to my work",
+   "expect": "find",
+   "style": "paraphrase"
+  }
+ ]
+}

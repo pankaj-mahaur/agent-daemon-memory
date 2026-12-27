@@ -1,0 +1,14 @@
+{"schema": 1, "item": "query-performance-review", "cases": [
+  {"id": "f1", "q": "This search request is slow on real data, please review the query behind it.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Which Postgres index types exist and what is each one for?", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f2", "q": "The invoices page was quick at launch and now crawls with a few hundred thousand rows.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Look up what lock level a concurrent index build takes.", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f3", "q": "I want to bring this dashboard call from six seconds down to under one and show the before and after.", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "slow query review", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "How do I read a bitmap heap scan line in an explain output?", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f5", "q": "Someone suggested indexing the created date column, but nobody has said what it would speed up.", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "so um the api takes forever once a user has lots of records, can you dig into the database side", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Remind me of the syntax for a partial index in Postgres.", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f7", "q": "Our database is doing far too much work to return twenty rows for one screen.", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "Response time for listing projects keeps climbing as each account piles up more items.", "expect": "find", "style": "symptom"}
+]}

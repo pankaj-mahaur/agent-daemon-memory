@@ -1,0 +1,16 @@
+{"schema": 1, "item": "form-autosave-contract", "cases": [
+  {"id": "f1", "q": "Add autosave to our long application form without weakening the server checks.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Half-typed drafts are overwriting the version the visitor already submitted.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Save what people type as they go, so that nothing is lost if they close the tab.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "partial lead capture rules", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "Review the labels, error messages and submit button on our signup form.", "expect": "not", "style": "near-miss", "competitor": "form-ux-checklist"},
+  {"id": "f5", "q": "We want to follow up with people who abandon the quote form, and do it in a privacy respecting way.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Let users upload attachments from the form straight to object storage with size limits.", "expect": "not", "style": "near-miss", "competitor": "presigned-upload-recipe"},
+  {"id": "f6", "q": "Our analytics counts one person as three conversions because every saved draft fires the event.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "The public enquiry page stores entries field by field, how do I stop bots flooding that endpoint?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Check the handler that receives form submissions from a third party as webhooks.", "expect": "not", "style": "near-miss", "competitor": "webhook-receiver-checklist"},
+  {"id": "n4", "q": "Marketing and sales need agreed lead stages with owners and hand-off time limits.", "expect": "not", "style": "near-miss", "competitor": "lifecycle-definitions"},
+  {"id": "f8", "q": "so the form should save in the background while they type and then the final submit still has to validate everything", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "Write the follow-up email sequence for people who signed up and went quiet.", "expect": "not", "style": "near-miss", "competitor": "email-lifecycle"},
+  {"id": "f9", "q": "What rules should a save-as-you-type endpoint follow for a multi-step checkout form?", "expect": "find", "style": "direct"}
+]}

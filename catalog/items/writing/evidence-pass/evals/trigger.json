@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "evidence-pass",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "before we act on these design docs, check that every file and log they cite actually says what they claim",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "is the login endpoint actually working right now? prove it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "proof-by-change-type"
+  },
+  {
+   "id": "f2",
+   "q": "these five reports reference tickets and transcripts, verify the citations hold up",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n2",
+   "q": "tag each thing you told me as seen, guessed or assumed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-evidence-self-audit"
+  },
+  {
+   "id": "f3",
+   "q": "the team is about to approve this proposal set, go through the sources behind each statement",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n3",
+   "q": "find broken links in our docs site",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-reality-test"
+  },
+  {
+   "id": "f4",
+   "q": "do the documents in this folder really match the sources they point to?",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "update the README so it matches the current code",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-reality-test"
+  },
+  {
+   "id": "f5",
+   "q": "audit the references in our incident write-ups before management decides on them",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "summarize these meeting transcripts",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "catch-up"
+  },
+  {
+   "id": "f6",
+   "q": "someone is going to build from this research pack, make sure its quoted evidence exists",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "look into how other products handle offline sync and cite sources",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research"
+  },
+  {
+   "id": "f7",
+   "q": "cross check all the citations across these planning documents",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "review this document for grammar and tone",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prose-check"
+  },
+  {
+   "id": "f8",
+   "q": "the handover docs quote logs and code files, confirm those quotes are real before anyone relies on them",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "double check the subagent's report that all tests passed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-check"
+  },
+  {
+   "id": "f9",
+   "q": "run through this stack of findings files and flag any claim whose source doesn't support it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "rename the variables in this module",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "refactor"
+  },
+  {
+   "id": "f10",
+   "q": "check whether the sources given in all these docs really say that, before anyone acts",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "design a database schema for bookings",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "spec-to-ship"
+  }
+ ]
+}

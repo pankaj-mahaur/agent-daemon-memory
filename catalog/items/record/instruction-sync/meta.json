@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when two assistants read separate copies of the same rules and one is behind: an edit to carry over, different behaviour, or a removed folder still named.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "December 2026",
+        "what": "Claude Code memory documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "instruction-sync",
+  "keywords": [
+    "instruction files",
+    "rules file",
+    "agents file",
+    "two assistants",
+    "other copy",
+    "instruction drift",
+    "out of sync"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing or slimming an instruction file",
+      "use": "instruction-file"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "73e8576c"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "doc-upkeep",
+  "summary": "Keep two coding assistants' rule files the same. Use when one was edited or they behave differently.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Instruction twin sync",
+  "use_when": [
+    "you edited the rules or instructions file one coding assistant reads and the other assistant's copy needs the same change",
+    "two agents were meant to get the same rules but one behaves differently or seems behind",
+    "one copy still points at a folder or file that was removed",
+    "a skill folder kept for two agent hosts may have drifted"
+  ],
+  "version": 1
+}

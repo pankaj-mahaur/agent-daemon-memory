@@ -1,0 +1,22 @@
+{"schema": 1, "item": "out-of-scope-log", "cases": [
+  {"id": "f1", "q": "we decided not to build dark mode, record that so it stops coming back", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "park this idea so we can build it in a later sprint", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "f2", "q": "the same feature request keeps returning and we argue it from scratch every time", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "go through the open issues and decide which need attention", "expect": "not", "style": "near-miss", "competitor": "issue-triage"},
+  {"id": "f3", "q": "give me a template for writing down ideas we have turned down and why", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "which of these features should we do first", "expect": "not", "style": "near-miss", "competitor": "prioritization-methods"},
+  {"id": "f4", "q": "rejected features file", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "write requirements for the export feature we agreed to build", "expect": "not", "style": "direct", "competitor": "prd"},
+  {"id": "f5", "q": "I want future contributors to see what we will not do before they open a request", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "um we keep saying no to the plugin system can you put that reason somewhere permanent", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Give me a template for recording feature ideas we have decided not to build, with the reason.", "expect": "find", "style": "direct"},
+  {"id": "f8", "q": "People keep asking for the same thing we already turned down and we argue it again every time.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Keep a list of the work we intend to get to later.", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "f9", "q": "I want a written record of rejected requests so the next person can see why and who asked.", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Sort the new incoming tickets, label them and close the duplicates.", "expect": "not", "style": "near-miss", "competitor": "issue-triage"},
+  {"id": "f10", "q": "declined requests record", "expect": "find", "style": "terse"},
+  {"id": "f11", "q": "Make a note per idea we said no to, listing each time someone raised it again.", "expect": "find", "style": "paraphrase"},
+  {"id": "f12", "q": "so we keep saying no to dark mode exports and stuff, can we write down why somewhere for next time", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Write a requirements document for the new export feature, including what it will not cover.", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f13", "q": "Where do we keep the reasoning behind refused enhancements, grouped by the underlying concept?", "expect": "find", "style": "paraphrase"}
+]}

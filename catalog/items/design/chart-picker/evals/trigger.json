@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "chart-picker",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "which kind of graph should I use to show how signups changed month by month",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "my pie has eleven slices and nobody can read it, what should I draw instead",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want readers to compare revenue across regions at a glance, what visual fits",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "help me choose a chart type for showing the distribution of response times",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "best way to visualise the relationship between price and units sold",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "which chart for part-to-whole",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "um i have users dropping off between steps what sort of diagram shows that flow",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "the lines on my plot are told apart only by colour and some people cannot distinguish them",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "plan which metrics go on our service dashboard so it helps during an incident",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ops-dashboard-plan"
+  },
+  {
+   "id": "n2",
+   "q": "pick a heading and body typeface pairing for our analytics report",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "font-pairings"
+  },
+  {
+   "id": "n3",
+   "q": "build me a slide deck presenting last quarter's numbers to the team",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "slide-deck"
+  },
+  {
+   "id": "n4",
+   "q": "give me a set of consistent line icons for the dashboard sidebar",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "icon-set"
+  },
+  {
+   "id": "n5",
+   "q": "which overall look should this dashboard have, flat, glassy or something bolder",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "visual-style-catalog"
+  },
+  {
+   "id": "n6",
+   "q": "backfill the new totals column so the reports are correct for old orders",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "data-backfill"
+  }
+ ]
+}

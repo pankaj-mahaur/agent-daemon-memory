@@ -1,0 +1,91 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when preparing for or reviewing a compliance audit and you want the recurring traps: symptom, cause, fix and when the lesson does not apply.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "legal",
+    "review_every_days": 180,
+    "verify_hint": "Check any duty against the current text."
+  },
+  "gate": [],
+  "id": "compliance-traps",
+  "keywords": [
+    "audit findings",
+    "evidence gaps",
+    "compliance pitfalls",
+    "lessons",
+    "offboarding"
+  ],
+  "kind": "learning",
+  "links": {
+    "pairs_with": [
+      "audit-prep",
+      "framework-audit-cards"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the readiness check itself",
+      "use": "audit-prep"
+    },
+    {
+      "text": "per-framework auditor questions",
+      "use": "framework-audit-cards"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b18a0eab"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "compliance-frameworks",
+  "summary": "Recurring audit traps with cause and fix. Use when preparing for or reviewing an audit.",
+  "tags": {
+    "field": [
+      "software",
+      "compliance"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Compliance audit traps",
+  "use_when": [
+    "you are preparing evidence and want to know what usually fails",
+    "an audit finding looks familiar and you want its likely cause"
+  ],
+  "version": 1
+}

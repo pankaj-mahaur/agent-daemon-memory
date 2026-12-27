@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "plan-short",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a one page plan for this change before you start coding.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Sketch on a single sheet what you intend to modify, which files, and how we will check it.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "You jumped straight into editing and I had no idea which files would be touched.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Before touching anything, write up briefly the approach, the edge cases and how it gets verified.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want to approve the approach to this small feature quickly, without reading a huge document.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "short plan template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "Summarise the intended modification compactly so I can read it in two minutes.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "um can you just write me a quick little plan for this fix before you do it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f9",
+   "q": "Every proposal you send runs to many screens and I never finish reading them.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "Fill in a brief plan with context, the change, affected files and verification.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "This rewrite will run for weeks over several sessions, so set up a plan file we keep updating.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-file"
+  },
+  {
+   "id": "n2",
+   "q": "Review our plan over and over until no serious finding is left.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-loop"
+  },
+  {
+   "id": "n3",
+   "q": "Write a full product requirements document for the new billing feature.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd"
+  },
+  {
+   "id": "n4",
+   "q": "Break the approved requirements into tracker issues, one per vertical slice.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-to-issues"
+  },
+  {
+   "id": "n5",
+   "q": "Stop before editing and wait until I sign off on the plan.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plan-gate"
+  },
+  {
+   "id": "n6",
+   "q": "Write a fix specification for this defect with root cause and reproduction steps.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bug-spec"
+  },
+  {
+   "id": "n7",
+   "q": "Record why we chose the queue over cron so the decision is kept.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adr"
+  },
+  {
+   "id": "n8",
+   "q": "Make a table of next month's blog posts and newsletter issues with owner and state for each.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-calendar"
+  },
+  {
+   "id": "n9",
+   "q": "Ask me hard questions about this design until the weak spots show.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "grill"
+  },
+  {
+   "id": "n10",
+   "q": "Keep a running log of what got done today.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "daily-log"
+  }
+ ]
+}

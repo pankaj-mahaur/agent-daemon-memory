@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "capability-audit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Audit what the agent can do on this machine and what is worth adding.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I am setting up a new laptop and need to work out which extensions and connectors deserve a place.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "Nobody can tell me whether this assistant is able to reach our issue tracker or only the files.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Which tool servers are actually wired up here and which are just configured but unused?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I keep wanting the release steps automated and cannot decide whether that should be a hook, a skill or an agent.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "I want a lean setup where every added plugin covers a real need and nothing overlaps.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f7",
+   "q": "what can you do here",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f8",
+   "q": "We have piled on so many plugins that two of them do the same job, and I am about to add more.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f9",
+   "q": "so before I go installing a bunch more stuff can you look at what is already set up and what I would really need",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Check which connectors are connected in this project setup.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "From this catalog, pick the items we should switch on for this repository.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "n2",
+   "q": "Which of the available catalog skills should be enabled for a mobile app project like this one?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "n3",
+   "q": "Put together the set of library entries this project turns on, and leave the rest off.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "n4",
+   "q": "We enabled far too many catalog items here; choose the ones that belong to this codebase.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "n5",
+   "q": "Match the catalog against our stack and tell me which items to activate.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "n6",
+   "q": "Which catalog entries fit a project with a web app and a worker? Recommend a set.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "kit"
+  },
+  {
+   "id": "n7",
+   "q": "choose catalog items for project",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "kit"
+  },
+  {
+   "id": "n8",
+   "q": "Give this new service a starter selection of rules and workflows from the catalog.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "n9",
+   "q": "Should the accessibility and database items from the catalog be turned on in this repo?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "n10",
+   "q": "Update which catalog items this project uses now that we added a payments module.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  }
+ ]
+}

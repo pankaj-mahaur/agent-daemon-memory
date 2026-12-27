@@ -1,0 +1,12 @@
+{"schema": 1, "item": "responsible-disclosure-playbook", "cases": [
+  {"id": "f1", "q": "I found a security hole in a vendor service, how do I report it properly?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Give me the fields for writing up this security finding.", "expect": "not", "style": "near-miss", "competitor": "vulnerability-report-template"},
+  {"id": "f2", "q": "A stranger emailed us saying our site leaks data and we do not know what to reply.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Format our audit findings the same way, with severity and reproduction steps.", "expect": "not", "style": "near-miss", "competitor": "vulnerability-report-template"},
+  {"id": "f3", "q": "Who do I contact first, which dates do I note, and how long before going public?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Draft the write-up of the flaw with steps to reproduce and impact.", "expect": "not", "style": "near-miss", "competitor": "vulnerability-report-template"},
+  {"id": "f4", "q": "I want coordinated publication of a flaw with a fair embargo window.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Which details does the vendor copy of a finding need compared with the audit copy?", "expect": "not", "style": "near-miss", "competitor": "vulnerability-report-template"},
+  {"id": "f5", "q": "security.txt and CVE process", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "A tracking row and a last check before I send the finding.", "expect": "not", "style": "near-miss", "competitor": "vulnerability-report-template"}
+]}

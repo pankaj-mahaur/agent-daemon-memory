@@ -1,73 +1,101 @@
 {
-  "schema": 1,
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Search words rewritten; text reworded into the standard sections, steps the same.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use for releasing finished work to a branch, PR or production: pre-flight, a yes per step, the project's deploy script, proof the new build answers. Prints the push command, never pushes; typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "ship-it",
+  "keywords": [
+    "release to production",
+    "push to production",
+    "merge and deploy",
+    "get fix to customers",
+    "check the live page",
+    "merged but not live",
+    "ship the feature",
+    "go live",
+    "deploy and verify",
+    "pull request",
+    "rollout"
+  ],
   "kind": "preset",
-  "title": "Ship it",
-  "summary": "Take finished work live with a yes per action and proof. Use when work must reach production. Not for a plain commit and push, use commit-ship.",
-  "description": "Take finished work to a branch, a PR or production: pre-flight, a per-action yes, the project's own deploy path, and a live check that proves the new build answers. Prints the push command; never pushes. Typed only.",
-  "use_when": [
-    "finished work must go to a branch, a pull request or production",
-    "a merged change has to reach customers and the live site has to show it"
+  "needs": [
+    "git",
+    "shell"
   ],
   "not_for": [
     {
       "text": "a commit and push with no release steps",
       "use": "commit-ship"
+    },
+    {
+      "text": "undoing a release that broke the live site",
+      "use": "rollback-release"
+    },
+    {
+      "text": "writing what is new in a version for users",
+      "use": "write-release-notes"
     }
   ],
-  "keywords": ["deploy", "release", "go live", "production", "pull request", "rollout", "verify live", "pre-flight", "new build", "deployed", "serving new version", "to users"],
-  "category": "ship",
-  "sub": "release",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "ship"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "git",
-    "shell"
-  ],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "16d7391b"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
   "siblings": [
     {
       "id": "commit-ship",
       "note": "use for a commit and push with no release steps"
     }
   ],
-  "delivery": "typed",
-  "provenance": {
-    "origin": "own",
-    "written": "fresh",
-    "license": "MIT",
-    "lineage": [
-      "16d7391b"
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Take a finished feature through pull request, merge and deployment to users. Use when done work must reach the live site. Not for a plain commit and push, use commit-ship.",
+  "tags": {
+    "field": [
+      "software"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "tier": "curated",
+  "title": "Ship it: release to production",
+  "use_when": [
+    "take this finished branch through a pull request, merge and deployment to production",
+    "deploy the feature to the hosting platform and verify the new version is really what users get",
+    "we merged the change but the public site still looks the same",
+    "deliver tested work all the way to users, with a backup and a way to roll back"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

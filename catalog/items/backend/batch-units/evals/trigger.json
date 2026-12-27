@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "item": "batch-units",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "rewrite all of these product descriptions in the same style, there are about twenty",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "add the same header block to each of these fifteen blog posts",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "upgrade the deprecated call across the whole repository and keep the tests green",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "strangler-migration"
+  },
+  {
+   "id": "f3",
+   "q": "reformat these records one by one, none of them depends on the others",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "retag all these images",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "work through this two hundred item audit over many sessions, ticking items off",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "checklist-harness"
+  },
+  {
+   "id": "f5",
+   "q": "doing these one at a time is painfully slow and by the tenth the quality drifts",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "I want every one of the twelve bios done to one standard and none skipped",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f7",
+   "q": "um can you take this folder of captions and do the same thing to every single one",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n3",
+   "q": "render a whole set of video variants from one template and check the media",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-batch"
+  },
+  {
+   "id": "f8",
+   "q": "resize each of these eighteen pictures and name them consistently",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n4",
+   "q": "build the features on this list one after another, each proved by a check script",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "feature-list-run"
+  },
+  {
+   "id": "n5",
+   "q": "read all the interview notes together and give me one judgement on the themes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "architecture-review"
+  }
+ ]
+}

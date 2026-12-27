@@ -1,0 +1,92 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when sessions feel slow or full, or before adding skills, agents or tool servers. Ranks what loads into the context window and the savings, report only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "verify_hint": "re-check how the host reports token figures and what it loads at start or on demand"
+  },
+  "gate": [],
+  "id": "context-budget-audit",
+  "keywords": [
+    "context budget",
+    "token usage",
+    "context window",
+    "tool schemas",
+    "instruction bloat"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "model-tier-routing"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "finding items that are never used, or a full clean-up pass",
+      "use": null
+    },
+    {
+      "text": "choosing which model runs which job",
+      "use": "model-tier-routing"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "4cd8a147"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "context-and-cost",
+  "summary": "Ranks what fills the context window. Use when sessions feel full or before adding skills or tool servers.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Context budget audit",
+  "use_when": [
+    "sessions feel slow or output quality dropped after the setup grew",
+    "skills, agents, rules or tool servers were added recently",
+    "you want to know whether there is room before adding more"
+  ],
+  "version": 1
+}

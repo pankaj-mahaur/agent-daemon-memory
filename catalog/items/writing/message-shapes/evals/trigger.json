@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "message-shapes",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What order should the parts go in when I ask my lead to approve a purchase",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write the wording I can paste to tell the client the work is done and what I need from them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f2",
+   "q": "I have rewritten this note saying we will miss Friday three times and it still sounds like an excuse",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Give me a short note to send when applying for an open position",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "application-note-templates"
+  },
+  {
+   "id": "f3",
+   "q": "How do I turn down extra work from a teammate without sounding cold",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Cut the filler from this email, it reads like every other email",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plain-english-swaps"
+  },
+  {
+   "id": "f4",
+   "q": "I want the person taking over my project to get everything they need from one message",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Make my drafts sound like me by building a card of how I write",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "voice-profile"
+  },
+  {
+   "id": "f5",
+   "q": "polite follow up structure",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Put together the changelog section for this version and credit the contributors",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "write-release-notes"
+  },
+  {
+   "id": "f6",
+   "q": "so my colleague has not replied in a week and I need to nudge them but I do not know what to put first",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Outline for commenting on a peer design draft so they know what to change",
+   "expect": "find",
+   "style": "paraphrase"
+  }
+ ]
+}

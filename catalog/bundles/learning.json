@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "learning",
+  "title": "Learning",
+  "summary": "Turn past work into lessons that stay true: capture safely, approve what is saved, recheck facts and promote repeated advice to rules.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": []
+  },
+  "members": [
+    {
+      "id": "retest-lessons",
+      "why": "see which old pitfalls still happen",
+      "on_demand": true
+    },
+    {
+      "id": "facts-recheck",
+      "why": "recheck documented facts",
+      "on_demand": true
+    },
+    {
+      "id": "rules-distill",
+      "why": "turn repeated advice into standing rules",
+      "on_demand": true
+    },
+    {
+      "id": "decision-review",
+      "why": "check that old decisions still hold",
+      "on_demand": true
+    },
+    {
+      "id": "lesson-safety-screen",
+      "why": "keep secrets and planted commands out",
+      "on_demand": true
+    },
+    {
+      "id": "learning-signal-guide",
+      "why": "what is worth recording",
+      "on_demand": true
+    },
+    {
+      "id": "lesson-note-shape",
+      "why": "the form of one stored lesson",
+      "on_demand": true
+    },
+    {
+      "id": "human-gated-memory-changes",
+      "why": "a person approves what is saved",
+      "on_demand": true
+    },
+    {
+      "id": "wrap-up",
+      "why": "capture lessons at session end"
+    },
+    {
+      "id": "learning-health",
+      "why": "check that lessons stop repeat mistakes"
+    },
+    {
+      "id": "memory-staleness-patterns",
+      "why": "spot memories that are now wrong",
+      "on_demand": true
+    },
+    {
+      "id": "memory-edit-and-forget-semantics",
+      "why": "what edit and erase must do",
+      "optional": true,
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

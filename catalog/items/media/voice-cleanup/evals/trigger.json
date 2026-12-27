@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "voice-cleanup",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Clean up my narration recording, it has retakes and filler words",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Cut this forty minute screen capture video down to eight minutes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f2",
+   "q": "Take out the fumbles, repeated sentences and asides to the editor from this spoken track",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "The music under my video drowns out the narrator, balance them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audio-mix-for-video"
+  },
+  {
+   "id": "f3",
+   "q": "I read the script aloud and kept restarting lines, give me one smooth take",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Generate a voiceover from this script with a speech model",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tts-voiceover-craft"
+  },
+  {
+   "id": "f4",
+   "q": "There is a constant hiss behind my voice and the breaths are really loud",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "The finished file is much quieter than the videos around it, fix the levels against the soundtrack",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audio-mix-for-video"
+  },
+  {
+   "id": "f5",
+   "q": "My spoken audio is full of ums and me saying cut that, make it presentable",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Turn my landscape talk recording into a vertical clip",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f6",
+   "q": "I want the voiceover I recorded to sound tidy and quiet before I use it",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "The finished video jumps in volume between scenes once effects and soundtrack are added",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audio-mix-for-video"
+  },
+  {
+   "id": "f7",
+   "q": "You can hear the air conditioner humming the whole time I am talking",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "The generated read sounds robotic and says our names wrong",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tts-voiceover-craft"
+  },
+  {
+   "id": "f8",
+   "q": "remove ums and background noise",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "Plan which sections of the recorded interview video stay to reach ten minutes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f9",
+   "q": "so I recorded myself talking and uh I messed up a bunch of times, can you fix that",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "Make narration for each scene from text so single lines can be regenerated later",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "tts-voiceover-craft"
+  },
+  {
+   "id": "f10",
+   "q": "Edit the mistakes out of this recorded voice track",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Pick which parts of the vlog stay and in what order",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  }
+ ]
+}

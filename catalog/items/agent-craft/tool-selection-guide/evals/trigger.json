@@ -1,0 +1,12 @@
+{"schema": 1, "item": "tool-selection-guide", "cases": [
+  {"id": "f1", "q": "is it worth building a code graph for this small repository or should I just search the files", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "huge command output keeps flooding the session and I wonder whether some sandbox tool would help", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "the context window is filled by too many servers and instruction files, measure what eats it", "expect": "not", "style": "near-miss", "competitor": "context-budget-audit"},
+  {"id": "f3", "q": "I want to know which helper actually saves effort before spending an hour installing it", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "I have to design the parameters and error messages of a new tool for an agent", "expect": "not", "style": "near-miss", "competitor": "agent-tool-design"},
+  {"id": "f4", "q": "should I pack the whole codebase into one file, index it, or drive a browser for this question", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "which of our skills and commands should handle this request", "expect": "not", "style": "near-miss", "competitor": "toolkit-routing"},
+  {"id": "f5", "q": "index or just grep", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "hmm before I set up one of those repo indexing things tell me when they actually pay off", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "review the tool list of our MCP server for confusing names and overlaps", "expect": "not", "style": "near-miss", "competitor": "mcp-tool-design-review"}
+]}

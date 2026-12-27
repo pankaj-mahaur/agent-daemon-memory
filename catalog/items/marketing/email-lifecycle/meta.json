@@ -1,0 +1,93 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when new accounts, quiet trial users or former customers need follow-up emails: welcome, onboarding or win-back series with triggers, delays and exits, ready for your tool; it sends nothing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "email-lifecycle",
+  "keywords": [
+    "follow-up emails",
+    "welcome sequence",
+    "drip campaign",
+    "onboarding emails",
+    "trial users go quiet",
+    "win back cancelled customers",
+    "re-engagement series",
+    "email automation"
+  ],
+  "kind": "preset",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "cold mail to strangers",
+      "use": null
+    },
+    {
+      "text": "cancel-flow or failed-payment messages",
+      "use": null
+    },
+    {
+      "text": "a one-off newsletter issue",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "b82f5c6f"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lifecycle-and-retention",
+  "summary": "Write timed follow-up emails for sign-ups, trials and lapsed users. Use when they hear nothing.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Email lifecycle sequence",
+  "use_when": [
+    "new accounts hear nothing after the confirmation message and need timed follow-ups that walk them to first value",
+    "trial users go quiet and you never write to them again",
+    "former customers who cancelled should get a series of emails giving them a reason to come back",
+    "a welcome, nurture, onboarding or re-engagement drip campaign is missing or weak"
+  ],
+  "version": 1
+}

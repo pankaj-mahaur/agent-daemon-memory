@@ -1,0 +1,22 @@
+{"schema": 1, "item": "design-decision-ledger", "cases": [
+  {"id": "f1", "q": "Give me a tracked file where we note the design choices that people keep trying to change back", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Someone reverted the button spacing we picked on purpose last month, because nothing said it was deliberate", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "I want one place listing which looks were approved and which were turned down, so nobody pitches them again", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Stop a later working session from undoing visual calls we already settled on this project", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "so the header stays left aligned even though the mockup centres it, write that down somewhere we will actually check", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "log of settled UI choices", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "We chose server rendering over a single page app after a long argument, write up why in its own file", "expect": "not", "style": "near-miss", "competitor": "adr"},
+  {"id": "n2", "q": "Turn our colours, type scale and spacing into shared variables every new screen has to use", "expect": "not", "style": "near-miss", "competitor": "token-system"},
+  {"id": "n3", "q": "Add the merged restyle work to the Unreleased section of the changelog", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "n4", "q": "Write a page saying who the product is for and how it should feel before the design tool draws anything", "expect": "not", "style": "near-miss", "competitor": "design-md-template"},
+  {"id": "n5", "q": "We settled on Postgres for storage today, record the reason so newcomers can see it", "expect": "not", "style": "near-miss", "competitor": "decision-record"},
+  {"id": "n6", "q": "Note which caching approaches we tried on the backend and rejected, so they are not proposed again", "expect": "not", "style": "near-miss", "competitor": "locked-decisions"},
+  {"id": "n7", "q": "Why do fades still run after we switched reduced motion on in the animation library", "expect": "not", "style": "near-miss", "competitor": "design-lessons"},
+  {"id": "f7", "q": "Keep a record of intentional departures from the mockup so reviewers stop filing them as bugs", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "The same colour argument comes back every sprint because nobody remembers that it was already closed", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Score this new pricing page layout and tell me what looks weak", "expect": "not", "style": "near-miss", "competitor": "design-critique-rubric"},
+  {"id": "f9", "q": "Write down that the client turned down the sidebar layout, and what we picked instead for the screens", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Start a file of approved, reversed and pending design choices for this app", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "Show me three different directions for the empty state screen so I can pick one", "expect": "not", "style": "near-miss", "competitor": "design-options"},
+  {"id": "n10", "q": "Write up the props, states and behaviour of the new date picker component before building it", "expect": "not", "style": "near-miss", "competitor": "component-spec-template"}
+]}

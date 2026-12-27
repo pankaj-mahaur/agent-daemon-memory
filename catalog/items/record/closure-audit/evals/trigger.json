@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "closure-audit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Check that nothing is left hanging before I shut the laptop",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Commit these changes and send the branch to the remote",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "commit-ship"
+  },
+  {
+   "id": "f2",
+   "q": "Go over this long session and prove each thing I asked for actually got finished",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Close out the work by updating the docs and writing down the lessons",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "wrap-up"
+  },
+  {
+   "id": "f3",
+   "q": "Is every commit on the remote, and is any process of ours still alive?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "How far along are we and what comes next?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "progress-check"
+  },
+  {
+   "id": "f4",
+   "q": "You said it was done but I keep wondering if some server is still going in the background",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Review whether the change itself is good before I merge it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "final-review"
+  },
+  {
+   "id": "f5",
+   "q": "Are we really finished, or is there something loose I will find tomorrow?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "I reset the wrong branch and my commits vanished, get them back",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "git-accident-recovery"
+  },
+  {
+   "id": "f6",
+   "q": "I want to walk away tonight knowing nothing is stranded on this computer",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Write a note so another person can continue this work without our chat",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "f7",
+   "q": "Third time asking, is it all complete, because last time something turned up afterwards",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Give me a dated table of the state of all my repositories",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "multi-repo-status"
+  },
+  {
+   "id": "f8",
+   "q": "anything still running or unpushed",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "The port is already taken, is it safe to stop what is using it?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "process-and-port-hygiene"
+  },
+  {
+   "id": "f9",
+   "q": "okay so before I close everything up can you just make sure it's all actually wrapped",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "I have been away three weeks and want to know what changed on the branch",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "catch-up"
+  },
+  {
+   "id": "f10",
+   "q": "Do an end of day verification of what is still open",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Release the finished change to the live server now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "commit-ship"
+  }
+ ]
+}

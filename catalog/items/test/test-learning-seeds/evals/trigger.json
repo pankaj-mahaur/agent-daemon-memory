@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "test-learning-seeds",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Load the starter lessons about testing and proving that work is done",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want a new project to begin with sensible memories about how to verify changes",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "The tests went green but the feature was still broken, what lessons cover that",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Give me past pitfalls on trusting a passing check as evidence",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Seed my memory with notes on making sure a verification really ran",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "testing lessons seed",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so uh do we have any saved lessons about tests and you know proof that stuff works",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "Seed the project with starter lessons about secrets and security mistakes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-learning-seeds"
+  },
+  {
+   "id": "n2",
+   "q": "Check whether the lessons we saved earlier still hold by trying them again",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "retest-lessons"
+  },
+  {
+   "id": "n3",
+   "q": "Add tests to the old modules that have no coverage at all",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-backfill"
+  },
+  {
+   "id": "n4",
+   "q": "Give me starter lessons about adapting an assistant to one particular project.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adaptation-seed"
+  },
+  {
+   "id": "n5",
+   "q": "Build this parser by writing one failing test at a time",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "test-first-loop"
+  }
+ ]
+}

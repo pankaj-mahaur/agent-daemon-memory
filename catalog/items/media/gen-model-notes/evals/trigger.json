@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "item": "gen-model-notes",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Which image, video or speech generator should I reach for, depending on what I am trying to produce?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "I keep burning credits rerunning a video generator and changing five things at once with no improvement.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want to check what a generation API can really do before I write code that calls it.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "Write me a detailed prompt for an eight second video shot of a cyclist at dusk with a slow dolly in.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-prompt-director"
+  },
+  {
+   "id": "f4",
+   "q": "generative media model notes",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "so the video generation call just gives me back a job thing and no file, how am I supposed to handle that",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Before I run sixty generations, estimate the total cost and set a ceiling for the batch.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-spend-plan"
+  },
+  {
+   "id": "f6",
+   "q": "What should I confirm about limits and settings before sending a request to a media generator, and in what order do I refine?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Decide whether this coding task should go to a cheaper or a stronger language model.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "model-tier-routing"
+  },
+  {
+   "id": "f7",
+   "q": "Show me a card format for recording what I verified about a generation model.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

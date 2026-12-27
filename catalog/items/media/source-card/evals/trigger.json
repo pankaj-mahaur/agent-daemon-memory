@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "source-card",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Make a small on-screen card showing who said this quote, where and when",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Keep a table tracing every material claim in my report back to where it came from",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research-note"
+  },
+  {
+   "id": "f2",
+   "q": "Viewers keep asking where that claim in our video came from",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Before filming the explainer, check that each fact in the script can be traced and shown",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "proof-script"
+  },
+  {
+   "id": "f3",
+   "q": "I cannot screen capture the original post, so I need an honest stand-in graphic that attributes it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Is it acceptable to mock up a screenshot of a dashboard we never actually ran",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "no-faked-proof"
+  },
+  {
+   "id": "f4",
+   "q": "I want the audience to see at a glance what a cited headline actually proves",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Blur the email addresses and tokens in this capture before I post it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "redact-before-share"
+  },
+  {
+   "id": "f5",
+   "q": "attribution card for video",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Draft the thumbnail set for my next three uploads",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "thumbnail-pack"
+  },
+  {
+   "id": "f6",
+   "q": "so there is this stat in the second scene and I want a little box on screen with the name of the report and the date",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Fill in who said it, the title, venue and date for a citation graphic in my explainer",
+   "expect": "find",
+   "style": "paraphrase"
+  }
+ ]
+}

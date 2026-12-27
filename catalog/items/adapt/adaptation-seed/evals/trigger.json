@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "item": "adaptation-seed",
+ "cases": [
+  {"id": "f1", "q": "I'm adapting the assistant to this project, give me some starter lessons", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "are our stored lessons still preventing repeat mistakes", "expect": "not", "style": "near-miss", "competitor": "learning-health"},
+  {"id": "f2", "q": "what lessons should a fresh assistant setup for one repo begin with", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "build a profile of this project's stack and commands", "expect": "not", "style": "near-miss", "competitor": "project-profile"},
+  {"id": "f3", "q": "seed the memory for tailoring the setup to our project", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "lessons that apply across all my projects", "expect": "not", "style": "near-miss", "competitor": "cross-project-lessons-seed"},
+  {"id": "f4", "q": "starter rules for writing project instruction files and skills during adaptation", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "seed the database with test data", "expect": "not", "style": "near-miss", "competitor": "seed-script"},
+  {"id": "f5", "q": "I'm customising agent instructions for this codebase, any known pitfalls to preload", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "onboard me to this codebase", "expect": "not", "style": "near-miss", "competitor": "recon"}
+ ]
+}

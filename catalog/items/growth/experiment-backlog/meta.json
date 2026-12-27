@@ -1,0 +1,99 @@
+{
+  "also": [],
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you have many A/B test or growth ideas and do not know which to try first, or repeat ones already tried. Keeps one scored list, a results log and a review rhythm.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "experiment-backlog",
+  "keywords": [
+    "experiment backlog",
+    "things to try",
+    "put ideas in order",
+    "keep track of ideas",
+    "ab test ideas",
+    "growth experiments",
+    "what to test next",
+    "ice score",
+    "results log",
+    "already tried",
+    "test queue"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing one test with its sample size and stop rule",
+      "use": null
+    },
+    {
+      "text": "finding where a funnel leaks",
+      "use": null
+    },
+    {
+      "text": "deep statistical analysis of one finished test",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "23e31d90"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "measurement-and-tests",
+  "summary": "Put ideas to try in order and keep track of what happened. Use when test ideas pile up or get retried.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Experiment backlog: rank ideas, keep results",
+  "use_when": [
+    "a brainstorm left a long list of things to try that needs putting in order and tracking over time",
+    "someone suggests a test you already ran and nobody remembers the result",
+    "ideas for experiments are scattered across chats and docs and nobody knows which to run first",
+    "you want a regular routine for choosing the next experiment and writing down what was learned"
+  ],
+  "version": 1
+}

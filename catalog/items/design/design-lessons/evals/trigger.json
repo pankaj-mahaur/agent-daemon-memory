@@ -1,0 +1,12 @@
+{"schema": 1, "item": "design-lessons", "cases": [
+  {"id": "f1", "q": "my section shows up completely blank when scripts are disabled, only the entrance animation was supposed to hide it", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "anchor links land too high or too low on the first visit since we skipped rendering off-screen sections", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "what timing and easing should a dropdown menu use so it feels quick", "expect": "not", "style": "near-miss", "competitor": "motion-principles"},
+  {"id": "f3", "q": "any known pitfalls with reduced motion settings in front-end animation before I ship this page", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "my page animation stutters on scroll, which properties are cheap to animate", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "f4", "q": "I want to avoid the usual UI and animation mistakes others already hit while building a landing page", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "this hero looks like every AI generated template, check it for generic styling", "expect": "not", "style": "near-miss", "competitor": "anti-generic-ui-checklist"},
+  {"id": "f5", "q": "so we pinned a section with a scroll library and now navigating between pages just crashes", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "dark theme tints look muddy", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "the Docker build passes locally but the framework integration breaks, any known build traps", "expect": "not", "style": "near-miss", "competitor": "build-gotchas"}
+]}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "issue", "cases": [
+  {"id": "f1", "q": "give me the body format for a ticket that another developer can pick up cold", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "the app crashes on upload, help me write up steps to reproduce, expected result and actual result", "expect": "not", "style": "near-miss", "competitor": "bug-report"},
+  {"id": "f2", "q": "I want a layout for writing up one unit of work with what happens today, what should happen and how to check it", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "write the full requirements document for the new notifications feature, with non goals and success metrics", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f3", "q": "how should a single tracker card be structured so an agent can finish it with no extra context", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "split this whole specification into tickets that several people can work on in parallel", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f4", "q": "people keep picking up our tickets and coming back with questions because the card never says when it is done", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "go through the open tickets and tell me which need attention and which an agent can take", "expect": "not", "style": "near-miss", "competitor": "issue-triage"},
+  {"id": "f5", "q": "draft one work item for adding rate limiting, with acceptance checks and what is out of scope", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "this one old ticket has gone quiet, assess it and move it to the right state", "expect": "not", "style": "near-miss", "competitor": "issue-triage"},
+  {"id": "f6", "q": "my tickets are one-line titles and whoever takes them guesses at the interfaces and the boundaries", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "write the brief I hand to a subagent so it can research the logging code", "expect": "not", "style": "near-miss", "competitor": "agent-brief"},
+  {"id": "f7", "q": "I want to hand a single task to a teammate and have them succeed without a call", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "break the approved plan into a set of linked work items", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f8", "q": "ticket body template", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "add that idea to the list for later, we are not building it now", "expect": "not", "style": "direct", "competitor": "backlog-grooming"},
+  {"id": "f9", "q": "um right so write me a ticket for the slow search thing you know with the done criteria and dependencies", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "describe the problem, solution and user stories for the whole billing revamp", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f10", "q": "format a new tracker entry that states its parent, category and dependencies", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "bug report format", "expect": "not", "style": "terse", "competitor": "bug-report"}
+]}

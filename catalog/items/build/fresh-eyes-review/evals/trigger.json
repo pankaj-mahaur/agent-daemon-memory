@@ -1,0 +1,12 @@
+{"schema": 1, "item": "fresh-eyes-review", "cases": [
+  {"id": "f1", "q": "A teammate opened a pull request; review it cold and tell me whether it can merge.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want a verdict on this branch from someone who had no hand in writing it.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "I finished my change; do the final sign-off on my own diff before I commit.", "expect": "not", "style": "near-miss", "competitor": "final-review"},
+  {"id": "f3", "q": "Another agent says its work on the feature branch is done, judge it independently.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Audit the whole billing feature from top to bottom for bugs, not just the latest change.", "expect": "not", "style": "near-miss", "competitor": "read-only-audit-mode"},
+  {"id": "f4", "q": "The builder keeps calling its own branch correct and I need an outside opinion.", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "second opinion on this PR", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Is the service layer split sensibly, or are the module boundaries in this codebase wrong?", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+  {"id": "f6", "q": "hey there is a PR waiting from the other session can you look at it and say yes or no", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Someone left comments on my pull request; help me work through each of them.", "expect": "not", "style": "near-miss", "competitor": "feedback-intake"}
+]}

@@ -1,0 +1,85 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a course plan needs its exercise folders created, or exercises renumbered or renamed. Builds numbered stubs with readmes and runs the course check.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "exercise-scaffold",
+  "keywords": [
+    "course exercises",
+    "folder skeleton",
+    "renumber exercises",
+    "course outline to folders",
+    "course stubs"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "planning a course or writing lesson content",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9c2ca9e7"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "education",
+  "summary": "Build course exercise folder stubs from a plan. Use when exercises are added or renumbered.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Exercise scaffold",
+  "use_when": [
+    "a course plan lists sections and exercises whose folders do not exist yet",
+    "a section or exercise is added to an existing course",
+    "exercises must be renumbered, moved or renamed"
+  ],
+  "version": 1
+}

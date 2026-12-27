@@ -1,0 +1,14 @@
+{"schema": 1, "item": "agent-config-audit", "cases": [
+  {"id": "f1", "q": "Audit the agent setup in this repository and rank what is risky.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I have one rule that must never be broken, should it be a hook, a permission or just a line of text?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f2", "q": "Before I let an assistant loose in this cloned project, I want to know whether its bundled settings can hurt me.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Inspect the instruction files, permissions, hooks and tool servers I inherited and tell me what to fix first.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "The assistant ignored my written instruction about the release folder, how do I hold that one constraint harder?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f4", "q": "Something in the uncommitted hook and settings changes looks fishy, and commands seem to run that I never set up.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "For this single restriction, is a permission setting stronger than a hook?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f5", "q": "check my agent settings", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um I just took over this setup can you go through all the agent config and tell me what looks unsafe", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Explain the levels from a mere reminder up to a hard block for an agent rule.", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f7", "q": "Do a periodic health and safety check of my own coding assistant configuration.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "How can I prove that the block I added for one command really stops it?", "expect": "not", "style": "direct", "competitor": "enforcement-ladder"}
+]}

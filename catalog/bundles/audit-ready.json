@@ -1,0 +1,146 @@
+{
+ "schema": 1,
+ "id": "audit-ready",
+ "title": "Audit ready",
+ "summary": "From scope to an audit you are ready for: frameworks that apply, evidence sheets, access and threat checks, and a dated record.",
+ "form": [
+  "journey"
+ ],
+ "fit": {
+  "stack": [],
+  "field": [
+   "compliance",
+   "privacy"
+  ]
+ },
+ "members": [
+  {
+   "id": "field-intake",
+   "why": "set the scope and where records live"
+  },
+  {
+   "id": "frameworks-map",
+   "why": "pick frameworks and shared evidence"
+  },
+  {
+   "id": "decision-record",
+   "why": "write down accepted risks and why"
+  },
+  {
+   "id": "security-policy-template",
+   "why": "publish how to report security holes",
+   "on_demand": true
+  },
+  {
+   "id": "threat-model-lite",
+   "why": "threat model a change before it is built",
+   "optional": true
+  },
+  {
+   "id": "compliance-templates",
+   "why": "start the control matrix and records"
+  },
+  {
+   "id": "facts-recheck",
+   "why": "recheck stated values first",
+   "optional": true,
+   "on_demand": true
+  },
+  {
+   "id": "security-audit",
+   "why": "check roles, access and trust boundaries",
+   "optional": true
+  },
+  {
+   "id": "audit-prep",
+   "why": "test live records and give a verdict"
+  },
+  {
+   "id": "framework-audit-cards",
+   "why": "auditor questions and sampling rules",
+   "on_demand": true
+  },
+  {
+   "id": "compliance-auditor",
+   "why": "read-only second look at the records",
+   "on_demand": true
+  },
+  {
+   "id": "compliance-traps",
+   "why": "recurring traps to check",
+   "on_demand": true
+  },
+  {
+   "id": "not-advice-block",
+   "why": "stop short of legal guidance",
+   "on_demand": true
+  }
+ ],
+ "steps": [
+  {
+   "n": 1,
+   "member": "field-intake",
+   "in": "your records and the audit goal",
+   "out": "scope notes",
+   "stop": "you confirm the scope"
+  },
+  {
+   "n": 2,
+   "member": "frameworks-map",
+   "in": "scope notes",
+   "out": "frameworks and shared evidence",
+   "stop": "one first framework is named"
+  },
+  {
+   "n": 3,
+   "member": "compliance-templates",
+   "in": "framework list",
+   "out": "control matrix and empty logs",
+   "stop": "each control has an owner and evidence slot"
+  },
+  {
+   "n": 4,
+   "member": "threat-model-lite",
+   "in": "a change being designed",
+   "out": "threats and mitigations",
+   "stop": "each serious threat is mitigated or its risk accepted",
+   "optional": true
+  },
+  {
+   "n": 5,
+   "member": "security-audit",
+   "in": "the application and its roles",
+   "out": "access findings",
+   "stop": "read-only; findings have evidence",
+   "optional": true
+  },
+  {
+   "n": 6,
+   "member": "audit-prep",
+   "in": "control matrix and live records",
+   "out": "gaps and a verdict",
+   "stop": "gaps have owners; not ready means stop here"
+  },
+  {
+   "n": 7,
+   "member": "facts-recheck",
+   "in": "registered document facts",
+   "out": "confirmed or corrected values",
+   "stop": "no stale value is unmarked",
+   "optional": true
+  },
+  {
+   "n": 8,
+   "member": "decision-record",
+   "in": "open gaps and choices",
+   "out": "decision records with what would reopen them",
+   "stop": "a person with authority has decided"
+  }
+ ],
+ "budget": {
+  "listed_chars": 0
+ },
+ "tier": "experimental",
+ "status": "accepted",
+ "version": 1
+}

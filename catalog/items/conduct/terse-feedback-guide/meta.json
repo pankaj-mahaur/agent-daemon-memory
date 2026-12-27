@@ -1,0 +1,81 @@
+{
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a reply is only a word or a few, such as go, check, done or a lone question mark. Says what each signal asks of the agent and what it does not permit.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "terse-feedback-guide",
+  "keywords": [
+    "one word reply",
+    "go ahead",
+    "question mark",
+    "short message",
+    "nudge"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "agreeing how you and the agent talk in general",
+      "use": "communication-contract"
+    },
+    {
+      "text": "the screenshot loop for visual fixes",
+      "use": "nudge-loop"
+    },
+    {
+      "text": "restating a dictated message",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0fa6389b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "agreements",
+  "summary": "What one-word user signals ask of the agent. Use when a reply is only a word or a mark.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Terse feedback guide",
+  "use_when": [
+    "the whole message is a word or two such as go, check, done or a question mark",
+    "short pushback or urgency arrives and you must decide what it asks"
+  ],
+  "version": 1
+}

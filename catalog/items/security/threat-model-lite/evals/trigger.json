@@ -1,0 +1,12 @@
+{"schema": 1, "item": "threat-model-lite", "cases": [
+  {"id": "f1", "q": "Threat model the new sign-in feature before we build it.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Security review the code we already wrote before deploy.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f2", "q": "What could go wrong with this file upload idea, and how would we block each abuse?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Check the merged endpoint for injection and missing headers.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f3", "q": "I want a table of abuse cases and tests to write first for the paid call.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Go through this pull request for request forgery problems.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f4", "q": "We are designing a data sharing feature and nobody has thought about misuse or privacy.", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "Run the pre-deploy security rows on the finished web change.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f5", "q": "design stage abuse cases", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Is this implemented login handler safe to ship?", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"}
+]}

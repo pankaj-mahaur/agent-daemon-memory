@@ -1,0 +1,22 @@
+{"schema": 1, "item": "ui-quality-rules", "cases": [
+  {"id": "f1", "q": "Set up standing UI quality rules for this new web app before we build any screens", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Every screen the assistant builds forgets empty states, loading states and keyboard focus", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "My fade in animation flickers on first load because the server renders the element visible", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f3", "q": "Put a short list of interface standards into the project instructions so each new page is held to them", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "How do I make this scroll triggered reveal respect the reduced motion preference", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f4", "q": "I want our front end to stop looking thrown together and to stay consistent as more people add pages", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "baseline interface rules", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Clean up the GSAP timelines in this React component so they do not stack on remount", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f6", "q": "so we are starting this dashboard project and I want some ground rules for how the UI gets done", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Write the animation code for a pinned section that scrubs as the visitor scrolls", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f7", "q": "What minimum bar should buttons, forms and layouts meet on any change to our site", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "The looping marquee keeps running off screen and eats CPU, fix how it is animated", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f8", "q": "Forms in our app ship without labels or error text again and again, I want it to stop", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Page transitions cause a hydration mismatch warning in my server rendered React app", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f9", "q": "Give the coding agent house standards for accessibility and layout that apply to all interface work", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "I want this hero animation to feel smooth on a cheap phone without janky scrolling", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f10", "q": "Add UI rules to the project file, and let me switch off the ones that do not fit", "expect": "find", "style": "direct"},
+  {"id": "n8", "q": "scroll animation hydration bug", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "n9", "q": "Stop movement on the landing page for visitors who get dizzy from it", "expect": "not", "style": "paraphrase", "competitor": "motion-rules"},
+  {"id": "n10", "q": "hey my tween starts before the page is ready and the whole thing jumps, can you sort it", "expect": "not", "style": "dictated", "competitor": "motion-rules"}
+]}

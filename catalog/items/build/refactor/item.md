@@ -1,10 +1,9 @@
 ---
 name: refactor
-description: "Change a codebase's structure without changing its behaviour: pin the behaviour with checks, move in small green steps, prove nothing changed. Typed only."
+description: "Use when code has to be split, reorganised or cleaned up and must keep doing what it does: pin the behaviour with checks, restructure in small green steps, prove nothing changed. Typed only."
 argument-hint: "[what to restructure]"
 ---
-
-# Refactor: same behaviour, better shape
+# Refactor
 
 ## Work mode (read first)
 
@@ -22,35 +21,66 @@ No mode grants permission to commit, push, deploy, delete or spend: name each su
 
 Target: $ARGUMENTS
 
-**Use when** the code works and its shape is the problem: duplication, tangled modules, a file doing three jobs, a rename across the codebase.
-**Not when** behaviour should change too. Do that as its own feature or bug fix, separately.
+If behaviour changes, it is not a refactor.
 
-## Phases
+## When to use
 
-| # | Phase | Do | Gate to pass |
-|---|---|---|---|
-| 1 | Understand | Map who calls what; read the callers before the code you will move | You can name the target shape in three lines |
-| 2 | Pin the behaviour | Check that tests cover what will move. Where they don't, add characterisation tests that record current behaviour, bugs included | The suite is green, and it would fail if the behaviour changed |
-| 3 | Plan the moves | An ordered list of small, reversible steps; each leaves the suite green | **You approve** the target shape and the order |
-| 4 | Move | One step, run the suite, offer a commit point. Repeat. No behaviour change inside a step | Green after every step |
-| 5 | Review | Read the whole diff with one question on top: did any behaviour change? Fix what you find and read again | No finding at medium severity or above |
-| 6 | Verify | Walk the same real paths as before: same results, public API and response shapes unchanged | Before and after match |
-| 7 | Close | Summarise what moved, what was deleted and the list of bugs found on the way | The summary is handed over |
+- The code works and its shape is the problem: duplication, tangled modules, one file doing several jobs, a rename across the codebase, a project that needs organising.
 
-## Rules
+## Not for
 
-- A bug found on the way is written down, not fixed in this diff.
-- A rename across many files is one mechanical commit with nothing else in it.
-- Do not normalise values that are deliberately exact.
-- If a step can't keep the suite green, the step is too big: split it.
-- Deleting dead code is a deletion: list it and wait for the yes.
-- Commit only when asked. When the work ships, print the push command for the user; never push.
+- Any behaviour change: build it as its own feature or bug fix.
+- A rewrite from scratch, which needs its own justification and risk plan.
+- Only clearing leftovers and caches.
 
-## Stop and ask
+## Steps
 
-- The refactor needs a public API, schema or config change.
-- Coverage is too thin to pin the behaviour and writing the tests would take longer than the refactor.
+### Parameters
+
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | standard |
+| target | the argument; empty means find mode |
+| find | off; on when asked or when there is no target |
+| commits | none until the user asks |
+| roles | none |
+| gate | plan before any move; per-action for commits and deletions |
+| isolation | none |
+
+0. **Find** (find mode only). Run an architecture review (`architecture-review`) that lists candidates with problem, change and gain. The user picks one.
+1. **Understand.** Map who calls what and find the real seams. Gate: the target shape fits in three lines, plus what stays untouched.
+2. **Pin.** Check the tree; have the user save or commit existing changes first. Run the suite and note what already fails. Where nothing covers the code that will move, add characterisation tests that record what it does today, bugs included. Gate: green, and a behaviour change would turn it red. Prove it, not by a coverage percentage: on a copy or a saved state, break one line the move will touch, see a check go red, then restore it and see green. Then choose the real paths, run them and save their output, public API, response shapes, config and schema as the baseline.
+3. **Plan.** List small, reversible moves, each leaving the suite green. Gate: the user approves the target shape and the order.
+4. **Move.** One rename, extraction, inline or move, then the whole suite (a refactoring patterns reference helps choose the move). Ask once how commits should go; stage files by name. With commits off, keep a patch or copy after each green step. On red, undo only that step's own edits, never the whole tree, and split it. A rename across many files is its own mechanical commit. A change touching very many files ships in slices.
+5. **Review** the full diff with one added question: did behaviour change? Fix and reread, 3 rounds at most. Gate: nothing at medium or above.
+6. **Verify.** Run the same real paths again and compare with the baseline from step 2: results, public API, response shapes, config and schema are unchanged. Where that is not proof enough, do a behaviour preservation proof.
+7. **Close.** Say what moved and what was removed, and hand over the bugs you noticed and left.
+
+Rules along the way:
+
+- A bug you find is written down, not fixed in this diff.
+- Do not normalise values that are deliberately exact. Merge near-equal design values only when nobody could see the difference.
+- Removing dead code is a deletion: list it and wait for a yes.
+- A renamed or moved public symbol keeps its old name for a period. Outside callers break with no error here.
+
+## Stops
+
+- The work needs a public API, schema or config change.
+- Pinning the behaviour would cost more than the refactor.
+- The goal is met or further gain is small.
+- The moves start fighting the framework, or three review rounds still leave a finding.
+- Unrelated tests break or the tree cannot get green: return to the last green step by undoing only this run's own edits, and take smaller steps.
 
 ## Done means
 
-The suite and the real paths behave exactly as before, the target shape from phase 3 exists, and the side list of bugs found is handed over. Hand any lesson worth keeping to wrap-up.
+The suite and the real paths behave as they did at the start, the target shape from step 1 exists, and the bug list is handed over. Hand any lesson worth keeping to wrap-up.
+
+## Failure modes
+
+- A test edited to stay green: either behaviour changed or the test leaned on internals. Find out which.
+- Green tests that never run the moved code.
+- An extraction that needs many parameters: the cut is in the wrong place.
+- Inlining a function with many callers, which spreads duplication.
+- Merging near-duplicates into one function full of conditionals.
+- A move that exposes a dependency cycle left unbroken.

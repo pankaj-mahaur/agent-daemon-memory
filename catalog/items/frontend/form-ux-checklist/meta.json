@@ -1,0 +1,85 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when building or reviewing a web form: labels, autofill and phone keyboards, error messages, submit and delete behaviour, or browser extension overlays inside text boxes.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-check autofill and extension behaviour"
+  },
+  "id": "form-ux-checklist",
+  "keywords": [
+    "form ux",
+    "input labels",
+    "autocomplete",
+    "inputmode",
+    "error messages",
+    "aria-invalid",
+    "submit button",
+    "form validation"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "choosing a form library or state approach",
+      "use": "react-ui-patterns"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "85da4ac5"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Checkable rules for labels, errors and submit. Use when building or reviewing a web form.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Web form UX checklist",
+  "use_when": [
+    "you are building or reviewing a signup, settings or contact form",
+    "form errors are unclear or typed input gets lost",
+    "a phone zooms on field focus or shows the wrong keyboard",
+    "badges or overlays from a writing extension appear inside a text box"
+  ],
+  "version": 1
+}

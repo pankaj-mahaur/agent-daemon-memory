@@ -1,0 +1,17 @@
+{"schema": 1, "item": "skill-candidate-register", "cases": [
+  {"id":"f1","q":"where do I keep a running list of ideas for new skills so nothing gets built twice","expect":"find","style":"paraphrase"},
+  {"id":"f2","q":"we keep writing skills that turn out to duplicate ones we already had","expect":"find","style":"symptom"},
+  {"id":"f3","q":"I want to check each new skill idea against what already exists before anyone builds it","expect":"find","style":"goal"},
+  {"id":"n1","q":"which skills and tool connections is this particular project still missing","expect":"not","style":"near-miss","competitor":"capability-audit"},
+  {"id":"f4","q":"skill ideas backlog","expect":"find","style":"terse"},
+  {"id":"f5","q":"so um I have a few thoughts for skills we could make, can we jot them down in one file with columns","expect":"find","style":"dictated"},
+  {"id":"n2","q":"write up the actual skill file for this idea, frontmatter and steps","expect":"not","style":"near-miss","competitor":"skill-writing-guide"},
+  {"id":"f6","q":"give me the columns and row rules for a skill candidate list","expect":"find","style":"direct"},
+  {"id":"n3","q":"mine our past sessions and turn repeated work into new skills","expect":"not","style":"near-miss","competitor":"harvest-skills"},
+  {"id":"n4","q":"groom the product feature backlog for next sprint","expect":"not","style":"near-miss","competitor":"backlog-grooming"},
+  {"id": "f7", "q": "Skill suggestions are scattered across chats and nobody remembers which were already rejected.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "review this finished skill file and tell me if its trigger wording is clear", "expect": "not", "style": "near-miss", "competitor": "skill-writing-guide"},
+  {"id": "f8", "q": "I want one place to park proposed skills and mark whether each is new or already covered.", "expect": "find", "style": "goal"},
+  {"id": "f9", "q": "set up a tracker for proposed skills before we write them", "expect": "find", "style": "direct"},
+  {"id": "f10", "q": "hey I keep getting these ideas for new skills and then forgetting them, can you give me some sheet to note them in", "expect": "find", "style": "dictated"}
+]}

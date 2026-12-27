@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "id": "feature-to-live",
+  "title": "Feature to live",
+  "summary": "One new feature in an existing app: settle it, plan it, build it with tests, review, release and watch it.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software",
+      "web"
+    ]
+  },
+  "members": [
+    {
+      "id": "grill",
+      "why": "question the idea until choices are made"
+    },
+    {
+      "id": "write-prd",
+      "why": "write the decisions as requirements"
+    },
+    {
+      "id": "plan-file",
+      "why": "keep one plan across sessions"
+    },
+    {
+      "id": "plan-loop",
+      "why": "have fresh reviewers attack the plan",
+      "on_demand": true
+    },
+    {
+      "id": "incremental-delivery",
+      "why": "cut it into slices that ship safely",
+      "on_demand": true
+    },
+    {
+      "id": "test-first-loop",
+      "why": "build each slice tests first"
+    },
+    {
+      "id": "ui-build",
+      "why": "build and check the screens",
+      "on_demand": true
+    },
+    {
+      "id": "test-harden",
+      "why": "check that tests fail when code breaks",
+      "on_demand": true
+    },
+    {
+      "id": "browser-qa-pass",
+      "why": "try it in a real browser",
+      "on_demand": true
+    },
+    {
+      "id": "review-until-dry",
+      "why": "review and fix until nothing is found"
+    },
+    {
+      "id": "security-audit",
+      "why": "check roles when the feature changes access",
+      "on_demand": true
+    },
+    {
+      "id": "final-review",
+      "why": "give a last verdict on the diff",
+      "on_demand": true
+    },
+    {
+      "id": "release-cut",
+      "why": "verify the release range; go or no-go"
+    },
+    {
+      "id": "write-release-notes",
+      "why": "tell users what it does",
+      "on_demand": true
+    },
+    {
+      "id": "ship-it",
+      "why": "go live with a yes per action and proof"
+    },
+    {
+      "id": "post-deploy-watch",
+      "why": "watch the live site for drift",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 200
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "grill",
+      "in": "a feature idea",
+      "out": "decided choices",
+      "stop": "no open choice would change the design"
+    },
+    {
+      "n": 2,
+      "member": "write-prd",
+      "in": "the decisions",
+      "out": "a requirements document",
+      "stop": "you accept what is in and out"
+    },
+    {
+      "n": 3,
+      "member": "plan-loop",
+      "in": "the requirements and a draft plan",
+      "out": "a reviewed plan",
+      "stop": "a round brings no finding that changes it",
+      "optional": true
+    },
+    {
+      "n": 4,
+      "member": "incremental-delivery",
+      "in": "the plan",
+      "out": "ordered slices",
+      "stop": "each can ship without the next"
+    },
+    {
+      "n": 5,
+      "member": "test-first-loop",
+      "in": "one slice",
+      "out": "code with tests that passed after failing",
+      "stop": "the new and existing tests pass"
+    },
+    {
+      "n": 6,
+      "member": "browser-qa-pass",
+      "in": "the built screens",
+      "out": "a verdict with what was seen",
+      "stop": "it passes, or the failures go back to the build",
+      "optional": true
+    },
+    {
+      "n": 7,
+      "member": "review-until-dry",
+      "in": "the whole diff",
+      "out": "a fixed, reviewed change",
+      "stop": "a round finds nothing new"
+    },
+    {
+      "n": 8,
+      "member": "release-cut",
+      "in": "the commits since the last release",
+      "out": "notes and a go or no-go",
+      "stop": "on no-go, stop here"
+    },
+    {
+      "n": 9,
+      "member": "ship-it",
+      "in": "a go",
+      "out": "the change live, with proof",
+      "stop": "the live check passes, or the change is undone"
+    },
+    {
+      "n": 10,
+      "member": "post-deploy-watch",
+      "in": "the live release",
+      "out": "a comparison with normal",
+      "stop": "the watch period ends without drift"
+    }
+  ]
+}

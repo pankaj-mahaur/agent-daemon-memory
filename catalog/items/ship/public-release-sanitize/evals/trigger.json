@@ -1,0 +1,22 @@
+{"schema": 1, "item": "public-release-sanitize", "cases": [
+  {"id": "f1", "q": "Prepare our private repository so it can be published as open source.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Give me the instructions for the helper that only inspects the staging copy and reports leaks.", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f2", "q": "This internal tool is going to be opened up; make a clean copy that outsiders can safely see.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I need the brief to hand a subagent that just does the copying step.", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f3", "q": "We want strangers to read this codebase, but it still carries company hostnames and internal notes.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Write out what the packaging helper should receive as inputs.", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f4", "q": "Turn my closed side project into something I can put on a public host without exposing private bits.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Which tools should the independent leak checker agent be started with?", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f5", "q": "The copy I meant to open source still mentions our staging servers and a customer in the comments.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "I only want the three helper briefs, not the whole process.", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f6", "q": "I hand-edited the prepared public copy and now I am not sure it is still safe to ship out.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Show me the output format the gate helper has to return.", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f7", "q": "I want this private codebase out in the open with nothing personal or secret left in it.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "Spawn a checker over my staging folder using its ready-made prompt.", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f8", "q": "open source this private repo", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "What is the copier helper allowed to change and what must it leave alone?", "expect": "not", "style": "near-miss", "competitor": "release-role-cards"},
+  {"id": "f9", "q": "okay so um this project is private right now and I want to make it public, clean it up first", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "brief for the packager agent", "expect": "not", "style": "terse", "competitor": "release-role-cards"},
+  {"id": "f10", "q": "Scrub internal details from this project before we make it public.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "I am delegating to a helper that makes a cleaned copy usable by strangers, what do I tell it?", "expect": "not", "style": "goal", "competitor": "release-role-cards"}
+]}

@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "now-next-later",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "draft a now next later roadmap for our mobile app",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "add these five ideas to our list of pending work so we do not lose them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backlog-grooming"
+  },
+  {
+   "id": "f2",
+   "q": "lay out what we are doing, what follows and what can wait, without promising dates",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "score these features with a formula so we know which ranks highest",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prioritization-methods"
+  },
+  {
+   "id": "f3",
+   "q": "stakeholders keep asking for delivery dates on work we have not even scoped",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "make a publishing calendar for our blog over the next two months",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-calendar"
+  },
+  {
+   "id": "f4",
+   "q": "I want one page showing direction for the product including what we will not do",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "write up what shipped in this version for our users",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-release-notes"
+  },
+  {
+   "id": "f5",
+   "q": "dateless product roadmap",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "can you put our plans into three buckets for the product so the team sees the order",
+   "expect": "find",
+   "style": "dictated"
+  }
+ ]
+}

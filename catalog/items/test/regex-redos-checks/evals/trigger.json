@@ -1,0 +1,17 @@
+{"schema": 1, "item": "regex-redos-checks", "cases": [
+  {"id": "f1", "q": "Check this regular expression for catastrophic backtracking before I ship it in a hook.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "My pre-tool hook hangs for many seconds when a command string is very long.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Which input would make one of my matching rules take forever to finish?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want every pattern in my guard script to finish fast even on hostile text.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "My pattern that pulls dates out of log lines keeps capturing the wrong text, improve the extraction.", "expect": "not", "style": "near-miss", "competitor": "regex-extractor-hygiene"},
+  {"id": "f5", "q": "A lint rule times out on one minified file and the whole check is killed.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "regex backtracking timeout", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "um the hook keeps timing out and I think it is one of the regexes can we test that", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "Give me ready-made guard rules that block dangerous shell commands before they run.", "expect": "not", "style": "near-miss", "competitor": "guard-recipes"},
+  {"id": "n3", "q": "Set up starter git hooks that run formatting and tests before each commit.", "expect": "not", "style": "near-miss", "competitor": "git-hooks-starter"},
+  {"id": "n4", "q": "Install a hook that stops a parallel worker from editing files outside its assigned folders.", "expect": "not", "style": "near-miss", "competitor": "lane-fence-hook"},
+  {"id": "n5", "q": "A token ended up in a build log, what do I rotate first?", "expect": "not", "style": "direct", "competitor": "secret-leak-response"},
+  {"id": "n6", "q": "my parser regex grabs too much of each line, help me make it match only the id", "expect": "not", "style": "near-miss", "competitor": "regex-extractor-hygiene"},
+  {"id": "f8", "q": "a guard script silently stopped blocking anything once the input got huge, could a pattern be too slow", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "is this regex vulnerable to ReDoS", "expect": "find", "style": "direct"}
+]}

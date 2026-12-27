@@ -1,0 +1,108 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a site, app or newsletter needs a look: which fonts (lettering) and which colours (shades) suit its readers and mood. Gives three of each, contrast checks, font licences and a loading plan.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "type-and-palette",
+  "keywords": [
+    "fonts",
+    "lettering",
+    "colour palette",
+    "colour shades",
+    "text and colours",
+    "type pairing",
+    "look and feel",
+    "readable text",
+    "contrast",
+    "font licence",
+    "dark mode"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "brand-kit",
+      "font-pairings",
+      "variable-font-audit"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a whole brand identity",
+      "use": "brand-kit"
+    },
+    {
+      "text": "only listing ready font pairs",
+      "use": "font-pairings"
+    },
+    {
+      "text": "a variable font that renders thin or narrow",
+      "use": "variable-font-audit"
+    },
+    {
+      "text": "changing one button colour",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "a6444290"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "brand-and-identity",
+  "summary": "Choose lettering and colour shades for a site or app. Use when it needs a look that suits its readers.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Type and palette",
+  "use_when": [
+    "a site, app or newsletter has no chosen lettering or colour shades",
+    "the text and colours should feel a certain way for the people reading, such as calm or trustworthy",
+    "a palette has to pass contrast in light and dark themes",
+    "a chosen font lacks a script or numeral style the text needs"
+  ],
+  "version": 1
+}

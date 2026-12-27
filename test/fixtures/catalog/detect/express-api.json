@@ -11,6 +11,6 @@
     "unconfirmed": [],
     "monorepo": false,
     "host": [],
-    "bundles": ["core-discipline","backend"]
+    "bundles": ["core-discipline", "backend", "api-kit"]
   }
 }

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "model-tier-routing", "cases": [
+  {"id": "f1", "q": "which model tier here", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "write a brief for the builder who takes part two", "expect": "not", "style": "near-miss", "competitor": "part-brief"},
+  {"id": "f2", "q": "ok so this refactor should it go to like a fast model or a balanced one or the deep one", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "train a text classification model on my dataset", "expect": "not", "style": "near-miss", "competitor": "ml-training-hygiene"},
+  {"id": "f3", "q": "how do I decide how much reasoning effort to give a subagent", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "set up a fallback chain so API calls retry with another provider when one is down", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f4", "q": "the cheap model keeps getting it wrong, when do I move up a tier", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "what are the token prices for this provider's API", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f5", "q": "cut agent costs by matching each job to the right size of model", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "review this diff with a fresh agent", "expect": "not", "style": "near-miss", "competitor": "fresh-eyes-review"},
+  {"id": "f6", "q": "pick a model for root cause analysis versus boilerplate edits", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "set up a state file for a long repeat-until-done run", "expect": "not", "style": "near-miss", "competitor": "loop-state"},
+  {"id": "f7", "q": "is it worth using the most expensive model for simple classification", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "design an eval set before building the feature", "expect": "not", "style": "near-miss", "competitor": "eval-spec"},
+  {"id": "f8", "q": "rules for routing work between small and large models", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "route incoming HTTP requests to different handlers", "expect": "not", "style": "near-miss", "competitor": "ports-and-adapters"},
+  {"id": "f9", "q": "my small model runs keep needing rework on some tasks, how do I tell if that tier is good enough", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "build a landing page for a gym", "expect": "not", "style": "direct", "competitor": "landing-page-build"},
+  {"id": "f10", "q": "choose model and effort level for each unit of agent work", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "translate this product description into Spanish", "expect": "not", "style": "direct", "competitor": "draft-in-voice"}
+]}

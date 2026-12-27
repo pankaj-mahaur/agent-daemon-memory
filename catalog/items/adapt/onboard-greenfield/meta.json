@@ -1,0 +1,98 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a new app or project starts from an empty directory and needs groundwork before code: hard questions with kill conditions, a stack choice and a planned layout.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "onboard-greenfield",
+  "keywords": [
+    "new project setup",
+    "day zero",
+    "from scratch",
+    "groundwork",
+    "empty directory",
+    "project layout",
+    "new app",
+    "side project",
+    "greenfield",
+    "set up repository",
+    "stack choice",
+    "kill criteria"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "an existing codebase",
+      "use": "onboard"
+    },
+    {
+      "text": "choosing a stack as the only question",
+      "use": "stack-decision-grill"
+    },
+    {
+      "text": "the project skeleton text alone",
+      "use": "start-project"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "ccd8fd70"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "connect",
+  "summary": "New project setup from day zero. Use when the folder is empty.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Onboard greenfield",
+  "use_when": [
+    "you want new project setup for an app or service that has no code yet",
+    "you want groundwork laid before jumping into code",
+    "the directory is nearly empty and the project's layout is undecided"
+  ],
+  "version": 1
+}

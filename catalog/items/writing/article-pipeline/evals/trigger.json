@@ -1,0 +1,22 @@
+{"schema": 1, "item": "article-pipeline", "cases": [
+  {"id": "f1", "q": "i want to write a blog post about how i moved my home server, start from these notes", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "turn this meeting transcript into an article i can publish", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "write a tutorial on setting up git hooks, from scratch to ready to publish", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "my 3000 word draft essay reads baggy and I am not sure the facts in it hold up", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "we need a launch post for the new release, take it step by step with an outline first", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "okay so I have this twenty minute voice ramble and, um, I need a proper article out of it", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "i have a topic only: why small teams should review code. take it to a finished piece", "expect": "find", "style": "goal"},
+  {"id": "f8", "q": "help me write a long guide from my research folder", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "this long article goes live soon and some of its numbers and claims look shaky to me", "expect": "find", "style": "symptom"},
+  {"id": "f10", "q": "bullet points to in-depth how-to post", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "put these 12 links into an issue for my subscribers", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "n2", "q": "write a two line post for linkedin in my voice", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n3", "q": "draft an email to the client about the schedule", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n4", "q": "write the API reference docs for these endpoints", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n5", "q": "summarise this article for me in five points", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n6", "q": "research which queue library we should use and give me a comparison", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n7", "q": "write a case study about the customer we helped", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n8", "q": "make a plan for what to publish over the next month", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "n9", "q": "the css grid is overlapping on mobile", "expect": "not", "style": "direct", "competitor": "draft-in-voice"},
+  {"id": "n10", "q": "create a database migration to add an index", "expect": "not", "style": "direct", "competitor": "draft-in-voice"}
+]}

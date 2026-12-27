@@ -1,0 +1,109 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when you ask if a phone app is secure enough to release: saved tokens, keys inside the app, sign-in, network traffic, permissions, tampering and privacy, by MASVS group.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "the eight control groups",
+        "url": "https://mas.owasp.org/MASVS/"
+      },
+      {
+        "facts": "storage, web view and component guidance",
+        "url": "https://developer.android.com/privacy-and-security/security-tips"
+      },
+      {
+        "facts": "cleartext and certificate trust defaults",
+        "url": "https://developer.android.com/privacy-and-security/security-config"
+      }
+    ],
+    "verify_hint": "open each source page and confirm the group names and platform defaults"
+  },
+  "gate": [],
+  "id": "mobile-app-security-checklist",
+  "keywords": [
+    "masvs",
+    "mobile app security",
+    "android security",
+    "ios security",
+    "is my app secure",
+    "secrets in the apk",
+    "token stored on the phone",
+    "app security audit"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "security-pass",
+      "web-app-security-patterns"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "testing someone else's app without authorisation",
+      "use": null
+    },
+    {
+      "text": "web server and browser security",
+      "use": "web-app-security-patterns"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2e5b8b5b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "Security checks for an Android or iOS app before release. Use when a phone app needs review.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Mobile app security checklist",
+  "use_when": [
+    "an Android or iOS app is about to go to the store and needs a security check",
+    "you ask whether it is safe to keep a login token or API key in the mobile app",
+    "someone could unpack the app or intercept its traffic and you want to know what they get",
+    "a change touches deep links, a web view, permissions or local storage in a phone app"
+  ],
+  "version": 1
+}

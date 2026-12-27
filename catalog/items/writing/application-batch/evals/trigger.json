@@ -1,0 +1,14 @@
+{"schema": 1, "item": "application-batch", "cases": [
+  {"id": "f1", "q": "here are fifteen job postings, filter them, answer the good ones and keep a log", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I have a pile of grant forms to read and fill in under my name, track each one", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "write one short cover note for this single posting so that it sounds like me", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "f3", "q": "I keep losing track of which openings I already answered and what I told each one", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "I want to pitch my product to prospects who have never heard of me", "expect": "not", "style": "near-miss", "competitor": "cold-outreach"},
+  {"id": "f4", "q": "get through this whole list of openings by tonight with honest answers in every form", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "bulk apply to these roles", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "just give me a few note shapes and lengths for applying, I will write them myself", "expect": "not", "style": "near-miss", "competitor": "application-note-templates"},
+  {"id": "f6", "q": "so um I saved a bunch of listings, go through them and apply to the ones that fit me", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "turn my finished side project into a case study page to show employers", "expect": "not", "style": "near-miss", "competitor": "portfolio-piece"},
+  {"id": "f7", "q": "work through a queue of programme applications, skipping poor matches and recording the outcome of each", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "screen these gig listings and prepare the replies that will be sent as me", "expect": "find", "style": "paraphrase"}
+]}

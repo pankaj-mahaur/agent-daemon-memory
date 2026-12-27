@@ -1,0 +1,12 @@
+{"schema": 1, "item": "claim-proof-checker", "cases": [
+  {"id": "f1", "q": "check every claim in this announcement against the actual evidence before it goes out", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want someone independent to go through my report and tell me which statements have nothing behind them", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "argue against my conclusion as hard as you can and find where it falls apart", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f3", "q": "the summary says everything works and is faster but I cannot see where any of that was shown", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "check whether the dates and quotes in this article are cited correctly against their sources", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "f4", "q": "make sure nothing we publish says more than we can back up", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "edit this draft so the sentences flow better and the tone stays consistent", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f5", "q": "verify claims have proof", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um can you have a checker look over this write up and match each thing we say to proof", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "some of the version numbers in these notes are months old, look them up again", "expect": "not", "style": "near-miss", "competitor": "facts-recheck"}
+]}

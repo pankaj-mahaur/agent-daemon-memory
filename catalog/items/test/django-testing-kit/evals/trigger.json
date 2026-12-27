@@ -1,0 +1,12 @@
+{"schema": 1, "item": "django-testing-kit", "cases": [
+  {"id":"f1","q":"Set up pytest for my Django project with the config file and shared fixtures.","expect":"find","style":"direct"},
+  {"id":"n1","q":"Set up pytest for a plain Python command line tool with no web framework.","expect":"not","style":"near-miss","competitor":"python-testing-kit"},
+  {"id":"f2","q":"I need a starting layout for testing a Django app: settings, a client fixture and database access.","expect":"find","style":"paraphrase"},
+  {"id":"n2","q":"Give me the conventions for structuring apps, models and views in a Django project.","expect":"not","style":"near-miss","competitor":"django-stack-card"},
+  {"id":"f3","q":"Running pytest in our Django repo says settings are not configured.","expect":"find","style":"symptom"},
+  {"id":"n3","q":"I need builder classes that produce realistic related records so each case only sets what it cares about.","expect":"not","style":"near-miss","competitor":"test-data-factories"},
+  {"id":"f4","q":"I want my Django views and models covered by fast tests with a clean setup to copy from.","expect":"find","style":"goal"},
+  {"id":"n4","q":"Set up browser tests that click through the login and checkout pages.","expect":"not","style":"direct","competitor":"e2e-playwright-kit"},
+  {"id":"f5","q":"django conftest example","expect":"find","style":"terse"},
+  {"id":"f6","q":"can you give me the usual test setup for a django api, like logged in user fixtures and all that","expect":"find","style":"dictated"}
+]}

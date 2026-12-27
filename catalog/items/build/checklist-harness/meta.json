@@ -1,0 +1,100 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when many records, suppliers, documents or files must each be looked at and it will not finish today. A checklist file organises the work: which are done, which are next, none ticked unchecked.",
+  "eval": {
+    "cases": 13,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "checklist-harness",
+  "keywords": [
+    "get through all the records",
+    "will not finish today",
+    "organise a long list",
+    "keep track of which are done",
+    "nothing marked done unchecked",
+    "pick up where we left off",
+    "across several chats",
+    "progress checklist"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "code features with runnable tests",
+      "use": "feature-list-run"
+    },
+    {
+      "text": "short tasks or open research with no fixed item list",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0f82da51"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "feature-list-run",
+      "note": "use for software features proved by a check script"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "part-delivery",
+  "summary": "Work through a long list over several days and track what is done. Use when it will not fit one session. Not for code features, use feature-list-run.",
+  "tags": {
+    "field": [
+      "ops",
+      "writing",
+      "research"
+    ],
+    "form": [
+      "checklist",
+      "ledger"
+    ],
+    "phase": [
+      "plan",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Checklist harness",
+  "use_when": [
+    "there are dozens or hundreds of suppliers, records or documents to look up and we will not finish today",
+    "you want to get through every entry over the coming week with nothing marked done that was not checked",
+    "work on the list restarts from the top or loses its place after each break or new chat",
+    "you need to organise a big batch of similar jobs so none is skipped or done twice"
+  ],
+  "version": 1
+}

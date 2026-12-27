@@ -1,0 +1,86 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an API says invalid key, unauthorized or 401 and your code seems fine. What to check first: the value your process holds, its length, last four characters and base URL.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "credential-triage-checklist",
+  "keywords": [
+    "invalid api key",
+    "unauthorized",
+    "401",
+    "authentication failed",
+    "token rejected",
+    "key looks correct",
+    "wrong key loaded",
+    "truncated key",
+    "base url",
+    "env file not picked up"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "listing when keys expire before a batch run",
+      "use": "credential-expiry-preflight"
+    },
+    {
+      "text": "a fault that is not about authentication",
+      "use": "debug-triage"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4d3863ed"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "guardrails",
+  "summary": "Invalid API key or token? Check the value your code sends first. Use when auth fails.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Credential triage checklist",
+  "use_when": [
+    "the API keeps saying invalid key although your code looks fine and you wonder what to check first",
+    "a token or secret is rejected as unauthorised although the key looks right",
+    "the same key works in one project or tool and fails in another",
+    "you just added or rotated a key in your env file and calls still fail"
+  ],
+  "version": 1
+}

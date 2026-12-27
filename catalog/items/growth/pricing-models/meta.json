@@ -1,0 +1,85 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you ask how to charge or bill customers: subscription or usage, per user or flat fee, tiers, add-ons, custom quote, free plan or trial. Says when each model fits and how it fails.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read the guidance against current practice and drop what no longer holds"
+  },
+  "id": "pricing-models",
+  "keywords": [
+    "pricing models",
+    "billing model",
+    "how to charge customers",
+    "monetize an app",
+    "subscription",
+    "per user pricing",
+    "pay as you go",
+    "usage based pricing",
+    "flat fee",
+    "free plan",
+    "free trial"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "reviewing a pricing page, researching willingness to pay or planning a price rise",
+      "use": "pricing-review"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "3a20c597"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "conversion-and-pricing",
+  "summary": "Billing model options for an app or service: subscription, per seat, usage, free. Use when choosing how to charge.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Pricing models: ways to charge for an app or service",
+  "use_when": [
+    "you ask which ways a software product can bill people, before picking any numbers",
+    "you are unsure whether customers should pay per user, per use or one flat monthly fee",
+    "you ask whether to offer a free plan or a free trial, or sell big buyers a custom plan",
+    "you want to make money from an app or tool and do not know which billing model suits it"
+  ],
+  "version": 1
+}

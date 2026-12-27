@@ -1,67 +1,90 @@
 {
-  "schema": 1,
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer words to find it by; standard headings, with stops and done means drawn from the steps.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use when changing files by script (bulk replace, rename, codemod), one file or many, before restoring or reverting a file from git, or on a merge conflict: copy, dry run, atomic write, assert, diff.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "safe-scripted-edits",
+  "keywords": [
+    "find and replace",
+    "rename everywhere",
+    "change many files",
+    "mechanical code change",
+    "undo a bulk edit",
+    "revert one file",
+    "discard file changes",
+    "keep uncommitted work",
+    "resolve merge conflict",
+    "script broke a file",
+    "codemod"
+  ],
   "kind": "skill",
-  "title": "Safe scripted edits",
-  "summary": "Change files by script without losing work. Use when about to bulk replace or restore files.",
-  "description": "Use before changing files by script (bulk replace, codemod), before restoring a file from git, and when resolving a merge conflict: snapshot first, dry run, atomic write, assert, read the diff.",
-  "use_when": [
-    "files are about to be changed by a script, such as a bulk replace or a codemod",
-    "a file is about to be restored from git or a merge conflict resolved"
+  "needs": [
+    "shell",
+    "git"
   ],
   "not_for": [
     {
       "text": "editing one file by hand in the editor",
       "use": null
+    },
+    {
+      "text": "planning one identical change across many files as a controlled pass",
+      "use": "batch-migrate"
     }
   ],
-  "keywords": ["sed", "codemod", "bulk replace", "mass rename", "search and replace", "many files", "merge conflict", "script edit"],
-  "category": "build",
-  "sub": "implementation",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "build"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "shell",
-    "git"
-  ],
-  "delivery": "listed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "2f0bf1c7"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "implementation",
+  "summary": "Change many files or revert one without losing work. Use when about to bulk edit or restore files.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Safe bulk code edits and file restores",
+  "use_when": [
+    "a script or find and replace is about to rename or rewrite something in many files and must be undoable",
+    "you want to throw away changes to one file, or put back its committed version, without losing other work",
+    "you are resolving a merge conflict in a file that both sides changed for a reason"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

@@ -1,0 +1,92 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a finished desktop page, header, columns or dashboard is squished, clipped or unusable on small screens and needs a phone layout while tablet and desktop stay identical, proved by screenshots.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "responsive-fit",
+  "keywords": [
+    "responsive",
+    "small screens",
+    "mobile layout",
+    "phone width",
+    "375px",
+    "handsets",
+    "squished columns",
+    "stack layout",
+    "retrofit breakpoints",
+    "horizontal scroll",
+    "desktop unchanged",
+    "pricing page"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "browser"
+  ],
+  "not_for": [
+    {
+      "text": "designing a new mobile-first build from nothing",
+      "use": null
+    },
+    {
+      "text": "a CSS class that silently does nothing",
+      "use": "css-cascade-traps"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2d0d4cca"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Make a desktop page usable on small phone screens. Use when tablet and up must not change.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Responsive fit: add a phone layout",
+  "use_when": [
+    "a finished web page needs small screen breakpoints added afterwards",
+    "the header or columns are squished on small screens",
+    "a page or panel should be usable at phone widths such as 375 pixels",
+    "a wide dashboard or layout should stack on handsets while desktop stays as it is"
+  ],
+  "version": 1
+}

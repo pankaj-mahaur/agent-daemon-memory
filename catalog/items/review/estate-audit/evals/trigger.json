@@ -1,0 +1,12 @@
+{"schema": 1, "item": "estate-audit", "cases": [
+  {"id": "f1", "q": "give me the full picture of my automations, which run, which are dead and which do the same thing", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "the nightly backup script failed last night, find out why", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f2", "q": "I have three different scripts that all sync the same notes and no idea which one is live", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "after moving to the new laptop I want to know what never got set up again", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "how much of my context window do the instruction files and tools eat", "expect": "not", "style": "near-miss", "competitor": "context-budget-audit"},
+  {"id": "f4", "q": "list all my cron jobs, hooks and services and flag the broken ones", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "rate the skills I have installed and say which are weak", "expect": "not", "style": "near-miss", "competitor": "skill-stocktake"},
+  {"id": "f5", "q": "so like what all is even running on this machine right now and what is broken", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "one scheduled job shows zero rows since yesterday, help me chase it", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f6", "q": "what runs, what overlaps", "expect": "find", "style": "terse"}
+]}

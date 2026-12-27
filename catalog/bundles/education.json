@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "id": "education",
+  "title": "Teaching and course material",
+  "summary": "Build a curriculum and exercises, present and explain the material, and make it readable and accessible.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "education"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "education": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "glossary-sheet",
+      "why": "keep terms defined one way",
+      "on_demand": true
+    },
+    {
+      "id": "curriculum-build",
+      "why": "plan the course and its order"
+    },
+    {
+      "id": "exercise-scaffold",
+      "why": "create practice exercises"
+    },
+    {
+      "id": "slide-deck",
+      "why": "build the slides for a lesson"
+    },
+    {
+      "id": "explainer-animation",
+      "why": "show an idea in motion"
+    },
+    {
+      "id": "alt-text-guide",
+      "why": "describe images for people who cannot see",
+      "on_demand": true
+    },
+    {
+      "id": "a11y-wcag-reference",
+      "why": "look up accessibility rules",
+      "on_demand": true
+    },
+    {
+      "id": "claim-check",
+      "why": "verify facts against sources",
+      "on_demand": true
+    },
+    {
+      "id": "guided-mode-playbook",
+      "why": "coach a learner step by step",
+      "on_demand": true
+    },
+    {
+      "id": "layman-debrief",
+      "why": "explain a hard result in simple words",
+      "on_demand": true
+    },
+    {
+      "id": "plain-language-rewrite",
+      "why": "ease reading with the facts kept",
+      "on_demand": true
+    },
+    {
+      "id": "doc-by-audience",
+      "why": "fit a handout to its reader",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

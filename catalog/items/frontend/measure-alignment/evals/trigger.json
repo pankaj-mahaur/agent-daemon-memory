@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "measure-alignment",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "the cards on this page look a few pixels off, can you find which ones",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "do a full design review of this landing page",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f2",
+      "q": "something on the pricing section isn't lining up and I can't tell what",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "compare the built page against the Figma file and list the differences",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f3",
+      "q": "give me numbers for the left edges on this page, I don't trust my eyes",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "write a migration adding a created_at column",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "data-backfill"
+    },
+    {
+      "id": "f4",
+      "q": "heading and body text seem to start at slightly different x positions",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n4",
+      "q": "check if the text over the hero photo has enough contrast",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f5",
+      "q": "before I tell the team the hero lines up, how do I actually verify it",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n5",
+      "q": "the page scrolls sideways on a phone, find what is overflowing",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f6",
+      "q": "um, the footer columns look, like, crooked by a hair and I want to know which element it is",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n6",
+      "q": "run an accessibility audit on the checkout form",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f7",
+      "q": "I only checked a screenshot but I want proof the sections are aligned",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n7",
+      "q": "center this div vertically with flexbox",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f8",
+      "q": "is there a console snippet to check whether text edges line up",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n8",
+      "q": "pull the action items out of the notes from our planning call",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "session-extract"
+    },
+    {
+      "id": "f9",
+      "q": "logo and content left edges differ?",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n9",
+      "q": "take screenshots at 390px and tell me if the menu collapses",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "e2e-playwright-kit"
+    },
+    {
+      "id": "f10",
+      "q": "my layout feels slightly off centre, measure it instead of guessing",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n10",
+      "q": "pick a spacing scale for our new design system",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "token-drift-scan"
+    }
+  ]
+}

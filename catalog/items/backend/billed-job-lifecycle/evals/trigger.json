@@ -1,0 +1,14 @@
+{"schema": 1, "item": "billed-job-lifecycle", "cases": [
+  {"id": "f1", "q": "Design how a paid video render job is admitted, run and charged.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Users were charged twice when a generation job got retried after a timeout.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Add a queue handler for thumbnail resizing that is safe when delivered twice.", "expect": "not", "style": "near-miss", "competitor": "background-job-recipe"},
+  {"id": "f3", "q": "We take credits before running expensive work; how should we reserve, settle and refund them?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "List everything at our cloud provider that can still cost money after stopping it.", "expect": "not", "style": "near-miss", "competitor": "billable-resources-by-provider"},
+  {"id": "f4", "q": "I want cancelled or failed tasks to never leave a customer paying for nothing.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "I'm about to launch a GPU instance that charges by the hour, keep me safe.", "expect": "not", "style": "near-miss", "competitor": "spend-guard"},
+  {"id": "f5", "q": "credit hold then settle", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um when someone cancels a paid export halfway what should happen to their balance", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Review the endpoint that receives payment events from another service.", "expect": "not", "style": "near-miss", "competitor": "webhook-receiver-checklist"},
+  {"id": "f7", "q": "How should a metered background operation move from reservation to final billing without leaking money?", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Decide which key to count and what to protect before adding a request limiter.", "expect": "not", "style": "near-miss", "competitor": "rate-limit-design"}
+]}

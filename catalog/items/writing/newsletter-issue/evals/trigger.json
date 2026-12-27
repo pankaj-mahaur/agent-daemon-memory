@@ -1,0 +1,22 @@
+{"schema": 1, "item": "newsletter-issue", "cases": [
+  {"id": "f1", "q": "so, um, I saved a bunch of links this week and I want you to make my newsletter issue out of them", "expect": "find", "style": "dictated"},
+  {"id": "f2", "q": "here is links.md with notes, i need this month's issue", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "give me subject line options and preview text for this newsletter draft", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "my issue goes out friday and I am nervous something in it is still wrong", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "put together the weekly roundup email for subscribers from these notes", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "pick a lead story from these items and group the rest into sections for the issue", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "the newsletter is due and all I have is one messy file of material", "expect": "find", "style": "symptom"},
+  {"id": "f8", "q": "turn our team updates into one issue of the monthly newsletter", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "check every link in my newsletter draft before it goes out", "expect": "find", "style": "direct"},
+  {"id": "f10", "q": "links into newsletter issue", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "write one long article about the biggest of these stories", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n2", "q": "set up an automated welcome email sequence for new signups", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n3", "q": "write five tweets to promote my latest work", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n4", "q": "plan the topics for the next quarter of content", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n5", "q": "draft a short email to one client with the update", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n6", "q": "find broken links across the whole website", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n7", "q": "rewrite my intro paragraph so it sounds like me", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n8", "q": "build an email signup form on the landing page", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n9", "q": "my react component rerenders forever", "expect": "not", "style": "direct", "competitor": "article-pipeline"},
+  {"id": "n10", "q": "rotate the api keys on the staging server", "expect": "not", "style": "direct", "competitor": "article-pipeline"}
+]}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "plan-gate", "cases": [
+  {"id": "f1", "q": "Before you rebuild the whole billing module, show me what you intend to do and wait.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Write the accepted steps into a document in the repository so a later session can follow it.", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f2", "q": "When should the assistant pause for a go-ahead and when should it just make the change?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Give me a five line outline for this small task, nothing longer.", "expect": "not", "style": "near-miss", "competitor": "plan-short"},
+  {"id": "f3", "q": "This migration cannot be undone, so lay out the steps and costs first and touch nothing yet.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Teach me how to break a large project into phases and ordered tasks.", "expect": "not", "style": "near-miss", "competitor": "planning-method"},
+  {"id": "f4", "q": "Give me a standing instruction so big jobs start with an outline that I accept.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Keep revising the design with reviewers until no serious objections remain.", "expect": "not", "style": "near-miss", "competitor": "plan-loop"},
+  {"id": "f5", "q": "The agent jumped straight into a huge refactor based on a wrong reading and wasted the whole run.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Decide which actions the assistant may take alone and which need my permission, such as sending mail or deleting data.", "expect": "not", "style": "near-miss", "competitor": "autonomy-contract"},
+  {"id": "f6", "q": "It asks me to approve a proposal for every tiny typo fix and I have stopped reading them.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Only investigate and report on the outage, you must not modify anything in this whole session.", "expect": "not", "style": "near-miss", "competitor": "read-only-audit-mode"},
+  {"id": "f7", "q": "I want expensive or multi-part work to begin only after I have agreed to the approach.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "I am going away overnight, set out how far you may carry on by yourself.", "expect": "not", "style": "near-miss", "competitor": "autonomy-contract"},
+  {"id": "f8", "q": "propose first, then execute", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "Check that each finished part was really tested and recorded before starting the next one.", "expect": "not", "style": "near-miss", "competitor": "part-completion"},
+  {"id": "f9", "q": "hey so before you go cleaning up that server just tell me the order you would do things in okay", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "Review the module boundaries of this service and suggest a better structure.", "expect": "not", "style": "direct", "competitor": "architecture-review"},
+  {"id": "f10", "q": "Set a rule that nothing is edited until I accept the proposed steps for risky work.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Write the handover for whoever picks this up tomorrow.", "expect": "not", "style": "direct", "competitor": "handoff-notes"}
+]}

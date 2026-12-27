@@ -1,0 +1,22 @@
+{"schema": 1, "item": "atomic-release-script", "cases": [
+  {"id": "f1", "q": "our deploy runs the build inside the live folder and when it fails the site goes down", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "how do I roll back a deployment on Vercel", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f2", "q": "write a deploy script for my VPS that keeps each release in its own directory", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "should we release this feature to 5 percent of users first or everyone", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "f3", "q": "I want a current symlink I can flip back if the new version is broken", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "explain what a closure is in javascript", "expect": "not", "style": "direct", "competitor": "research-note"},
+  {"id": "f4", "q": "how do I update the app on our own server without half built files being served", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "my CI deploy job on the self hosted runner is failing, help me debug", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "f5", "q": "health check and auto switch back on deploy", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "write a GitHub Actions workflow that runs tests on every pull request", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "f6", "q": "rolling back on our box takes forever, I want the previous release ready", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "publish a new version of our npm package with a changelog", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f7", "q": "the last git pull and rebuild on the server broke production, make this safer", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "write a reversible database migration for renaming this column", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f8", "q": "so for this node app on ubuntu, um, set me up a releases folder with a link that gets switched", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "design a logo for a bakery", "expect": "not", "style": "direct", "competitor": "logo-direction"},
+  {"id": "f9", "q": "deploy should only go live after the new build answers, otherwise stay on the old one", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "set up nginx with https for my domain", "expect": "not", "style": "near-miss", "competitor": "ci-bootstrap"},
+  {"id": "f10", "q": "replace our in place update script with something that can be undone quickly", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "revert the last commit on main", "expect": "not", "style": "near-miss", "competitor": "git-branching-and-commits"}
+]}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "copy-editor", "cases": [
+  {"id": "f1", "q": "Copy edit this article for grammar, clarity and consistency without changing what it says.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "This landing page text reads clumsy, repeats itself and switches tense halfway through.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Go through my draft sentence by sentence, point out where it needs polish and why, and leave the edits to me.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "proofread this page", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "I need a script that flags banned words and long sentences the same way on every run.", "expect": "not", "style": "near-miss", "competitor": "prose-check"},
+  {"id": "f5", "q": "I want the text to be tight and clean before it goes to readers, still sounding like its writer.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Write a how-to guide for installing our tool from scratch.", "expect": "not", "style": "near-miss", "competitor": "write-doc"},
+  {"id": "n3", "q": "I need to tell my manager the work is blocked; word the message for me.", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+  {"id": "f6", "q": "um can you go over this blog post and point out the awkward sentences and typos so i can fix them", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Turn this long rambling voice transcript into a short note I can send.", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"}
+]}

@@ -1,0 +1,88 @@
+{
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use for a ready list of questions by project type, such as web app, API, mobile, library, data, docs or research, to ask at kickoff or before setting up an agent. Each has a default.",
+  "eval": {
+    "cases": 19,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "question-bank",
+  "keywords": [
+    "interview questions",
+    "questions by project type",
+    "what should i ask",
+    "before setting up",
+    "question checklist",
+    "discovery",
+    "scoping",
+    "requirements",
+    "project kickoff",
+    "forgot to ask"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the interview itself",
+      "use": null
+    },
+    {
+      "text": "stress testing a plan branch by branch",
+      "use": "grill"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "fbf5c8ae"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "find",
+  "summary": "Ready interview questions by project type. Use when you need to know what to ask.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Discovery question bank",
+  "use_when": [
+    "you want interview questions by project type to pick from",
+    "you wonder what to ask a person or client who has a web app, API or other project before you start or set up an agent",
+    "important questions get forgotten and only surface halfway through a project",
+    "covering the usual unknowns before you start building"
+  ],
+  "version": 1
+}

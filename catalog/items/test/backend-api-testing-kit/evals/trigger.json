@@ -1,0 +1,12 @@
+{"schema": 1, "item": "backend-api-testing-kit", "cases": [
+  {"id": "f1", "q": "How should I write integration tests for the endpoints of my HTTP API", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Which dependencies do I stub out and which stay real when exercising a service through its routes", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Our endpoint tests pass against the in-memory store but the same queries blow up on the production database engine", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want each route covered so a logged-out caller and another user's account are proven to be refused", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "My pytest fixture scope is wrong and the patch I applied has no effect at all", "expect": "not", "style": "near-miss", "competitor": "python-testing-kit"},
+  {"id": "n2", "q": "Vitest component test cannot find the button with a Testing Library query", "expect": "not", "style": "near-miss", "competitor": "js-ts-testing-kit"},
+  {"id": "f5", "q": "REST API contract tests", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Set up pytest-django and factory_boy factories for our DRF project", "expect": "not", "style": "near-miss", "competitor": "django-testing-kit"},
+  {"id": "f6", "q": "so I have this Go service and I want to test the handlers properly like status body and what got saved", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Add a check in our pipeline that verifies the security headers on the API", "expect": "not", "style": "near-miss", "competitor": "ci-security-gates"}
+]}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "redact-before-share", "cases": [
+  {"id": "f1", "q": "Strip the sensitive stuff out of these logs before I send them to the vendor", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "We are opening our private repository to the public, make the code and history safe to publish", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f2", "q": "Scrub personal data from this spreadsheet so I can give it to people outside the team", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "An API key got pasted into a public chat an hour ago, what do we do now", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "f3", "q": "Make this transcript safe to hand to an outside consultant, no names or account numbers left in it", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "The prepared public copy of the project was edited, run it through the release gate again", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f4", "q": "I need to post a bug report publicly, clean the customer details and tokens out of the stack trace first", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "A database password ended up in the build output that anyone can read", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "f5", "q": "Prepare some sample files for publication with anything identifying swapped for placeholders", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Look over this upload endpoint for security holes before we ship", "expect": "not", "style": "near-miss", "competitor": "security-pass"},
+  {"id": "f6", "q": "The log I was about to attach has email addresses and internal hostnames all over it", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Does our handling of user data meet the privacy regulations we fall under?", "expect": "not", "style": "near-miss", "competitor": "compliance-auditor"},
+  {"id": "f7", "q": "This export still shows customer phone numbers and our partner wants a copy today", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "Read these logs and work out why the service keeps returning errors", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f8", "q": "I want to share this debugging output externally and leak nothing private", "expect": "find", "style": "goal"},
+  {"id": "n8", "q": "Draft a short note to the vendor explaining the outage we saw", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+  {"id": "f9", "q": "mask PII before sending", "expect": "find", "style": "terse"},
+  {"id": "n9", "q": "Write a how-to that explains our logging setup", "expect": "not", "style": "direct", "competitor": "write-doc"},
+  {"id": "f10", "q": "um can you blank out the names and stuff in this chat export before I forward it outside", "expect": "find", "style": "dictated"},
+  {"id": "n10", "q": "Check our third party packages for known vulnerabilities", "expect": "not", "style": "direct", "competitor": "dependency-audit"}
+]}

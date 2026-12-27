@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when duplicate functions pile up, say for formatting a date, or wrappers and clients get rebuilt as their authors missed the existing ones. Lists what to call, and in which module.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "helper-surface-map",
+  "keywords": [
+    "helper map",
+    "reuse index",
+    "duplicate functions",
+    "date formatting",
+    "hand rolled",
+    "api client",
+    "error wrapper",
+    "shared helpers",
+    "which module",
+    "utils survey",
+    "project conventions",
+    "claude.md helpers"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing API or user documentation",
+      "use": null
+    },
+    {
+      "text": "reviewing a diff",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "a7a85e16"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "implementation",
+  "summary": "One page index of a repository's reusable functions. Use when code gets written twice.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Helper surface map",
+  "use_when": [
+    "duplicate functions for one job, such as date formatting, have piled up unnoticed",
+    "fresh code rebuilds a client, wrapper or utility the project already ships",
+    "people joining the codebase cannot find the right module before adding more code",
+    "you want a short list of reusable pieces kept in the project instructions"
+  ],
+  "version": 1
+}

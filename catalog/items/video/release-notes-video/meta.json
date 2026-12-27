@@ -1,0 +1,105 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when users should watch what's new rather than read about it: a release becomes a short captioned clip showing three to five improvements you shipped, scripted, proven and checked.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "generated notes list merged pull requests",
+        "url": "https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "release-notes-video",
+  "keywords": [
+    "release video",
+    "changelog video",
+    "what's new video",
+    "product update clip",
+    "feature announcement",
+    "show what we shipped",
+    "change list to video",
+    "announce a new version"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "proof-script",
+      "demo-recording",
+      "explainer-animation",
+      "caption-pass",
+      "write-release-notes"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "writing the release notes as text",
+      "use": "write-release-notes"
+    },
+    {
+      "text": "a video from a bare topic",
+      "use": "video-pipeline"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9ec3d4ac"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "video-pipelines",
+  "summary": "Turn a change list into a short captioned what's new video. Use when announcing a release.",
+  "tags": {
+    "field": [
+      "software",
+      "media"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "ship",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Release notes video",
+  "use_when": [
+    "a new version should be announced with a short video clip that users can watch",
+    "you want customers to see the improvements you shipped instead of reading release notes",
+    "a change list, changelog or merged pull requests should be turned into a video for users"
+  ],
+  "version": 1
+}

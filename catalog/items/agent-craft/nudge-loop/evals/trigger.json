@@ -2,25 +2,135 @@
   "schema": 1,
   "item": "nudge-loop",
   "cases": [
-    {"id":"f1","q":"icon is cut off, see attached capture, fix that only","expect":"find","style":"direct"},
-    {"id":"n1","q":"create the first version of the pricing page","expect":"not","competitor":"ui-build","style":"near-miss"},
-    {"id":"f4","q":"small fixes to margins and colours as I look at the page","expect":"find","style":"paraphrase"},
-    {"id":"f3","q":"tweak until it matches what I have in my head, one remark at a time","expect":"find","style":"paraphrase"},
-    {"id":"n2","q":"we need a brand new onboarding component","expect":"not","competitor":"ui-build","style":"near-miss"},
-    {"id":"n3","q":"match the frames in the design file precisely","expect":"not","competitor":"figma-page","style":"near-miss"},
-    {"id":"f5","q":"let us go back and forth on the appearance of this modal","expect":"find","style":"paraphrase"},
-    {"id":"n5","q":"render both animation styles and let me choose","expect":"not","competitor":"bake-off","style":"near-miss"},
-    {"id":"f6","q":"the button text wraps onto two lines in the picture I just sent","expect":"find","style":"symptom"},
-    {"id":"n4","q":"redesign the whole marketing site with a new look","expect":"not","competitor":"ui-build","style":"near-miss"},
-    {"id":"f7","q":"every reload shows one more alignment glitch in the header","expect":"find","style":"symptom"},
-    {"id":"n7","q":"take one more pass over the diff before merging","expect":"not","competitor":"final-review","style":"near-miss"},
-    {"id":"f8","q":"finish the visual polish together","expect":"find","style":"goal"},
-    {"id":"f2","q":"I will keep pasting screenshots, adjust after each one","expect":"find","style":"direct"},
-    {"id":"n6","q":"the designer shared nine frames to implement","expect":"not","competitor":"figma-page","style":"near-miss"},
-    {"id":"n9","q":"send me a tunnel URL to try it on my tablet","expect":"not","competitor":"preview-share","style":"near-miss"},
-    {"id":"f9","q":"quick screenshot fixes","expect":"find","style":"terse"},
-    {"id":"n10","q":"reorganise the component files without changing how they look","expect":"not","competitor":"refactor","style":"near-miss"},
-    {"id":"f10","q":"stil looks off see pic, make the gap smaller and send agin","expect":"find","style":"dictated"},
-    {"id":"n8","q":"decide typography and palette for a new product screen","expect":"not","competitor":"ui-build","style":"near-miss"}
+    {
+      "id": "f1",
+      "q": "[screenshot] the button is sitting too low, move it up a bit",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "still not right, the gap under the heading is too big. look at the screenshot",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "here's another screenshot, make the card corners a little rounder",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f4",
+      "q": "a bit more to the left, see the screenshot",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f5",
+      "q": "better, but now the icon looks off centre",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f6",
+      "q": "I'll keep sending screenshots, you fix one small thing each time",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f7",
+      "q": "same screen again: the text is still touching the border",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f8",
+      "q": "a touch smaller. no, smaller than that",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f9",
+      "q": "the sidebar colour looks washed out in this capture, tweak it",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f10",
+      "q": "we've gone back and forth on this header spacing five times, here's how it looks now",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n1",
+      "q": "build me a settings page with a sidebar and a form",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "landing-page-build"
+    },
+    {
+      "id": "n2",
+      "q": "design a landing page for a note taking app from scratch",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "landing-page-build"
+    },
+    {
+      "id": "n3",
+      "q": "audit this page for accessibility problems",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "n4",
+      "q": "the submit button does nothing when I click it, find out why",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "n5",
+      "q": "set up automated screenshot tests for every page",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "e2e-playwright-kit"
+    },
+    {
+      "id": "n6",
+      "q": "does this grey text on the photo pass contrast requirements",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "n7",
+      "q": "review the whole dashboard page and list every bug",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "code-reviewer"
+    },
+    {
+      "id": "n8",
+      "q": "check whether there is horizontal scroll at phone width",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web-perf-pass"
+    },
+    {
+      "id": "n9",
+      "q": "rename this function and update all callers",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "refactor"
+    },
+    {
+      "id": "n10",
+      "q": "write release notes from the last twenty commits",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "write-release-notes"
+    }
   ]
 }

@@ -1,0 +1,91 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when business rules are tangled with the database, web framework or a vendor SDK, or a new feature must be testable without them. Draws ports, adapters and one composition root.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "ports-and-adapters",
+  "keywords": [
+    "ports and adapters",
+    "hexagonal",
+    "dependency inversion",
+    "composition root",
+    "contract test"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "replacing a live system piece by piece",
+      "use": "strangler-migration"
+    },
+    {
+      "text": "plain create and read screens with no rules",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b250d2f1"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "strangler-migration",
+      "note": "use for moving a live system over slice by slice"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Separate rules from frameworks. Use when logic cannot be tested alone. Not for live replacement, use strangler-migration.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Ports and adapters",
+  "use_when": [
+    "business rules are tangled with the database, framework or a vendor SDK",
+    "a new feature must be testable without outside services"
+  ],
+  "version": 1
+}

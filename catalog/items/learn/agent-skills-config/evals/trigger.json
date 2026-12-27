@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "agent-skills-config",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "set up the repo config that tells agent skills where our issues and labels live",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "the agent keeps asking where tickets are tracked and it made a duplicate triage label again",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "record once for this project which tracker we use and where the domain vocabulary and past decisions are kept",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "I want every skill that writes tickets or specs to find the right tracker on its own",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "write the whole instruction file for coding agents in this repository",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "instruction-file"
+  },
+  {
+   "id": "f5",
+   "q": "configure tracker and labels",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "so we just moved from one issue tracker to another and um the skills need to know about it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "triage the open issues and label each one by priority",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "n3",
+   "q": "write up the body of a new ticket for the login timeout we just hit",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue"
+  },
+  {
+   "id": "n4",
+   "q": "add a decision record explaining why we picked the message queue",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adr"
+  }
+ ]
+}

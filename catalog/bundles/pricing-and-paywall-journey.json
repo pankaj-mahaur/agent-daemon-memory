@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "id": "pricing-and-paywall-journey",
+  "title": "Pricing and paywall review",
+  "summary": "Review price and packaging, check the upgrade screen, test one change and plan honest cancelling.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing",
+      "ecommerce"
+    ]
+  },
+  "members": [
+    {
+      "id": "pricing-review",
+      "why": "review plans, charging unit and price",
+      "on_demand": true
+    },
+    {
+      "id": "pricing-models",
+      "why": "compare ways to charge",
+      "on_demand": true
+    },
+    {
+      "id": "experiment-plan",
+      "why": "plan a fair test of one change"
+    },
+    {
+      "id": "churn-save-flow",
+      "why": "plan retention and an honest cancel path",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "cancel-flow-patterns",
+      "why": "screens and offers for cancelling",
+      "on_demand": true
+    },
+    {
+      "id": "dark-pattern-guard",
+      "why": "catch sneaky design",
+      "on_demand": true
+    },
+    {
+      "id": "cro-audit",
+      "why": "find why the upgrade screen loses buyers"
+    },
+    {
+      "id": "cro-surface-checklists",
+      "why": "what to check on a paywall or checkout",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "pricing-review",
+      "in": "current plans and your numbers",
+      "out": "value metric, tiers and risks",
+      "stop": "no number is invented"
+    },
+    {
+      "n": 2,
+      "member": "cro-audit",
+      "in": "paywall or pricing screen",
+      "out": "findings",
+      "stop": "you pick one change"
+    },
+    {
+      "n": 3,
+      "member": "experiment-plan",
+      "in": "one change",
+      "out": "hypothesis, sample estimate, stop rule",
+      "stop": "you approve the test"
+    },
+    {
+      "n": 4,
+      "member": "churn-save-flow",
+      "in": "cancel reasons",
+      "out": "save offers and recovery plan",
+      "stop": "leaving stays as easy as joining",
+      "optional": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

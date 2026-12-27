@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "digest-run",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Put together this week's roundup of releases and news about our database tooling for the team channel.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "What has changed on the home automation scene since the last issue I sent round?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "It's the end of the month and the team still has no summary of what moved in our field.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Monthly changes briefing, please.",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n1",
+   "q": "I have already collected a pile of links and notes, turn them into our next newsletter issue.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "newsletter-issue"
+  },
+  {
+   "id": "f5",
+   "q": "um can you give me like a short spoken rundown of what happened in open source models this week",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Read this one long article about compiler caching and tell me the main argument.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research"
+  },
+  {
+   "id": "n3",
+   "q": "Where does our own project stand after last week, going by the state files and history?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "progress-check"
+  },
+  {
+   "id": "f6",
+   "q": "I want readers to catch up on the past seven days of browser engine changes in two minutes.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Check whether the facts listed in our setup docs are still true today.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "facts-recheck"
+  }
+ ]
+}

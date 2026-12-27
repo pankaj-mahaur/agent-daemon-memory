@@ -6,7 +6,7 @@
     {"id":"n1","q":"work through the existing list of review findings","expect":"not","competitor":"audit-sweep","style":"near-miss"},
     {"id":"f4","q":"sign off this pull request or tell me what is wrong","expect":"find","style":"paraphrase"},
     {"id":"f3","q":"examine every changed line for regressions before release","expect":"find","style":"paraphrase"},
-    {"id":"n2","q":"commit and push the already reviewed work","expect":"not","competitor":"commit-ship","style":"near-miss"},
+    {"id":"n2","q":"commit and push the previously reviewed work","expect":"not","competitor":"commit-ship","style":"near-miss"},
     {"id":"n3","q":"close every warning already reported","expect":"not","competitor":"audit-sweep","style":"near-miss"},
     {"id":"f5","q":"second pair of eyes before deploy","expect":"find","style":"paraphrase"},
     {"id":"n5","q":"advise on rate limiting for the new form","expect":"not","competitor":"web-app-security-patterns","style":"near-miss"},

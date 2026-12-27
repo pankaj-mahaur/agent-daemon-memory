@@ -1,0 +1,93 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you want a project's design guidelines written down from its own code, so every new screen matches: colours, fonts, tokens, which source wins, hard rules, known traps and a done checklist.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop what no longer holds"
+  },
+  "id": "design-contract",
+  "keywords": [
+    "design guidelines",
+    "style guide for our app",
+    "design rules document",
+    "keep the ui consistent",
+    "document our colours and fonts",
+    "match the existing look",
+    "follow the same design",
+    "source of truth for design",
+    "ui checklist"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "recording single choices and reversals",
+      "use": "design-decision-ledger"
+    },
+    {
+      "text": "creating tokens from nothing",
+      "use": "token-system"
+    },
+    {
+      "text": "reviewing a diff against the rules",
+      "use": "design-audit"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e59d3577"
+    ],
+    "origin": "adapted",
+    "parents": 8,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Write down a project's UI design rules from its code. Use when screens look inconsistent.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Design rules for a project's UI",
+  "use_when": [
+    "you want a style guide or design rules document written from the app as it is built today",
+    "every new screen looks different because nobody follows the same colours, fonts and spacing",
+    "a coding agent or new teammate keeps restyling things and needs UI rules to follow",
+    "design files and code disagree, or no checklist says when a screen is done"
+  ],
+  "version": 1
+}

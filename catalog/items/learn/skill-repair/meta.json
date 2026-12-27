@@ -1,0 +1,87 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a skill or its instructions failed, gave a wrong or outdated answer, missed a step, ran a bad command or needed correcting, and you want the skill fixed, updated or improved. Proposes the smallest edit the evidence supports, for review.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "skill-repair",
+  "keywords": [
+    "fix skill",
+    "skill failed",
+    "correction",
+    "improve skill",
+    "proposal",
+    "evidence"
+  ],
+  "kind": "skill",
+  "not_for": [
+    {
+      "text": "writing a new skill",
+      "use": null
+    },
+    {
+      "text": "a skill that only triggers at the wrong time",
+      "use": null
+    },
+    {
+      "text": "mining patterns across many sessions for many skills",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "d5cc618f"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-health",
+  "summary": "Fix a skill from a real failure by proposal. Use when a skill got it wrong or missed a step.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill repair",
+  "use_when": [
+    "a skill got it wrong, gave old or incomplete instructions, ran the wrong command or skipped a step; fix that skill",
+    "I had to correct you while you used a skill: update the skill file so the same mistake does not happen again",
+    "a skill keeps failing, breaking or repeating an error and needs to be repaired, edited, rewritten or improved",
+    "add a missing warning, step or example to an existing skill because of what went wrong in the last run"
+  ],
+  "version": 1
+}

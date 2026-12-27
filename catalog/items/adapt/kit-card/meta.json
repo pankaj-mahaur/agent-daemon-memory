@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when you want the skills and tools suggested for a repo on one page to say yes or no to: up to 12 picks with their evidence, plus what was skipped and why, so it is not suggested again.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "kit-card",
+  "keywords": [
+    "approval sheet",
+    "suggested skills",
+    "proposed tools",
+    "shortlist",
+    "say yes or no",
+    "one page",
+    "what was left out",
+    "rejected suggestions",
+    "why we said no"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing the items from the project's files",
+      "use": "kit"
+    },
+    {
+      "text": "tracking a setup that spans many sessions",
+      "use": "adapt-ledger"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0dfdb311"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "build",
+  "summary": "One-page approval sheet of suggested skills and tools. Use when you say yes or no to them.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Kit card",
+  "use_when": [
+    "you want the suggested skills, plugins or tools on one page to approve or reject",
+    "you keep getting the same setup suggestions because nobody wrote down why they were turned down",
+    "you need a shortlist showing what was picked, what was left out and the reason for each"
+  ],
+  "version": 1
+}

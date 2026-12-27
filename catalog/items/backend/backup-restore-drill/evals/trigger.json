@@ -1,0 +1,12 @@
+{"schema": 1, "item": "backup-restore-drill", "cases": [
+  {"id": "f1", "q": "we take nightly database dumps but nobody has ever tried bringing one back, how do I test that", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I need proof that our backups can really rebuild the data before we rely on them", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "I am about to delete a folder of old archives, check it is safe first", "expect": "not", "style": "near-miss", "competitor": "safe-file-deletion-checklist"},
+  {"id": "f3", "q": "the backup job reports success every night yet the files look suspiciously small and I doubt they would load", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "write up what happened after yesterdays outage where data went missing", "expect": "not", "style": "near-miss", "competitor": "incident-postmortem"},
+  {"id": "f4", "q": "walk me through restoring last nights snapshot into a scratch server and checking it", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "the schema migration must run before the new code goes out, where does it sit in the deploy", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"},
+  {"id": "f5", "q": "test restore procedure", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "right so we have got these backups sitting in storage and I have never actually watched one restore", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "fill the new column for all existing rows in production without locking the table", "expect": "not", "style": "near-miss", "competitor": "data-backfill"}
+]}

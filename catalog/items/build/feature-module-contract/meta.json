@@ -1,0 +1,87 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when writing down how feature modules are laid out in a UI app: folder shape, size limits, state interface, required states, import direction and listed exceptions.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "feature-module-contract",
+  "keywords": [
+    "folder structure",
+    "front end conventions",
+    "feature folder",
+    "import direction",
+    "component size limit",
+    "loading empty error states"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "building the feature itself",
+      "use": "implement-feature"
+    },
+    {
+      "text": "copying an existing instance step by step",
+      "use": "clone-pattern"
+    },
+    {
+      "text": "styling a component",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "437b646e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Convention file for feature folders in a UI app. Use when you set where feature code goes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Feature module contract",
+  "use_when": [
+    "you want a written convention for how a new feature is laid out in the front end",
+    "people keep asking where a new screen's components, hooks and service calls go",
+    "review comments about file size or import direction need one agreed reference"
+  ],
+  "version": 1
+}

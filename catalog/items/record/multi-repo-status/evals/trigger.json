@@ -1,0 +1,12 @@
+{"schema": 1, "item": "multi-repo-status", "cases": [
+  {"id": "f1", "q": "Show me where every one of my repositories stands: branches, uncommitted changes and unpushed commits.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want one board covering all my projects so I can decide what to work on this week.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Write down where this half-finished migration stands so the next session can continue it.", "expect": "not", "style": "near-miss", "competitor": "handoff-notes"},
+  {"id": "f3", "q": "Refresh the overview across my checkouts, the old one is several days stale.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I have been away from this project for two weeks, tell me what changed while I was gone.", "expect": "not", "style": "near-miss", "competitor": "catch-up"},
+  {"id": "f4", "q": "I have so many side projects that I keep forgetting which ones have work sitting unpushed.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "How far along is the task you are doing right now, and what is left?", "expect": "not", "style": "near-miss", "competitor": "progress-check"},
+  {"id": "f5", "q": "all repos status", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "morning um before we start can you check all my repos and tell me what is dirty or behind", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Add these five ideas to the list of future work for this project and rank them.", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"}
+]}

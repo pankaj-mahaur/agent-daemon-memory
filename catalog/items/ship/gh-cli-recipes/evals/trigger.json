@@ -1,0 +1,97 @@
+{
+ "schema": 1,
+ "item": "gh-cli-recipes",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What is the gh command to list open issues with a given label?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Wait for CI on my pull request and fix whatever fails.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "green-pr"
+  },
+  {
+   "id": "f2",
+   "q": "Show me how to pull the log of just the step that broke in an Actions run from the terminal.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Write up this unit of work as a tracker ticket body with acceptance checks and scope.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue"
+  },
+  {
+   "id": "f3",
+   "q": "I want to publish a tagged release with its assets using the GitHub command line.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "Go through the open issue queue and sort every item into a clear state.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "f4",
+   "q": "My gh comment body gets mangled by the shell whenever it has backticks or quotes.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "A CVE was announced for a library we use, does it affect us and how do we patch it?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-advisory-triage"
+  },
+  {
+   "id": "f5",
+   "q": "Terminal one-liners for viewing and checking out a pull request on GitHub.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Draft the what is new text our users will read for this version.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-release-notes"
+  },
+  {
+   "id": "f6",
+   "q": "gh security alerts command",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Before we tag, review the whole commit range and give a go or no-go.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "release-cut"
+  },
+  {
+   "id": "f7",
+   "q": "hey how do i rerun only the failed jobs from the command line on github",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "Add CI checks to this repo based on what it really runs, since none exist yet.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-bootstrap"
+  }
+ ]
+}

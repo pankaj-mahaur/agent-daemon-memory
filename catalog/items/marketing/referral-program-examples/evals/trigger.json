@@ -1,0 +1,14 @@
+{"schema": 1, "item": "referral-program-examples", "cases": [
+  {"id": "f1", "q": "Show me common referral program designs, one sided and two sided rewards.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We offer credit for inviting friends and hardly anyone shares it. What do other loops do differently?", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Write the full plan for our invite scheme with the budget, fraud limits and launch steps.", "expect": "not", "style": "near-miss", "competitor": "community-referral"},
+  {"id": "f3", "q": "How can happy customers bring in new ones, and when is the best moment to ask them?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Users are cancelling their subscriptions. What should we offer to keep them?", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "f4", "q": "affiliate or referral", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "I want to pick a reward type that brings signups without people gaming it with fake accounts.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Should we bill per seat or by usage for the new product?", "expect": "not", "style": "near-miss", "competitor": "pricing-models"},
+  {"id": "f6", "q": "so like give the friend a discount or give the person who invited them cash what usually makes sense here", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "What patterns exist for word of mouth rewards, and how would I measure whether one is working?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Which lifecycle emails should go out after signup, and what is missing from our set?", "expect": "not", "style": "near-miss", "competitor": "email-types"},
+  {"id": "f8", "q": "Examples of invite a friend offers.", "expect": "find", "style": "direct"}
+]}

@@ -1,0 +1,84 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you need JavaScript to paste in the devtools console: page scrolls sideways, images broken, button does nothing, blank canvas, page weight or tab order. Each probe has a control.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "browser-probe-snippets",
+  "keywords": [
+    "devtools console script",
+    "javascript to paste in the console",
+    "page scrolls sideways",
+    "find the overflowing element",
+    "broken images on the page",
+    "button does nothing on click",
+    "canvas is blank",
+    "animation looks frozen",
+    "how heavy is the page",
+    "keyboard tab order",
+    "reduced motion"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running a full QA pass over a release",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "77c26230"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "browser-and-real-user",
+  "summary": "Console snippets that check one thing on a web page. Use when debugging a page in the browser.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Browser probe snippets",
+  "use_when": [
+    "the page scrolls sideways on a phone and you want to find which element overflows",
+    "a button does nothing when clicked and you want to know what covers it",
+    "you want a script to run in the browser console to check images, headings, tab order or page weight",
+    "an animation or canvas looks frozen or blank in an automated browser"
+  ],
+  "version": 1
+}

@@ -1,0 +1,94 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when deciding what to look for in a review, or briefing reviewers with one angle each. Checklists for security, data migration, API, UI and more: what to check, skip and prove.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "lens-cards",
+  "keywords": [
+    "review checklist",
+    "what to check",
+    "what to look for",
+    "brief a reviewer",
+    "reviewer instructions",
+    "review angles",
+    "security review checklist",
+    "code review checklist",
+    "migration review",
+    "severity levels",
+    "api change review",
+    "reviewer lens"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running a whole audit and writing the report",
+      "use": "audit-discover"
+    },
+    {
+      "text": "fixing what a review found",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "4fe83254"
+    ],
+    "origin": "adapted",
+    "parents": 10,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lenses",
+  "summary": "Review checklists by angle and change type. Use when deciding what a reviewer should look for.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Reviewer lens cards: what to check",
+  "use_when": [
+    "you ask what to check or look for when reviewing a change, such as a migration, API or UI change",
+    "you need a review checklist or written instructions to hand a person or agent who will review your code",
+    "you are splitting a review between several reviewers and want to give each one its own angle",
+    "your reviewers invent work and you need to tell them what to skip and what proof a finding needs"
+  ],
+  "version": 1
+}

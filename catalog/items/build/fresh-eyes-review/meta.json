@@ -1,0 +1,88 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a pull request from a teammate or agent needs a second opinion: review it cold, run it yourself in a spare worktree, break one guard, and say whether it can merge.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "fresh-eyes-review",
+  "keywords": [
+    "second opinion on a pull request",
+    "can this pull request merge",
+    "review it cold",
+    "teammate opened a pull request",
+    "verify someone else's work",
+    "independent review",
+    "spare worktree"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell",
+    "git",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "signing off your own diff before commit",
+      "use": null
+    },
+    {
+      "text": "auditing a whole feature or codebase",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0c02eba8"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "part-delivery",
+  "summary": "Independently check a teammate's pull request and say if it can merge. Use when a PR awaits review.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Fresh eyes review",
+  "use_when": [
+    "a teammate opened a pull request and you want to know whether it can merge",
+    "you want a second opinion on a pull request or branch from someone who did not write it",
+    "the builder reports passing checks and you want them confirmed independently"
+  ],
+  "version": 1
+}

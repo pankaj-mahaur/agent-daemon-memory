@@ -1,0 +1,100 @@
+{
+  "also": [],
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when subscribers cancel or renewals fail. Plans the whole retention job: honest cancelling, capped save offers, early risk signals, card failure recovery and a way to measure real saves.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "legal",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "churn-save-flow",
+  "keywords": [
+    "churn",
+    "cancel flow",
+    "save offer",
+    "exit survey",
+    "dunning",
+    "failed payments",
+    "retention"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "screen order, survey reasons and matching offers to them",
+      "use": "cancel-flow-patterns"
+    },
+    {
+      "text": "writing welcome, nurture or win-back email series",
+      "use": null
+    },
+    {
+      "text": "choosing prices or plan contents",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "1854f293"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "cancel-flow-patterns",
+      "note": "use for screen order, survey reasons and matched offers"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lifecycle-and-retention",
+  "summary": "Plan subscriber retention: honest cancelling, early warning and failed-payment recovery. Use when subscribers are being lost. Not for screen order and offers, use cancel-flow-patterns.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Churn save flow",
+  "use_when": [
+    "too many people cancel, or cancelling happens with no question and no offer",
+    "save offers need a cost limit or proof that they keep anyone",
+    "renewals fail on cards and paying customers lose access",
+    "at-risk accounts should be noticed before they cancel"
+  ],
+  "version": 1
+}

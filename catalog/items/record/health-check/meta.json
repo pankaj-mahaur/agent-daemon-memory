@@ -1,0 +1,88 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you ask which services are up or down, or whether the dev stack is alive before work starts or the app will not start. Read-only checks, lowest layer first; nothing restarted.",
+  "eval": {
+    "cases": 15,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "health-check",
+  "keywords": [
+    "health check",
+    "which services are down",
+    "is everything up",
+    "up and running",
+    "before we start working",
+    "is the database up",
+    "app will not start",
+    "quick status check",
+    "dev stack",
+    "is the server reachable",
+    "sanity check"
+  ],
+  "kind": "workflow",
+  "not_for": [
+    {
+      "text": "proving a setup works by building, testing and running a real job, or repairing it",
+      "use": "env-health"
+    },
+    {
+      "text": "why one feature misbehaves",
+      "use": "debug-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "806a3ed9"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "sessions",
+  "summary": "Check which services are up and running or down, changing nothing. Use when you start work.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Health check: which services are up or down",
+  "use_when": [
+    "you want to make sure every service the project needs is running before you begin coding",
+    "you want to run through the database, queue, worker and services and hear which ones are down",
+    "the app will not start and you want a list of what is up before anyone touches it",
+    "work that changed services or infrastructure is being closed out and their current state has to be reported"
+  ],
+  "version": 1
+}

@@ -1,42 +1,71 @@
 ---
 name: security-advisory-triage
-description: "Use when a CVE, security advisory, dependency alert, hacked package or breach is reported: check whether your projects and servers are affected or vulnerable, then decide what to patch first."
+description: "Use when a CVE, security flaw or vulnerability alert lands: is anything affected? Finds every copy on your servers, apps and images, checks versions and exposure, then patches and proves the fix."
 ---
+# Security advisory triage
 
-# Security advisory triage: affected or not, and what first
-
-An advisory usually arrives as a pasted wall of text. The useful answer is short: which of your systems run the affected thing, at which version, exposed how, and what to do in what order.
+The copy you forget stays open. Build the full list first and judge afterwards.
 
 ## When to use
 
-A pasted advisory or alert, a "does this affect us" question, a scanner finding, or a suspicion that something was compromised.
+- "Are we hit by this?" about a published flaw.
+- A scanner flags a package or image and someone has to decide what it means.
 
-## Procedure
+## Not for
 
-1. **Read the advisory at its source**, not only the paste: affected product, affected version range, fixed versions, what an attacker needs (network access, authentication, a specific feature or config), and whether exploitation is seen in the wild.
-2. **List where the thing runs.** Every project and server that could carry it. Include copies that do not come from the main package manager: runtimes bundled inside tools, CI runners, container base images, vendored folders, a second install under another user.
-3. **Find the real version in each place.** Ask the running thing, not the manifest: the binary's own version output, the lockfile's resolved version, the image digest. A version string can be wrong after a partial upgrade; where it matters, confirm by a behaviour or constant only the fixed version has.
-4. **Judge exposure per instance**: reachable from the internet or only locally; is the vulnerable feature enabled; what it can reach if exploited (credentials, other services on the box).
-5. **Answer first, in a table**: system, version found, affected yes / no / unknown, exposure, action. Unknown stays unknown; do not round it to "no".
-6. **Order the plan by exposure**: internet-facing and exploitable first, then internal, then build-time only. For each: the fixed version, the upgrade path, what it restarts, the rollback.
-7. **Stop after step 6 and get the user's yes before patching anything.** Then patch carefully. A server runtime: back up, change one thing, verify the neighbours. A dependency: bump it with the lockfile, run the tests. A deploy: go through the normal release checks. For container images, pin the exact patched tag and pull it, because a floating tag may already be cached at the old version; rebuild every container that shares the image and keep the previous image until the new one is verified, as the rollback.
-8. **Verify the fix landed** in every place from step 2, the same way you measured in step 3. Expect your own list of places to be incomplete; re-derive it.
-9. **If compromise is suspected**, treat it as an incident: preserve evidence before cleaning, rotate credentials the affected system could read, and check what else those credentials open.
-10. **Record** what was affected, what was patched and what remains, in the project's infra notes.
+- A server or account that looks broken into: <<item:compromise-response>>.
+- Routine dependency updates with no advisory behind them.
+- A leaked key or token: replace it first.
+- A review of your own code for security flaws.
 
-## Examples
+## Steps
 
-### A runtime CVE
-The main runtime is patched in minutes. The sweep in step 2 finds more copies: one inside a developer tool's private folder, one in a CI runner, one in a browser-automation bundle, one under another user. Each is listed, versioned, and either patched or marked not exposed.
+1. Open the original bulletin, since a forwarded summary drops conditions. Note the vulnerable releases, the fixed ones, what the attacker must already have, and any reports of live abuse.
+2. List the copies: each service and server, build machines, the images your images start from, code copied into repositories, interpreters shipped inside editors or tools, stray installs in other accounts.
+3. Ask each copy which release it is: its own version flag, the lockfile's resolved entry, the files inside the image. A manifest range says nothing, and Linux distributions often fix a flaw while keeping the old upstream number, so read their tracker.
 
-### A framework advisory
-The lockfile resolves to an affected version, but the vulnerable feature is not enabled. Answer: "affected version, feature off, not exploitable as configured; upgrade in the next release", with the evidence for "feature off".
+| File | Read when: |
+|---|---|
+| references/version-checks.md | you need commands for packages or container images |
 
-## Anti-patterns
+4. Rate reach per copy: open to the internet or local only, weak feature enabled or not, and which data and credentials sit behind it.
+5. Lead the reply with a grid.
 
-- "We are on the latest", said from memory.
-- Patching the obvious install and missing bundled copies.
-- Trusting a version string alone after an upgrade.
-- Cleaning up a suspected compromise before copying the evidence.
-- Upgrading a shared server runtime in place with no backup because the advisory sounded urgent.
-- Pasting secrets or internal hostnames into a public issue or a search query.
+```text
+system | version found | affected (yes/no/unknown) | exposure | action
+```
+
+"Unknown" is a valid cell and must not turn into "no". A vulnerable release with the weak feature off is "yes, not exploitable now": quote the setting you read, and still give it a patch date, because the setting can change. A copy that is not affected gets one line:
+
+```text
+system | version found | not affected because | evidence | date
+```
+
+6. Queue the fixes by danger: what strangers can reach comes first. Give each a target release, the restart it forces and the way back.
+7. Take a snapshot, then change one system at a time. Update packages through the lockfile and run {test command}. For containers, name the fixed image by exact tag or digest, pull, recreate everything built on it, and keep the previous image until the new one passes.
+8. Go back down the list and measure again by the method of step 3. If a number cannot be trusted, find a harmless behaviour that only the repaired build shows. Never fire an exploit at production.
+9. Write the outcome into the infrastructure notes, including what is still open.
+
+## Stops
+
+- Signs of a break-in turn this into an incident: stop patching, leave the evidence as it is and follow <<item:compromise-response>>.
+- Restarting or patching anything shared or live waits for approval.
+- Keep host names, log lines and secrets out of web searches and public trackers.
+
+## Done means
+
+- Each listed copy shows a measured release, or why none could be measured.
+- Affected lines are fixed and re-measured, or carry an owner and a date.
+- Hiding places and lessons found on the way were handed to wrap-up.
+
+## Failure modes
+
+- "We run the latest", said from memory.
+- The obvious install is updated and a bundled one is not.
+- The file on disk is new but the old process is still running.
+- A moving tag serves a stale cached image.
+- Evidence is wiped by a hasty rebuild.
+
+## Project add-on
+
+Empty by default. A project can list its systems, image owners and where findings are recorded.

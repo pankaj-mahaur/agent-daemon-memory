@@ -1,0 +1,81 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a milestone or long task ends and you want to know if it earned a new or updated skill. Applies a strict gate and reports what was left out and why.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "harvest-skills",
+  "keywords": [
+    "worth a skill",
+    "after the task",
+    "milestone",
+    "reusable",
+    "session review"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "skill-author"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "writing a skill that is already decided on",
+      "use": "skill-author"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0c494122"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-health",
+  "summary": "Judge whether finished work earned a skill. Use when a milestone or long task has just ended.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Harvest skills",
+  "use_when": [
+    "a milestone or large task just ended",
+    "you ask whether this session is worth saving as a skill"
+  ],
+  "version": 1
+}

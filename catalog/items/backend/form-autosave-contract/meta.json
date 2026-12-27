@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a long form or wizard saves while people type or keeps unfinished entries as leads, or an autosave wiped good data, stored junk or fired submit side effects.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "form-autosave-contract",
+  "keywords": [
+    "autosave",
+    "auto save",
+    "draft saving",
+    "lead capture",
+    "partial form",
+    "abandoned form",
+    "multi-step wizard",
+    "half-typed value",
+    "save as you type"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing limits in general",
+      "use": "rate-limit-design"
+    },
+    {
+      "text": "input validation on a form without autosave",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "8e9136a8"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Rules that keep autosave and lead capture as safe as Submit. Use when a form saves as you type.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Form autosave contract",
+  "use_when": [
+    "a long form or wizard should keep work without a save button",
+    "contact details from an unfinished form are to be kept as a lead",
+    "an autosave stored half-typed values, wiped data or sent emails",
+    "a field changes between required and optional on a form that autosaves"
+  ],
+  "version": 1
+}

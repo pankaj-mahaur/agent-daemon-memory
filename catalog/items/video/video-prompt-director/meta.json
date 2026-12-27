@@ -1,0 +1,86 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a scene, script line or still photo must become a prompt for an AI video model. One shot per prompt: framing, one camera move, the same face and clothes held, a named last frame.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "video-prompt-director",
+  "keywords": [
+    "video prompt",
+    "shot prompt",
+    "text to video",
+    "image to video",
+    "animate a photo",
+    "camera move",
+    "ai video clip",
+    "multi clip",
+    "storyboard prompt"
+  ],
+  "kind": "skill",
+  "not_for": [
+    {
+      "text": "writing the prompt for a still image",
+      "use": "image-prompt-director"
+    },
+    {
+      "text": "the request is still loose and has no agreed brief",
+      "use": "gen-clip-brief"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "40cd8978"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "video-craft",
+  "summary": "Write shot-by-shot prompts for AI video clips. Use when a scene must become generated footage.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Video prompt director",
+  "use_when": [
+    "you want a prompt that turns a scene, ad idea or script line into an AI video clip",
+    "the face, clothes or colours change from one generated shot to the next, or the camera moves in a way you did not ask for",
+    "you want to animate a still photo or reference frame into a moving shot",
+    "a longer sequence has to be split into several AI clips that match each other"
+  ],
+  "version": 1
+}

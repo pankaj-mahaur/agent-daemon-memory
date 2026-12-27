@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "strangler-migration",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "we need to replace the old checkout while customers keep buying, how do we do it in pieces",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "the rewrite is planned as a single big switch over one weekend and I am nervous about it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "rebuild our marketing site section by section without ever taking it offline",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "help me move this running service to a new framework incrementally with a way back at each step",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "move the live app off the old platform gradually, routing a bit of traffic to the new code at a time",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "incremental rewrite of live system",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "okay so the legacy thing cant go down but we have to re platform it how do we even start",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "the new version has been built on a branch for months and switching everything at once looks too dangerous",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "how should the new code be layered so the business rules do not depend on the database",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ports-and-adapters"
+  },
+  {
+   "id": "n2",
+   "q": "define an interface for storage so the new module can be tested with an in-memory fake",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ports-and-adapters"
+  },
+  {
+   "id": "n3",
+   "q": "where should the vendor SDK calls live so the domain rules never import them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ports-and-adapters"
+  },
+  {
+   "id": "n4",
+   "q": "the new service needs the same rules from the web handler and from a scheduled job, how to structure it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ports-and-adapters"
+  },
+  {
+   "id": "n5",
+   "q": "I want to test the order rules without a server, introduce interfaces around the vendor calls",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ports-and-adapters"
+  },
+  {
+   "id": "n6",
+   "q": "my discount logic cannot be unit tested because it queries the database directly",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ports-and-adapters"
+  }
+ ]
+}

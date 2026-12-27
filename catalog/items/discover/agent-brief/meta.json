@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing up a task or ticket for an agent to start cold later, with no chat history. A template for expected behaviour, acceptance criteria and scope that stays true as code moves.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "agent-brief",
+  "keywords": [
+    "agent brief",
+    "agent brief template",
+    "pick up cold",
+    "ready for agent",
+    "expected behaviour",
+    "acceptance criteria",
+    "issue handover",
+    "queued work"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "briefing a helper that runs right now",
+      "use": null
+    },
+    {
+      "text": "a brief for one step of a larger plan",
+      "use": null
+    },
+    {
+      "text": "sorting and labelling issues",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "362dcb9c"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "Write up a task an agent can pick up cold, without the chat history. Use when work is queued or parked.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Agent brief template",
+  "use_when": [
+    "you want an agent brief: a task written up so an autonomous agent can finish it without the chat history",
+    "a ticket or issue says too little, such as only fix it, with nothing about expected behaviour, and will be handed to an agent",
+    "work is queued, parked or marked ready for a later unattended run",
+    "a ready item needs a person and the reason it cannot be delegated"
+  ],
+  "version": 1
+}

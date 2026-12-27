@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "code-tour",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "make a guided code tour of the payment flow for the new developer",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "lead a newcomer through the files in a sensible reading order, stop by stop, so they can reuse it later",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "the reviewer keeps getting lost in this change because a plain summary does not show where to look first",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "I want someone to follow the failure path from request to crash in the order it happens",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "write a first-week onboarding guide for the whole repository",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboarding-guide"
+  },
+  {
+   "id": "f5",
+   "q": "walkthrough of trust boundaries",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "can you like walk the reviewer through this change one file at a time and save it for the next person",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "take a quick look around the area before I edit this handler",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  },
+  {
+   "id": "n3",
+   "q": "review this diff and tell me what bugs it has",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "n4",
+   "q": "give me a map of which documents exist in this project and what each covers",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "doc-map"
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when helpers prepare a public copy of a private project. Three briefs: copier, checker and packager.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "release-role-cards",
+  "keywords": [
+    "release helpers",
+    "cleaned copy",
+    "public copy",
+    "helper briefs",
+    "independent check"
+  ],
+  "kind": "agent",
+  "links": {
+    "pairs_with": [
+      "public-release-sanitize"
+    ]
+  },
+  "needs": [
+    "subagents",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "running the release flow with its gates and retries",
+      "use": "public-release-sanitize"
+    },
+    {
+      "text": "reviewing a code change for defects",
+      "use": "code-reviewer"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "391d7907"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "public-release-sanitize",
+      "note": "use when you want the whole release flow with its gates and retry rounds"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Briefs for a copier, checker and packager. Use when delegating a cleanup. Not for the flow, use public-release-sanitize.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Release role cards",
+  "use_when": [
+    "you are handing the steps of a public release to separate helper agents",
+    "a staged public copy needs an independent checker that is told not to edit it"
+  ],
+  "version": 1
+}

@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "id": "work",
+  "title": "Personal work and job search",
+  "summary": "Track your own work, choose between options, draft in your voice, apply to openings and research a question.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "ops",
+      "writing"
+    ]
+  },
+  "members": [
+    {
+      "id": "prioritize-options",
+      "why": "decide what to do first"
+    },
+    {
+      "id": "deep-sweep",
+      "why": "research a wide question with sources"
+    },
+    {
+      "id": "option-matrix",
+      "why": "compare choices that are hard to reverse",
+      "on_demand": true
+    },
+    {
+      "id": "plan-file",
+      "why": "keep a longer task in one plan",
+      "on_demand": true
+    },
+    {
+      "id": "weekly-review",
+      "why": "tidy notes and backlog weekly",
+      "on_demand": true
+    },
+    {
+      "id": "daily-log",
+      "why": "journal what was done and decided",
+      "on_demand": true
+    },
+    {
+      "id": "draft-in-voice",
+      "why": "draft text that sounds like you"
+    },
+    {
+      "id": "application-batch",
+      "why": "screen listings, draft, send and log replies",
+      "on_demand": true
+    },
+    {
+      "id": "dictation-edit",
+      "why": "turn dictation into clean text"
+    },
+    {
+      "id": "voice-profile",
+      "why": "record how you write",
+      "on_demand": true
+    },
+    {
+      "id": "application-note-templates",
+      "why": "start a note from a short pattern",
+      "on_demand": true
+    },
+    {
+      "id": "message-shapes",
+      "why": "pick a shape for a message",
+      "on_demand": true
+    },
+    {
+      "id": "dictation-restate",
+      "why": "confirm what a dictated request meant",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

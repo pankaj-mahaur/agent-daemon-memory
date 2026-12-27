@@ -1,0 +1,12 @@
+{"schema": 1, "item": "exercise-scaffold", "cases": [
+  {"id": "f1", "q": "Create the folders for every section and exercise listed in this course plan", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Write one memory note on the mistake made while building the recursion lesson exercises", "expect": "not", "style": "near-miss", "competitor": "lesson-note-shape"},
+  {"id": "f2", "q": "My syllabus names all the practice tasks but the directory tree for them does not exist yet", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Give me the checklist of discovery questions before we scope the course exercise app", "expect": "not", "style": "near-miss", "competitor": "question-bank"},
+  {"id": "f3", "q": "I inserted a new exercise in the middle and now the folder numbering is all out of order", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Record what the course instruction files claim before I study past sessions", "expect": "not", "style": "direct", "competitor": "study-baseline"},
+  {"id": "f4", "q": "I want the course repository layout to match the outline, with stubs in the right places", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Draft a long running plan for developing the whole training course", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f5", "q": "renumber exercise folders", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "can you move exercise three into the next section and rename the folders to match", "expect": "find", "style": "dictated"}
+]}

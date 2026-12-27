@@ -1,63 +1,92 @@
 {
-  "schema": 1,
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when something costs money: cost or price estimates, paid API calls, GPU or server rentals, renders, budget limits, or stopping charges. Quotes the price against the balance, waits for approval, holds a spending cap and checks that billing ended.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
   "id": "spend-guard",
+  "keywords": [
+    "cost estimate",
+    "budget cap",
+    "gpu billing",
+    "balance",
+    "paid api",
+    "stop instance"
+  ],
   "kind": "workflow",
-  "title": "Spend guard",
-  "summary": "Estimate, get a yes, start small and stop the meter. Use when anything is billed per run.",
-  "description": "Before and after anything billed per run or per hour (rented machines, paid APIs, rendering, cloud instances, agent budgets): estimate, get your yes, start small, stop the meter. Typed only.",
-  "use_when": [
-    "something is billed per run or per hour: rented machines, paid APIs, rendering, agent budgets"
+  "links": {},
+  "needs": [
+    "shell",
+    "web"
   ],
   "not_for": [
     {
-      "text": "work that costs nothing per run",
+      "text": "forecasting what a live product spends on model calls",
+      "use": null
+    },
+    {
+      "text": "keeping a per-task cost ledger",
       "use": null
     }
   ],
-  "keywords": ["cost", "budget", "bill", "credits", "gpu rental", "paid api", "money", "spending limit", "charges"],
-  "category": "ship",
-  "sub": "incident-and-watch",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "operate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [],
-  "delivery": "typed",
+  "parent": null,
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
+    "ideas_only": "unverified",
     "license": "MIT",
     "lineage": [
       "e28f9bca"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "incident-and-watch",
+  "summary": "Price, approve, cap and shut down billed work. Use when something charges per run, unit or hour.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Spend guard",
+  "use_when": [
+    "how much will this cost, is there a cheaper way, estimate the price before you run the paid job",
+    "rent a gpu machine, launch a pod, instance or serverless endpoint, add workers for a training or batch run",
+    "set a budget, spending limit or cap on credits so a script does not spend all the money in the balance",
+    "is anything still running and charging me, check the bill, shut down, stop or delete what costs money"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

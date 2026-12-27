@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "item": "detached-run",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "This database migration takes forty minutes and the tool call gives up after ten; keep it running.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Port 3000 is already taken by some old dev server, find that process and stop it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "process-and-port-hygiene"
+  },
+  {
+   "id": "f2",
+   "q": "My install died halfway when the SSH connection dropped.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Set spending limits and permissions before an agent works on its own all night.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "unattended-run-checklist"
+  },
+  {
+   "id": "f3",
+   "q": "The setup script stops at a sudo password prompt and your shell has no terminal to type into.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "Is it safe to run this migration against the shared staging database?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "verification-safety-rules"
+  },
+  {
+   "id": "f4",
+   "q": "I want the build to finish even if this session gets cut off, and to check on it later.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "The port forward to our database keeps going dead while ssh still looks alive.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ssh-tunnel-supervisor"
+  },
+  {
+   "id": "f5",
+   "q": "Start the long job so it survives on its own, with a log and an exit status I can read afterwards.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "My coding agent hangs on startup and runs no commands at all.",
+   "expect": "not",
+   "style": "symptom",
+   "competitor": "agent-harness-triage"
+  },
+  {
+   "id": "f6",
+   "q": "command exceeds tool timeout",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "the thing wants me to log in halfway through and you cannot answer that so how do we run it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "An installer asks yes or no questions and there is no interactive console available to you.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "Run the overnight data import in the background on the remote box and let me reconnect to it.",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

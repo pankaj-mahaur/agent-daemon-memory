@@ -1,0 +1,95 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when changing code or schema on an old MySQL or MariaDB database, or a write succeeded but the data is wrong. Nine traps, each with a probe and a fix.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "8.4",
+        "what": "mysql"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "legacy-mysql-mariadb-traps",
+  "keywords": [
+    "mysql",
+    "mariadb",
+    "enum index",
+    "latin1",
+    "collation",
+    "strict mode",
+    "unique index",
+    "legacy database"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing a new schema from scratch",
+      "use": null
+    },
+    {
+      "text": "tuning slow queries",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "16f3018a"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lesson-routing",
+  "summary": "Nine silent data traps on old MySQL and MariaDB, with probes. Use when changing such a database.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "stack",
+    "stack": [
+      "mariadb"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Legacy MySQL and MariaDB traps",
+  "use_when": [
+    "code or schema is about to change on a long-lived MySQL or MariaDB database",
+    "a write reported success but the stored value is wrong, missing or garbled",
+    "a unique index or character set change is planned on old data"
+  ],
+  "version": 1
+}

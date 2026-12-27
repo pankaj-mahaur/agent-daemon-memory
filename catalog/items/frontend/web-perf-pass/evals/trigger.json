@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "web-perf-pass",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Do a performance pass on our web page, measure it, fix the worst problem and measure again",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write down our routes, breakpoints and preview command so nobody has to ask again",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-context-card"
+  },
+  {
+   "id": "f2",
+   "q": "Find out why scrolling through the product list feels choppy and repair it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Just list the animation habits that are expensive in a browser, no changes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-animation-perf-rules"
+  },
+  {
+   "id": "f3",
+   "q": "The site takes forever to appear in the browser, work out the reason and improve it with numbers to show",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Give me a blank card for recording the speed limits and widths we hold the interface to",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-context-card"
+  },
+  {
+   "id": "f4",
+   "q": "Moving the mouse over the hero makes everything jerk and the fans spin up",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Document how the front end of this repo is previewed and reviewed",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ui-context-card"
+  },
+  {
+   "id": "f5",
+   "q": "After yesterdays speed tweak the dashboard feels even more sluggish than before",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Is animating box shadow costlier than animating transform, I only want the rule",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-animation-perf-rules"
+  },
+  {
+   "id": "f6",
+   "q": "I want the landing page to feel snappy on a mid range phone before launch",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "What should a three js render loop avoid doing on every frame, in general",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-animation-perf-rules"
+  },
+  {
+   "id": "f7",
+   "q": "fix janky page",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "Create a one page record of which screens matter and how we check their appearance",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-context-card"
+  },
+  {
+   "id": "f8",
+   "q": "um the page is like really laggy when I click around can you figure it out and fix it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "cheap animation checklist",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "web-animation-perf-rules"
+  },
+  {
+   "id": "f9",
+   "q": "Typing in the search box on the site responds a full second late, sort that out",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "I am about to write a canvas effect, remind me of the cost rules before I start",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-animation-perf-rules"
+  },
+  {
+   "id": "f10",
+   "q": "Run a measured speed fix on the checkout route of our front end",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Our performance checks keep using different screen sizes, record the agreed ones somewhere",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-context-card"
+  }
+ ]
+}

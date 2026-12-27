@@ -1,0 +1,12 @@
+{"schema": 1, "item": "compliance-templates", "cases": [
+    {"id": "n1", "q": "which regulations and standards apply to our product and where do they overlap", "expect": "not", "style": "near-miss", "competitor": "frameworks-map"},
+    {"id": "f2", "q": "I want a ready skeleton to record controls, their owners and the evidence for each", "expect": "find", "style": "goal"},
+    {"id": "f3", "q": "is there a fill-in form for logging audit findings and their corrective actions", "expect": "find", "style": "paraphrase"},
+    {"id": "f1", "q": "give me a blank compliance register sheet I can fill in", "expect": "find", "style": "direct"},
+    {"id": "n2", "q": "make me an HTML slide deck starter file for a talk", "expect": "not", "style": "near-miss", "competitor": "slide-deck"},
+    {"id": "f4", "q": "compliance sheet templates", "expect": "find", "style": "terse"},
+    {"id": "f5", "q": "every team tracks audit evidence in its own messy format and nothing lines up", "expect": "find", "style": "symptom"},
+    {"id": "f6", "q": "hand me empty tables for our certification paperwork so we do not invent the layout", "expect": "find", "style": "paraphrase"},
+    {"id": "n3", "q": "walk us through a rehearsal audit with interviews and graded findings", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+    {"id": "n4", "q": "I need a template for writing an application note", "expect": "not", "style": "near-miss", "competitor": "application-note-templates"}
+]}

@@ -1,66 +1,98 @@
 {
-  "schema": 1,
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Reworded, description too; 'Extraction traps' section removed (see figma-extraction-traps); sections now wait for your approval.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for turning Figma frames into a web page matching the design, section by section, checked at desktop, tablet and mobile before you look, with a stop for your approval after each. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "figma-page",
+  "keywords": [
+    "figma to code",
+    "build page from figma",
+    "code the artboards",
+    "recreate design frames",
+    "implement approved design",
+    "design to html",
+    "match the design",
+    "mockup to website",
+    "design handoff file",
+    "responsive components",
+    "page drifted from design"
+  ],
   "kind": "preset",
-  "title": "Figma page",
-  "summary": "Build a page to match design frames, section by section. Use when a design must be matched.",
-  "description": "Build a page to match a Figma design exactly, section by section, checked in a browser at desktop, tablet and mobile before you look, with a stop for your approval after each section. Typed only.",
-  "use_when": [
-    "design frames or links are handed over and the page has to match them"
+  "needs": [
+    "browser"
   ],
   "not_for": [
     {
       "text": "open design direction with no frames to match",
       "use": "ui-build"
+    },
+    {
+      "text": "proving a match to the pixel",
+      "use": "pixel-fidelity-pass"
+    },
+    {
+      "text": "a design file read that looks wrong",
+      "use": "figma-extraction-traps"
+    },
+    {
+      "text": "comparing an already built page with the old site",
+      "use": "section-parity"
     }
   ],
-  "keywords": ["figma", "design file", "mockup", "frames", "pixel perfect", "handoff", "artboards", "implement design", "designer", "approved design", "match the design"],
-  "category": "frontend",
-  "sub": "design-to-code",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "build",
-      "verify"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "browser"
-  ],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "b16a9133"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "design-to-code",
+  "summary": "Build a page from a Figma design or artboards. Use when the code must match the design.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Build a page from Figma",
+  "use_when": [
+    "you share Figma links, frames or artboards and want the coded, responsive version of the page",
+    "a designer's handoff has to be reproduced faithfully, with its spacing, type and tokens",
+    "the built page drifted from the approved design and has to agree with it again"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

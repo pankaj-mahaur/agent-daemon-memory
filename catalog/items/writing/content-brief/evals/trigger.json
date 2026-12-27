@@ -1,0 +1,22 @@
+{"schema": 1, "item": "content-brief", "cases": [
+  {"id": "f1", "q": "Give me a blank brief to fill in before someone writes this piece of content", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Take this subject from outline through drafting to a finished published post", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "f2", "q": "the writer came back with an article aimed at the wrong audience because nothing was written down", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Write the handover note that tells a coding agent what to build and when to stop", "expect": "not", "style": "near-miss", "competitor": "agent-brief"},
+  {"id": "f3", "q": "I need a one page sheet stating reader, goal and key message to hand to whoever drafts the post", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Turn this short description of a new app feature into a requirements document", "expect": "not", "style": "near-miss", "competitor": "prd-from-brief"},
+  {"id": "f4", "q": "Get the writer and me agreeing on what a page must achieve before any drafting starts", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Describe one generated video shot with subject, camera and lighting", "expect": "not", "style": "near-miss", "competitor": "gen-clip-brief"},
+  {"id": "f5", "q": "What should I record about a planned blog entry so a freelancer can produce it", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Specify the background, angle and props for a photo of our candle", "expect": "not", "style": "near-miss", "competitor": "product-image-brief"},
+  {"id": "f6", "q": "content brief template", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Put together this week's email edition from the links I collected", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "f7", "q": "um can you set up that little form where we say who it is for and what they should do after reading", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "This old post has slipped in search rankings, bring it up to date", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "f8", "q": "Set out the angle, audience and call to action for our next guide, as a skeleton I can complete", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Reshape my finished essay into posts for three social networks", "expect": "not", "style": "near-miss", "competitor": "crosspost-adapt"},
+  {"id": "f9", "q": "every draft gets rewritten twice since we never decide what the piece is meant to do", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "Line edit the draft I already have and cut the filler", "expect": "not", "style": "direct", "competitor": "copy-editor"},
+  {"id": "f10", "q": "Fill in a brief for an upcoming landing page article", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Collect the actual phrases buyers use in reviews and support tickets", "expect": "not", "style": "goal", "competitor": "research-source-guides"}
+]}

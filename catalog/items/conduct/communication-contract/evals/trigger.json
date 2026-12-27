@@ -1,0 +1,14 @@
+{"schema": 1, "item": "communication-contract", "cases": [
+  {"id": "f1", "q": "Set a standing rule for how you write your replies to me throughout this project.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Draft a short note I can send to the client explaining why delivery moves to next week.", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+  {"id": "f2", "q": "I want to read your answers quickly, get the result first and never have to dig for what you need from me.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Agree with me once on the manner in which you report back and ask things, and stick to it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Give me ready-made layouts for a status update message and an incident message.", "expect": "not", "style": "near-miss", "competitor": "message-shapes"},
+  {"id": "f4", "q": "Your answers keep burying the actual result under long preambles and I have to hunt for it.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Which words should I use to say whether something was actually verified or only assumed?", "expect": "not", "style": "near-miss", "competitor": "evidence-status-words"},
+  {"id": "f5", "q": "reply style rule", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "hey so when you talk to me can we have some fixed ground rules like short and clear and no fluff", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "This document is for both executives and engineers, help me shape it for each reader.", "expect": "not", "style": "near-miss", "competitor": "doc-by-audience"},
+  {"id": "f7", "q": "Lay down the terms for how the assistant and I talk to each other while working.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Record why we picked this database as a numbered file in the repo.", "expect": "not", "style": "direct", "competitor": "adr"}
+]}

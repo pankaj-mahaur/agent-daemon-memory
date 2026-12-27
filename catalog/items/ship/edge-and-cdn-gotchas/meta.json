@@ -1,0 +1,116 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when website changes are not showing after a deploy, Cloudflare or another CDN serves old files, or a domain has an SSL error or a route gives 404 only through the proxy.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "cache status header values",
+        "url": "https://developers.cloudflare.com/cache/concepts/cache-responses/"
+      },
+      {
+        "facts": "meaning and causes of 525 and 526",
+        "url": "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/"
+      },
+      {
+        "facts": "default server and TLS settings",
+        "url": "https://nginx.org/en/docs/http/configuring_https_servers.html"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2026-12",
+        "what": "Cloudflare and nginx docs"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "edge-and-cdn-gotchas",
+  "keywords": [
+    "cdn cache",
+    "changes not showing",
+    "old version still showing",
+    "cloudflare caching",
+    "cached or from the server",
+    "purge the cache",
+    "ssl error on one domain",
+    "cf-cache-status",
+    "525",
+    "526"
+  ],
+  "kind": "reference",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "watching a release after it goes out",
+      "use": "post-deploy-watch"
+    },
+    {
+      "text": "undoing a release",
+      "use": "rollback-release"
+    },
+    {
+      "text": "designing a rollout",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0f5da483"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "servers-and-infra",
+  "summary": "Why the live site differs from what you deployed behind a CDN. Use when changes don't show.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CDN cache and edge traps",
+  "use_when": [
+    "you deployed but the website changes are not showing and people still see the old page",
+    "you want to check whether the CDN is caching a response or it came from your own server",
+    "one domain or subdomain shows an SSL or certificate error while the others work",
+    "new images, CSS or a new route work on the server but are old or missing on the public URL"
+  ],
+  "version": 1
+}

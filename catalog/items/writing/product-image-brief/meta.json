@@ -1,0 +1,113 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when product pictures must be briefed before a shoot or an edit. You get the shots and angles, facts that must match the real item, one shared look and a pass check; nothing is generated.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "product-image-brief",
+  "keywords": [
+    "product photography",
+    "photo shoot brief",
+    "packshot brief",
+    "shot list",
+    "product pictures",
+    "photographer spec",
+    "listing images",
+    "angles and backgrounds",
+    "retouching",
+    "colour match"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "image-prompt-director",
+      "gen-clip-brief",
+      "platform-specs"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "a prompt for an image model",
+      "use": "image-prompt-director"
+    },
+    {
+      "text": "a generated clip or presenter",
+      "use": "gen-clip-brief"
+    },
+    {
+      "text": "export limits for video or audio files",
+      "use": "platform-specs"
+    },
+    {
+      "text": "synthetic models or faces",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "a6942253"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "product-shot-series",
+      "note": "use when you need several matching generated pictures of one product"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "Brief a product photo shoot: shot list, must-match facts, pass check. Use when photos are needed. Not for generated pictures, use product-shot-series.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Product photo shoot brief",
+  "use_when": [
+    "you need pictures of a product for a shop page, launch or landing page and must write down what the photo shoot has to cover",
+    "a photographer, studio or retoucher needs a spec so every colour and variant is photographed the same way",
+    "earlier product photos showed the wrong colour or model, or mismatched backgrounds",
+    "you want a packshot brief with angles and backgrounds so nobody has to guess"
+  ],
+  "version": 1
+}

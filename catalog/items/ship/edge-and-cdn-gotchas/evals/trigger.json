@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "edge-and-cdn-gotchas",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "I deployed but the site still shows the old build to visitors.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f2",
+      "q": "The new stylesheet loads, yet the old logo and fonts keep appearing.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "What are the usual traps with a CDN sitting in front of my server after a release?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f4",
+      "q": "Only one of my subdomains throws a certificate handshake failure, the others are fine.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "A route I just added returns 404 through the proxy but works when I hit the origin.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f6",
+      "q": "The edge says it will not accept the certificate on my server.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f7",
+      "q": "I want to tell whether a response came from the cache layer or from my own machine.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f8",
+      "q": "stale assets behind cdn",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f9",
+      "q": "so like I pushed the update and the origin is fine but the public address is still giving the old stuff why",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f10",
+      "q": "After shipping, the browser receives the previous data format from one endpoint and the page crashes.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "Help me design cache keys and an invalidation rule for our product listing queries.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "caching-patterns"
+    },
+    {
+      "id": "n2",
+      "q": "Watch the live pages against a baseline for the next while after this release.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "post-deploy-watch"
+    },
+    {
+      "id": "n3",
+      "q": "The deploy job fails only inside CI and works from my laptop.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ci-deploy-debug"
+    },
+    {
+      "id": "n4",
+      "q": "Roll the site back to the previous release, the new one is broken.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "rollback-release"
+    },
+    {
+      "id": "n5",
+      "q": "Confirm the commit running in production is really the one I think I shipped.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    },
+    {
+      "id": "n6",
+      "q": "Write before and after checks with a drift check and data invariants for this deploy.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-probe-kit"
+    },
+    {
+      "id": "n7",
+      "q": "My Node app on the single server keeps failing to start after deploy, fix it or go back.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "vps-node-deploy"
+    },
+    {
+      "id": "n8",
+      "q": "Which things changed for the proxy file and status codes in newer Next.js versions?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "nextjs-version-notes"
+    },
+    {
+      "id": "n9",
+      "q": "Check my sitemap, canonical tags and redirects for crawl problems.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "technical-seo-checklist"
+    },
+    {
+      "id": "n10",
+      "q": "safe deploy order",
+      "expect": "not",
+      "style": "terse",
+      "competitor": "deploy-safely"
+    }
+  ]
+}

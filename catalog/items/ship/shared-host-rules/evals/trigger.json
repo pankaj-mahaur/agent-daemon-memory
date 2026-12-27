@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "shared-host-rules",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What rules apply when working on a server that hosts several projects?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Change the nginx config on our live server on purpose: audit, back up, change one thing, verify neighbours, write the runbook.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "server-change"
+  },
+  {
+   "id": "f2",
+   "q": "Set a standing rule so my agent never disturbs the other apps living on the same box.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n2",
+   "q": "My systemd unit will not come back after a permissions change over SSH, help me fix it safely.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "server-ops-safety"
+  },
+  {
+   "id": "f3",
+   "q": "Ground rules for a machine we share with other teams, so our work stays inside our own corner of it.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Port 3000 is taken on my laptop, find who holds it and stop only the process you started.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "process-and-port-hygiene"
+  },
+  {
+   "id": "f4",
+   "q": "You are on a multi-tenant VPS today, hold yourself to touching only what belongs to this project.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Deploy the new build of our Node app to the VPS behind the reverse proxy.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "vps-node-deploy"
+  },
+  {
+   "id": "f5",
+   "q": "Keep yourself from stopping processes or editing configs that belong to neighbours on this computer.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Report which partitions are full or out of inodes on this host, read only.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "disk-and-logs-check"
+  },
+  {
+   "id": "f6",
+   "q": "Last time someone restarted a common service and a colleague's site went down, we need a standing rule against that.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "We think someone broke into the shared server, contain it and rotate the keys.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "compromise-response"
+  },
+  {
+   "id": "f7",
+   "q": "Another application on our box broke after we tidied up files that turned out not to be ours.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Give my worker agents hard limits and tell me how to read their reports.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "subagent-safety-rules"
+  },
+  {
+   "id": "f8",
+   "q": "shared server etiquette rules",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "Audit this config and report only, do not change any file.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "read-only-audit-mode"
+  },
+  {
+   "id": "f9",
+   "q": "so this server is not only ours there is other peoples stuff on it what should you be careful about",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "The local dev stack seems dead, probe it layer by layer.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "env-health"
+  },
+  {
+   "id": "f10",
+   "q": "Add the shared host rule to our project instructions.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Our SSH port forward keeps dropping, keep it alive and prove it works.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "ssh-tunnel-supervisor"
+  }
+ ]
+}

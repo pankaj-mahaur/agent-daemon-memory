@@ -1,0 +1,22 @@
+{"schema": 1, "item": "write-release-notes", "cases": [
+  {"id": "f1", "q": "write the release notes for version 3.0", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "add today's merged pull requests under Unreleased", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f2", "q": "we are shipping 1.8 this afternoon, tell users what is new in it", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "what is missing from the Unreleased section right now", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f3", "q": "the tag is coming and there is nothing readable that says what changed for people", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "keep the change list current, we are not releasing for a few weeks", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f4", "q": "notes for v2.1.0", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "I merged three fixes, record them in the changelog for later", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f5", "q": "I want users upgrading to know what breaks and what they gain in this version", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "catch the changelog up with the main branch, no version yet", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f6", "q": "hey uh can you draft what goes out with the new release, the four point two one", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "add the caching fix to the pending changes, no release planned", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f7", "q": "who should we thank for contributions in this version", "expect": "find", "style": "direct"},
+  {"id": "n7", "q": "which landed commits are not in Unreleased yet", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f8", "q": "summarise everything between the last tag and this one for the announcement page", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "put a line under Unreleased for the dark theme work", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f9", "q": "our last release went out with a raw commit dump and users complained, do it properly now", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "tidy the Unreleased list so it matches what merged this sprint", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f10", "q": "compose the changelog section for 5.0 before we publish it", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "the main branch moved on, sync the unreleased entries with it", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"}
+]}

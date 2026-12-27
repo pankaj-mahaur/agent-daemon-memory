@@ -1,0 +1,91 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when each of about 5 to 30 bios, pictures, posts, pages or records needs the same rewrite or resize to one standard, none skipped and no drift. Three-unit pilot first, then a verdict each.",
+  "eval": {
+    "cases": 13,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "batch-units",
+  "keywords": [
+    "batch",
+    "bulk edit",
+    "each of these",
+    "one standard",
+    "consistent names",
+    "resize pictures",
+    "none skipped"
+  ],
+  "kind": "preset",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "one or two units, or units that depend on each other",
+      "use": null
+    },
+    {
+      "text": "a code change across a repository",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "179decc9"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Same change to many pictures, bios or records. Use when 5 to 30 need one standard.",
+  "tags": {
+    "field": [
+      "writing",
+      "ecommerce",
+      "media"
+    ],
+    "form": [
+      "part"
+    ],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Batch units",
+  "use_when": [
+    "every one of a set of bios, pictures, product pages, records or documents needs the same change",
+    "doing them one at a time is slow and the quality drifts, or some get skipped",
+    "a bulk edit should be tried on a few and approved before the rest is done"
+  ],
+  "version": 1
+}

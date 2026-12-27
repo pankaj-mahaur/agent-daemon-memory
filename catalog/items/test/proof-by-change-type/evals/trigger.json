@@ -1,0 +1,22 @@
+{"schema": 1, "item": "proof-by-change-type", "cases": [
+  {"id": "f1", "q": "I changed a database column, a button style and an API route. What evidence shows each one actually works?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "For each kind of edit, what should I check before claiming it is finished?", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Is there a table of what counts as verification for UI work versus backend or config changes?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Which check is convincing enough for a documentation edit, as opposed to a code change?", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "I said the fix was done because the code compiled, and it turned out the screen was still broken.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "Unit tests went green but my config tweak never took effect in the running service.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "I want to match the way I verify to the sort of thing I modified.", "expect": "find", "style": "goal"},
+  {"id": "f8", "q": "what evidence per change kind", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "so like I just touched an environment variable how do I actually prove that did anything", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Different modifications need different demonstrations. Tell me which one fits a styling tweak and which a schema migration.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Which exact commands run lint, type check and tests in a Rust project and in a Python one?", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "n2", "q": "Never tell me something passed unless you really ran it and can show the output.", "expect": "not", "style": "near-miss", "competitor": "no-faked-proof"},
+  {"id": "n3", "q": "Score how well this finished task was verified, with points for each area.", "expect": "not", "style": "near-miss", "competitor": "final-review"},
+  {"id": "n4", "q": "After checking, how should the result be labelled when it could only be partly confirmed?", "expect": "not", "style": "near-miss", "competitor": "evidence-status-words"},
+  {"id": "n5", "q": "Write a test that reproduces the crash we just fixed so it cannot return.", "expect": "not", "style": "near-miss", "competitor": "regression-test-for-bug"},
+  {"id": "n6", "q": "Decide which tests this team must write, what blocks a merge and who owns failures, as a document.", "expect": "not", "style": "near-miss", "competitor": "test-policy"},
+  {"id": "n7", "q": "The pipeline shows green although a step failed. What makes results lie like that?", "expect": "not", "style": "near-miss", "competitor": "traps-ci-and-pipelines"},
+  {"id": "n8", "q": "What safety limits apply while verifying against a shared database so nothing gets damaged?", "expect": "not", "style": "near-miss", "competitor": "verification-safety-rules"},
+  {"id": "n9", "q": "I want to confirm a newcomer can clone the repo and get it running from the readme alone.", "expect": "not", "style": "goal", "competitor": "fresh-clone-smoke-test"},
+  {"id": "n10", "q": "hunt intermittent test failures", "expect": "not", "style": "terse", "competitor": "flake-hunt"}
+]}

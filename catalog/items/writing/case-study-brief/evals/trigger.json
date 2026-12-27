@@ -1,0 +1,22 @@
+{"schema": 1, "item": "case-study-brief", "cases": [
+  {"id": "f1", "q": "We need something prospects can read about that finished job, built from my jottings, with the buyer kept nameless", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Build the portfolio page for this project with fresh screenshots", "expect": "not", "style": "near-miss", "competitor": "portfolio-piece"},
+  {"id": "f2", "q": "Write a case study from my notes on the warehouse app project", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "Add the finished story to our site index and content collection", "expect": "not", "style": "near-miss", "competitor": "collection-entry"},
+  {"id": "f3", "q": "I have scattered bullet points from a finished job and nothing a prospective customer could actually read", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Write a long technical tutorial from my research on caching", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "f4", "q": "I want a portfolio write-up of the migration we did, with the company kept anonymous", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Make a pitch deck about our past projects for Friday's meeting", "expect": "not", "style": "near-miss", "competitor": "slide-deck"},
+  {"id": "f5", "q": "Show future clients what problem we solved and what changed, using only what my records support", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "Verify that the figures and quotes in this finished story match the sources", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "f6", "q": "anonymised client story", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Turn last quarter's usage dataset into a report with charts", "expect": "not", "style": "near-miss", "competitor": "report-build"},
+  {"id": "f7", "q": "okay so we wrapped that booking system project can you make the story of it from my notes but do not say who it was for", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Publish the approved story through our content system", "expect": "not", "style": "near-miss", "competitor": "publish-gated"},
+  {"id": "f8", "q": "My last draft of the success story gives away the client through small details, redo it from the notes", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Record the reasoning behind the architecture we picked on that project", "expect": "not", "style": "near-miss", "competitor": "decision-record"},
+  {"id": "f9", "q": "Summarise this engagement as a short before and after narrative for prospects", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Write a short outreach email to a company we have never worked with", "expect": "not", "style": "near-miss", "competitor": "cold-outreach"},
+  {"id": "f10", "q": "Draft the copy of a case study from these delivery notes", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Fix a typo and change a price on our services page", "expect": "not", "style": "direct", "competitor": "content-edit"}
+]}

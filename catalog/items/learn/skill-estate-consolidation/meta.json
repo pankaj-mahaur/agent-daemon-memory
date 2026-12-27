@@ -1,0 +1,100 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when many agent skills overlap, copies across folders or agents have drifted, or you want to merge or deduplicate them without losing rules, or check what a merged skill dropped.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "skill-estate-consolidation",
+  "keywords": [
+    "merge skills",
+    "deduplicate",
+    "drift",
+    "parity ledger",
+    "consolidation",
+    "near duplicate"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding unused or rarely triggered skills, or linting one skill",
+      "use": null
+    },
+    {
+      "text": "adding or trimming an outside skill pack",
+      "use": "source-adoption-rubric"
+    },
+    {
+      "text": "retiring one skill with nothing to merge",
+      "use": "skill-lifecycle-states"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "31111373"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "source-adoption-rubric",
+      "note": "use when judging an outside skill pack or repository before you copy or install from it"
+    },
+    {
+      "id": "skill-lifecycle-states",
+      "note": "use when one skill needs a draft or retired state, with no merge"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-health",
+  "summary": "Merge overlapping agent skills without losing rules. Use when copies have piled up or drifted. Not for installing outside packs, use source-adoption-rubric.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill estate consolidation",
+  "use_when": [
+    "the same job has been written again per project or per agent and you want fewer skills",
+    "copies of one skill in different folders have drifted apart",
+    "you want to merge or deduplicate skills without losing any rule",
+    "a general skill was made from several project ones and you want to know what it lost"
+  ],
+  "version": 1
+}

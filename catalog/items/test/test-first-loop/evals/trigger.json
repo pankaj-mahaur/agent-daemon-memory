@@ -1,0 +1,22 @@
+{"schema": 1, "item": "test-first-loop", "cases": [
+  {"id": "f1", "q": "build this discount rule test first, red then green", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "this legacy module works but has no tests, capture its current behaviour before we change it", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "f2", "q": "every time I write the tests after the code they just mirror whatever the code already does", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "the bug is already fixed, pin it with a test and probe the sibling code paths for it", "expect": "not", "style": "near-miss", "competitor": "regression-test-for-bug"},
+  {"id": "f3", "q": "for the new export endpoint, write a failing check before any implementation and then make it pass", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "our tests are all green but I doubt they would catch anything", "expect": "not", "style": "near-miss", "competitor": "test-harden"},
+  {"id": "f4", "q": "I want each behaviour of the signup feature proven by a test as we build it", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "one test passes on some runs and fails on others with no code change", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "f5", "q": "reproduce this crash with a failing test before you touch the fix", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "pair two agents so one writes the tests and the other only writes the code", "expect": "not", "style": "near-miss", "competitor": "tdd-pair"},
+  {"id": "f6", "q": "TDD this feature", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "find which areas of the whole repository lack test coverage and fill the biggest holes", "expect": "not", "style": "near-miss", "competitor": "test-gap-sweep"},
+  {"id": "f7", "q": "okay so um we are adding rate limiting and I want the tests written first, one small step at a time", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "set up pytest with fixtures and markers for this Python project", "expect": "not", "style": "near-miss", "competitor": "python-testing-kit"},
+  {"id": "f8", "q": "use test driven development for the new invoice calculation", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "decide as a team what must be tested and at which level before merge", "expect": "not", "style": "near-miss", "competitor": "test-policy"},
+  {"id": "f9", "q": "I keep fixing this bug and have no proof it is gone, start from a test that fails", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "build a factory that generates realistic user records for our tests", "expect": "not", "style": "direct", "competitor": "test-data-factories"},
+  {"id": "f10", "q": "add password reset to the app so that no production code exists without a test that demanded it", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "I want to know which commit broke the checkout total", "expect": "not", "style": "goal", "competitor": "bisect-regression"}
+  ]}

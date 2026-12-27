@@ -1,0 +1,16 @@
+{"schema": 1, "item": "session-ritual-guide", "cases": [
+  {"id": "f1", "q": "I want to design a routine for how every chat with my coding assistant begins and ends", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "our end of session routine keeps failing and steps get silently skipped, how should it be built", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "we are finished for today, save the lessons from this session", "expect": "not", "style": "near-miss", "competitor": "wrap-up"},
+  {"id": "f3", "q": "give me checklists so that nothing is lost when the context gets reset in long agent work", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "what should an agent do when a session opens and when it closes", "expect": "find", "style": "direct"},
+  {"id": "f5", "q": "session open and close checklists", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "research is done and the context is filling up, write what the next phase needs to carry on", "expect": "not", "style": "near-miss", "competitor": "phase-handoff"},
+  {"id": "f6", "q": "how do people structure what happens after a big milestone when working with an AI agent", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "so um I need to fix the way we start and stop our agent sessions it is kind of a mess", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "where does the project stand right now and what was I doing last", "expect": "not", "style": "near-miss", "competitor": "bearings"},
+  {"id": "f8", "q": "I am repairing our team habits around compaction and handover and want the common ways they break", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "add one dated entry about today's work to the project session log", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "n5", "q": "this run will span several days with usage limit pauses, keep a state file so it resumes exactly", "expect": "not", "style": "near-miss", "competitor": "long-run-continuity"},
+  {"id": "n6", "q": "before you quote how many sessions failed, check why these two totals disagree", "expect": "not", "style": "near-miss", "competitor": "session-metrics-guide"}
+]}

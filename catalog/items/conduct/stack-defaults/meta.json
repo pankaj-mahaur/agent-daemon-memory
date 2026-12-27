@@ -1,0 +1,102 @@
+{
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when starting or reviewing a Next.js or Django feature and you want quality defaults: page states, input checks, stack basics.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "Pages and layouts are Server Components by default; client code is marked.",
+        "url": "https://nextjs.org/docs/app/getting-started/server-and-client-components"
+      },
+      {
+        "facts": "Expected errors are returned as values; error boundaries catch unexpected ones.",
+        "url": "https://nextjs.org/docs/app/getting-started/error-handling"
+      },
+      {
+        "facts": "Turn debug off and run the deploy check before release.",
+        "url": "https://docs.djangoproject.com/en/stable/howto/deployment/checklist/"
+      }
+    ],
+    "verify_hint": "re-check the App Router file conventions and the Django deploy checklist"
+  },
+  "gate": [],
+  "id": "stack-defaults",
+  "keywords": [
+    "nextjs defaults",
+    "django defaults",
+    "loading error empty states",
+    "quality baseline",
+    "app router"
+  ],
+  "kind": "preset",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing a framework",
+      "use": null
+    },
+    {
+      "text": "fixing one CSS or runtime bug",
+      "use": null
+    },
+    {
+      "text": "detailed stack facts and traps",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "be0092ed"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "agreements",
+  "summary": "Quality defaults for Next.js or Django work. Use when starting or reviewing a feature.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "stack",
+    "stack": [
+      "nextjs",
+      "django"
+    ]
+  },
+  "tier": "curated",
+  "title": "Stack quality defaults",
+  "use_when": [
+    "you start a Next.js or Django feature and want good defaults",
+    "you ask which states every page should handle",
+    "you review new code in one of these stacks"
+  ],
+  "version": 1
+}

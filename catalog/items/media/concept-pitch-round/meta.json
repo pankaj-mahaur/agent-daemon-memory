@@ -1,0 +1,97 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a video, design, page, promo or campaign has no idea or angle yet. Pitches five different concepts for how to tell or present it, you pick one, then it builds with approval checkpoints.",
+  "eval": {
+    "cases": 20,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "concept-pitch-round",
+  "keywords": [
+    "concept pitch",
+    "pitch me a few ideas",
+    "brainstorm an angle",
+    "creative routes",
+    "pick a creative direction",
+    "a few options before building",
+    "ideas feel flat",
+    "how to present it",
+    "five concepts",
+    "before production",
+    "campaign concept"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing down the requirements of a piece",
+      "use": "creative-brief"
+    },
+    {
+      "text": "building a concept that is already chosen",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0ee56012"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "creative-brief",
+      "note": "use when the requirements of a piece only need writing down"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "briefs-and-scripts",
+  "summary": "Pitch five creative directions before building. Use when a creative ask feels flat. Not for requirements, use creative-brief.",
+  "tags": {
+    "field": [
+      "media",
+      "design",
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Concept pitch round",
+  "use_when": [
+    "a video, promo or page feels flat or generic and there is no angle yet",
+    "you want to see a few different directions and choose one before anything is made or paid for",
+    "you want to brainstorm how to present something before it gets built",
+    "the facts are fixed by a source but the way to tell them is open"
+  ],
+  "version": 1
+}

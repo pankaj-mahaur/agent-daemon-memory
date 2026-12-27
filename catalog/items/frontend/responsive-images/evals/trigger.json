@@ -1,0 +1,14 @@
+{"schema": 1, "item": "responsive-images", "cases": [
+  {"id": "f1", "q": "what should I put in srcset and sizes for a card grid", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "which format and scale do I pick when exporting these icons and illustrations from the design file", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f2", "q": "the hero photo is tiny on disk but the page freezes for a moment when it first shows", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "should this logo leave the design tool as svg or as png at double scale", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f3", "q": "every phone downloads the huge desktop picture, help me serve the right width to each screen", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "check the files I exported from the mockup came out at the correct size and transparency", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f4", "q": "stop the page jumping down when pictures arrive and get the main one loading first", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "I am pulling the artwork out of the design to hand to developers, what scales do they need", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f5", "q": "lazy loading images rules", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "the exported picture from the design has the wrong background colour, which format should it be", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f6", "q": "um so I want to know like how big our pictures should actually be for retina without wasting memory", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "choose export settings for a set of product shots sitting in the design file", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"}
+]}

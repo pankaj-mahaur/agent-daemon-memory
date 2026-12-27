@@ -1,0 +1,22 @@
+{"schema": 1, "item": "schema-markup", "cases": [
+  {"id": "f1", "q": "Add JSON-LD structured data to our product pages.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want search engines to understand that these pages are recipes and articles, with the machine readable tags they expect.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Search console is flagging errors on our event pages about a missing field.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "The star ratings used to show under our listing in Google and now they are gone.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "A validator rejects the snippet on our business location page.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "I'd like our results to show breadcrumbs and richer details instead of a bare blue link.", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "FAQ markup", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "hey so uh can you add the organisation and local business tags to the site so Google knows who we are", "expect": "find", "style": "dictated"},
+  {"id": "f9", "q": "Describe our upcoming workshops to crawlers so dates and venue can appear in results.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Check and fix the article schema in our blog layout.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Do a whole search health review of the site before we migrate.", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n2", "q": "Rewrite the page titles and meta descriptions so more people click.", "expect": "not", "style": "near-miss", "competitor": "seo-sweep"},
+  {"id": "n3", "q": "Build the product page itself, with hero, features and a buy button.", "expect": "not", "style": "near-miss", "competitor": "landing-page-build"},
+  {"id": "n4", "q": "Our branch does not appear on the map and there are duplicate profiles.", "expect": "not", "style": "near-miss", "competitor": "local-seo"},
+  {"id": "n5", "q": "Go through crawl rules, canonicals, sitemaps and status codes against a checklist.", "expect": "not", "style": "near-miss", "competitor": "technical-seo-checklist"},
+  {"id": "n6", "q": "Review this pull request that touches routes and head tags for anything that hurts indexing.", "expect": "not", "style": "near-miss", "competitor": "seo-reviewer"},
+  {"id": "n7", "q": "We have few ratings; how do we ask buyers to leave more after delivery?", "expect": "not", "style": "near-miss", "competitor": "review-generation"},
+  {"id": "n8", "q": "Generate thousands of integration pages from our database.", "expect": "not", "style": "near-miss", "competitor": "programmatic-seo"},
+  {"id": "n9", "q": "Decide which search phrase every page should target.", "expect": "not", "style": "direct", "competitor": "keyword-map"},
+  {"id": "n10", "q": "Design the database schema for storing orders and line items.", "expect": "not", "style": "terse", "competitor": "analyst-schema"}
+]}

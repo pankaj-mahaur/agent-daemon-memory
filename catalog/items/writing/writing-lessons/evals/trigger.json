@@ -1,0 +1,22 @@
+{"schema": 1, "item": "writing-lessons", "cases": [
+  {"id": "f1", "q": "lessons learned about drafting messages for other people", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "write this reply so it sounds like me, using samples of my earlier messages", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "f2", "q": "I keep shortening this note and they still say it is too long, what usually goes wrong", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "turn my rambling voice memo into clean written text and keep my meaning", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f3", "q": "known traps when tidying up someone's English so it still reads like the person wrote it", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "show me standard layouts for a status update, a request and a follow up", "expect": "not", "style": "near-miss", "competitor": "message-shapes"},
+  {"id": "f4", "q": "help me avoid repeating old mistakes before I send wording on someone's behalf", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "describe how I write, my usual words and tone, in a reusable profile", "expect": "not", "style": "near-miss", "competitor": "voice-profile"},
+  {"id": "f5", "q": "past mistakes to learn from before replying to a person who writes very short curt messages", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "edit this essay line by line for grammar, clarity and consistency", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f6", "q": "the reader said my text sounds like a robot even after I changed lots of words", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "draft a short plain note to my client about the delayed delivery", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+  {"id": "f7", "q": "common drafting pitfalls", "expect": "find", "style": "terse"},
+  {"id": "n7", "q": "what mistakes have we seen before in motion design and animation work", "expect": "not", "style": "near-miss", "competitor": "design-lessons"},
+  {"id": "f8", "q": "okay so they just sent back a question mark to my long answer what have we learned about that", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "what format should I use to record one new lesson from today", "expect": "not", "style": "near-miss", "competitor": "lesson-note-shape"},
+  {"id": "f9", "q": "what has tripped people up when cleaning speech to text output into a message", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "write the user facing notes for this new version of our app", "expect": "not", "style": "direct", "competitor": "write-release-notes"},
+  {"id": "f10", "q": "table of writing mistakes with cause and fix", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "cut this document down with several separate editing passes", "expect": "not", "style": "goal", "competitor": "edit-sweeps"}
+]}

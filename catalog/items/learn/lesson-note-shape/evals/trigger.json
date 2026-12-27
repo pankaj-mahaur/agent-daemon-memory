@@ -1,0 +1,12 @@
+{"schema": 1, "item": "lesson-note-shape", "cases": [
+  {"id": "f1", "q": "What is the layout for a memory note about a correction?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I already told you this three times and it keeps happening, make it impossible to ignore.", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f2", "q": "Give me a fill-in format for recording something we learned so a later session can use it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "The same correction came back again, pick a stronger way to make it hold.", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f3", "q": "My saved notes are vague one-liners and nobody can tell later when they apply.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "A rule we wrote down is still being broken, how do we get it followed?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f4", "q": "I want every stored learning to read the same way, with its reason and where it applies.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Stored memory shows this mistake has occurred twice, what do we change so it stops?", "expect": "not", "style": "near-miss", "competitor": "enforcement-ladder"},
+  {"id": "f5", "q": "memory note format", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "Which parts should one entry contain when I jot down what went wrong today?", "expect": "find", "style": "paraphrase"}
+]}

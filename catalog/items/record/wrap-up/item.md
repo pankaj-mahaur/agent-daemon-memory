@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: "Close a piece of work properly: docs updated to what shipped, lessons proposed, a commit on your cue, a short recap and a handoff so tomorrow starts cold. Typed only."
+description: "Use when you finish: update the docs to what shipped, propose lessons, commit when you say, list what was left open and write a handoff. Typed only."
 argument-hint: "[what you are wrapping up]"
 ---
 
@@ -8,21 +8,41 @@ argument-hint: "[what you are wrapping up]"
 
 Wrapping up: $ARGUMENTS
 
-**Use when** a task or a day's work is ending. The point is that you should not have to ask for each of these steps.
-For the other session moments (recap at the start, a status in the middle) use the `bearings` recipe.
-Nothing is committed or pushed until you say so.
+## When to use
 
-## Phases
+Use when a day's work or a task is coming to an end. Each closing step should happen without a separate request from you.
+A recap as a session starts, or a status halfway, belongs to the `bearings` recipe.
+No commit and no push happens before your word.
+
+## Not for
+
+- A recap at the start of a session or a status in the middle.
+- Bringing documents up to one change only.
+
+## Steps
+
+### Parameters
+
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | one day's work or one task |
+| scope | what this session altered or left open |
+| roles | none |
+| gate | review (lessons are saved only if you agree), per-action (a commit, a new skill or doc file) |
+| isolation | none |
+
+### Phases
 
 | # | Phase | Do | Gate to pass |
 |---|---|---|---|
-| 1 | State | What changed this session: files, commits, what is uncommitted, what is still running or billing | A factual list |
-| 2 | Docs | Bring the project's own docs to **what shipped**, not what was intended. Only the docs the change made stale | Each touched doc matches the code |
-| 3 | Lessons | A correction you made, a gotcha, a procedure done twice. Propose each one for review; save nothing yourself | Proposals listed; kept only on your ok |
-| 4 | Final look | If code changed and no review ran, a review of the diff: report only what you observed | A verdict |
-| 5 | Commit | Stage files by name and commit **on your cue**. Say what is in the commit | The tree state is stated |
-| 6 | Recap | At most five bullets: what changed, what is verified, what is left. On request: one time-tracking line, or a plain message for someone senior | Handed over |
-| 7 | Handoff | If work continues: the goal, what is done, decisions and why, the exact next step, what is blocked | Tomorrow can start from the files alone |
+| 1 | State | List what this session altered (files, commits), anything uncommitted, and anything running or still costing money | A list of facts |
+| 2 | Docs | Update the project's docs to match **what shipped** rather than the plan, touching only those the change left stale | Every edited doc agrees with the code |
+| 3 | Lessons | Offer for review each correction the user made, trap hit or routine repeated; store none on your own | Offers listed; saved only if you agree |
+| 4 | Final look | Code changed but unreviewed? Review the diff and report nothing you did not observe | A verdict |
+| 5 | Commit | **On your cue**, stage named files and commit, saying what the commit holds | Tree state reported |
+| 6 | Recap | Five bullets at most on changes, proof and remainder. If asked, add a line for time tracking or a plain note for someone senior | Delivered |
+| 7 | Handoff | For work that goes on, write down the goal, progress, choices with reasons, the very next step and any blocker | The files alone are enough tomorrow |
 
 To publish, print the line for you to run. Never run it:
 
@@ -30,25 +50,25 @@ To publish, print the line for you to run. Never run it:
 git push -u origin <branch>
 ```
 
-## Rules
+### Rules
 
-- Docs describe what exists. A sentence about something not built is a bug in the doc.
-- No new doc files unless you ask. Update the ones the project already has.
-- A session that did trivial work gets a two-line recap and nothing else.
-- Stop dev servers and tunnels you started, or say they are still up and on which port.
-- Deleted code or files are named in the recap with the reason.
+- A doc states only what exists; describing something unbuilt is a documentation bug.
+- Work with the docs the project has, and create a new one only on request.
+- A trivial session earns two lines of recap, no more.
+- For each dev server or tunnel you opened: shut it down, or report it as running and name its port.
+- The recap names deleted files or code and why they went.
 
-## Stop and ask
+## Stops
 
-- Before writing a new skill or doc file.
-- Before a commit.
+- Stop and ask before writing a new skill or doc file.
+- Stop and ask before a commit.
 
 ## Done means
 
-Docs match the code, lessons are proposed or consciously dropped, the tree state is stated, and a new session tomorrow can start from the handoff alone. Lessons worth keeping leave through this wrap-up.
+Documents agree with the code, each lesson is either offered or knowingly dropped, the state of the tree is reported, and the handoff is enough for a fresh session tomorrow. Lessons worth keeping leave through this wrap-up.
 
 ## Failure modes
 
-- A changelog line for work that was not shipped.
-- A long close-out for a trivial session.
-- Leaving a server or tunnel running without saying so.
+- Logging unshipped work in a changelog.
+- Closing a tiny session at great length.
+- Saying nothing about a server or tunnel left up.

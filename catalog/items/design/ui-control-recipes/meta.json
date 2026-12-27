@@ -1,0 +1,96 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when building or fixing form fields, focus rings, tap targets, buttons, toggles, stacking order or pagination: accessible defaults with numbers and a check for each.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against current standards and drop what no longer holds"
+  },
+  "id": "ui-control-recipes",
+  "keywords": [
+    "form field",
+    "focus ring",
+    "target size",
+    "pagination",
+    "z-index",
+    "toggle button",
+    "error message",
+    "aria-describedby",
+    "keyboard access"
+  ],
+  "kind": "reference",
+  "links": {},
+  "not_for": [
+    {
+      "text": "defining colour, spacing or type tokens",
+      "use": "token-system"
+    },
+    {
+      "text": "accent hue roles and contrast pairs",
+      "use": "accent-contrast-roles"
+    },
+    {
+      "text": "page layout and section placement",
+      "use": "layout-recipes-boxed-canvas"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7a8bcef8"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Recipes and checks for small UI controls. Use when a form, pager or overlay misbehaves.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Accessible recipes for small controls",
+  "use_when": [
+    "a form, button set, filter toggle or pager is being built or fixed",
+    "keyboard focus is invisible or tap targets are too small",
+    "form errors are not announced to screen readers",
+    "a menu or dialog hides behind other content"
+  ],
+  "version": 1
+}

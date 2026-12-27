@@ -1,0 +1,12 @@
+{"schema": 1, "item": "local-seo", "cases": [
+  {"id":"f1","q":"My bakery does not show up on the map when people nearby search for bread.","expect":"find","style":"symptom"},
+  {"id":"n1","q":"Run a technical and content audit across every page of our website.","expect":"not","style":"near-miss","competitor":"seo-sweep"},
+  {"id":"f2","q":"Help my plumbing company get found by people searching in the towns we serve.","expect":"find","style":"paraphrase"},
+  {"id":"n2","q":"Set up a way to ask happy customers to rate us after each finished job.","expect":"not","style":"near-miss","competitor":"review-generation"},
+  {"id":"f3","q":"Search results still show our old street address and there seem to be two profiles for us.","expect":"find","style":"symptom"},
+  {"id":"n3","q":"Visits from our map profile are being counted as direct in analytics, check how traffic is credited.","expect":"not","style":"near-miss","competitor":"attribution-audit"},
+  {"id":"f4","q":"We opened a second branch and I want it to appear correctly in map searches.","expect":"find","style":"goal"},
+  {"id":"n4","q":"Generate hundreds of comparison pages from our product database to capture long tail searches.","expect":"not","style":"direct","competitor":"programmatic-seo"},
+  {"id":"f5","q":"duplicate business listing cleanup","expect":"find","style":"terse"},
+  {"id":"f6","q":"we changed our phone number last month and the listings are all wrong now, what do I fix first","expect":"find","style":"dictated"}
+]}

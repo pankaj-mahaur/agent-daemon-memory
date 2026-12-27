@@ -1,0 +1,90 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when adding standing security rules to agent or project instructions. Six short lines on secrets, CORS, authorisation, scanning and fixing causes, offered one at a time for review.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "listed origins only",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/CORS_Security_Cheat_Sheet.html"
+      },
+      {
+        "facts": "deny by default and test authorisation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      },
+      {
+        "facts": "written permission before scanning",
+        "url": "https://nmap.org/book/legal-issues.html"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "security-rule-suggestions",
+  "keywords": [
+    "security rules",
+    "project instructions",
+    "cors",
+    "secrets handling",
+    "deny by default",
+    "authorisation"
+  ],
+  "kind": "rule",
+  "not_for": [
+    {
+      "text": "auditing code for security flaws",
+      "use": "web-app-security-patterns"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "eb8d911a"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "Six standing security lines to offer for review. Use when setting up project rules.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Security rule suggestions",
+  "use_when": [
+    "you want standing security rules added to agent or project instructions",
+    "a project has no written rules on secrets, CORS, authorisation or scanning"
+  ],
+  "version": 1
+}

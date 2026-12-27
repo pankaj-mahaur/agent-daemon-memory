@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "search-first",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Before you write a retry helper, check whether an existing library already does this well",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I was going to hand-roll a date parser, can you look around for something ready made",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "We need to hook our app up to a payment service, see what others already publish for that",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Is there a maintained package for rate limiting we could pull in instead of building one",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "You keep writing utilities from scratch that later turn out to exist already in popular libraries",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "Our codebase now has three homemade wrappers for things a well known module handles better",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "Avoid reinventing the wheel on the file upload widget we are about to add",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "existing library before coding",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "um so I want a command line argument parser but uh first see if someone has already built one",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Search package registries and the current repo before implementing this slugify function",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Compare the main managed database platforms across many sources and give me a cited report before we commit",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-sweep"
+  },
+  {
+   "id": "n2",
+   "q": "Research the hosting platforms available today in depth so we can choose one for the next few years",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-sweep"
+  },
+  {
+   "id": "n3",
+   "q": "Here is a GitHub repo link, look through all of it and tell me whether we should fork it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adopt-repo"
+  },
+  {
+   "id": "n4",
+   "q": "Someone sent me this plugin pack, I want to install parts of it, check the whole thing over",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "adopt-repo"
+  },
+  {
+   "id": "n5",
+   "q": "Which of the packages we already depend on are outdated or have known vulnerabilities",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dependency-audit"
+  },
+  {
+   "id": "n6",
+   "q": "How does the retry option behave in the exact version of the HTTP client we have installed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "current-docs-lookup"
+  },
+  {
+   "id": "n7",
+   "q": "Look up the docs for our installed router version before you change this middleware",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "current-docs-lookup"
+  },
+  {
+   "id": "n8",
+   "q": "Write a throwaway experiment to see whether the browser allows that many open connections",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spike"
+  },
+  {
+   "id": "n9",
+   "q": "Which of the installed skills miss parts of this project, I am thinking about adding more",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "n10",
+   "q": "What can my agent setup do today and which tool servers would be worth adding",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  }
+ ]
+}

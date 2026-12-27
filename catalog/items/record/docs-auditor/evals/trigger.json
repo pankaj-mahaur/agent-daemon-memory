@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "docs-auditor",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "audit the README against the code and report every claim that is wrong",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "new people follow our setup guide and the commands in it do not exist anymore",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want to know the docs in this diff tell the truth before it merges, without editing them",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "have a read-only reviewer test what the plan says against the actual files",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "update the affected guides in place now that the flag rename has landed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-update"
+  },
+  {
+   "id": "f5",
+   "q": "second pass on the documentation, here are the earlier findings, see what is still false",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "review this diff for bugs before I merge it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "f6",
+   "q": "verify docs match code",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "can you go through the architecture page and check whether the things it describes are really in the repo",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n3",
+   "q": "write a new how-to page for configuring the webhook",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-doc"
+  },
+  {
+   "id": "f8",
+   "q": "the docs mention flags and file names that I cannot find anywhere in the source",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "follow the quickstart from a clean machine by actually running each step",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-reality-test"
+  }
+ ]
+}

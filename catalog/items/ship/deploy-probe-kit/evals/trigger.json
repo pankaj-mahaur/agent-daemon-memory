@@ -1,0 +1,14 @@
+{"schema": 1, "item": "deploy-probe-kit", "cases": [
+  {"id": "f1", "q": "I need reusable commands that prove the new version is the one actually answering.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "The deploy said success but I cannot tell whether the server is still running old code.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "post-deploy curl checks", "expect": "find", "style": "terse"},
+  {"id": "f4", "q": "can you give me like a set of quick checks to hit the live site after we release", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "Give me browser console snippets to inspect layout and elements on a page.", "expect": "not", "style": "near-miss", "competitor": "browser-probe-snippets"},
+  {"id": "f5", "q": "Give me a fill-in set of requests to verify status codes, headers and build id after shipping.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Did my newly installed hook and tool server actually get picked up?", "expect": "not", "style": "near-miss", "competitor": "wiring-smoke-probe"},
+  {"id": "n3", "q": "Watch logs and errors for fifteen minutes after tonight's release.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f6", "q": "I want evidence after every release that the key endpoints respond correctly.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Record our hosts, branches and release command in one reference file.", "expect": "not", "style": "near-miss", "competitor": "deploy-facts"},
+  {"id": "f7", "q": "We keep retyping the same verification requests after each release, give me a reusable set.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Smoke test that the newly installed plugin is wired up and firing.", "expect": "not", "style": "near-miss", "competitor": "wiring-smoke-probe"}
+]}

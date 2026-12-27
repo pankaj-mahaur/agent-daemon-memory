@@ -1,0 +1,106 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when people need a private way to report a security hole: SECURITY.md, security.txt or disclosure policy with supported versions, reply times and a safe-harbour blank.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "legal",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "what a repository security policy states",
+        "url": "https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/add-security-policy"
+      },
+      {
+        "facts": "security.txt location, content type, required fields, Expires rules, no permission to test",
+        "url": "https://www.rfc-editor.org/rfc/rfc9116"
+      },
+      {
+        "facts": "parts of a disclosure policy and safe-harbour topics",
+        "url": "https://www.cisa.gov/vulnerability-disclosure-policy-template"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-26",
+        "what": "RFC 9116"
+      }
+    ],
+    "verify_hint": "open each source page and confirm the fields and file location before changing the checked date"
+  },
+  "gate": [],
+  "id": "security-policy-template",
+  "keywords": [
+    "security policy",
+    "security.txt",
+    "vulnerability disclosure",
+    "responsible disclosure",
+    "safe harbour",
+    "report a security hole",
+    "private reporting channel",
+    "which versions get fixes"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "handling an advisory or CVE that affects you",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "a credential that has leaked",
+      "use": "secret-leak-response"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "feade1fd"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "SECURITY.md and security.txt skeleton. Use when telling people how to report a security hole.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Security policy",
+  "use_when": [
+    "people who find a security hole in your project have no private way to tell you, so you write the reporting page",
+    "you want researchers to know which versions get security fixes, how to reach you and when to expect a reply",
+    "a repository needs a SECURITY.md, or a website needs a security.txt file",
+    "you are drafting a vulnerability disclosure or responsible disclosure policy with scope"
+  ],
+  "version": 1
+}

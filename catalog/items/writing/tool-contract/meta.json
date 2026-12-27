@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when connecting a CMS or publishing connector, or when a call fails or a tool seems missing. A fill-in sheet of tools, confirm flags, fields, limits and errors, taken from the live connector.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "tool-contract",
+  "keywords": [
+    "connector",
+    "capability matrix",
+    "cms tools",
+    "mcp tools",
+    "upload limits",
+    "error codes",
+    "confirm flag",
+    "permissions",
+    "tool sheet"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "publish-gated"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the publishing itself",
+      "use": "publish-gated"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "70b23067"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Sheet of what a publishing connector can really do. Use when one is new or a call fails.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Publishing connector contract",
+  "use_when": [
+    "a content system or publishing connector is being connected or used for the first time",
+    "a publishing call fails or a tool seems to be missing and the known facts need writing down",
+    "you want to know which fields an update clears, what a conflict looks like or what a role may change"
+  ],
+  "version": 1
+}

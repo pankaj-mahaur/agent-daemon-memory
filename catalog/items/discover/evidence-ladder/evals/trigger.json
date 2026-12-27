@@ -1,0 +1,12 @@
+{"schema": 1, "item": "evidence-ladder", "cases": [
+  {"id": "f1", "q": "how strong is a vendor blog compared with official docs as proof for a technical claim", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "fact-check this article and tell me whether the cited pages really say that", "expect": "not", "style": "near-miss", "competitor": "claim-check"},
+  {"id": "f2", "q": "your answer mixes things you read, things you remember and pure guesses and I cannot tell which is which", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "tag each statement with where it came from and how much weight it can carry", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "keep a running table of where every claim in my report came from, across several sessions", "expect": "not", "style": "near-miss", "competitor": "research-note"},
+  {"id": "f4", "q": "rank source reliability", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "I need an answer where I can see at a glance which facts are safe to act on", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "use the right status words in your work report so done and untested are not confused", "expect": "not", "style": "near-miss", "competitor": "evidence-status-words"},
+  {"id": "f6", "q": "um two of these pages disagree and one is pretty old, which one should we believe more", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "we tore down a competitor app, separate what we saw on screen from what we only inferred", "expect": "not", "style": "near-miss", "competitor": "competitor-teardown"}
+]}

@@ -1,0 +1,96 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when adding or reshaping a tool an agent calls, or when the agent picks the wrong one, cannot recover from a failed call or gets too much data back. Rules for actions, replies and errors.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "agent-tool-design",
+  "keywords": [
+    "tool design",
+    "function calling",
+    "tool schema",
+    "failed api call",
+    "recover from errors",
+    "tool returns too much data",
+    "retry loop"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "building or shipping a whole tool server",
+      "use": null
+    },
+    {
+      "text": "planning and reviewing work that agents write",
+      "use": "agentic-engineering"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "26cb548f"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "agentic-engineering",
+      "note": "use for planning, testing and reviewing work that agents write"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tools-and-prompts",
+  "summary": "Checklist for tools an agent calls. Use when adding or reshaping one. Not for how agent-written work is run, use agentic-engineering.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Agent tool design",
+  "use_when": [
+    "a tool an agent will call is being added, split, merged or reshaped",
+    "an agent picks the wrong tool, or cannot get past a failed API call: it repeats it or stalls",
+    "tool responses are oversized and crowd the context window"
+  ],
+  "version": 1
+}

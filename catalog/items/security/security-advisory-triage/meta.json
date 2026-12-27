@@ -1,74 +1,110 @@
 {
-  "schema": 1,
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a CVE, security flaw or vulnerability alert lands: is anything affected? Finds every copy on your servers, apps and images, checks versions and exposure, then patches and proves the fix.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
   "id": "security-advisory-triage",
+  "keywords": [
+    "cve",
+    "are we affected",
+    "security alert",
+    "vulnerability",
+    "patch the flaw",
+    "vulnerable package",
+    "npm audit",
+    "dependabot alert",
+    "security advisory",
+    "zero-day",
+    "which version we run",
+    "upgrade to fixed version"
+  ],
   "kind": "skill",
-  "title": "Security advisory triage",
-  "summary": "Check whether a reported vulnerability affects you. Use when a CVE or security alert arrives.",
-  "description": "Use when a CVE, security advisory, dependency alert, hacked package or breach is reported: check whether your projects and servers are affected or vulnerable, then decide what to patch first.",
-  "use_when": [
-    "an advisory, CVE, dependency alert or breach report arrives",
-    "a tool or pipeline reports a flaw and you need to know whether the risk is real",
-    "a vulnerability notice or exploit is announced and you must assess whether your libraries and servers are exposed",
-    "you hear that a package or service you rely on was hacked or has a security hole and ask if you are safe"
+  "links": {
+    "pairs_with": [
+      "compromise-response"
+    ]
+  },
+  "needs": [
+    "shell",
+    "web"
   ],
   "not_for": [
     {
-      "text": "reviewing your own auth or form code",
-      "use": "web-app-security-patterns"
+      "text": "a server or account that looks broken into",
+      "use": "compromise-response"
     },
     {
-      "text": "working through a long list of review or lint findings",
-      "use": "audit-sweep"
+      "text": "routine dependency updates with no advisory",
+      "use": null
     },
     {
-      "text": "production already broken for users right now",
-      "use": "incident"
+      "text": "a leaked key that must be replaced",
+      "use": null
+    },
+    {
+      "text": "reviewing your own code for flaws",
+      "use": null
     }
   ],
-  "keywords": ["cve", "vulnerability", "dependabot", "security alert", "are we affected", "security hole", "hacked package", "npm audit", "compromised", "do we need to patch", "malicious release"],
-  "category": "security",
-  "sub": "appsec",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "operate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
-  "params": [],
-  "needs": [],
-  "delivery": "listed",
+  "params": [
+    "test command"
+  ],
+  "parent": null,
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "3b128534"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "Check if a CVE or vulnerability affects you, then patch and verify. Use when a security alert arrives.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Security advisory triage",
+  "use_when": [
+    "you ask: are we affected, vulnerable or safe after this CVE, zero-day, security flaw or advisory",
+    "a scanner, Dependabot, npm audit or vendor email reports a vulnerable package, library or docker image",
+    "there is news of a serious hole in software we use and you need to know where we run it and patch it",
+    "you need to check which version is installed on every server and container, then upgrade to the fixed release"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

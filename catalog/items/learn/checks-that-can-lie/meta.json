@@ -1,0 +1,98 @@
+{
+  "also": [
+    "test"
+  ],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "reference",
+  "description": "Use when a test, gate, probe or status check is green and about to be trusted, or everything fails at once. Twenty-three ways a check passes without testing, each with a fix and a canary.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "checks-that-can-lie",
+  "keywords": [
+    "false pass",
+    "green",
+    "canary",
+    "vacuous test",
+    "mutation",
+    "dry run",
+    "health check",
+    "stale server"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "debug-triage"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "investigating a product bug rather than doubting a check",
+      "use": "debug-triage"
+    },
+    {
+      "text": "doubting whether one request, count or screenshot proves a page or server works",
+      "use": "traps-probing-and-measuring"
+    },
+    {
+      "text": "an HTTP-only live probe procedure or recovering one failing build",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5de3cbc2"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "workflow-analysis",
+  "summary": "Twenty-three ways a check passes without testing. Use when a green result is about to be trusted.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Checks that can lie",
+  "use_when": [
+    "a test, probe, gate or health check is green and a merge or release depends on it",
+    "you wrote a new test, guard or validator and have not seen it fail",
+    "a suite passes but the bug is still there, or a test might be unable to fail: a vacuous assertion, a control that calls the code under test or an unmutated guard",
+    "everything fails at once, or a measurement looks surprisingly good or bad"
+  ],
+  "version": 1
+}

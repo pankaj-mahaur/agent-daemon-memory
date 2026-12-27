@@ -1,0 +1,12 @@
+{"schema": 1, "item": "component-spec-template", "cases": [
+  {"id": "f1", "q": "I need a written handoff document for our dropdown listing its parts, sizes, states and keyboard behaviour.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Give me a component spec template for a toast notification.", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "Developers keep inventing hover and disabled states because the design never wrote them down for the tabs.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Before anyone codes the new stepper, I want its variants, accessibility and do and do not agreed on paper.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "UI component spec", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um can you help me document the search box we are going to build like what pieces it has and what happens in each state", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "We are implementing a variant component in React and callers must be able to restyle it, what code shape should it have?", "expect": "not", "style": "near-miss", "competitor": "component-authoring-contract"},
+  {"id": "n2", "q": "Make a motion table for this drawer: trigger, movement, timing, easing and the reduced motion version.", "expect": "not", "style": "near-miss", "competitor": "motion-spec"},
+  {"id": "n3", "q": "Write the project wide design rules, tokens and protected paths that every UI change must respect.", "expect": "not", "style": "near-miss", "competitor": "design-contract"},
+  {"id": "n4", "q": "Turn this thin feature idea into a product requirements document.", "expect": "not", "style": "near-miss", "competitor": "prd-from-brief"}
+]}

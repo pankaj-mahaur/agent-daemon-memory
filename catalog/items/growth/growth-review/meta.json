@@ -1,0 +1,100 @@
+{
+  "also": [],
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when last week's or month's numbers are in and you want to work out what they mean: compare with targets, read what posts and tests moved, record lessons and pick three next actions.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "growth-review",
+  "keywords": [
+    "growth review",
+    "weekly marketing numbers",
+    "monthly numbers review",
+    "traffic and signups",
+    "revenue against targets",
+    "what to change next week",
+    "keep stop or try",
+    "what our posts moved",
+    "next actions"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "experiment-plan",
+      "cro-audit",
+      "content-calendar"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing or reading one A/B test",
+      "use": "experiment-plan"
+    },
+    {
+      "text": "putting dates and owners on next month's articles",
+      "use": "content-calendar"
+    },
+    {
+      "text": "diagnosing why one page does not convert",
+      "use": "cro-audit"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "edee2aec"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "measurement-and-tests",
+  "summary": "Review traffic, signups and revenue against targets; pick three next actions. Use when a week or month ends.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Weekly or monthly marketing numbers review",
+  "use_when": [
+    "last week's numbers are in and you want to work out what they mean and what to change",
+    "the month is over and you need to decide what to keep, stop or try in marketing",
+    "traffic, signups or revenue need checking against the targets",
+    "recent posts, campaigns and tests have run and nobody has recorded what they moved"
+  ],
+  "version": 1
+}

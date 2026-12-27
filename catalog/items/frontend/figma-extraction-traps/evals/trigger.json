@@ -1,0 +1,22 @@
+{"schema": 1, "item": "figma-extraction-traps", "cases": [
+  {"id": "f1", "q": "what can go wrong when an agent reads a Figma frame through a connector", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "should these design illustrations be saved as SVG or WebP, and at what scale", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f2", "q": "the design connector returned an empty group but the frame clearly shows an illustration there", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "measure my built card against the mockup and give me a table of every difference in pixels", "expect": "not", "style": "near-miss", "competitor": "pixel-fidelity-pass"},
+  {"id": "f3", "q": "the values I pulled from the mockup disagree with how it actually renders, which should I trust", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "our exported product photos need a transparent background, which file type do I pick", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f4", "q": "I need to be sure the measurements taken from the design file are real before I write CSS from them", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "prove that the finished header is within one pixel of the reference", "expect": "not", "style": "near-miss", "competitor": "pixel-fidelity-pass"},
+  {"id": "f5", "q": "reading the layer data gives me old text that the screen in the design tool no longer shows", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "check that the saved asset files on disk have the right dimensions and colour profile", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f6", "q": "Figma read looks stale", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "compare the live screen with the frame in a scripted browser and report pass or fail per element", "expect": "not", "style": "near-miss", "competitor": "pixel-fidelity-pass"},
+  {"id": "f7", "q": "hmm the thing I got back from figma does not look like the picture at all, what is it hiding", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "list every image in this screen with the format each one should ship in", "expect": "not", "style": "near-miss", "competitor": "design-asset-export"},
+  {"id": "f8", "q": "an exported icon link from the design tool came out blank or cropped wrong", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "the client wants exact spacing on the built page, set a tolerance and verify it", "expect": "not", "style": "near-miss", "competitor": "pixel-fidelity-pass"},
+  {"id": "f9", "q": "hidden layers, masks and overrides seem to be confusing what I extract from the mockup", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "export the app icons at one, two and three times size", "expect": "not", "style": "direct", "competitor": "design-asset-export"},
+  {"id": "f10", "q": "line height and letter spacing from the design file come out as strange numbers", "expect": "find", "style": "symptom"},
+  {"id": "n10", "q": "I want signed off evidence that our coded page matches the approved frame", "expect": "not", "style": "goal", "competitor": "pixel-fidelity-pass"}
+]}

@@ -1,0 +1,87 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use for a read-only health sweep of a whole repository: which issues and pull requests are stale, blocked or duplicated, which checks fail, which alerts are open. Changes nothing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "repo-triage",
+  "keywords": [
+    "triage pull requests",
+    "stale issues",
+    "failing checks",
+    "duplicate issues",
+    "repo health",
+    "security alerts"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "assessing one report, reproducing a bug or moving items into states",
+      "use": "issue-triage"
+    },
+    {
+      "text": "cutting a release or fixing the code",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3a813b2d"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Read-only sort of open issues and pull requests. Use when they pile up.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Repo triage",
+  "use_when": [
+    "you want a read-only health overview of a repository",
+    "you want to know which pull requests are ready, stale or blocked",
+    "failing checks or security alerts need a first look"
+  ],
+  "version": 1
+}

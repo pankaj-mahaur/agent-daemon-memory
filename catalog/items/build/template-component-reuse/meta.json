@@ -1,0 +1,106 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when the same HTML block is pasted into several views or new template markup is due. A fill-in reuse rule: search first, parameterise what repeats, leave one-offs inline.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "imports do not get the current context by default",
+        "url": "https://jinja.palletsprojects.com/en/stable/templates/"
+      },
+      {
+        "facts": "imported templates lack current variables by default",
+        "url": "https://mozilla.github.io/nunjucks/templating.html"
+      },
+      {
+        "facts": "render cannot access variables created outside",
+        "url": "https://shopify.dev/docs/api/liquid/tags/render"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "checked 2026-12-26",
+        "what": "Jinja, Nunjucks, Liquid, Twig docs"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "template-component-reuse",
+  "keywords": [
+    "component reuse",
+    "duplicate html",
+    "copied markup",
+    "views drift apart",
+    "shared card",
+    "template partial",
+    "macro",
+    "include",
+    "duplicate markup",
+    "extract component"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "styling fixes or the folder layout of a site",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "a51d2d54"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Reuse rule for repeated markup in templates. Use when copied HTML starts to repeat.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Template component reuse rule",
+  "use_when": [
+    "you are about to write new markup in a templated project",
+    "the same card or block is pasted into several views and the copies drift apart",
+    "someone asks to extract a component or remove repeated markup"
+  ],
+  "version": 1
+}

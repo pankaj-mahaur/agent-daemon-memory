@@ -1,26 +1,22 @@
-{
-  "schema": 1,
-  "item": "adopt-repo",
-  "cases": [
-    {"id":"f1","q":"what in this GitHub project is worth copying into our codebase","expect":"find","style":"direct"},
-    {"id":"n1","q":"compare how rival products price their service","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
-    {"id":"f4","q":"take selected pieces from an external collection with attribution","expect":"find","style":"paraphrase"},
-    {"id":"f3","q":"somebody recommended a repo full of agent commands, sift it","expect":"find","style":"paraphrase"},
-    {"id":"n2","q":"find the best charting library using real sources","expect":"not","competitor":"research","style":"near-miss"},
-    {"id":"n3","q":"study the signup journey of three competing apps","expect":"not","competitor":"competitor-teardown","style":"near-miss"},
-    {"id":"f5","q":"decide whether to vendor this library or just learn from it","expect":"find","style":"paraphrase"},
-    {"id":"n5","q":"apply a codemod to our source tree","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
-    {"id":"f6","q":"the README promises a lot but I have no idea which parts hold up","expect":"find","style":"symptom"},
-    {"id":"n4","q":"explore our own repository before changing the build","expect":"not","competitor":"recon","style":"near-miss"},
-    {"id":"f7","q":"hundreds of files arrived from outside and we want a shortlist","expect":"find","style":"symptom"},
-    {"id":"n7","q":"an alert says a package we already use is vulnerable","expect":"not","competitor":"security-advisory-triage","style":"near-miss"},
-    {"id":"f8","q":"benefit from other people's work without inheriting the mess","expect":"find","style":"goal"},
-    {"id":"f2","q":"review a community plugin before we install it","expect":"find","style":"direct"},
-    {"id":"n6","q":"is this framework still maintained","expect":"not","competitor":"research","style":"near-miss"},
-    {"id":"n9","q":"delete cloned repositories we no longer need","expect":"not","competitor":"tidy","style":"near-miss"},
-    {"id":"f9","q":"evaluate outside repo","expect":"find","style":"terse"},
-    {"id":"n10","q":"try the library once to see if it can parse our files","expect":"not","competitor":"spike","style":"near-miss"},
-    {"id":"f10","q":"i cloned some guys skills repo, wat shud we take from it","expect":"find","style":"dictated"},
-    {"id":"n8","q":"review the pull request from my teammate","expect":"not","competitor":"final-review","style":"near-miss"}
-  ]
-}
+{"schema": 1, "item": "adopt-repo", "cases": [
+  {"id": "f1", "q": "I keep staring at this github repo and cannot tell what is worth taking", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "give me an onboarding overview of our own codebase", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f2", "q": "this plugin is huge and I am lost on which parts we should use", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "update our dependencies to the latest versions", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f3", "q": "good bits from this skill pack", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "get this repo working locally on my machine", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "f4", "q": "I want only the retry logic from that open source tool in our project", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "audit our dependencies for known vulnerabilities", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f5", "q": "I plan to fork this project and make it my own", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "tear down what competitors have built before we design ours", "expect": "not", "style": "near-miss", "competitor": "competitor-teardown"},
+  {"id": "f6", "q": "go through this list of plugins and pick what's useful for us", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "work through my fork checklist for the new workspace copy", "expect": "not", "style": "near-miss", "competitor": "fork-workspace-checklist"},
+  {"id": "f7", "q": "can we borrow the hooks from this outside collection", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "review the pull request on our repo", "expect": "not", "style": "near-miss", "competitor": "fresh-eyes-review"},
+  {"id": "f8", "q": "evaluate this third party repository before we copy anything from it", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "install the official SDK package and call the API", "expect": "not", "style": "near-miss", "competitor": "current-docs-lookup"},
+  {"id": "f9", "q": "so um their repo has a review checklist can you like take it out and fit it into ours", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "set up local git hooks in this repository", "expect": "not", "style": "direct", "competitor": "git-hooks-starter"},
+  {"id": "f10", "q": "rebrand a fork of this tool under our name", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "why did the remote refuse my branch update", "expect": "not", "style": "direct", "competitor": "git-write-gates"}
+]}

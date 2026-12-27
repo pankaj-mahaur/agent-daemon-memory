@@ -1,0 +1,13 @@
+{"schema": 1, "item": "diagnose-fetch-failure", "cases": [
+  {"id": "f1", "q": "the console says CORS blocked my request to our own API but the header looks set", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "which origins should our API allow when we send cookies, help me decide the policy", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f2", "q": "help me debug a CORS error when the web app calls the backend", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "the frontend build stops with a module not found error", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "f3", "q": "my page cannot reach the server from the browser, yet the same call works from curl", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "one integration test hits a network error only now and then, track down why it is random", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "f4", "q": "network tab shows ERR_FAILED on the POST and the response is empty, no idea why", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "the dashboard shows zero rows although every request returns fine, where do I start", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f5", "q": "I want to find the real reason behind a network error on an API call from the frontend", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "preflight request failing", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "um so the login request just dies in the browser and it says something about access control allow origin", "expect": "find", "style": "dictated"}
+]}

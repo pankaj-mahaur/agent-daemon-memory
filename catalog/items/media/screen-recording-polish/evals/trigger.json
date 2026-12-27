@@ -1,0 +1,12 @@
+{"schema": 1, "item": "screen-recording-polish", "cases": [
+  {"id": "f1", "q": "tighten up my screencast by cutting the waiting and zooming in on what I click", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "people watching my walkthrough on a phone cannot read the tiny text", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "write a browser script that drives the site and records a fresh product demo", "expect": "not", "style": "near-miss", "competitor": "demo-recording"},
+  {"id": "f3", "q": "this captured demo of the app drags on and nobody can follow the pointer", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I need to send a recorded how-to to teammates who missed the session", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "subtitle my conference talk, the picture itself is fine as it is", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f5", "q": "clean up screen capture", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "measure whether the audio level of my exported clip is too low", "expect": "not", "style": "near-miss", "competitor": "loudness-check"},
+  {"id": "f6", "q": "okay so I recorded my screen for like twenty minutes and it is mostly loading spinners, make it watchable", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "turn this rough product idea into a short animated explainer from scratch", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"}
+]}

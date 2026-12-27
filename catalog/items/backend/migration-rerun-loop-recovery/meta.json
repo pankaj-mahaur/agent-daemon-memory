@@ -1,0 +1,76 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a service keeps restarting and the log shows the same migration failing each time. A runbook to diagnose, back up, repair the record and restart.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "migration-rerun-loop-recovery",
+  "keywords": [
+    "migration",
+    "restart loop",
+    "duplicate column",
+    "applied record",
+    "recovery"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "planning a new schema change",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ab75cab6"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Runbook for a restart loop on one failing migration. Use when every start fails on the same file.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Migration rerun loop recovery",
+  "use_when": [
+    "a service restarts repeatedly with the same migration error",
+    "a half-applied migration must be reconciled with its applied record"
+  ],
+  "version": 1
+}

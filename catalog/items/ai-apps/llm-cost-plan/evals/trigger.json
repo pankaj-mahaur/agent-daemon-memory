@@ -1,0 +1,22 @@
+{"schema": 1, "item": "llm-cost-plan", "cases": [
+  {"id": "f1", "q": "Plan how to keep model costs under control for a feature that calls an LLM on every request", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Our new chat helper will hit the API constantly, design caps per user and per day", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "The monthly model bill keeps climbing because trivial questions go to the most expensive model", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I need a routing scheme where simple inputs use a cheaper model and hard ones escalate", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Ship this AI feature knowing one heavy user cannot drain the budget", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "We will process thousands of documents of very uneven difficulty through a model; how do we avoid overpaying", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "token budget design", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "A few accounts are generating most of our inference charges and nothing stops them", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "um before we launch the summarize button I want to work out what each call costs and set limits", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Work out the spending ceiling and fallback behaviour for an assistant before it goes live", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Which model size should I pick for this one subagent task", "expect": "not", "style": "near-miss", "competitor": "model-tier-routing"},
+  {"id": "n2", "q": "I am about to start a billed fine-tuning run, check it before and after", "expect": "not", "style": "near-miss", "competitor": "spend-guard"},
+  {"id": "n3", "q": "We are renting a GPU machine to generate a batch of video clips, estimate the outlay", "expect": "not", "style": "near-miss", "competitor": "media-spend-plan"},
+  {"id": "n4", "q": "My coding sessions feel slow since I added many skills and tool servers", "expect": "not", "style": "near-miss", "competitor": "context-budget-audit"},
+  {"id": "n5", "q": "Should we charge customers per seat or by usage for the assistant", "expect": "not", "style": "near-miss", "competitor": "pricing-models"},
+  {"id": "n6", "q": "Could someone abuse our chatbot with injected text to run up a huge bill or leak data", "expect": "not", "style": "near-miss", "competitor": "llm-app-threat-checklist"},
+  {"id": "n7", "q": "The JSON coming back from the model is sometimes malformed and crashes the parser", "expect": "not", "style": "near-miss", "competitor": "lenient-llm-output-parsing"},
+  {"id": "n8", "q": "Our JavaScript bundle is too heavy, set a size limit and enforce it", "expect": "not", "style": "near-miss", "competitor": "bundle-size-budget"},
+  {"id": "n9", "q": "Change the system prompt of our support bot without breaking its other answers.", "expect": "not", "style": "direct", "competitor": "llm-feature-change"},
+  {"id": "n10", "q": "Make our slow database query on the orders table faster", "expect": "not", "style": "goal", "competitor": "query-performance-review"}
+]}

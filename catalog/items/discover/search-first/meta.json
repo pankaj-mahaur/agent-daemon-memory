@@ -1,0 +1,89 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when about to hand-roll a parser, widget, wrapper or integration. Looks for an existing library or package first, so you do not reinvent the wheel, then adopts, extends or builds.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "search-first",
+  "keywords": [
+    "ready made",
+    "reinvent the wheel",
+    "hand-roll",
+    "existing library",
+    "off the shelf",
+    "package search",
+    "adopt or build"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "deep-sweep"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "researching a platform choice in depth",
+      "use": "deep-sweep"
+    },
+    {
+      "text": "a trivial line or two",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "2e813240"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Look around for a ready-made solution before writing one. Use when about to hand-roll something.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Search first",
+  "use_when": [
+    "before writing your own parser, helper or widget, check whether a good one exists",
+    "connecting an outside service that may ship an official client or a community package",
+    "several in-house wrappers repeat what a popular library does",
+    "a package may already do the feature you were asked for"
+  ],
+  "version": 1
+}

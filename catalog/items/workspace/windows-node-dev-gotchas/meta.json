@@ -1,0 +1,103 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a Node or npm project breaks on a Windows machine: broken node_modules, ENOTEMPTY or EBUSY, native module or ESM path errors, an emulator that cannot reach your server.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "re-check the emulator address and npm behaviour against current docs"
+  },
+  "gate": [],
+  "id": "windows-node-dev-gotchas",
+  "keywords": [
+    "node_modules",
+    "npm install fails on windows",
+    "javascript on windows",
+    "build fails on windows",
+    "dev server env not reloading",
+    "enotempty",
+    "node module version mismatch",
+    "esm url scheme error",
+    "android emulator localhost",
+    "npm broken on windows",
+    "node works on mac but not windows",
+    "native module error"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "writing a command that must paste cleanly into PowerShell",
+      "use": "windows-safe-commands"
+    },
+    {
+      "text": "carriage return errors in scripts",
+      "use": "line-endings-lf"
+    },
+    {
+      "text": "a port that is taken or a stale server",
+      "use": "process-and-port-hygiene"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ef11c0e8"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "dev-environment",
+  "summary": "Common problems running JavaScript and Node projects on Windows. Use when one breaks there.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "node",
+      "npm",
+      "windows"
+    ]
+  },
+  "tier": "curated",
+  "title": "Node on Windows: traps and recovery",
+  "use_when": [
+    "npm says up to date but a module is missing or the wrong version",
+    "install or delete of node_modules fails with ENOTEMPTY, EBUSY or a long path",
+    "a native module fails after a Node upgrade",
+    "a Node command, build or dev server fails on Windows but works on Linux or macOS"
+  ],
+  "version": 1
+}

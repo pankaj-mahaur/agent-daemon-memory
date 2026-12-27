@@ -1,0 +1,12 @@
+{"schema": 1, "item": "claim-breaker", "cases": [
+  {"id": "f1", "q": "the agent says the bug is fixed, prove it before I believe it", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "review my whole diff before I commit", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f2", "q": "try to break this new guard by actually running it", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "make sure this test can actually go red", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f3", "q": "verify the done claim, don't just read the code", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "fact check the numbers in my article", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f4", "q": "I added a check that blocks bad input, attack it and see if anything gets through", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "debug why the server returns a 500", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f5", "q": "run the real thing and confirm the fix holds", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "write release notes for version two", "expect": "not", "style": "direct", "competitor": "code-reviewer"}
+]}

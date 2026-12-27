@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "caption-fix-files",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me the files for recording caption corrections on a video",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want to fix misheard words in subtitles once and reuse those fixes on every render",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "The transcription keeps spelling our terms wrong and I retype the same corrections each time",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Set up a skeleton to list subtitle mistakes and what each should say instead",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Where do I write down wording changes for the on screen text of my clips",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "subtitle correction file template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "um I need like a little file where I put the wrong caption words and the right ones",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "Add captions to this video and check the timing against the speech",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caption-pass"
+  },
+  {
+   "id": "n2",
+   "q": "Clean up this dictated message so it reads properly",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dictation-edit"
+  },
+  {
+   "id": "n3",
+   "q": "Make a map of which parts of the recording to cut and keep",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "edit-map"
+  },
+  {
+   "id": "n4",
+   "q": "The music drowns the voice in my clip, balance the levels",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audio-mix-for-video"
+  },
+  {
+   "id": "n5",
+   "q": "Define the colours and fonts that all my video thumbnails share",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "thumbnail-theme"
+  }
+ ]
+}

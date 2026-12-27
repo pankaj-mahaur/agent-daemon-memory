@@ -1,26 +1,22 @@
-{
-  "schema": 1,
-  "item": "competitor-teardown",
-  "cases": [
-    {"id":"f1","q":"examine how established booking apps handle cancellations before we design ours","expect":"find","style":"direct"},
-    {"id":"n1","q":"where is the invoicing logic in our own code","expect":"not","competitor":"recon","style":"near-miss"},
-    {"id":"f4","q":"screenshot and break down similar websites ahead of our design","expect":"find","style":"paraphrase"},
-    {"id":"f3","q":"we are cloning a familiar product category, so learn from the incumbents first","expect":"find","style":"paraphrase"},
-    {"id":"n2","q":"trace how our notification service works today","expect":"not","competitor":"recon","style":"near-miss"},
-    {"id":"n3","q":"evaluate this open source repository for reuse","expect":"not","competitor":"adopt-repo","style":"near-miss"},
-    {"id":"f5","q":"which patterns do the market leaders share and where do they annoy people","expect":"find","style":"paraphrase"},
-    {"id":"n5","q":"design the calendar screen now","expect":"not","competitor":"ui-build","style":"near-miss"},
-    {"id":"f6","q":"our first draft ignores things every similar app already has","expect":"find","style":"symptom"},
-    {"id":"n4","q":"confirm the throughput figure from vendor documentation","expect":"not","competitor":"research","style":"near-miss"},
-    {"id":"f7","q":"users say the other product does this better and we never checked how","expect":"find","style":"symptom"},
-    {"id":"n7","q":"add competitor parity items to the future list","expect":"not","competitor":"backlog-grooming","style":"near-miss"},
-    {"id":"f8","q":"avoid reinventing a solved problem badly","expect":"find","style":"goal"},
-    {"id":"f2","q":"collect what the leading tools do for search and filtering","expect":"find","style":"direct"},
-    {"id":"n6","q":"can we use parts of this competitor's published plugin","expect":"not","competitor":"adopt-repo","style":"near-miss"},
-    {"id":"n9","q":"test whether real time sync is possible on our stack","expect":"not","competitor":"spike","style":"near-miss"},
-    {"id":"f9","q":"study rival apps","expect":"find","style":"terse"},
-    {"id":"n10","q":"tell the client how we differ from other vendors","expect":"not","competitor":"stakeholder-message","style":"near-miss"},
-    {"id":"f10","q":"before we make invoicing see how others doin it","expect":"find","style":"dictated"},
-    {"id":"n8","q":"build the screen from the frames given","expect":"not","competitor":"figma-page","style":"near-miss"}
-  ]
-}
+{"schema": 1, "item": "competitor-teardown", "cases": [
+  {"id": "f1", "q": "examine how established booking apps handle cancellations before we design ours", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "where is the invoicing logic in our own code", "expect": "not", "competitor": "recon", "style": "near-miss"},
+  {"id": "f4", "q": "screenshot and break down similar websites ahead of our design", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "we are cloning a familiar product category, so learn from the incumbents first", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "trace how our notification service works today", "expect": "not", "competitor": "recon", "style": "near-miss"},
+  {"id": "n3", "q": "evaluate this open source repository for reuse", "expect": "not", "competitor": "adopt-repo", "style": "near-miss"},
+  {"id": "f5", "q": "which patterns do the market leaders share and where do they annoy people", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "design the calendar screen now", "expect": "not", "competitor": "ui-build", "style": "near-miss"},
+  {"id": "f6", "q": "our first draft ignores things every similar app already has", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "confirm the throughput figure from vendor documentation", "expect": "not", "competitor": "research", "style": "near-miss"},
+  {"id": "f7", "q": "users say the other product does this better and we never checked how", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "our phone app lags behind the web one, bring it up to match in several passes", "expect": "not", "competitor": "parity-run", "style": "near-miss"},
+  {"id": "f8", "q": "avoid reinventing a solved problem badly", "expect": "find", "style": "goal"},
+  {"id": "f2", "q": "collect what the leading tools do for search and filtering", "expect": "find", "style": "direct"},
+  {"id": "n6", "q": "can we use parts of this competitor's published plugin", "expect": "not", "competitor": "adopt-repo", "style": "near-miss"},
+  {"id": "n9", "q": "test whether real time sync is possible on our stack", "expect": "not", "competitor": "spike", "style": "near-miss"},
+  {"id": "f9", "q": "study rival apps", "expect": "find", "style": "terse"},
+  {"id": "n10", "q": "make dated fact sheets on what three rival vendors charge and who they sell to", "expect": "not", "competitor": "competitor-profile", "style": "near-miss"},
+  {"id": "f10", "q": "before we make invoicing see how others doin it", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "build the screen from the frames given", "expect": "not", "competitor": "figma-page", "style": "near-miss"}
+]}

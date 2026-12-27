@@ -1,0 +1,92 @@
+{
+  "also": [],
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when publishing a package version to a registry. Gives the order: version bump, dry run with checksum, beta, a human OK for latest, tags and consumer pins.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "11",
+        "what": "npm CLI publish documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "package-release-runbook",
+  "keywords": [
+    "npm publish",
+    "dist-tag",
+    "beta before latest",
+    "publish checksum",
+    "version bump",
+    "consumer pin"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding whether the change is ready to release",
+      "use": "release-cut"
+    },
+    {
+      "text": "writing the notes for the version",
+      "use": "write-release-notes"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d8faa1dd"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "release",
+  "summary": "Release order for a registry package, from bump to consumer pins. Use when publishing a version.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Package release order",
+  "use_when": [
+    "a new package version must be published to a registry",
+    "a version is in beta and someone wants it on latest",
+    "a publish run failed part way"
+  ],
+  "version": 1
+}

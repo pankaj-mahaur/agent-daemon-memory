@@ -1,0 +1,22 @@
+{"schema": 1, "item": "perf-baseline", "cases": [
+  {"id": "f1", "q": "record current load time and memory numbers before I refactor the data layer", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "the search page takes six seconds, keep improving it until it is under one", "expect": "not", "style": "near-miss", "competitor": "perf-loop"},
+  {"id": "f2", "q": "take a before snapshot of how fast things run so we can compare after the upgrade", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "profile the worker and find which function eats the CPU", "expect": "not", "style": "near-miss", "competitor": "perf-profiling-method"},
+  {"id": "f3", "q": "someone says the app feels heavier since last week but we never wrote down any figures", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "requests got slower after a recent merge, track down the commit responsible", "expect": "not", "style": "near-miss", "competitor": "perf-regression-diagnosis"},
+  {"id": "f4", "q": "I want agreed speed targets measured before we launch", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "go over our website and fix whatever hurts page speed", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f5", "q": "measure both caching options the same way and tell me which one is quicker", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "scrolling stutters in Chrome and I want a script that drives the wheel and records frames", "expect": "not", "style": "near-miss", "competitor": "web-perf-harness"},
+  {"id": "f6", "q": "my change might have made startup worse and I need to show whether it did", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "this database query is slow, review its plan and indexes", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f7", "q": "benchmark before changing", "expect": "find", "style": "terse"},
+  {"id": "n7", "q": "which CSS properties are cheap to animate on a phone", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "f8", "q": "so before we touch the query layer can you like get the timings we have today", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "restructure this module for readability while keeping behaviour the same", "expect": "not", "style": "direct", "competitor": "refactor"},
+  {"id": "f9", "q": "set up reference figures that later runs can be checked against", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "cut the release, tag it and publish the package", "expect": "not", "style": "goal", "competitor": "release-cut"},
+  {"id": "f10", "q": "run a performance regression check on this branch against the main branch", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "prove that my bug fix works before I call it done", "expect": "not", "style": "paraphrase", "competitor": "proof-by-change-type"}
+]}

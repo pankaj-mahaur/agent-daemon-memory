@@ -1,0 +1,90 @@
+{
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when the agent goes beyond your request or trades your chosen approach for its own. Rules that match the work to the size of the ask, with any change of direction put to you first.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "scope-and-direction-rules",
+  "keywords": [
+    "scope creep",
+    "did more than asked",
+    "only what was asked",
+    "unrelated files changed",
+    "stick to my approach",
+    "added extra features",
+    "just fix the bug",
+    "small focused diff",
+    "size of the request",
+    "switched approach",
+    "silent fallback"
+  ],
+  "kind": "rule",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "whether to ask before a risky action",
+      "use": "autonomy-contract"
+    },
+    {
+      "text": "git commit and push approvals",
+      "use": "git-write-gates"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5ad2e148"
+    ],
+    "origin": "merged",
+    "parents": 7,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "agreements",
+  "summary": "Only the thing you asked for, done the way you chose. Use when the agent goes further.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Scope and direction",
+  "use_when": [
+    "you want only the thing you requested, so the diff stays small and quick to review",
+    "you asked for a one line bug fix and got a refactor or rewrite of several files",
+    "the agent adds features, cleanups or unrelated fixes nobody asked for in the middle of a task",
+    "the tool, library or method you picked fails and the agent reaches for a different one without telling you"
+  ],
+  "version": 1
+}

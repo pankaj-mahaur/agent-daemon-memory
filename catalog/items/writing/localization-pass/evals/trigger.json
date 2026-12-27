@@ -1,0 +1,22 @@
+{"schema": 1, "item": "localization-pass", "cases": [
+  {"id": "f1", "q": "Translate our app's interface strings into French", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Our launch video is locked and needs German dubbing and subtitles for viewers overseas", "expect": "not", "style": "near-miss", "competitor": "localize-and-release"},
+  {"id": "f2", "q": "We need this help page available for readers who speak Japanese", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Tidy up this rambling dictated message so it reads well", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f3", "q": "Native speakers say the Spanish on our site sounds machine made and some buttons are cut off", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Make captions for this narrated screencast", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f4", "q": "Someone else translated the user manual into Italian, can you go over it and catch mistakes?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Give me a blank sheet to record what each of our project terms means", "expect": "not", "style": "near-miss", "competitor": "glossary-sheet"},
+  {"id": "f5", "q": "check Hindi translation", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "I type in a mix of languages, give me a form for my shorthand so you understand me", "expect": "not", "style": "near-miss", "competitor": "locale-pack"},
+  {"id": "f6", "q": "We want to launch in Brazil, so the whole signup flow has to read naturally in Portuguese", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Correct the phone number on the contact page", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f7", "q": "um so the onboarding screens are only in English right now and we need them in Korean too, placeholders and all", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Line edit this English article for consistency and voice, flags only", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f8", "q": "After switching the language setting, half the labels still show in English", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "The corporate wording in this English email needs plainer words", "expect": "not", "style": "near-miss", "competitor": "plain-english-swaps"},
+  {"id": "f9", "q": "Make a Dutch version of this onboarding document that keeps the product terms consistent", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "The misheard words in my subtitle draft must stay fixed on every re-render", "expect": "not", "style": "near-miss", "competitor": "caption-fix-files"},
+  {"id": "f10", "q": "Review the Arabic strings file against the English source", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Add the announcement about our new branch to the news list", "expect": "not", "style": "near-miss", "competitor": "collection-entry"}
+]}

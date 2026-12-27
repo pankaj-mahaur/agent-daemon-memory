@@ -1,0 +1,87 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a video needs a music bed, jingle, title sting or outro from an AI generator, or the generated tracks all sound alike. Fits length, tempo and mood to each scene.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "ai-music-for-video",
+  "keywords": [
+    "ai music",
+    "background music",
+    "jingle",
+    "music prompt",
+    "video soundtrack",
+    "bpm",
+    "lyrics tags"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "audio-mix-for-video"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "levels, ducking and mixing music against the voice",
+      "use": "audio-mix-for-video"
+    },
+    {
+      "text": "sound effects, speech or voice cloning",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b68a363c"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "captions-and-audio",
+  "summary": "Generate music beds and jingles that fit scenes and voiceover. Use when a video needs music.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "AI music for video",
+  "use_when": [
+    "a video needs a music bed, jingle, title sting or outro from a generator",
+    "generated tracks all sound alike or fight the narration"
+  ],
+  "version": 1
+}

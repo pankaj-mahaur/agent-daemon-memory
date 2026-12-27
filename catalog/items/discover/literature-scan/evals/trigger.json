@@ -1,0 +1,74 @@
+{
+ "schema": 1,
+ "item": "literature-scan",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Go through the published studies on remote work and output and tell me what they actually agree on",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "I keep finding papers that contradict each other about spaced repetition and cannot tell where the disagreement is",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Back up our write-up on code review size with several reports, not just one blog post",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "survey existing studies",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "um so I need to like pull together what a bunch of reports say about four day weeks before we decide anything",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "What is the current signature of the fetch timeout option in this library, check the official docs",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "current-docs-lookup"
+  },
+  {
+   "id": "n2",
+   "q": "Help me pick which hosted email vendor we should use for our newsletter",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "research"
+  },
+  {
+   "id": "n3",
+   "q": "Take a close look at how that other product handles onboarding and mark what you saw versus guessed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-teardown"
+  },
+  {
+   "id": "n4",
+   "q": "Turn this one article into a short note with its source so I can cite it later",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "source-card"
+  },
+  {"id": "f6", "q": "Scan the published studies on spaced repetition and tell me what they agree on.", "expect": "find", "style": "direct"},
+  {"id": "f7", "q": "One paper says remote teams ship faster and another says the opposite, and I cannot tell why.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Check the latest documentation for how this library configures retries.", "expect": "not", "style": "near-miss", "competitor": "current-docs-lookup"},
+  {"id": "f8", "q": "Before we write the recommendation I want it backed by several reports, with the weak evidence marked.", "expect": "find", "style": "goal"},
+  {"id": "f9", "q": "survey prior studies", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Help me choose between three hosted queue services for our app.", "expect": "not", "style": "near-miss", "competitor": "research"},
+  {"id": "f10", "q": "Gather what researchers have found about code review size and show where their results differ.", "expect": "find", "style": "paraphrase"},
+  {"id": "f11", "q": "um can you dig through the papers on sleep and memory and give me the overall picture with sources", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Summarise this single article onto one note with its claim, date and link.", "expect": "not", "style": "near-miss", "competitor": "source-card"},
+  {"id": "f12", "q": "Is there solid evidence that pair programming cuts defects? Pull together several studies before answering.", "expect": "find", "style": "paraphrase"}
+]
+}

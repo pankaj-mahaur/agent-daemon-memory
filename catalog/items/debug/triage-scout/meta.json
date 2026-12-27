@@ -1,0 +1,93 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when a fault has no known cause. A separate read-only agent runs the cheap checks, keeping log reads out of the main chat.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "A subagent runs in its own context and can be limited to a listed set of tools.",
+        "url": "https://code.claude.com/docs/en/sub-agents"
+      }
+    ]
+  },
+  "id": "triage-scout",
+  "keywords": [
+    "triage",
+    "investigate",
+    "read only",
+    "evidence",
+    "broken",
+    "outage"
+  ],
+  "kind": "agent",
+  "needs": [
+    "subagents",
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "walking the cheap checks yourself in the main conversation",
+      "use": null
+    },
+    {
+      "text": "fixing the fault once its cause is known",
+      "use": null
+    },
+    {
+      "text": "proving a claimed fix holds",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1c1ce557"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "triage",
+  "summary": "Hands the first checks on a fault to a read-only agent. Use when long logs would crowd the chat.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Triage scout",
+  "use_when": [
+    "something broke, the layer at fault is unknown and the logs are too long to read in the main conversation",
+    "you want a second, read-only agent to gather facts on a blank or zero page while the main conversation carries on"
+  ],
+  "version": 1
+}

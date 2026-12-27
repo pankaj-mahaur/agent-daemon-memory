@@ -1,0 +1,79 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when freshly generated code runs and needs a cleanup before commit: strip junk, debug leftovers, useless tests and needless defensive layers, in a new context.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "cleanup-pass",
+  "keywords": [
+    "cleanup",
+    "tidy up",
+    "leftover junk",
+    "generated code",
+    "redundant tests",
+    "defensive code",
+    "debug prints",
+    "second pass"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "restructuring or refactoring code that already existed",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7b8f515d"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Clean up freshly generated code. Use when it runs but carries junk.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Cleanup pass",
+  "use_when": [
+    "working code is about to be committed and the changes need a tidy-up sweep",
+    "slimming a diff to necessary lines by clearing junk left from hacking",
+    "generated code holds tests that check nothing about the product, or layers of defensive code",
+    "a repeated or unattended implement loop reaches the end of a round"
+  ],
+  "version": 1
+}

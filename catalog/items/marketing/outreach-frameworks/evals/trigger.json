@@ -1,0 +1,14 @@
+{"schema": 1, "item": "outreach-frameworks", "cases": [
+  {"id": "f1", "q": "Which message structure should I use for a first note to a prospect I have researched?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I know this person just announced a new office. Give me a skeleton for writing to them about it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Write me the whole cold email to a head of operations, with two follow-ups and the legal checks.", "expect": "not", "style": "near-miss", "competitor": "cold-outreach"},
+  {"id": "f3", "q": "My opening messages to strangers all sound like the same pitch and nobody replies.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "I need to tell my manager the deadline will slip. What order should the parts of that message go in?", "expect": "not", "style": "near-miss", "competitor": "message-shapes"},
+  {"id": "f4", "q": "before after bridge email", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "I want to ask a busy founder one question first and only offer something once they answer.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Give me headline formulas and a section order for our new landing page.", "expect": "not", "style": "near-miss", "competitor": "landing-page-build"},
+  {"id": "f6", "q": "hey so i have a name and i kind of know their problem how do i lay out the message without stacking a bunch of tricks", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Is there a problem, consequence, fix pattern I can follow when pitching someone I have never met?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Which emails should our product send after signup, and where are the gaps in the sequence?", "expect": "not", "style": "near-miss", "competitor": "email-types"},
+  {"id": "f8", "q": "Frameworks for prospecting messages.", "expect": "find", "style": "direct"}
+]}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "video-pipeline", "cases": [
+  {"id": "f1", "q": "I want a finished YouTube video about how heat pumps work, take it from research to upload-ready", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "our explainer series is due again and nothing is started, make this week's episode", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "uh can you turn this topic into a video we can actually publish, researched, with a voiceover and captions on it", "expect": "find", "style": "dictated"},
+  {"id": "f4", "q": "here's an idea, I need a complete video out of it including thumbnail and title", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "produce a new episode that follows the same structure as that reference channel's videos", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "I want a fifteen minute investigation for YouTube where viewers can see the evidence behind each claim", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "compound interest explainer, two minutes, script to render", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "my talking head draft drags, sounds like a lecture and never shows anything that backs up what it says", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "make a long widescreen YouTube video investigating why city rents keep rising, from research through title and thumbnail", "expect": "find", "style": "direct"},
+  {"id": "f10", "q": "For our next upload I want every factual claim checked, topic ideas ranked and each picture sourced, through to the published file.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "just add captions to this finished clip", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "n2", "q": "write a blog article about heat pumps", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n3", "q": "animate this logo into a three second intro", "expect": "not", "style": "near-miss", "competitor": "explainer-animation"},
+  {"id": "n4", "q": "transcribe this recorded meeting", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "n5", "q": "make social posts announcing our new video across channels", "expect": "not", "style": "near-miss", "competitor": "channel-pack"},
+  {"id": "n6", "q": "generate a set of product photos for the store", "expect": "not", "style": "near-miss", "competitor": "product-shot-series"},
+  {"id": "n7", "q": "compress this mp4 so it fits in an email", "expect": "not", "style": "near-miss", "competitor": "ffmpeg-cookbook"},
+  {"id": "n8", "q": "clean up the background noise in this voice recording", "expect": "not", "style": "near-miss", "competitor": "audio-mix-for-video"},
+  {"id": "n9", "q": "why is my docker container restarting", "expect": "not", "style": "direct", "competitor": "debug-triage"},
+  {"id": "n10", "q": "leave review comments on my open pull request", "expect": "not", "style": "direct", "competitor": "code-reviewer"}
+]}

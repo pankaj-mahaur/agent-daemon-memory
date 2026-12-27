@@ -1,0 +1,104 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you want a lesson, course section or training pack, often from your own notes, with exercises and an answer key. Sets testable goals, cites sources and checks answers cannot leak.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "curriculum-build",
+  "keywords": [
+    "lesson plan",
+    "course",
+    "training material",
+    "exercises",
+    "answer key",
+    "learning objectives",
+    "workshop",
+    "worksheet",
+    "teaching",
+    "quiz"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "no-invented-facts",
+      "hidden-data-leak-check",
+      "grounded-answer-design"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "explaining one thing simply",
+      "use": null
+    },
+    {
+      "text": "only outlining a whole course",
+      "use": null
+    },
+    {
+      "text": "designing a tutor or quiz feature that answers live",
+      "use": "grounded-answer-design"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "389daef8"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "education",
+  "summary": "Build a lesson or training pack with checkable goals and safe answers. Use when teaching.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Curriculum build",
+  "use_when": [
+    "you ask for a lesson, course section, workshop or training pack on a topic",
+    "your notes or documents should become teaching material with practice exercises",
+    "exercises need solutions and an answer key that learners cannot see",
+    "a finished lesson should be tried as a first-time learner and reviewed against its goals"
+  ],
+  "version": 1
+}

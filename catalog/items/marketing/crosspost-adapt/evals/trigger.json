@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "crosspost-adapt",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Turn this blog post into versions for the other social platforms",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want one finished article to reach people on several networks without rewriting from zero",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "I paste the same text everywhere and it flops on most of the sites",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Reshape my published piece into a thread, a short post and a newsletter blurb",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Take this talk transcript and spin it out into a handful of different formats",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "repurpose this post",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "okay um I wrote this thing for my blog can you make it work for linkedin and x too",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "Adapt my long video script into written posts for two other channels",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f9",
+   "q": "My newsletter took hours and now it just sits in one place",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "Rework one source into native sibling versions, each fitting its venue",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Plan which topics we publish on which dates over the next quarter",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-calendar"
+  },
+  {
+   "id": "n2",
+   "q": "Write a fresh batch of posts for the coming week",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "social-week"
+  },
+  {
+   "id": "n3",
+   "q": "Write the landing page text from scratch",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "n4",
+   "q": "Take this one launch idea and give each channel its own draft and a posting date.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "channel-pack"
+  },
+  {
+   "id": "n5",
+   "q": "Line edit this finished essay for clarity and flow",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "edit-sweeps"
+  },
+  {
+   "id": "n6",
+   "q": "Fill next week with social posts around our launch",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "social-week"
+  },
+  {
+   "id": "n7",
+   "q": "This old post lost its search traffic, bring it up to date",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-refresh"
+  },
+  {
+   "id": "n8",
+   "q": "Draft a brand new article that sounds the way I write",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "draft-in-voice"
+  },
+  {
+   "id": "n9",
+   "q": "Set up a publishing schedule for our channels",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "content-calendar"
+  },
+  {
+   "id": "n10",
+   "q": "I want every planned post to have an agreed reader and purpose before anyone writes",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "content-brief"
+  }
+ ]
+}

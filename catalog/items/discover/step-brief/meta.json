@@ -1,0 +1,89 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when one step of a plan is handed to someone else or a fresh agent with no context: a fill-in form for the files it owns, tasks, check commands, undo and proof of done.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "step-brief",
+  "keywords": [
+    "step handover form",
+    "single plan step",
+    "hand over one step",
+    "instructions for one stage",
+    "step brief",
+    "someone else can do it",
+    "no extra context",
+    "fresh agent",
+    "stage done",
+    "proof command",
+    "owned files",
+    "rollback"
+  ],
+  "kind": "template",
+  "links": {},
+  "not_for": [
+    {
+      "text": "work small enough for one change or a couple of tool calls",
+      "use": null
+    },
+    {
+      "text": "briefing a helper to research or review",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b0d80ff2"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "planning",
+  "summary": "Write up one step of a plan so someone else can do it. Use when a fresh agent carries it out.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Step brief",
+  "use_when": [
+    "you want to write up a single plan step so another agent or developer can do it alone",
+    "a phase set for tomorrow or a later session needs its instructions, files, checks and undo written down",
+    "each piece of a migration or other plan needs a command that proves the stage is done, not a helper's word"
+  ],
+  "version": 1
+}

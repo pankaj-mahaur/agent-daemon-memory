@@ -1,0 +1,97 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a draft or edit must go live through a CMS, admin panel or publishing connector. Reads fresh before each change, asks per step and checks the live page.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "publish-gated",
+  "keywords": [
+    "publish",
+    "cms",
+    "content system",
+    "go live",
+    "admin panel",
+    "unpublish",
+    "draft to live",
+    "connector",
+    "stale version",
+    "edit live page"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "tool-contract",
+      "no-invented-facts"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "editing content files that live in the repository",
+      "use": null
+    },
+    {
+      "text": "recording what a connector can do",
+      "use": "tool-contract"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "c1656769"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Publish through a content system with a separate yes per step. Use when content goes live.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Gated publishing",
+  "use_when": [
+    "you want a post, page or listing created, edited or published through a content system or publishing connector",
+    "a live piece needs an edit, a new image, an unpublish or a delete",
+    "a publish tool reported success and you need to know what readers actually see"
+  ],
+  "version": 1
+}

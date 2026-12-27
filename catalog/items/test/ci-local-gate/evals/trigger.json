@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "ci-local-gate",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Run the full set of pipeline checks on my machine before I push this branch.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "The pull request is already red; pull the logs of the failed run with the GitHub command line.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "gh-cli-recipes"
+  },
+  {
+   "id": "f2",
+   "q": "Will this branch come out green if the build server ran every job on it right now?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "A test passes on my laptop but keeps failing on the Linux runner, what usually causes that?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-test-failure-patterns"
+  },
+  {
+   "id": "f3",
+   "q": "Mirror what the pull request workflow would execute, but here on my laptop.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "This repository has no automated checks at all, add a workflow that fits it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-bootstrap"
+  },
+  {
+   "id": "f4",
+   "q": "I keep pushing, waiting ten minutes, and then finding out a type error turned the build red.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "The pipeline shows success although one step clearly printed an error, why did it not fail?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "traps-ci-and-pipelines"
+  },
+  {
+   "id": "f5",
+   "q": "I want to stop wasting pipeline cycles on failures I could have caught locally.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "Our builds take forty minutes and queue for ages, find out what can be made faster.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-pipeline-audit"
+  },
+  {
+   "id": "f6",
+   "q": "preflight all checks before push",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Set up formatting and lint to run automatically on every agent edit and at commit time.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "quality-gates-setup"
+  },
+  {
+   "id": "f7",
+   "q": "hey before this goes up can you run everything the pipeline runs you know lint tests build the lot",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "What do I type to run just one test file in this Python project?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-verify-commands"
+  },
+  {
+   "id": "f8",
+   "q": "Our hosted pipeline only lints pull requests, so broken tests slip through until the nightly job.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n8",
+   "q": "Before merging, bring the changelog and docs in line with the code and look for private material.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pre-push-sync"
+  },
+  {
+   "id": "f9",
+   "q": "Reproduce the whole workflow file step by step in my terminal, cheapest step first.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Give me a tiny shell script that Git runs at commit to block passwords.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "git-hooks-starter"
+  },
+  {
+   "id": "f10",
+   "q": "Do a local dry run of the CI jobs, optionally inside a clean container, then tell me if it is safe to push.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Add dependency and secret scanning jobs to our pipeline and decide which severity blocks.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ci-security-gates"
+  }
+ ]
+}

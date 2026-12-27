@@ -1,0 +1,92 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when the same mistake keeps coming back and you want a quick list to check before code is committed. Built only from real bugs, each line with how to detect it and where it is enforced.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "learning",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "pitfall-checklist",
+  "keywords": [
+    "same mistake again",
+    "repeat mistakes",
+    "repeat regressions",
+    "slipped in again",
+    "quick checklist before commit",
+    "pre-commit checklist",
+    "list of past bugs",
+    "lessons from our bugs",
+    "bug keeps coming back",
+    "pitfalls"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "recording or looking up a quirk behind a puzzling error message",
+      "use": "gotcha-ledger"
+    },
+    {
+      "text": "the general conditions for calling a change finished",
+      "use": "definition-of-done"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5ba41f66"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "standards-and-pitfalls",
+  "summary": "A pre-commit list of this project's repeat mistakes. Use when a fixed bug slips in again.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Pitfall checklist",
+  "use_when": [
+    "we fixed the same mistake several times and it slipped in again",
+    "you want repeat regressions caught by a quick checklist before code leaves your machine",
+    "a bug was just fixed and you want it noted so it cannot come back",
+    "someone asks to keep a list of mistakes this project keeps making"
+  ],
+  "version": 1
+}

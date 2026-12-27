@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "item": "scope-brief",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "One page to define what this project includes and excludes before we plan it",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Write the full requirements document with user stories and acceptance criteria for checkout",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "prd"
+    },
+    {
+      "id": "f2",
+      "q": "The request keeps growing every meeting and nobody can say what done looks like.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Set out the questions and allowed sources before we investigate which vendor to use",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "research"
+    },
+    {
+      "id": "f3",
+      "q": "I want a measurable goal, the boundaries and the open questions agreed before any planning starts",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n3",
+      "q": "Break this approved piece into a brief for one builder with its files and checks",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "part-brief"
+    },
+    {
+      "id": "f4",
+      "q": "in scope out of scope sheet",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n4",
+      "q": "Imagine the project failed a year from now and list the reasons",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "assumption-test"
+    },
+    {
+      "id": "f5",
+      "q": "Help me pin down the problem, who has it, the target number and what we will not deliver",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n5",
+      "q": "Interview me until the real need behind this vague ask comes out",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "needs-brief"
+    }
+  ]
+}

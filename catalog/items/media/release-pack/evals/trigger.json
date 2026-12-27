@@ -1,0 +1,22 @@
+{"schema": 1, "item": "release-pack", "cases": [
+  {"id": "f1", "q": "My final cut is exported; get everything ready for upload, title, description and chapters.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Make the cover images for my finished video with big legible text.", "expect": "not", "style": "near-miss", "competitor": "thumbnail-pack"},
+  {"id": "f2", "q": "The recording is finished but it just sits on my disk because none of the listing text exists.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Subtitle the final cut so every spoken word can be read.", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f3", "q": "Prepare the whole publishing bundle for this completed episode in one go.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Run pass or fail checks on this post right before and after it goes live.", "expect": "not", "style": "near-miss", "competitor": "publish-checklist"},
+  {"id": "f4", "q": "I want to hit upload today with all the text and timestamps already filled in.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Turn this change list into a short captioned video announcing our software release.", "expect": "not", "style": "near-miss", "competitor": "release-notes-video"},
+  {"id": "f5", "q": "Edit is locked on the tutorial; put together the listing details that go beside it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "My published video should travel; repurpose it into posts for other platforms.", "expect": "not", "style": "near-miss", "competitor": "crosspost-adapt"},
+  {"id": "f6", "q": "video done, prep upload", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Tell users what is new in the version we are shipping today.", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f7", "q": "okay the edit is finally done so can you get the title and chapters and all that sorted for me", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Before drafting the voiceover, give me a sheet for each claim and its proof.", "expect": "not", "style": "near-miss", "competitor": "script-ledger"},
+  {"id": "f8", "q": "Every time a cut is finished I lose an evening writing chapter marks and blurbs.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Take this one idea and draft native versions for every channel with a schedule.", "expect": "not", "style": "near-miss", "competitor": "channel-pack"},
+  {"id": "f9", "q": "Package the metadata for this finished talk recording so it is ready for the video site.", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Cut the dead air out of my raw recording and assemble the footage.", "expect": "not", "style": "direct", "competitor": "footage-edit"},
+  {"id": "f10", "q": "Generate chapters, a description and title options for my finished video.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "I want shot prompts written so the scenes can be generated as clips.", "expect": "not", "style": "goal", "competitor": "video-prompt-director"}
+]}

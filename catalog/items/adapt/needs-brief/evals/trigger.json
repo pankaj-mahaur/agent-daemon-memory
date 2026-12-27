@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "needs-brief",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a form for recording what this project needs, split into hard limits, preferences and goals.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want a one-page sheet for the things we will never accept, what we would rather have and what waits.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "What should I ask a team to find out what they need from this library?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "question-bank"
+  },
+  {
+   "id": "f3",
+   "q": "The same must-not keeps getting broken because it is only ever said out loud.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Turn this client's one-line feature idea into requirements with users and limits.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-from-brief"
+  },
+  {
+   "id": "f4",
+   "q": "blank needs brief",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "Write a brief for the helper that will implement the next part.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "part-brief"
+  },
+  {
+   "id": "f5",
+   "q": "I want confirmed wishes kept apart from guesses so later work does not treat guesses as fact.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "can you give me an empty sheet for must haves no goes and maybe later stuff",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n4",
+   "q": "Prepare a content brief for the article on caching.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-brief"
+  }
+ ]
+}

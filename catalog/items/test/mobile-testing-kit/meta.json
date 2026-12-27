@@ -1,0 +1,110 @@
+{
+  "also": [],
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when writing or fixing React Native or Expo tests: Jest setup, component tests, module mocks and Maestro flows on a simulator or emulator.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-25",
+        "what": "Expo testing documentation"
+      },
+      {
+        "range": "documentation read 2026-12-25",
+        "what": "Native Testing Library docs, version 14"
+      },
+      {
+        "range": "documentation read 2026-12-25",
+        "what": "Jest manual mocks documentation"
+      },
+      {
+        "range": "documentation read 2026-12-25",
+        "what": "Maestro documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "mobile-testing-kit",
+  "keywords": [
+    "react native testing",
+    "expo tests",
+    "jest-expo",
+    "maestro",
+    "component test",
+    "native module mock",
+    "device flow"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "tests of a web app in JavaScript or TypeScript",
+      "use": "js-ts-testing-kit"
+    },
+    {
+      "text": "browser end-to-end tests",
+      "use": "e2e-playwright-kit"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "b761c850"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-test-kits",
+  "summary": "React Native and Expo test rules with Jest and Maestro. Use when testing a mobile app.",
+  "tags": {
+    "field": [
+      "software",
+      "mobile"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "react-native",
+      "expo",
+      "typescript",
+      "javascript"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Mobile app testing kit",
+  "use_when": [
+    "you add or repair tests in a React Native or Expo app",
+    "a Jest run fails on a dependency, or a mock breaks a component",
+    "you need a flow that drives the app on a simulator or emulator"
+  ],
+  "version": 1
+}

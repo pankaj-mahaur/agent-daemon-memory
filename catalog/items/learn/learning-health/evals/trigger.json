@@ -1,0 +1,22 @@
+{"schema": 1, "item": "learning-health", "cases": [
+  {"id": "f1", "q": "I keep correcting you on the same thing, are the saved lessons doing anything?", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "save this correction so you remember it next time", "expect": "not", "style": "near-miss", "competitor": "lesson-note-shape"},
+  {"id": "f2", "q": "check whether the lessons we stored actually stop repeat mistakes", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "search memory for what we decided about the database", "expect": "not", "style": "near-miss", "competitor": "tool-guide-local-search"},
+  {"id": "f3", "q": "health check saved lessons", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "write the session log before we close", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f4", "q": "so is that memory thing like actually changing how you behave or not", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "the same bug came back after your fix, what now", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f5", "q": "audit our store of lessons and rules to see which ones fail", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "give me starter lessons for this new project setup", "expect": "not", "style": "near-miss", "competitor": "cross-project-lessons-seed"},
+  {"id": "f6", "q": "monthly review: how well is the lesson memory performing", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "turn this repeated procedure into a new skill", "expect": "not", "style": "near-miss", "competitor": "harvest-skills"},
+  {"id": "f7", "q": "I told you this last week and you did it again, find out why the saved note didn't help", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "delete the note about the old API key location", "expect": "not", "style": "near-miss", "competitor": "memory-edit-and-forget-semantics"},
+  {"id": "f8", "q": "report how our learned rules are doing without leaking anything about the project", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "measure how aligned the assistant's answers are with what I asked", "expect": "not", "style": "near-miss", "competitor": "measure-alignment"},
+  {"id": "f9", "q": "count how often a mistake came back after we saved a rule for it", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "check the health endpoint of the server", "expect": "not", "style": "direct", "competitor": "debug-triage"},
+  {"id": "f10", "q": "which of my saved corrections are not working", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "summarise what we did today", "expect": "not", "style": "direct", "competitor": "daily-log"}
+]}

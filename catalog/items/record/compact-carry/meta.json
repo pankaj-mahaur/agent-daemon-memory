@@ -1,0 +1,98 @@
+{
+  "also": [
+    "agent-craft"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you are about to compact the context or open a fresh chat for the next phase. Writes the short text that must survive and hands you the command to run yourself.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "compact-carry",
+  "keywords": [
+    "compact",
+    "compaction",
+    "context window",
+    "fresh chat",
+    "carry over",
+    "compact instructions",
+    "compact command"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "phase-handoff"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a handoff file that someone else picks up",
+      "use": "phase-handoff"
+    },
+    {
+      "text": "a state file for a run over several days",
+      "use": "long-run-continuity"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3f00c735"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "handoffs",
+  "summary": "Write what must survive before compacting or a fresh chat. Use when a phase has ended.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Compact carry",
+  "use_when": [
+    "you want to compact now without losing the plan",
+    "a phase ended and the next one should start in a fresh chat",
+    "you need focus instructions for the compact command",
+    "you are about to run the compact command and something important could be dropped"
+  ],
+  "version": 1
+}

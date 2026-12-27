@@ -1,58 +1,93 @@
 ---
 name: progress-check
-description: "A short factual progress report read from the files and the tree: done, in progress, left, and what is blocked on you. A number, not a story. Typed only."
-argument-hint: "[what you want to know about, or a file to save it to]"
+description: "Use when you ask where the work stands: what is next or left to do, is it done, a status report or update, or where the work was left off. Reads the files, answers briefly and changes nothing except a file you ask for."
 ---
+# Progress check
 
-# Progress check: a number, not a story
+A status question wants a number and a next step, not a story. Answering it is read-only, apart from a file the user asks for.
 
-Question: $ARGUMENTS
+## When to use
 
-Session-close recipes cover the end of the day. This covers the other two moments: the start ("where were we") and the middle ("is it done yet"), which come up many times in a long run.
-Read-only: a status request starts no work.
+- A session starts and the user asks what was done last time or what comes next.
+- Mid-task, the user asks what is left, how far along it is, or whether it finished.
+- The user wants the remaining work written to a file, or asks what tools and agents were used.
 
-**Use when**
+## Not for
 
-- A session starts and you ask what was done last time or what to do today.
-- Mid-task you ask what is left, what is done, or whether it has finished.
-- You ask for the remaining work as a file.
-- You ask which tools, skills or agents were used.
+- Explaining how something works or why it broke, in plain words.
+- Writing the day's work into docs or notes. A status question only reads them.
+- A spending audit of billable resources.
 
 ## Steps
 
-1. **Read the state, do not recall it.** In order of trust: the working tree and the commit log, the plan's status column, the findings or loop-state file, the last handoff, then notes. Where the tree and the notes disagree, the tree wins, and you say that they disagreed.
-2. **Pick the reply shape from the question.**
+### Parameters
 
-   | You ask | Reply |
-   |---|---|
-   | "where are we", "what is left" | A three-column table: done, in progress, left. One line each |
-   | "is it done?" or "what is the progress" during a run | `N of M`, the current item, time or money used, expected remaining |
-   | "what did we do last time", "what is today's work" | Last done, next up (ordered), blocked on you |
-   | "write down what is left" | The same table saved where you say; the path in one line |
-   | "what did you use" | A small table: skills, tools, agents, with counts |
+| Field | Value |
+|---|---|
+| shape | gate |
+| size | light |
+| scope | read-only, unless the user asks for the answer in a file |
+| roles | none |
+| gate | none |
+| isolation | none |
 
-3. **Lead with the answer.** If the answer is "yes, done", the first word is yes.
-4. **Include cost when money is running:** spent, left, and whether anything is still billing.
-5. **Flag what is blocked on you** as its own line, so it is not lost in the table.
-6. **Do not start work.** Offer the next step in one line at most.
+1. Read the state now. Trust in this order: working tree and commit log, plan status file, findings or loop-state file, last handoff, notes. Where a lower source disagrees with a higher one, use the higher and say so.
+2. Choose the shape from the question. Put the answer in the first words.
 
-## Examples
+| Question | Reply |
+|---|---|
+| Where are we, what is left | Done, in progress, left: one line each |
+| Is it done, how far | `N of M`, current item, time or money used, expected remaining |
+| What was last, what today | Last done, next in order, blocked on the user |
+| Put what is left in a file | Look for the file first; if it exists, ask before overwriting. Then the same table there, and its path |
+| What did you use | Table of skills, tools and agents with counts |
 
-- **During a batch render:** `7 of 12 done, rendering item 8, 34 min used, about 25 min left, 1.90 of 7.15 spent`
-- **On a five-part build:** a table with parts 1 and 2 done (commit hashes), part 3 in progress (review round 2, one medium finding open), parts 4 and 5 left. Below it: "Blocked on you: pick the empty-state copy for part 4."
+3. At the start of a session, lead with project and folder, and stay within about eight lines. Include anything that changed since the notes were written.
+4. Mark each item honestly: "done" means checked. Something written but not run is "written, not verified".
+5. Give blockers their own line: what you need from the user, worded so one reply settles it.
+6. If money is running, add spent, left and whether anything still bills.
+7. End with one recommended next step that a single word can accept.
+8. If the user asked for short answers, keep them short for the rest of the session, not only the next reply.
 
-## Stop and ask
+For "where are we", fill this block:
 
-- Before writing the table to a file that already exists.
+```text
+Done: <items checked>
+In progress: <current item>
+Left: <items, in order>
+Blocked on you: <one question, or nothing>
+Next: <one step>
+```
+
+For a weekly update, keep the same lines, head them with the dates and count only that week under Done.
+
+For a running job, two lines are enough:
+
+```text
+7 of 12 done. Rendering item 8. 34 min used, about 25 left.
+Blocked on you: pick the empty-state text for part 4.
+```
+
+## Stops
+
+- Do not start, fix or rerun anything because of a status question. Wait for the go.
+- Asked to write the answer to a file that already exists: stop and ask before overwriting it.
+- No state file and no history to read: say what you cannot know. Do not rebuild it from memory of the chat.
+- Asked to confirm something that is not true: correct it first, then answer.
 
 ## Done means
 
-You got the state in one read, taken from the files, with anything blocked on you called out. Hand any lesson worth keeping to wrap-up.
+- Every figure in the reply came from a file or a command read just now.
+- The user can tell the next step and what waits on them in one read.
+- A stale note found while reading was handed to wrap-up.
 
 ## Failure modes
 
-- Narrating the session instead of giving the state.
-- Answering from memory after a long run or a compaction. Re-read the files.
-- Reporting "done" for something written but not verified. Say "written, not verified".
-- Re-running every check to answer a status question. Read the state; do not redo the work.
-- Asking you the same progress question back.
+- Answering from memory after a long run or a context reset, when the files say otherwise.
+- Narrating the session instead of giving its state.
+- Calling unverified work done.
+- Redoing checks or work just to answer.
+
+## Project add-on
+
+Empty by default. A project can name its status file, handoff folder and preferred reply language.

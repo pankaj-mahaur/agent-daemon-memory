@@ -1,0 +1,90 @@
+{
+  "also": [],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a fresh session or chat, another agent or a person must continue your work without a new explanation: next step, decisions, what failed, how to verify.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "handoff-notes",
+  "keywords": [
+    "handoff",
+    "handover notes",
+    "continue where we left off",
+    "fresh session",
+    "next step",
+    "dead ends",
+    "handoff template"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "phase-handoff"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "adding a diary entry of what happened",
+      "use": "session-log"
+    },
+    {
+      "text": "the procedure for when and how to hand over",
+      "use": "phase-handoff"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c95c6b64"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "handoffs",
+  "summary": "One file so a fresh session or person can continue the work. Use when work is unfinished.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Handoff file",
+  "use_when": [
+    "you want tomorrow's session or a new chat to continue exactly where you are, without explaining it all again",
+    "a new chat keeps retrying what already failed or loses track of the next step",
+    "you hand unfinished work to another agent or person",
+    "you ask what a handoff should contain"
+  ],
+  "version": 1
+}

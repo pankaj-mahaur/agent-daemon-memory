@@ -1,0 +1,95 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when docs or a README may state old versions, counts, paths or commands, such as before a release or after a rename or removal. Checks each listed fact against its source and proposes fixes.",
+  "eval": {
+    "cases": 13,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "facts-recheck",
+  "keywords": [
+    "stale docs",
+    "outdated readme",
+    "version numbers",
+    "wrong count",
+    "broken path",
+    "fact check",
+    "fact register",
+    "release check",
+    "doc drift",
+    "verify facts",
+    "update docs"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "whether prose still describes how the code behaves",
+      "use": null
+    },
+    {
+      "text": "rewriting a document",
+      "use": null
+    },
+    {
+      "text": "keeping agent instruction files in step",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "bb515390"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "memory-upkeep",
+  "summary": "Recheck registered doc facts against their sources. Use when stated values may be stale.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Facts recheck",
+  "use_when": [
+    "check that the numbers, counts, versions, file paths and commands written in the README or docs are still true",
+    "docs are stale, outdated or out of date after a release, rename, version bump, moved file or removed feature",
+    "two documents give different values for the same thing: find the real one in the code or config and fix the rest",
+    "before a release, audit documented claims against the source and update the old values, or keep a register of them"
+  ],
+  "version": 1
+}

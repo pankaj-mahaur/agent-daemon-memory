@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "onboard-greenfield",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I have an empty folder and an app idea, set the project up properly from the start",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "set up the assistant for our five year old codebase in stages",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "onboard"
+  },
+  {
+   "id": "f2",
+   "q": "new project setup",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n2",
+   "q": "add a password reset page to the app the same way other pages are built",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "implement-feature"
+  },
+  {
+   "id": "f3",
+   "q": "starting a service from scratch and I want the foundations laid before any feature gets written",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "we settled the feature in discussion, write it up as a product spec",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-prd"
+  },
+  {
+   "id": "f4",
+   "q": "my last side project turned into a mess because I jumped straight into code with no groundwork",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "interview me one question at a time about my fuzzy plan",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grill"
+  },
+  {
+   "id": "f5",
+   "q": "there is only a bare skeleton here, take it from idea to a repo ready for building",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "apply quality defaults while we start a feature in our existing Django app",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-defaults"
+  },
+  {
+   "id": "f6",
+   "q": "get day zero right for a brand new mobile app so later work is smooth",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "write the document a new hire reads to understand our codebase",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "onboarding-guide"
+  },
+  {
+   "id": "f7",
+   "q": "alright so I want to make a booking app, nothing exists yet, where do we begin with the setup",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "before I build anything, test whether people even want this idea",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "assumption-test"
+  },
+  {
+   "id": "f8",
+   "q": "guide me through founding a fresh codebase: scope, tooling, conventions and first checks",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "give me a starting CI pipeline file for a repo that has none",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ci-pipeline-starter"
+  },
+  {
+   "id": "f9",
+   "q": "the directory has nothing but a readme and I keep stalling on how to lay out the whole thing",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "our stack changed, choose a starter set of catalog items for it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f10",
+   "q": "set up a greenfield web app with me",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "bad code keeps getting in, set up commit and CI checks on this repo",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "quality-gates-setup"
+  }
+ ]
+}

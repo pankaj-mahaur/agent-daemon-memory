@@ -1,0 +1,92 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a page or flow converts poorly (visitors drop off; few signups, sales, leads or completed forms) and you want to raise the conversion rate with repeated A/B tests. Runs rounds of hypothesis, experiment and result reading, with a log and a stop rule.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "cro-loop",
+  "keywords": [
+    "conversion rate",
+    "a/b test",
+    "experiment log",
+    "landing page",
+    "signup flow",
+    "optimisation"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing or reading a single test",
+      "use": "experiment-plan"
+    },
+    {
+      "text": "a one-off audit of a page",
+      "use": "cro-audit"
+    },
+    {
+      "text": "finding which funnel step leaks across the product",
+      "use": null
+    }
+  ],
+  "params": [
+    "deploy target",
+    "issue tracker"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "15db2e3e"
+    ],
+    "origin": "adapted",
+    "parents": 8,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "cro-audit",
+      "note": "use for a read-only list of what stops buyers"
+    }
+  ],
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "conversion-and-pricing",
+  "summary": "Raise one page's conversion in logged test rounds. Use when a page or flow converts poorly. Not for a read-only list of what stops buyers, use cro-audit.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Conversion loop",
+  "use_when": [
+    "our landing, home, pricing, product, signup, registration, checkout, cart or onboarding page gets traffic but people leave, bounce, abandon or do not buy or sign up; improve conversions",
+    "optimize, optimise or boost conversion, keep running split tests or experiments on a page or funnel over several weeks, or set up an ongoing CRO programme"
+  ],
+  "version": 1
+}

@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "trial-protocol",
+  "keywords": [
+    "a/b test",
+    "ab testing",
+    "skill testing",
+    "with and without",
+    "measure the effect",
+    "baseline comparison",
+    "agent trials",
+    "experiment",
+    "evidence it helps",
+    "instruction file",
+    "agent definition",
+    "worth keeping"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "building the set of requests that should or should not load a skill",
+      "use": "skill-evals"
+    },
+    {
+      "text": "probing whether one skill's steps are obeyed",
+      "use": "skill-compliance-probe"
+    },
+    {
+      "text": "writing checks before building a feature",
+      "use": "test-first-loop"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "33661b77"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "A/B testing whether a new skill or rule changes agent behaviour. Use when deciding to keep it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "A/B testing for skills and rules",
+  "use_when": [
+    "you want proof that a new skill, rule or agent definition changes what the agent does",
+    "you want a fair comparison of agent runs with and without an instruction file",
+    "a large or risky addition, such as a deploy rule, is about to be kept",
+    "you want evidence that an added agent definition is worth its size and cost"
+  ],
+  "version": 1
+}

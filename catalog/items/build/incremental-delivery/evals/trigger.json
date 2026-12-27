@@ -1,0 +1,22 @@
+{"schema": 1, "item": "incremental-delivery", "cases": [
+  {"id": "f1", "q": "Help me split this checkout rewrite into small pieces that can each ship.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "My branch has been open for five weeks and nobody can review the diff.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Turn this requirements document into tickets several people can pick up.", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f3", "q": "How can we release the new editor in stages rather than one giant drop?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "The plan is written; build the next part of it now.", "expect": "not", "style": "near-miss", "competitor": "part-build"},
+  {"id": "f4", "q": "I want something usable in production every few days while we build the reporting module.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Blue-green or canary for this risky runtime upgrade?", "expect": "not", "style": "near-miss", "competitor": "rollout-strategy-picker"},
+  {"id": "f5", "q": "change too big, slice it", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so this pull request is huge um how do I break it up into shippable chunks", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Run three of these pieces in parallel since they touch different files.", "expect": "not", "style": "near-miss", "competitor": "lanes"},
+  {"id": "f7", "q": "Break this large piece of work into thin end to end increments.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "We are far behind the shared branch and need to bring it in.", "expect": "not", "style": "near-miss", "competitor": "merge-branch-safely"},
+  {"id": "f8", "q": "Every release is a giant risky bundle because nothing merges until the whole thing works.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Write the long plan for this build with context and progress tracking.", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f9", "q": "Plan the order of small mergeable changes for adding multi tenant support.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Add the invitation screen to the app now.", "expect": "not", "style": "near-miss", "competitor": "implement-feature"},
+  {"id": "f10", "q": "I want to get feedback early instead of waiting until the whole migration is finished.", "expect": "find", "style": "goal"},
+  {"id": "n8", "q": "Clean up duplicated code across the project without changing behaviour.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+  {"id": "f11", "q": "ship in small increments", "expect": "find", "style": "terse"},
+  {"id": "n9", "q": "Set up this overnight run to work through the feature list over many sessions.", "expect": "not", "style": "near-miss", "competitor": "feature-list-run"}
+]}

@@ -1,0 +1,89 @@
+{
+  "also": [
+    "debug"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you want a fault lookup for a broken dev environment, from symptom to first check, level by level: connection refused, idle worker, missing table, env file value not loaded.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "layered-failure-table",
+  "keywords": [
+    "cheat sheet",
+    "broken local stack",
+    "variable not set",
+    "env file not loaded",
+    "connection refused",
+    "worker not processing",
+    "missing table",
+    "module not found",
+    "first check",
+    "root cause layer"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "running the check routine itself",
+      "use": "health-check"
+    },
+    {
+      "text": "looking up a literal error message, or a bug in the code's own logic",
+      "use": "debug-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "8dc7f72d"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "docs",
+  "summary": "Cheat sheet for a broken local stack: symptom to first check. Use when a stack check fails.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Layered failure table",
+  "use_when": [
+    "you want a dev environment fault lookup or cheat sheet mapping each symptom of a broken local stack to the first thing to look at",
+    "an env file holds a value that the process never picks up",
+    "jobs are accepted but nothing happens, or the app reports connection refused",
+    "a stack check fails and it is unclear which level to look at first"
+  ],
+  "version": 1
+}

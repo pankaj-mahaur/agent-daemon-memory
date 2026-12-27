@@ -1,0 +1,91 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when deciding what kind of document to write, or splitting a mixed page by who reads it: tutorial, how-to, reference or explanation, with what each should contain.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "doc-by-audience",
+  "keywords": [
+    "what kind of document",
+    "documentation types",
+    "tutorial vs how-to",
+    "who the doc is for",
+    "what goes in a readme",
+    "runbook contents",
+    "split docs by audience",
+    "how long should a doc be"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "write-doc",
+      "docs-update"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the page itself",
+      "use": "write-doc"
+    },
+    {
+      "text": "updating docs after a change",
+      "use": "docs-update"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "a19b350b"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "Choose a document's type, length and contents for its reader. Use when deciding what kind of doc to write.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Which document to write, by reader",
+  "use_when": [
+    "decide what kind of document to write for a new contributor, user or operator",
+    "our docs mix a tutorial, how-to steps and reference and need splitting by reader",
+    "what should go in a README, a runbook or an operator guide, and how long",
+    "one page tries to serve every audience and helps none of them"
+  ],
+  "version": 1
+}

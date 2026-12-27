@@ -1,50 +1,89 @@
 ---
 name: recon
-description: "Learn the current state of the code and the repo before proposing or changing anything: where the change goes, what to reuse, and the baseline. Typed only."
-argument-hint: "[the change you are about to make]"
+description: "Use when you should read the code first, before editing: find the file to change or an existing helper, check whether tests pass. Also explains one module."
+argument-hint: "[the change, or a module to map]"
 ---
+# Look at the code before you change it
 
-# Recon: look before you propose
+Spend a few minutes looking, without writing, so your proposal fits the repository as it is today. The usual cost of skipping this is a second copy of a function that was already written.
 
-Change: $ARGUMENTS
+## When to use
 
-**Use when** you are about to propose or make a change in code you have not just read.
-It stops the two common wastes: rebuilding a helper that already exists, and acting on a state that changed since the last session.
-Read-only: it searches and reads, and writes no file.
+- The code you are about to touch is new to you, or has probably moved since you last opened it.
+- Someone asks which place a new behaviour belongs in, or whether the project is healthy before edits begin.
+- Someone wants one folder or module explained from above (map mode).
+
+## Not for
+
+- A question whose answer lives outside the repository. Use <<item:research>>.
+- A guided tour through the code, file by file.
+- Learning an unfamiliar repository from end to end. Use <<item:study>>.
+- What changed since you were last on the project. Use <<item:catch-up>>.
 
 ## Steps
 
-1. **Project rules.** Read the project's agent instruction file and any structure or architecture note.
-2. **Live state.** Working tree status, the current branch, the last five commits. Is anything uncommitted that is not yours? Is a dev server already running?
-3. **Find the area.** Search before reading: grep or a code index for code, a docs search for docs. Open only the files the change touches and their direct callers.
-4. **Find what already exists.** Search for a helper, hook, component or endpoint that already does the job. Note the naming and layout of the nearest neighbour.
-5. **Find the checks.** Which test, lint, type and build commands exist, and do they pass right now? Record a baseline so a later failure can be told apart from an old one.
+### Parameters
 
-## Output
+| Field | Value |
+|---|---|
+| shape | gate |
+| size | light |
+| scope | brief |
+| roles | none |
+| gate | none |
+| isolation | none |
 
-Five lines in chat, no file:
+Passing a module name selects map mode. With a change to make, or nothing, run the change check.
 
-- where the change goes (files)
-- what to reuse
-- the baseline (tests and build: pass, or which fail already)
-- unknowns that need research or a spike
-- anything surprising in the repo state
+### Change check
 
-## Rules
+1. Open the agent or contributor instructions of the project first, and do what they ask for ahead of an edit.
+2. Look at the present, not at your notes: `git status`, `git branch --show-current`, `git log --oneline -5`. Also check whether someone already has the dev server up.
+3. Locate by searching (symbol, route, visible label, error text). Then open the files you expect to edit and whatever calls them one level up, and stop there.
+4. Before designing anything, search once more for an existing version of it under other names. Copy the naming and placement of the closest similar feature.
+5. Record a baseline: run {test command} plus the project's lint, type and build checks. Skip and name any that rewrite files (auto-fix, snapshot update) or reach a live system.
+6. Reply in chat with these five lines and write no file:
 
-- Recon is a search, not a tour. Stop reading when you can name the files.
-- The working tree wins over a recap or a note.
+```text
+Edit: <paths>
+Already there: <what to build on>
+Before my change: <green, or the failing names>
+Still unknown: <what needs outside reading or an experiment, or nothing>
+Odd: <unexpected repository state, or nothing>
+```
 
-## Stop and ask
+### Map mode
 
-- When the tree holds uncommitted work that is not yours, or a dev server is already running, before you change anything.
+Talk in the terms the product uses (take them from a glossary or project map when one exists), one level higher than functions. Cover six points, in chat unless a file is requested:
+
+1. Purpose: one sentence.
+2. Incoming: each user of the module and why it needs it.
+3. Outgoing: each direct dependency and what it is used for.
+4. Layer: screen, service, runtime, command line or similar.
+5. Boundary: the interface other code is meant to go through.
+6. Traps: behaviour you would not guess from any single file.
+
+A path earns a place in the answer only with a reason beside it.
+
+## Stops
+
+- There are uncommitted changes you did not make, or a server you did not start: report them and wait. Leave them exactly as they are.
+- Several searches find nothing: show what you searched for and ask where to look.
+- A baseline command could write to real data or a deployed service: leave it unrun.
 
 ## Done means
 
-You can name the files you will touch and the check that will prove the change. If you cannot, recon is not finished. Hand any lesson worth keeping to wrap-up.
+- You can name the paths to edit and the command that will show the edit works. Without both, keep looking.
+- In map mode, each of the six points has an answer or says unknown.
+- The working tree is as you found it.
+- Anything surprising that will matter again was passed to wrap-up.
 
 ## Failure modes
 
-- Reading twenty files to feel safe.
-- Trusting a recap or a memory note over the working tree.
-- Skipping the baseline, then spending an hour on a test that was already red.
+- Opening file after file for comfort once the edit point is already known.
+- Believing a summary from an earlier session when the tree says otherwise.
+- No baseline, so an old red test gets blamed on the new change and costs an hour.
+
+## Project add-on
+
+Empty by default. A project can list its map or glossary file, its baseline commands and anything to do before an edit.

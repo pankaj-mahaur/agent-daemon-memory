@@ -1,0 +1,14 @@
+{"schema": 1, "item": "preset-recipes", "cases": [
+  {"id": "f1", "q": "Show me examples of how to write a ship preset tailored to this repository.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I need a blank skeleton for a single new skill file in this project that I can fill in.", "expect": "not", "style": "near-miss", "competitor": "skill-outline"},
+  {"id": "f2", "q": "I want one short command per chore in this project, covering releases, bug fixes and reviews, each following our own rules.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Give me starting patterns for turning our repeated repo-specific routines into reusable saved prompts.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Cut the next release now: bump the version, write the changelog and tag it.", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f4", "q": "Every time I ask for a release here I retype the same build steps, checks and branch names by hand.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Take this feature spec and carry it all the way through to a shipped change.", "expect": "not", "style": "near-miss", "competitor": "spec-to-ship"},
+  {"id": "f5", "q": "repo preset ideas", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so um I want like a fix preset and a review preset made just for this codebase what should go in them", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Write the runbook for publishing our package to the registry, including rollback.", "expect": "not", "style": "near-miss", "competitor": "package-release-runbook"},
+  {"id": "f7", "q": "What should a project-level recipe for publishing content or gathering evidence always include?", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Set up a formatter and a linter so they run before each commit.", "expect": "not", "style": "direct", "competitor": "quality-gates-setup"}
+]}

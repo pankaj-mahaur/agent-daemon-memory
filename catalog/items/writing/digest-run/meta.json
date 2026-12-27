@@ -1,0 +1,93 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a team needs a weekly or monthly summary, or a short spoken rundown, of what happened in a field: news and releases. Dated sources, single-source claims marked, handed over unpublished.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "digest-run",
+  "keywords": [
+    "digest",
+    "weekly roundup",
+    "monthly summary",
+    "what happened this week",
+    "rundown",
+    "news briefing",
+    "what is new"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "a single article or one deep question",
+      "use": null
+    },
+    {
+      "text": "the status of your own project",
+      "use": null
+    },
+    {
+      "text": "links and notes already collected that must become a newsletter issue",
+      "use": "newsletter-issue"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "128d4152"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "Sum up what happened in a field this week or month. Use when a roundup is due.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Digest run",
+  "use_when": [
+    "a weekly or monthly roundup or summary of news or releases in a field is due",
+    "someone wants a short rundown of what happened or moved on a topic this week or since last month"
+  ],
+  "version": 1
+}

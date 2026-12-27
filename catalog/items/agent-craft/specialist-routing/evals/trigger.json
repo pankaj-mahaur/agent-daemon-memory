@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "item": "specialist-routing",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "I have several specialist agents, how do I decide which one takes each request?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Several landing page headlines are drafted, have independent judges pick the winner.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "judge-panel"
+    },
+    {
+      "id": "f2",
+      "q": "Two of my agents both answer the same question and contradict each other.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Score these three design options against each other and choose one.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "judge-panel"
+    },
+    {
+      "id": "f3",
+      "q": "Write down who owns which area so incoming work lands with the right expert.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "I want a whole team of viewpoints to weigh in on this change.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "panel-review"
+    },
+    {
+      "id": "f4",
+      "q": "I want one clear owner for every task before anything is dispatched to my helpers.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "Put together a panel of personas to question my product idea.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "panel-review"
+    },
+    {
+      "id": "f5",
+      "q": "which agent handles this",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n5",
+      "q": "Which toolkit should render this animated explainer?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "toolkit-routing"
+    },
+    {
+      "id": "f6",
+      "q": "A question touching both security and database keeps bouncing between reviewers with nobody deciding.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n6",
+      "q": "Write the handover text that one subagent needs for its investigation.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "agent-brief"
+    }
+  ]
+}

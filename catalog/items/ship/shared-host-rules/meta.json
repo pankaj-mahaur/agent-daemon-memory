@@ -1,0 +1,82 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a server also hosts other sites or projects and you are about to write, delete, restart or clean up there. Keeps every command inside what is yours.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "shared-host-rules",
+  "keywords": [
+    "shared server",
+    "shared vps",
+    "neighbour sites",
+    "docker prune",
+    "scope table",
+    "do not touch",
+    "reload not restart"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "restarting or configuring your own app on a server only you use",
+      "use": null
+    },
+    {
+      "text": "the steps of a deploy or release",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "65cb3084"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "servers-and-infra",
+  "summary": "Scope card for a server that also runs other people's work. Use when changing anything there.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Shared host rules",
+  "use_when": [
+    "other sites or apps run on the same machine and you are about to restart, delete or clean something",
+    "someone asks what must not be touched on a shared server or VPS"
+  ],
+  "version": 1
+}

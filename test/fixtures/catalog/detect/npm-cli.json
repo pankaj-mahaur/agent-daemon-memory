@@ -12,6 +12,6 @@
     "unconfirmed": [],
     "monorepo": false,
     "host": [],
-    "bundles": ["core-discipline"]
+    "bundles": ["core-discipline", "node"]
   }
 }

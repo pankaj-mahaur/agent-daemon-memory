@@ -1,47 +1,63 @@
 ---
 name: worktree-lifecycle
-description: "Use for worktree and branch housekeeping: create a worktree for a task, bring in new main, clean up after a merged PR, or audit which worktrees exist. Create, keep current, remove safely."
+description: "Use for git worktrees and branch housekeeping: create one for a task, merge new main into it, remove it and its branch once the PR is merged, or list what is open."
 ---
 
 # Worktree lifecycle: create, keep current, remove
 
-When several branches run at once, often with more than one agent, worktrees pile up and drift. This is the full life of one, from the first command to the cleanup.
+Parallel branches, and often parallel agents, leave worktrees that multiply and fall behind. These steps cover one worktree from creation to removal.
 
 ## When to use
 
-- Starting a task that should not disturb the main checkout, or that runs beside another agent.
-- After the user says a PR is merged.
-- When the user asks what worktrees or branches exist, or asks to clean them up.
+- A new task must leave the main checkout alone, or runs alongside another agent.
+- The user reports that a pull request has been merged.
+- The user wants to know which worktrees or branches there are, or wants them tidied.
 
-## Procedure
+## Not for
+
+- Everyday commit and push habits.
+- Undoing a git mistake.
+- Splitting one job among several agents and merging their work.
+
+## Steps
 
 **Create**
-1. Read the state: `git worktree list`, the current branch, whether the default branch is up to date with the remote. Fetch; do not pull into a dirty tree.
-2. Create the worktree with a new branch **cut from the remote's default branch** (usually `main`; check, some repos use `master` or `dev`) with `--no-track`, so a plain push can't target the default branch; confirm with `git branch -vv`. Use a sibling folder named for the task. Say the folder, the branch and the base in one line. Creating does not need asking; removing does.
-3. In the new folder: install dependencies if the project needs them per checkout, and copy the local env file only if the project works that way (never commit it). Use a different dev port if the main checkout is running.
+1. Look first: `git worktree list`, which branch is checked out, and whether the local default branch matches the remote one. Run a fetch, and never pull over uncommitted changes.
+2. Add the worktree on a fresh branch **that starts at the default branch on the remote** (often `main`, in some repositories `master` or `dev`, so check). Pass `--no-track` so that a bare push cannot land on the default branch, and check with `git branch -vv`. Put it next to the repository folder, named after the task. Report folder, branch and base in a single line. Go ahead and create without a question; removal is what needs one.
+3. Set the new folder up: install packages where each checkout needs its own, and bring the local env file across only if that is how the project runs (it is never committed). When the main checkout has a server running, pick another port.
 
 **Keep current**
-4. To take in new `main`: fetch, then merge `origin/main` into the feature branch **inside the worktree**. Resolve conflicts there, run the checks, and say which files conflicted and how each was resolved. Do not rebase a branch that is already pushed unless the user asks.
-5. One writer per worktree. If another session or agent is using it, do not write there.
+4. New commits on `main` come in by fetching and then merging `origin/main` into your feature branch, **working inside the worktree**. Settle conflicts in that folder, run the checks, and report each conflicting file with the way you resolved it. A branch that has been pushed is not rebased unless the user asks for it.
+5. A worktree has one writer at a time. Keep your edits out of one that another session or agent holds.
 
 **After the merge**
-6. Confirm the merge on the remote yourself (the PR state, or that the branch tip is contained in `origin/main`). The user's word plus a check is the standard.
-7. In the main checkout: switch to `main` and pull.
-8. Before removing, check the worktree for **uncommitted and untracked files** and for unpushed commits. List anything found.
-9. Remove on the user's ok: `git worktree remove <path>` (never delete the folder by hand), then delete the local branch, then `git worktree prune`. The remote branch is deleted only if the user says so, and that command is printed for the user to run.
+6. See the merge on the remote with your own eyes: either the pull request's state, or `origin/main` containing the tip of the branch. Being told it was merged is not enough without that look.
+7. Go back to the main checkout, switch to `main` and pull.
+8. Look inside the worktree for **changes not yet committed, files git does not track** and commits never pushed, and list whatever turns up.
+9. With the user's ok, run `git worktree remove <path>` (deleting the directory yourself is wrong), remove the local branch and finish with `git worktree prune`. The remote branch goes only on the user's word, and you print that command for them to run.
 
 **Audit**
-10. For "how many are open": a table with path, branch, last commit date, merged or not, dirty or clean, and safe to remove yes / no / unsure.
+10. Asked how many are open, answer with a table: path, branch, date of the last commit, merged or not, clean or dirty, and whether it is safe to remove (yes, no or unsure).
 
 ## Examples
 
-- **"The PR is merged, switch to main."** Check the PR is merged on the remote; pull `main` in the main checkout; report that the worktree for that branch is clean and fully pushed; ask to remove it; remove; one line: "main at `a1b2c3d`, worktree and local branch removed".
-- **Three stale worktrees.** The audit table shows two merged and clean, one with an untracked folder. Remove the two on the user's ok; for the third, show the untracked files and ask.
+- **"The PR is merged, switch to main."** Confirm the merge remotely, pull `main` in the primary folder, say that the branch's worktree holds nothing unsaved or unpushed, and ask before removing it. After removal, one line such as "main at `a1b2c3d`, worktree and local branch removed".
+- **Three stale worktrees.** Your table marks two as merged and clean and one as holding an untracked folder. Take away the two once the user agrees; show what is untracked in the third and ask.
 
-## Anti-patterns
+## Stops
 
-- Deleting a worktree folder from the file system. Git keeps a dangling entry and the branch stays locked.
-- Removing a worktree with untracked work in it. That work has no other copy.
-- Cutting the new branch from whatever branch happens to be checked out.
-- Two agents writing in one worktree.
-- Force-removing to get past a "contains modified or untracked files" warning without reading what they are.
+- Before removing a worktree or a local branch: wait for the user's ok (step 9).
+- Uncommitted, untracked or unpushed work found: list it and ask (step 8).
+- Another session or agent is using the worktree: do not write there (step 5).
+
+## Done means
+
+For a new worktree, the folder, branch and base are stated. For an update, the checks have run and each conflict is named. For a cleanup, the merge is confirmed on the remote and nothing uncommitted or unpushed was lost. For an audit, the table is complete.
+
+## Failure modes
+
+- A worktree directory removed by hand: git keeps a stale record and the branch remains locked.
+- A removal that takes untracked files along; no second copy of them exists.
+- A new branch started from whichever branch was checked out at the moment.
+- Two agents editing the same folder.
+- Using force to get past git's warning about modified or untracked files before reading which ones they are.

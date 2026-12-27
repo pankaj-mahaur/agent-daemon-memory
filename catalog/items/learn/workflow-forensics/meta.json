@@ -1,0 +1,86 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when agents report success but files are missing, or you must see what a multi-agent run did: survey the transcripts, then replay writes and edits, dry run first.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "workflow-forensics",
+  "keywords": [
+    "transcript recovery",
+    "subagent",
+    "lost files",
+    "replay edits",
+    "agent transcripts"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "recovering commits or branches lost through git",
+      "use": null
+    },
+    {
+      "text": "finding why a harness or tool call errors",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e229967d"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "workflow-analysis",
+  "summary": "Survey agent transcripts and replay lost writes. Use when agent work is missing from disk.",
+  "tags": {
+    "field": [
+      "software",
+      "ai-apps"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Workflow forensics",
+  "use_when": [
+    "agents reported files that are not on disk",
+    "a multi-agent run finished and you need to know which agents returned results and wrote what",
+    "work was lost from a tree but the agent transcripts remain"
+  ],
+  "version": 1
+}

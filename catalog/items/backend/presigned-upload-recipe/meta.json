@@ -1,0 +1,83 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when adding a file upload that goes from the browser or app straight to object storage through a signed URL: key builder, limits and completion check.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "presigned-upload-recipe",
+  "keywords": [
+    "presigned url",
+    "file upload",
+    "object storage",
+    "signed upload",
+    "cors"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "processing a file after it arrives",
+      "use": null
+    },
+    {
+      "text": "small files the server reads itself",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "bba87bf8"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Direct-to-storage upload with a key builder, limits and completion check. Use when adding a file upload.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Presigned upload recipe",
+  "use_when": [
+    "adding an upload that goes straight to object storage",
+    "a signed upload returns 403 or a record stays pending",
+    "checking an existing upload flow for limits and ownership"
+  ],
+  "version": 1
+}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "competitor-profile",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Put together a profile of our closest competitor with pricing and messaging",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want to know who we are up against before I rewrite our positioning",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "Our notes about the rival quote prices that changed long ago",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Find out which other companies sell what we sell and what they ask for it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Gather dated, sourced facts on how another vendor pitches its product",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "rival fact sheet",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "um can you like look up what the other guys charge and how they talk about themselves",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "Research these three competitors and record where each fact came from",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f9",
+   "q": "The sales deck makes claims about other products that nobody can back up",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "Refresh what we know about the firms chasing the same buyers",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Write the public page comparing us with the rival",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n2",
+   "q": "We need a landing page for people switching away from the other tool",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n3",
+   "q": "Lay out the whole comparison section of our website",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n4",
+   "q": "Publish an alternatives article that ranks us among other options",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n5",
+   "q": "Draft the page that answers why someone should move to us from the market leader",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n6",
+   "q": "Turn our feature differences into an honest side by side page for buyers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n7",
+   "q": "Update last year's comparison article so every claim about the rival is dated and current",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n8",
+   "q": "Publish a page for visitors searching for a cheaper substitute to the big product",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n9",
+   "q": "Draft a versus page for visitors on our site",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "competitor-pages"
+  },
+  {
+   "id": "n10",
+   "q": "I want buyers who weigh us against others to find a fair page on our own site",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "competitor-pages"
+  }
+ ]
+}

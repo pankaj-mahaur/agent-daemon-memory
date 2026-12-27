@@ -1,0 +1,80 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a reproduced bug needs a written fix plan before code changes. A skeleton for the cause and its evidence, the smallest fix, the failing test, the proof and the stop conditions.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "bug-spec",
+  "keywords": [
+    "bug spec",
+    "root cause",
+    "fix plan",
+    "regression test",
+    "bugfix",
+    "hypothesis"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "reporting a symptom that nobody has investigated",
+      "use": "bug-report"
+    },
+    {
+      "text": "finding a cause that the first checks cannot explain",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "29dcb469"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "triage",
+  "summary": "Bug fix spec: cause, evidence, fix, test and proof. Use when a bug is reproduced and not yet fixed.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Bug fix spec",
+  "use_when": [
+    "a bug is reproduced and you want the cause and fix written down before editing code",
+    "a fix is being handed to another person or an agent and needs limits and a proof",
+    "a fix has failed once and the reasoning has to be laid out"
+  ],
+  "version": 1
+}

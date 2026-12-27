@@ -1,0 +1,94 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when slides, photos or bullet points should become a slideshow video with narration or music. Routes each step to the script, voice, deck, caption and render items.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "slideshow-video",
+  "keywords": [
+    "slideshow",
+    "slides to video",
+    "photo slideshow",
+    "narrated slides",
+    "deck to video"
+  ],
+  "kind": "reference",
+  "links": {
+    "next": [
+      "contact-sheet",
+      "loudness-check"
+    ],
+    "pairs_with": [
+      "proof-script",
+      "tts-voiceover-craft",
+      "slide-deck",
+      "ffmpeg-cookbook",
+      "audio-mix-for-video",
+      "caption-pass",
+      "video-pipeline"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "only building the slide deck",
+      "use": "slide-deck"
+    },
+    {
+      "text": "a full video from a bare idea",
+      "use": "video-pipeline"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7467e528"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "video-pipelines",
+  "summary": "Route card from slides or photos to a timed, captioned video. Use when making a slideshow.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Slideshow video",
+  "use_when": [
+    "slides or a deck should be turned into a video with narration",
+    "photos or bullet points should become a slideshow set to music"
+  ],
+  "version": 1
+}

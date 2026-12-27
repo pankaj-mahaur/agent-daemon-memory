@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "visual-style-catalog",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "show me the different aesthetic directions a web interface could take and how to choose",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "everything I design comes out looking the same bland way and I do not know what else to ask for",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want our app to feel calm and natural, which design looks would achieve that",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "list UI visual styles like minimal, brutalist and glassmorphism with when each fits",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "what is that frosted translucent layered look called and is it right for my product",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "interface style options",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "i want it to look kind of retro or period style uh what choices do i have for the look",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "help me pick a loud expressive look for a music festival site and check it suits the audience",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "this page looks generic and machine made, run through a checklist and draft options that differ",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "anti-generic-ui-checklist"
+  },
+  {
+   "id": "n2",
+   "q": "pick two typefaces that work together for headings and body text",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "font-pairings"
+  },
+  {
+   "id": "n3",
+   "q": "build the new settings screen and check it in a browser until it looks right",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-build"
+  },
+  {
+   "id": "n4",
+   "q": "we need a direction for the mark of our new product",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "logo-direction"
+  },
+  {
+   "id": "n5",
+   "q": "record our existing colours, typefaces and tone in a brand profile",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "brand-profile"
+  },
+  {
+   "id": "n6",
+   "q": "what chart should I use to compare five teams over a year",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "chart-picker"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "secrets-handling-playbook", "cases": [
+  {"id": "f1", "q": "Where must API keys never be stored or pasted?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Security review this API change before merge.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f2", "q": "I just committed a token to the repository by mistake.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Check the input handling in the new endpoint for injection.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f3", "q": "How do we scan for leaked credentials and know the scan can be trusted?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Are the response headers and cookie flags right on this web change?", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f4", "q": "I want passwords and private keys kept out of git and chat for good.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Look for request forgery and redirect problems in the pull request.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"},
+  {"id": "f5", "q": "key exposed in frontend code", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Run the pre-deploy security rows for identity and configuration.", "expect": "not", "style": "near-miss", "competitor": "appsec-review-checklist"}
+]}

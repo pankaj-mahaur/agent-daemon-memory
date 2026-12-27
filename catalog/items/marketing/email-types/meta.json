@@ -1,0 +1,90 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing the emails a product sends its users, or finding missing ones: welcome, onboarding, trial, billing, usage, re-engagement and win-back, each with trigger and goal.",
+  "eval": {
+    "cases": 22,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop anything that no longer holds"
+  },
+  "id": "email-types",
+  "keywords": [
+    "email types",
+    "which emails to send",
+    "welcome email",
+    "onboarding email",
+    "trial ending",
+    "failed payment",
+    "dunning",
+    "win-back",
+    "re-engagement",
+    "inactive users",
+    "lifecycle email",
+    "transactional email"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "planning the order and timing of one sequence",
+      "use": "email-lifecycle"
+    },
+    {
+      "text": "cancel screens and save offers",
+      "use": "cancel-flow-patterns"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "0fd01860"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "lifecycle-and-retention",
+  "summary": "Which emails to send users: welcome, trial, billing, inactive, win-back. Use when choosing them.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Lifecycle and campaign email types",
+  "use_when": [
+    "you wonder what emails your app or subscription product should be sending",
+    "users sign up, go quiet, hit a failed payment or cancel and you send them nothing",
+    "you need the trigger and goal for one email, such as a trial ending or a welcome message",
+    "you want to check your current automated emails for gaps"
+  ],
+  "version": 1
+}

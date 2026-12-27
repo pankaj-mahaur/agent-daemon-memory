@@ -1,0 +1,22 @@
+{"schema": 1, "item": "toolkit-routing", "cases": [
+  {"id": "f1", "q": "Which video or animation library should I use for this job", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "I have settled on Remotion, what mistakes should I avoid with frames and sequences", "expect": "not", "style": "near-miss", "competitor": "design-lessons"},
+  {"id": "f2", "q": "I picked a motion library and now it cannot export a video file at all", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Animate a walkthrough of how a hash map resizes, step by step", "expect": "not", "style": "near-miss", "competitor": "explainer-animation"},
+  {"id": "f3", "q": "There are several ways to animate in code, help me choose the one that fits a data driven clip", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Should this subtask go to a cheap fast model or the strongest one", "expect": "not", "style": "near-miss", "competitor": "model-tier-routing"},
+  {"id": "f4", "q": "I want to end up with a rendered intro made from web code, so point me to the right framework", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Which specialist agent should handle this database question", "expect": "not", "style": "near-miss", "competitor": "specialist-routing"},
+  {"id": "f5", "q": "Is there a licence catch in the tools people use to turn React components into film", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "What easing and duration make a menu opening feel right", "expect": "not", "style": "near-miss", "competitor": "motion-principles"},
+  {"id": "f6", "q": "animation tool choice", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "My scrolling animation drops frames on older phones, which properties are costly to animate", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "f7", "q": "okay so I need like a little animated diagram and I have no idea which package I should even start with", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Should this quarterly revenue comparison be bars or a line", "expect": "not", "style": "near-miss", "competitor": "chart-picker"},
+  {"id": "f8", "q": "Where do I begin among the options for programmatic motion graphics on this project", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Take my rough idea for a promo all the way to a finished export", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "f9", "q": "every tutorial suggests a different animation engine and I keep switching halfway through", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "Balance the music under the narration so speech stays clear", "expect": "not", "style": "direct", "competitor": "audio-mix-for-video"},
+  {"id": "f10", "q": "Tell me the right toolkit for a 3D product spin versus a simple interface transition", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Decide which marketing channels deserve our effort this month", "expect": "not", "style": "goal", "competitor": "channel-router"}
+]}

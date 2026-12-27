@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ml-training-hygiene", "cases": [
+  {"id": "f1", "q": "my loss curve looks weird and I cannot tell if the training loop has a bug", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "build graded test cases and a baseline before we change the prompt", "expect": "not", "style": "near-miss", "competitor": "eval-set-build"},
+  {"id": "f2", "q": "two identical runs give different validation scores and I do not know why", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "resuming from the checkpoint starts the learning rate over and the metrics jump", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "convert old records in the production table in safe batches", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f4", "q": "review my PyTorch data loader and model class before I launch the long job", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "deploy the finished model to serverless GPU workers and wire the queue", "expect": "not", "style": "near-miss", "competitor": "serverless-gpu-ops"},
+  {"id": "f5", "q": "CUDA runs out of memory halfway through the first epoch", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "set token budgets and model routing for the chat feature in our app", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f6", "q": "I want my fine tuning runs to be repeatable and safe to restart", "expect": "find", "style": "goal"}
+]}

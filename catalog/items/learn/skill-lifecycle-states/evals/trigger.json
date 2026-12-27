@@ -1,0 +1,126 @@
+{
+ "schema": 1,
+ "item": "skill-lifecycle-states",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "how do I move a skill from draft to active",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "fold these five overlapping skills into two and record that nothing was lost",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "f2",
+   "q": "this instruction file is not ready for the team yet, how should I hold it back and release it later",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "give every skill across my projects a verdict and merge the duplicates",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "f3",
+   "q": "I want to phase out an old skill cleanly so people stop relying on it",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "clean up a sprawling collection of skills and share one copy between agents",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "f4",
+   "q": "people keep using an unfinished skill of mine and getting bad results from it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f5",
+   "q": "deprecate a skill",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "so this skill is kind of outdated now, um, what is the right way to stop it being used",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "When is a new skill ready to move out of draft",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f8",
+   "q": "I want to retire an old skill without just deleting it",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "I have sixty overlapping skills, help me merge and prune the whole collection",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "f9",
+   "q": "draft, active, deprecated",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f10",
+   "q": "Half the skills in my folder are experiments and nobody can tell which ones are safe to use",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Find duplicate skills across my projects and fold them into one",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "f11",
+   "q": "What stages should an instruction file go through from first attempt to being phased out",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f12",
+   "q": "um how do we mark one of these as old so people stop relying on it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "Audit which skills I never use and clean out the library",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "f13",
+   "q": "What has to be true before I promote a skill to active",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

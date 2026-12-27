@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "seo",
+  "title": "Search visibility",
+  "summary": "Get a site, local business or app found: audit, map search intent, structure pages, mark up data and fix.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "marketing": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "site-architecture",
+      "why": "plan pages, menus, addresses and links"
+    },
+    {
+      "id": "schema-types",
+      "why": "pick the data type for a page",
+      "on_demand": true
+    },
+    {
+      "id": "programmatic-playbooks",
+      "why": "choose which pages to generate",
+      "on_demand": true
+    },
+    {
+      "id": "keyword-map",
+      "why": "give each page one search intent"
+    },
+    {
+      "id": "seo-sweep",
+      "why": "fix and re-check problems across a site"
+    },
+    {
+      "id": "schema-markup",
+      "why": "add or repair structured data"
+    },
+    {
+      "id": "local-seo",
+      "why": "fix listings and location pages",
+      "on_demand": true
+    },
+    {
+      "id": "ai-citation-patterns",
+      "why": "write blocks answer engines can quote",
+      "on_demand": true
+    },
+    {
+      "id": "technical-seo-checklist",
+      "why": "check crawling, indexing, redirects and speed",
+      "on_demand": true
+    },
+    {
+      "id": "seo-reviewer",
+      "why": "check a change will not hurt rankings",
+      "on_demand": true
+    },
+    {
+      "id": "seo-audit",
+      "why": "find why search traffic is low"
+    },
+    {
+      "id": "aso-audit",
+      "why": "improve an app store listing",
+      "on_demand": true
+    },
+    {
+      "id": "content-refresh",
+      "why": "decide what to do with fading pages",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

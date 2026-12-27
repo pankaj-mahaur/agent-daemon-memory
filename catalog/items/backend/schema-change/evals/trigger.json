@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "schema-change",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "add a nullable phone column to the users table with a proper migration",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I need to rename a column that the running app still reads, how do I do it safely",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "a migration stopped halfway and now the table is in some in-between state",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "we are dropping the legacy orders table, take me through it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want to change a field from integer to text without losing anything in the database",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "new migration please",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "hey so I gotta add a table for invoices and hook it into the database migrations",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "edit the start-up code that creates our database tables when the server boots",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "deploy failed with column already exists after I modified an earlier migration file",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "retype the price column to a decimal in our Postgres database",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "fill the new country value for four million old rows in batches with resume and dry run",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "data-backfill"
+  },
+  {
+   "id": "n2",
+   "q": "production keeps restarting and the log shows the same migration failing every time",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-rerun-loop-recovery"
+  },
+  {
+   "id": "n3",
+   "q": "write a script that fills my local database with realistic fake customers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "seed-script"
+  },
+  {
+   "id": "n4",
+   "q": "help me design the tables, keys and indexes for a booking system before any migration exists",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "data-model-design"
+  },
+  {
+   "id": "n5",
+   "q": "this release has a migration, should the database or the code go out first",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-order-in-deploy"
+  },
+  {
+   "id": "n6",
+   "q": "we are renaming a shared TypeScript type field, find every writer and reader of it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contract-change"
+  },
+  {
+   "id": "n7",
+   "q": "one UPDATE to fix old records would lock the table, I need a safe one-shot job",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "data-backfill"
+  },
+  {
+   "id": "n8",
+   "q": "what are the head and locking quirks of the migration tool we use",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-engine-cards"
+  },
+  {
+   "id": "n9",
+   "q": "prove that last night's database backup can actually be restored",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "backup-restore-drill"
+  },
+  {
+   "id": "n10",
+   "q": "count signups per week from the users table and explain the dip",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "data-analysis"
+  }
+ ]
+}

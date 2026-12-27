@@ -1,0 +1,22 @@
+{"schema": 1, "item": "seo-sweep", "cases": [
+  {"id": "f1", "q": "we migrated the site and search traffic tanked, go through the whole thing and fix what's broken", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "so yeah can you do a full s e o cleanup of our website because nobody has touched it in like two years", "expect": "find", "style": "dictated"},
+  {"id": "f3", "q": "audit the entire site for search problems and then repair them in batches", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "after the relaunch there are SEO issues everywhere, I want them fixed and re-checked, not just a report", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "sweep every page for bad titles, broken redirects and duplicate content and fix them once I approve", "expect": "find", "style": "direct"},
+  {"id": "f6", "q": "our rankings have been rotting for ages, sort out the whole site", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "fix the site's SEO end to end", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "the redesign broke our Google visibility across many pages, find all the causes and resolve them", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "go through the site, list the search issues, then work through them a few at a time", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "we inherited a neglected site, make it healthy for search engines", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "why is this one page not indexed, just tell me what you find", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n2", "q": "our pages are not showing up on Google, report the cause and change nothing", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n3", "q": "organic visits dropped last week and I have no idea why", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n4", "q": "our shop ranks badly for searches in our town, diagnose what is holding it back", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n5", "q": "check why our blog posts get no search visitors and list the problems", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n6", "q": "rankings fell and someone blames slow loading; find out whether that is the reason", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n7", "q": "look over the website for search weaknesses and give me findings only", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n8", "q": "our new article gets no traffic from search engines; find what is wrong", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n9", "q": "find why our site is weak in search", "expect": "not", "style": "direct", "competitor": "seo-audit"},
+  {"id": "n10", "q": "list the search problems on this website without fixing them", "expect": "not", "style": "direct", "competitor": "seo-audit"}
+]}

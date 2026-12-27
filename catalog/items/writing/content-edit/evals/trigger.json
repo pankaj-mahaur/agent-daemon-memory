@@ -1,0 +1,22 @@
+{"schema": 1, "item": "content-edit", "cases": [
+  {"id": "f1", "q": "Change the contact email on our static site to the new address", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Add a new press announcement to the news section", "expect": "not", "style": "near-miss", "competitor": "collection-entry"},
+  {"id": "f2", "q": "The button that says Get Started should read Book a Call instead", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Publish this edited piece through the CMS publishing connector and verify the live page", "expect": "not", "style": "near-miss", "competitor": "publish-gated"},
+  {"id": "f3", "q": "Visitors keep ringing an old number because the site still shows it", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Screen reader users cannot complete our checkout, fix it to meet AA and re-test", "expect": "not", "style": "near-miss", "competitor": "a11y-pass"},
+  {"id": "f4", "q": "Our rates went up, so the figures on the pricing page need to reflect that", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Create a profile for the new hire on the team listing", "expect": "not", "style": "near-miss", "competitor": "collection-entry"},
+  {"id": "f5", "q": "swap homepage photo", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Translate all the interface strings into Spanish", "expect": "not", "style": "near-miss", "competitor": "localization-pass"},
+  {"id": "f6", "q": "I want the opening hours and address on the website to be correct before the holidays", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Add a field to the schema-checked content files; the validator passes but the build breaks", "expect": "not", "style": "near-miss", "competitor": "schema-driven-content"},
+  {"id": "f7", "q": "so yeah on the about page there is a paragraph that says we are five people, can you make it say eight and save it in the files", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Posts from two years ago show outdated figures and fight for the same search query, sort them out", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "f8", "q": "A menu label is misspelled on every page of the generated site", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Fix the grammar and repeats in this voice note I dictated before I send it", "expect": "not", "style": "near-miss", "competitor": "dictation-edit"},
+  {"id": "f9", "q": "Please reword the tagline under our logo to the new sentence", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Take last year's event story off the stories list", "expect": "not", "style": "near-miss", "competitor": "collection-entry"},
+  {"id": "f10", "q": "Update the footer text and the social links in the site source", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Make the images stop shifting the layout when the page loads", "expect": "not", "style": "near-miss", "competitor": "responsive-images"}
+]}

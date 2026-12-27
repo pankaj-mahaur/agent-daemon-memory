@@ -1,65 +1,94 @@
 {
-  "schema": 1,
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Words it is found by rewritten, some text reworded; steps unchanged.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "listed",
+  "description": "Use for hands-on SSH work on a Linux server: systemd, nginx, process managers, env files, file permissions, killing processes, limits, manual deploys. What breaks, and how to do it safely.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "server-ops-safety",
+  "keywords": [
+    "ssh into server",
+    "restart server app",
+    "pm2 apps after reboot",
+    "reload nginx",
+    "systemd service",
+    "server env variable",
+    "folder ownership and permissions",
+    "kill process",
+    "raise open file limit",
+    "set memory limit",
+    "manual deploy"
+  ],
   "kind": "skill",
-  "title": "Server ops safety",
-  "summary": "Failure modes of hands-on server work and the safe way. Use when about to touch a live server.",
-  "description": "Use for hands-on work on a Linux server over SSH: process managers, systemd, nginx, env files, permissions, manual deploys, killing processes, limits. Failure modes and the safe way.",
-  "use_when": [
-    "hands-on work on a Linux server: process managers, web server, env files, permissions, limits"
+  "needs": [
+    "shell"
   ],
   "not_for": [
     {
       "text": "a planned change that needs an audit, a backup and a runbook",
       "use": "server-change"
+    },
+    {
+      "text": "a set routine to deploy or roll back a Node app behind a proxy",
+      "use": "vps-node-deploy"
+    },
+    {
+      "text": "finding what holds a port on your own machine",
+      "use": "process-and-port-hygiene"
     }
   ],
-  "keywords": ["ssh", "vps", "linux commands", "pm2", "nginx", "file permissions", "env file", "systemd", "restart service"],
-  "category": "ship",
-  "sub": "servers-and-infra",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "operate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "shell"
-  ],
-  "delivery": "listed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "c488c117"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "servers-and-infra",
+  "summary": "Restart, edit and fix things on a live server without breaking it. Use when changing a Linux server by hand over SSH.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Server ops safety",
+  "use_when": [
+    "restart an app or service on your server with pm2 or systemd, or reload nginx, without taking the site down",
+    "you changed an env var or secret on the server and the app still uses the old value",
+    "change folder ownership or permissions, kill a stuck process or raise a service limit on a VPS",
+    "copy files to the server or update something on it by hand"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

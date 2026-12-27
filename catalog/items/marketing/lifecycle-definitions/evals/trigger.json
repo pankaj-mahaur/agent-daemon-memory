@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "lifecycle-definitions",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Define our lead stages from subscriber to customer.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Sales says the leads marketing sends are junk and marketing says nobody follows up.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "MQL vs SQL criteria",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f4",
+   "q": "We need a written agreement between marketing and sales on who owns a prospect and for how long.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "How quickly must a rep respond to a qualified contact before it goes back?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Draft personalised first-touch messages for a list of new prospects.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cold-outreach"
+  },
+  {
+   "id": "f6",
+   "q": "um I need like clear rules for when somebody counts as a real opportunity and not just someone who clicked",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Our CRM is full of duplicates and ownerless records, clean up how it is run.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "revops-hygiene"
+  },
+  {
+   "id": "f7",
+   "q": "What happens to prospects that sales turns down, and how do they get nurtured back?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Build a one-page battle card and pitch deck for the sales team.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "sales-collateral"
+  },
+  {
+   "id": "f8",
+   "q": "Turn vague ideas of a warm prospect into observable rules with one owner each.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Find where visitors drop out between landing and purchase and why.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "funnel-diagnosis"
+  }
+ ]
+}

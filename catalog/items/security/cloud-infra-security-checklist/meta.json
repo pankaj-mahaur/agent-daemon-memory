@@ -1,0 +1,95 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when reviewing a cloud account, CI pipeline or hosting setup: who can access what, whether storage or a database is public, and whether backups restore. Read-only checks with pass or fail.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "re-check service names and pipeline hardening advice"
+  },
+  "gate": [],
+  "id": "cloud-infra-security-checklist",
+  "keywords": [
+    "cloud security",
+    "iam",
+    "ci security",
+    "public bucket",
+    "backups",
+    "least privilege"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "changing a live server",
+      "use": "server-change"
+    },
+    {
+      "text": "deciding which pipeline gates block a merge",
+      "use": null
+    },
+    {
+      "text": "handling and rotating secrets in detail",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "08054244"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "platform-security",
+  "summary": "Read-only review of cloud, pipeline and hosting security. Use when infrastructure needs a review.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Cloud and CI security checklist",
+  "use_when": [
+    "you review cloud permissions, a pipeline file or a hosting setup",
+    "you need to know if a bucket or database is public",
+    "a release or audit needs a security pass over infrastructure"
+  ],
+  "version": 1
+}

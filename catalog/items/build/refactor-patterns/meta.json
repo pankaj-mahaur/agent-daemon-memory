@@ -1,0 +1,89 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you are cleaning up code without changing what it does: how to split, extract, rename or move it safely, and when to stop a refactor or rewrite instead.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "refactor-patterns",
+  "keywords": [
+    "break up a long function",
+    "extract a function",
+    "copied code in several places",
+    "class does too much",
+    "long if else chain",
+    "rename safely",
+    "inline a function",
+    "move to another module",
+    "keep cleaning up or rewrite",
+    "when to stop refactoring",
+    "code smell"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "running a behaviour-preserving refactor from start to finish",
+      "use": "refactor"
+    },
+    {
+      "text": "finding where a codebase is hard to change or test",
+      "use": null
+    }
+  ],
+  "parent": "refactor",
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "8f5e4154"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "How to break up, rename and de-duplicate code safely. Use when code is long or repetitive.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Refactoring moves",
+  "use_when": [
+    "a function is too long and you want to break it into smaller functions safely",
+    "the same code is copied in several places and you want one shared version",
+    "a class does too much or a long switch or if chain keeps growing",
+    "you wonder whether to keep cleaning up, stop the refactor or just rewrite it"
+  ],
+  "version": 1
+}

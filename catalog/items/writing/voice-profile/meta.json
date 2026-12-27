@@ -1,0 +1,93 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing should sound like you: drafts read like AI, run too long or miss your tone. A blank style card you fill in from your own samples, for posts, messages and emails.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "voice-profile",
+  "keywords": [
+    "voice profile",
+    "writing style",
+    "sounds like me",
+    "style card",
+    "ghostwriting",
+    "samples"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "having the card built for you from your samples",
+      "use": null
+    },
+    {
+      "text": "defining a brand or product voice",
+      "use": null
+    },
+    {
+      "text": "imitating someone else's voice",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "945bb6bb"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "draft-in-voice",
+      "note": "use when you want to write one text now, with or without a card"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "voice-and-style",
+  "summary": "A fill-in card of how one person writes, built from real samples. Use when drafts in your name sound wrong. Not for writing the text itself, use draft-in-voice.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Voice profile",
+  "use_when": [
+    "give me a blank voice profile or style card that I fill in myself about how I write",
+    "I want to write down my own voice rules by hand, so later drafts in my name need fewer edits",
+    "this draft does not sound like me and I want to spell out my own preferences for tone, length and banned phrases",
+    "show me which fields a personal writing card has: rhythm, channels, hard rules, edit modes and examples"
+  ],
+  "version": 1
+}

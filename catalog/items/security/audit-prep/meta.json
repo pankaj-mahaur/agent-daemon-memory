@@ -1,0 +1,106 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when an audit or inspection for one framework is near: live records are tested against six card questions for a verdict and three actions. Not legal advice.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "legal",
+    "review_every_days": 180,
+    "verify_hint": "Check the cited clauses and deadlines in the current text."
+  },
+  "gate": [],
+  "id": "audit-prep",
+  "keywords": [
+    "audit readiness",
+    "evidence sampling",
+    "compliance gap",
+    "certification prep"
+  ],
+  "kind": "workflow",
+  "links": {
+    "agents": [
+      "compliance-auditor"
+    ],
+    "pairs_with": [
+      "frameworks-map",
+      "framework-audit-cards",
+      "compliance-templates",
+      "compliance-traps"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "which frameworks apply or how their evidence overlaps",
+      "use": "frameworks-map"
+    },
+    {
+      "text": "a full rehearsal with interviews, graded findings and re-tested closure",
+      "use": "mock-audit"
+    },
+    {
+      "text": "writing the audit report or a regulatory filing",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7ab4c84f"
+    ],
+    "origin": "adapted",
+    "parents": 7,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "mock-audit",
+      "note": "use for a full rehearsal with interviews, graded findings and re-tested closure"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "compliance-frameworks",
+  "summary": "Test live records for one framework and give a readiness verdict. Use when an audit is near. Not for a full rehearsal, use mock-audit.",
+  "tags": {
+    "field": [
+      "software",
+      "compliance"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Audit prep",
+  "use_when": [
+    "an audit, inspection or certification stage for one framework is coming",
+    "a mid-window check is wanted for a period assurance report",
+    "an incident or material change means a compliance position has to be checked again"
+  ],
+  "version": 1
+}

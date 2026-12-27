@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "multi-service-rollout",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "How do I ship a queue message format change when producer and consumer deploy separately",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Should the database schema change go out before or after the code that uses it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-order-in-deploy"
+  },
+  {
+   "id": "f2",
+   "q": "Two of our apps talk through a job queue and the payload is changing, what goes out first",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Add a new background task that sends receipts and survives being delivered twice",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "background-job-recipe"
+  },
+  {
+   "id": "f3",
+   "q": "Release a new event shape to the sender and the worker without breaking either mid-upgrade",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "I am changing a field type, trace every place that writes or reads it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contract-change"
+  },
+  {
+   "id": "f4",
+   "q": "After we deployed the API, the old worker started rejecting jobs it could not parse",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "The last release broke the live system, undo it and list what stays changed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rollback-release"
+  },
+  {
+   "id": "f5",
+   "q": "We rolled the consumer back and now the queued messages all fail",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Convert millions of old rows to the new format in small batches",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "data-backfill"
+  },
+  {
+   "id": "f6",
+   "q": "I want to rename a field in our job payload with zero lost work",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Land these five pull requests in order and stop if one goes red",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "merge-train"
+  },
+  {
+   "id": "f7",
+   "q": "producer consumer deploy order",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "This deploy has a column rename migration, what order do the steps run",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-order-in-deploy"
+  },
+  {
+   "id": "f8",
+   "q": "so the web app and the background worker both need the new field, which one do we push first",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "Write a new queue job type for image resizing with retries",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "background-job-recipe"
+  },
+  {
+   "id": "f9",
+   "q": "When is it safe to delete support for the old message version",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Find all readers of this response property before I change it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "contract-change"
+  },
+  {
+   "id": "f10",
+   "q": "Plan a coordinated change across two services that share a queue",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Revert yesterday's bad version",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "rollback-release"
+  }
+ ]
+}

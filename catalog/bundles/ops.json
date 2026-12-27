@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "id": "ops",
+  "title": "Operations and coordination",
+  "summary": "Write down procedures, keep the work list, decide, review vendors, report status and hand over.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "ops"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "ops": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "sop-from-process",
+      "why": "write a routine down for others"
+    },
+    {
+      "id": "issue-triage",
+      "why": "sort incoming requests and problems"
+    },
+    {
+      "id": "prioritize-options",
+      "why": "rank competing pieces of work"
+    },
+    {
+      "id": "decision-record",
+      "why": "record a decision and why",
+      "on_demand": true
+    },
+    {
+      "id": "plan-file",
+      "why": "keep multi-step work in one plan",
+      "on_demand": true
+    },
+    {
+      "id": "vendor-review",
+      "why": "decide if a tool or provider is worth it",
+      "on_demand": true
+    },
+    {
+      "id": "backlog-grooming",
+      "why": "keep the work list current",
+      "on_demand": true
+    },
+    {
+      "id": "report-build",
+      "why": "turn figures into a periodic report"
+    },
+    {
+      "id": "estate-audit",
+      "why": "check what runs when tools pile up",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "weekly-review",
+      "why": "tidy notes, backlog and handover weekly",
+      "on_demand": true
+    },
+    {
+      "id": "incident-postmortem",
+      "why": "record what broke, why and what changes",
+      "on_demand": true
+    },
+    {
+      "id": "progress-check",
+      "why": "answer what is done, left and next"
+    },
+    {
+      "id": "stakeholder-message",
+      "why": "draft an update to send"
+    },
+    {
+      "id": "handoff-notes",
+      "why": "hand work to a person or session",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 200
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

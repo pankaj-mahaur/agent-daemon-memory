@@ -1,0 +1,101 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you ask which pages your website should have, the menu is too crowded, or you must reorganise a messy site without breaking old links. Gives a page tree, URLs, menus and a redirect table.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "site-architecture",
+  "keywords": [
+    "website structure",
+    "sitemap",
+    "navigation menu",
+    "redirect old urls",
+    "url structure",
+    "information architecture",
+    "page hierarchy",
+    "internal linking",
+    "organise website pages",
+    "where new pages live",
+    "breadcrumbs"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "mermaid-sitemap-templates"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing the search phrase each page targets",
+      "use": "keyword-map"
+    },
+    {
+      "text": "marking up pages with structured data",
+      "use": "schema-markup"
+    },
+    {
+      "text": "producing many templated search pages",
+      "use": "programmatic-seo"
+    },
+    {
+      "text": "building the pages",
+      "use": "ui-build"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "0489664c"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Plan a website's pages, menu, URL structure and internal links. Use when visitors get lost.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Site architecture: pages, menus and URLs",
+  "use_when": [
+    "plan the sitemap for a new website: which pages it needs and what goes in the menu",
+    "the website is a mess with pages everywhere: organise what sits under what, the menu is too crowded and visitors cannot find things",
+    "restructure the site and change URLs without breaking old links or losing search traffic",
+    "we are adding many new pages: decide where they live and how people reach them"
+  ],
+  "version": 1
+}

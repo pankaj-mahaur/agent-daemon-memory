@@ -1,0 +1,91 @@
+{
+  "also": [
+    "frontend"
+  ],
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a screen, page or video passed a look, a screenshot or an upload and you are about to report it works. Six ways that check lies, each with a measurement that does not.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "traps-ui-and-media",
+  "keywords": [
+    "screenshot lies",
+    "narrow screenshot cut off",
+    "phone width shows desktop layout",
+    "video uploaded but black",
+    "clip does not play",
+    "banner image in stylesheet loads late",
+    "focus ring",
+    "contrast on image",
+    "console errors missed",
+    "visual check false pass"
+  ],
+  "kind": "reference",
+  "links": {},
+  "not_for": [
+    {
+      "text": "reviewing the frames and sound of a finished render",
+      "use": null
+    },
+    {
+      "text": "finding the cause of a bug you can already see",
+      "use": "debug-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3e234aca"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "traps",
+  "summary": "Six ways a visual check of a page or video lies. Use when a screenshot or upload looks fine.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "UI and media verification traps",
+  "use_when": [
+    "a screenshot looks right and you want to be sure your visual checks are not lying before you report the page works",
+    "a narrow or phone screenshot looks like the desktop layout with the right side cut off",
+    "a video uploaded without complaint and viewers get a black or frozen picture",
+    "a browser check for focus, console errors or contrast passes, or a banner image moved into CSS now shows up late"
+  ],
+  "version": 1
+}

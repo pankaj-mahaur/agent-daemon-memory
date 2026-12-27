@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "competitive-sweep-journey",
+  "title": "Competitive sweep",
+  "summary": "From public pages of rivals to profiles, comparison pages and sales material.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "research",
+      "marketing",
+      "sales"
+    ]
+  },
+  "members": [
+    {
+      "id": "competitor-profile",
+      "why": "record what rivals charge and claim"
+    },
+    {
+      "id": "competitor-teardown",
+      "why": "study how named products work"
+    },
+    {
+      "id": "competitor-surface-map",
+      "why": "chart rival screens beside yours",
+      "on_demand": true
+    },
+    {
+      "id": "competitor-pages",
+      "why": "write comparison and alternatives pages"
+    },
+    {
+      "id": "sales-collateral",
+      "why": "answer buyers who compare",
+      "optional": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "competitor-profile",
+      "in": "competitors you name",
+      "out": "profiles",
+      "stop": "public pages only; facts have source and date"
+    },
+    {
+      "n": 2,
+      "member": "competitor-teardown",
+      "in": "one flow to compare",
+      "out": "teardown notes",
+      "stop": "the notes say what was seen",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "competitor-pages",
+      "in": "profiles",
+      "out": "comparison page drafts",
+      "stop": "a reader can check every claim"
+    },
+    {
+      "n": 4,
+      "member": "sales-collateral",
+      "in": "profiles and pages",
+      "out": "objection answers and one-pager",
+      "stop": "nothing is published or sent by the agent",
+      "optional": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

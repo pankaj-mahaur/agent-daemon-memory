@@ -1,0 +1,109 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when someone wants a written update on work over a period: daily standup, weekly, monthly or sprint recap, progress report across projects or repos. Read-only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "periodic-review",
+  "keywords": [
+    "status update",
+    "progress report",
+    "recap",
+    "summary",
+    "weekly",
+    "monthly",
+    "standup",
+    "what shipped",
+    "sprint report",
+    "work log"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "catch-up"
+    ]
+  },
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "getting yourself current after time away",
+      "use": "catch-up"
+    },
+    {
+      "text": "a short recap while opening a session",
+      "use": null
+    },
+    {
+      "text": "checking whether it is safe to stop work",
+      "use": null
+    },
+    {
+      "text": "tidying or updating project records",
+      "use": null
+    },
+    {
+      "text": "a quick 'what is left' or 'is it done' on the task in hand",
+      "use": "progress-check"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1e56d1c6"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "review-ledgers",
+  "summary": "Written recap of a day, week, month or sprint across projects or repos. Use when asked for one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Periodic review",
+  "use_when": [
+    "someone asks for a recap of what was done today, this week, this month, this sprint or since the last update",
+    "you need standup notes or a report over a period to send a lead, client or team",
+    "a daily, weekly, monthly or sprint report on finished, underway and blocked work is due",
+    "several projects or repos need one summary of where each stands and which needs attention"
+  ],
+  "version": 1
+}

@@ -1,0 +1,16 @@
+{"schema": 1, "item": "rag-smoke-conversations", "cases": [
+  {"id": "f1", "q": "Give me a handful of scripted chats to check the document bot after each deploy.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want to be sure the knowledge assistant still cites sources and refuses unrelated questions before I ship.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Write a short manual run of dialogues that proves our question answering over documents still works.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "post-change RAG chat check", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "The bot returns irrelevant passages for pricing questions, help me find out why the lookup fails.", "expect": "not", "style": "near-miss", "competitor": "rag-retrieval-diagnosis"},
+  {"id": "f5", "q": "so we swapped the embedding model yesterday and I just want to talk it through a few turns and see nothing broke", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "Answers about refunds come back empty although the policy file is indexed, find the cause.", "expect": "not", "style": "near-miss", "competitor": "rag-retrieval-diagnosis"},
+  {"id": "f6", "q": "Every release something in the chatbot regresses, like follow-up questions losing the topic, and we notice too late.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "What should I type into the docs assistant to verify it after touching the ingestion job?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Which stage is dropping the correct passage before it reaches the model?", "expect": "not", "style": "near-miss", "competitor": "rag-retrieval-diagnosis"},
+  {"id": "n4", "q": "The knowledge bot quotes an outdated page instead of the current one, track down why.", "expect": "not", "style": "near-miss", "competitor": "rag-retrieval-diagnosis"},
+  {"id": "f8", "q": "Need a repeatable pass or fail record showing the retrieval chat behaves on multi-turn questions.", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "Recall got worse after re-indexing, walk me through checking the chunks, filters and ranking.", "expect": "not", "style": "near-miss", "competitor": "rag-retrieval-diagnosis"},
+  {"id": "f9", "q": "Make a smoke test sheet for our support chatbot that answers from product manuals.", "expect": "find", "style": "direct"}
+]}

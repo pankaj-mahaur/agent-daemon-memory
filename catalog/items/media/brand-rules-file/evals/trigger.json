@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "brand-rules-file",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a template for the brand rules our generated images and videos have to follow",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Work out what our company is, who it serves and how it positions itself",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "brand-profile"
+  },
+  {
+   "id": "f2",
+   "q": "I need one sheet saying which faces, product looks and claims are allowed in our media",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Study my old posts and capture how I write so drafts sound like me",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "voice-profile"
+  },
+  {
+   "id": "f3",
+   "q": "Set up the standing do and do not file that every ad clip and picture we make gets checked against",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Keep a log of every generated file with its source and where it was used",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-asset-ledger"
+  },
+  {
+   "id": "f4",
+   "q": "Each generated ad shows the product in a slightly different color and invents claims we never make",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Write a prompt for a banner photo of our water bottle on a desk",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "f5",
+   "q": "Nobody can tell whether we may use a staff member on camera, so every video stalls at release",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Do we have to label this cloned voice advert as AI, and what permission is needed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "synthetic-media-disclosure-and-consent"
+  },
+  {
+   "id": "f6",
+   "q": "I want all our promo content to stay consistent and safe to publish, whoever makes it",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Fix a repeating look for the thumbnails on our video channel",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "thumbnail-theme"
+  },
+  {
+   "id": "f7",
+   "q": "media guidelines template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "What size and length limits does a vertical video have on each app",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "platform-specs"
+  },
+  {
+   "id": "f8",
+   "q": "so um we need somewhere to write what our videos can say and who is allowed to be in them",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "Write down the design and preview facts for our web interface",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "ui-context-card"
+  },
+  {
+   "id": "f9",
+   "q": "Make a fill-in record of approved wording, sound, visuals and sign-off before anything goes out",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Look over this finished clip and tell me what is wrong with it before posting",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contact-sheet"
+  },
+  {
+   "id": "f10",
+   "q": "Create a media rules document for our brand with sections for people, product and release",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Which narration settings suit a calm explainer versus an energetic promo",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "voice-settings-by-style"
+  }
+ ]
+}

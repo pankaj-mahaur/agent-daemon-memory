@@ -1,0 +1,94 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a rebuilt, migrated or redesigned web page does not look like the old site, design mockup or layout rules: compares section by section across screen widths and classes every difference.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "section-parity",
+  "keywords": [
+    "visual parity",
+    "match the design mockup",
+    "pixel perfect",
+    "old vs new site",
+    "layout rules",
+    "side by side compare",
+    "spacing and fonts",
+    "screen widths",
+    "follow finished page",
+    "section by section",
+    "looks different",
+    "rebuild"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "parity-run"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "a first build from design frames with approvals",
+      "use": null
+    },
+    {
+      "text": "feature-for-feature parity between platforms",
+      "use": "parity-run"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4751fc94"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Compare a rebuilt page with the old site or mockup, block by block. Use when pages must look the same.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Section parity: match a reference",
+  "use_when": [
+    "the built page does not look like the design mockup, with spacing, fonts or type off",
+    "check the new site against the old one side by side so nothing is missing or moved after a migration",
+    "bring a redesign in line with the written layout rules on mobile, tablet and desktop widths",
+    "other product pages should follow the one already finished"
+  ],
+  "version": 1
+}

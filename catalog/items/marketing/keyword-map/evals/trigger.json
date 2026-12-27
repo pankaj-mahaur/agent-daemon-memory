@@ -1,0 +1,22 @@
+{"schema": 1, "item": "keyword-map", "cases": [
+  {"id": "f1", "q": "Map search queries to every page on our site so each one has a single target.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I need to decide which phrase belongs to which URL across the whole docs section.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Two of our articles keep swapping places for the same search and neither does well.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "We are about to reorganise the navigation and I want to know what each new page should rank for.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Google shows the wrong page of ours for our main term.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "I want a clear sheet of intent, target term and owning page, plus gaps where no page exists yet.", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "assign keywords to pages", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "right so we've got like sixty blog posts and I think a bunch are competing with each other, can you sort out who owns what", "expect": "find", "style": "dictated"},
+  {"id": "f9", "q": "Cluster this list of search terms by intent and place each group on an existing or missing page.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Make a query-to-page plan for the product section.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Some old articles are losing clicks; tell me whether to keep, merge or retire each one.", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n2", "q": "These posts ranked well last year and are sliding now, so what should happen to each?", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n3", "q": "Two ageing guides cover nearly the same ground and both are fading; should one absorb the other?", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n4", "q": "Go through our stale pages and say which are worth updating and which to delete.", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n5", "q": "Search visits to the tutorial archive keep shrinking month after month; give a verdict per URL.", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n6", "q": "Decide if this outdated comparison article gets rewritten, redirected or removed.", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n7", "q": "We have years of blog posts with almost no traffic left and need a pruning decision.", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n8", "q": "For every declining page in this export, recommend an action and the redirect if any.", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "n9", "q": "Our best article from long ago is slowly dying and I want to know whether to save it.", "expect": "not", "style": "symptom", "competitor": "content-refresh"},
+  {"id": "n10", "q": "prune decaying content", "expect": "not", "style": "terse", "competitor": "content-refresh"}
+]}

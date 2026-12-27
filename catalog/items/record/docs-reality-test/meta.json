@@ -1,0 +1,85 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need to know whether a docs audit or checker really catches drift. Ten plants for a scratch copy, each with expected finding, check and undo.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "docs-reality-test",
+  "keywords": [
+    "doc drift",
+    "test docs audit",
+    "seeded faults",
+    "docs checker",
+    "stale docs",
+    "mutation test"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "finding and fixing the stale docs in a real project",
+      "use": null
+    },
+    {
+      "text": "updating docs after a change you just made",
+      "use": "docs-update"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "c538e089"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "doc-upkeep",
+  "summary": "Ten planted doc-drift faults to score an audit or checker on a scratch copy. Use when you need proof that a docs check catches anything.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Docs reality test",
+  "use_when": [
+    "a docs audit, checker script or review agent reports all clear and you want proof it can fail",
+    "you are building or tuning a documentation check and need known faults to score it",
+    "you are comparing two ways of checking docs against code"
+  ],
+  "version": 1
+}

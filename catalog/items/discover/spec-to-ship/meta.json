@@ -1,0 +1,94 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a rough idea or approved requirements must be taken all the way to a release, or a half-finished feature resumed at the right stage. Each stage leaves a file and stops for you.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "spec-to-ship",
+  "keywords": [
+    "idea to production",
+    "start to finish",
+    "end to end delivery",
+    "spec to release",
+    "build the whole feature",
+    "which stage are we at",
+    "resume where we stopped",
+    "ship the feature",
+    "get it live",
+    "concept to users",
+    "stage by stage",
+    "from approved requirements"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "not_for": [
+    {
+      "text": "releasing a branch that is already finished",
+      "use": null
+    },
+    {
+      "text": "writing only a plan",
+      "use": null
+    },
+    {
+      "text": "a one-file fix or rename",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "21de7111"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "Take a feature from idea or approved spec to released, stage by stage. Use when end to end.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Spec to ship",
+  "use_when": [
+    "build this whole feature from start to finish, from a rough idea until users have it",
+    "the spec or requirements document is approved, so take it from there through build, review and release",
+    "we keep losing track of which stage a feature reached between sessions and want to resume where it stopped",
+    "I want this feature actually shipped and live in production, not just designed or planned on paper"
+  ],
+  "version": 1
+}

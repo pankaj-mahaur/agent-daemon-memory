@@ -1,14 +1,43 @@
 {
-  "schema": 1,
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Text and the words it is found by reworded; behaviour unchanged.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for changing a live server without breaking it (upgrade, config edit, new service, limit, cleanup): audit, back up, change one thing, check the other sites, write the runbook. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "server-change",
+  "keywords": [
+    "live server",
+    "production server",
+    "server config change",
+    "upgrade server",
+    "planned maintenance",
+    "maintenance window",
+    "rollback plan",
+    "runbook",
+    "backup first",
+    "add a service",
+    "server cleanup"
+  ],
   "kind": "preset",
-  "title": "Server change",
-  "summary": "Plan one deliberate change on a live server and verify it. Use when changing a live server.",
-  "description": "Change something on a live server on purpose without breaking it: audit first, name the risks, back up, change one thing, verify every neighbour, write the runbook. Typed only.",
-  "use_when": [
-    "a live server has to be changed on purpose",
-    "a production service's settings or size have to be modified in a controlled way",
-    "you want to upgrade, resize or reconfigure a production box without breaking the other sites on it"
+  "needs": [
+    "shell"
   ],
   "not_for": [
     {
@@ -18,54 +47,52 @@
     {
       "text": "the safe way to run single commands on a server",
       "use": "server-ops-safety"
+    },
+    {
+      "text": "releasing a new version of your application",
+      "use": "ship-it"
+    },
+    {
+      "text": "upgrading a pinned code dependency with proof",
+      "use": "upgrade-train"
     }
   ],
-  "keywords": ["production server", "planned maintenance", "rollback plan", "runbook", "upgrade", "migrate host", "config change", "live server", "backup first", "maintenance window", "production settings"],
-  "category": "ship",
-  "sub": "servers-and-infra",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "operate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "shell"
-  ],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "90256b8f"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "servers-and-infra",
+  "summary": "Change a config, version or service on a live server without breaking it. Use when changing production.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Server change",
+  "use_when": [
+    "you have to upgrade a runtime or change a config on a live server",
+    "you want to add a service or change a resource limit on a production machine",
+    "you want to upgrade, resize or reconfigure a production box without breaking the other sites on it",
+    "a planned server change needs a backup, a rollback and a runbook"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

@@ -1,0 +1,98 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when advice written down earlier may have expired: test each saved gotcha, workaround, note and rule against the project after a refactor or upgrade, and propose what to retire.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "retest-lessons",
+  "keywords": [
+    "revalidate",
+    "old lessons",
+    "recorded pitfalls",
+    "still reproduce",
+    "still true",
+    "check saved learnings",
+    "outdated gotcha",
+    "no longer behaves that way",
+    "is the workaround still needed",
+    "after a big refactor",
+    "monthly check",
+    "obsolete notes"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "facts-recheck",
+      "tune-up"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "merging notes that repeat each other",
+      "use": null
+    },
+    {
+      "text": "re-checking prices, limits or other outside facts",
+      "use": "facts-recheck"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "77cc9dff"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "memory-upkeep",
+  "summary": "Re-verify old lessons: see which pitfalls still reproduce. Use when they may be stale.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Retest lessons and recorded pitfalls",
+  "use_when": [
+    "much of the code was restructured and the saved lessons may not match it any more",
+    "a gotcha we noted mentions a file or behaviour that is not like that anymore",
+    "you want a monthly check that what was learned on the project still holds",
+    "you want to go through saved notes and rules and drop the obsolete ones"
+  ],
+  "version": 1
+}

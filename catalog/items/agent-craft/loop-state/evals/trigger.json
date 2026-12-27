@@ -1,0 +1,22 @@
+{"schema": 1, "item": "loop-state", "cases": [
+  {"id": "f1", "q": "I need a state file for a loop that keeps running until the job is done", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "write a session log summarising what we did today", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f2", "q": "the agent forgets where it was after context resets during a repeat-until-done run", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "tell me where the project stands right now", "expect": "not", "style": "near-miss", "competitor": "progress-check"},
+  {"id": "f3", "q": "template to track the queue and iteration log of a long autonomous run", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "write a brief for a builder to implement part two of the plan", "expect": "not", "style": "near-miss", "competitor": "part-brief"},
+  {"id": "f4", "q": "how do I let a fresh session pick up an unfinished loop", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "this flaky test fails one run in ten, loop it until we find the cause", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "f5", "q": "give me a file to record each iteration and when the run should end", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "set up a cron schedule to run this prompt every five minutes", "expect": "not", "style": "near-miss", "competitor": "preset-recipes"},
+  {"id": "f6", "q": "my overnight run loses memory, what should it write down to survive that", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "manage state in my React app with a reducer", "expect": "not", "style": "near-miss", "competitor": "agentic-engineering"},
+  {"id": "f7", "q": "okay so uh set up the contract and queue before I start looping on these failures", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "record a lesson from this project so other projects can reuse it", "expect": "not", "style": "near-miss", "competitor": "cross-project-lessons-seed"},
+  {"id": "f8", "q": "where should a recurring fix loop keep its progress between passes", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "write standing orders on what the agent must never touch", "expect": "not", "style": "near-miss", "competitor": "autonomy-contract"},
+  {"id": "f9", "q": "fields for a loop state file", "expect": "find", "style": "terse"},
+  {"id": "n9", "q": "turn this spreadsheet export into a JSON file", "expect": "not", "style": "direct", "competitor": "extraction-method-pick"},
+  {"id": "f10", "q": "keep a durable record so a looping agent knows what is left and when to stop", "expect": "find", "style": "goal"},
+  {"id": "n10", "q": "what is a good recipe for dinner tonight", "expect": "not", "style": "direct", "competitor": "research"}
+]}

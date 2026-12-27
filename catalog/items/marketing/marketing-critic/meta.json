@@ -1,0 +1,94 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use for a critique of a headline, landing page, launch email, ad or campaign before it ships. Reads only, judges as several readers and lists fixes.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "marketing-critic",
+  "keywords": [
+    "critique landing page",
+    "second opinion",
+    "score my copy",
+    "reader panel",
+    "marketing review",
+    "email draft feedback"
+  ],
+  "kind": "agent",
+  "needs": [
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "editing or rewriting the text itself",
+      "use": "edit-sweeps"
+    },
+    {
+      "text": "a full audit of a live site",
+      "use": null
+    },
+    {
+      "text": "measuring results with an experiment",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "e01371a8"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "content-and-social",
+  "summary": "Read-only critic that judges marketing drafts. Use when a page or email is about to ship.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [
+      "lens",
+      "panel"
+    ],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Marketing critic",
+  "use_when": [
+    "a landing, pricing or sales page, launch email, ad or campaign plan needs an outside opinion before it ships",
+    "a page gets visits but few people act and you want a clear verdict",
+    "a revised draft must be judged again by the same readers as last time"
+  ],
+  "version": 1
+}

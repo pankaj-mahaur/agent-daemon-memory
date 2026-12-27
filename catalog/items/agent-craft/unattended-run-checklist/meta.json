@@ -1,0 +1,91 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an agent or job will run on its own, such as overnight or on a schedule, and should not stall on a prompt, overspend or do damage. A list of limits, permissions and checks.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "unattended-run-checklist",
+  "keywords": [
+    "unattended run",
+    "overnight",
+    "leave it running",
+    "while away",
+    "unsupervised",
+    "waiting on a prompt",
+    "permission prompt",
+    "budget cap",
+    "background job",
+    "scheduled job",
+    "cron",
+    "stop file"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "writing the goal, stop check, budget and state file of a loop",
+      "use": "loop-state"
+    },
+    {
+      "text": "pricing and capping billed services",
+      "use": "spend-guard"
+    },
+    {
+      "text": "resuming long work after a limit or hand-over",
+      "use": "long-run-continuity"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "82beb9a5"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Pre-flight checklist for work left running with nobody watching. Use when you will be away.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist",
+      "guard"
+    ],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Unattended run checklist",
+  "use_when": [
+    "you are off to sleep or away and the work should continue without harm",
+    "you want to know what to set up before an agent works without supervision",
+    "setting up a scheduled, recurring, background or remote job",
+    "an earlier run sat waiting on a permission prompt, spent the budget or produced nothing useful"
+  ],
+  "version": 1
+}

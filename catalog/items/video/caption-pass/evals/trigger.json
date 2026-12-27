@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "caption-pass",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Make subtitles for this finished narrated video.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Halfway through the video the text on screen starts lagging behind what is being said.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want every spoken word to be readable for people watching with the sound off.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "Check the subtitle file I already have against the actual spoken track.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I trimmed a few pauses out of the recording after the on-screen text was timed. Sort the timing out.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "You can clearly hear a sentence near the end that never shows up in the written transcript.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f7",
+   "q": "A couple of names are spelled wrong in the text under my video and some lines flash by too fast.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f8",
+   "q": "subtitle this voiceover",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "hey can you take the final edit and get the captions onto it and make sure they match what I say",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "I need an SRT file for this finished podcast clip.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Write a narration script for this demo and turn it into speech.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "tts-voiceover-craft"
+  },
+  {
+   "id": "n2",
+   "q": "The music drowns out the voice in places; balance the levels.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "audio-mix-for-video"
+  },
+  {
+   "id": "n3",
+   "q": "Make one grid image of frames from my captioned export so I can eyeball the layout.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contact-sheet"
+  },
+  {
+   "id": "n4",
+   "q": "Cut the dead air and the false starts out of my raw talking recording.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "n5",
+   "q": "The subtitles are fine now; make a short vertical reel about our latest release.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "release-notes-video"
+  },
+  {
+   "id": "n6",
+   "q": "I dictated this message and it came out garbled; turn it into clean text.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dictation-edit"
+  },
+  {
+   "id": "n7",
+   "q": "Turn this rambling voice memo transcript into a post that sounds like me.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "draft-in-voice"
+  },
+  {
+   "id": "n8",
+   "q": "Put together the notes and outline for the next podcast episode.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "podcast-episode"
+  },
+  {
+   "id": "n9",
+   "q": "Our explainer needs animated diagrams with labels that appear as the narrator speaks.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "explainer-animation"
+  },
+  {
+   "id": "n10",
+   "q": "Plan the storyboard and look for a new video before anything gets rendered.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-design-spec"
+  }
+ ]
+}

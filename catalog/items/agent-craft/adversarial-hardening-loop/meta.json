@@ -1,0 +1,84 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a deny-only guard, such as a command or path blocker, must get stronger. Runs rounds: fix, fresh-agent attack, probe-by-probe comparison with the previous version.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "adversarial-hardening-loop",
+  "keywords": [
+    "harden guard",
+    "red team hook",
+    "bypass",
+    "blocklist",
+    "probe comparison",
+    "security guard"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "subagents",
+    "shell",
+    "git",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "writing fences or standing rules as text",
+      "use": "autonomy-contract"
+    },
+    {
+      "text": "agreeing what an agent may do alone",
+      "use": "autonomy-contract"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5850216e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Harden a deny-only guard in attack rounds. Use when a command or path blocker must hold.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Adversarial hardening loop",
+  "use_when": [
+    "a command or path blocker has a hole or was never attacked",
+    "a guard change must be proven no weaker than the version before it"
+  ],
+  "version": 1
+}

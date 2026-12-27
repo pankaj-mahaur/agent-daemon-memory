@@ -1,0 +1,12 @@
+{"schema": 1, "item": "review-generation", "cases": [
+  {"id":"f1","q":"How do I get more customers to leave ratings for our app?","expect":"find","style":"direct"},
+  {"id":"n1","q":"Set up our business profile and get the opening hours and address right on the maps.","expect":"not","style":"near-miss","competitor":"local-seo"},
+  {"id":"f2","q":"We want a steady habit of asking clients for public feedback once the work is delivered.","expect":"find","style":"paraphrase"},
+  {"id":"n2","q":"Design the onboarding and win back email sequence for new subscribers.","expect":"not","style":"near-miss","competitor":"email-lifecycle"},
+  {"id":"f3","q":"Our listing on the software comparison site has two reviews and both are years old.","expect":"find","style":"symptom"},
+  {"id":"n3","q":"Plan a free download we can offer in exchange for email signups.","expect":"not","style":"near-miss","competitor":"lead-magnet-formats"},
+  {"id":"f4","q":"I want our product page to collect fresh, honest ratings every month.","expect":"find","style":"goal"},
+  {"id":"n4","q":"Write a few ad headlines that mention our five star rating.","expect":"not","style":"direct","competitor":"ad-copy-templates"},
+  {"id":"f5","q":"ask customers for stars","expect":"find","style":"terse"},
+  {"id":"f6","q":"after we close a support ticket I want to send a little message asking them to review us, how should that work","expect":"find","style":"dictated"}
+]}

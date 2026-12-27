@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "task-preflight",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "before you write any code, read what this project says to read first",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "I have taken over this codebase, set up the assistant for it over the next few sessions",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboard"
+  },
+  {
+   "id": "f2",
+   "q": "the output completely ignored a rule that was already written down in our docs",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "where does the work stand since yesterday",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bearings"
+  },
+  {
+   "id": "f3",
+   "q": "check the house rules for this repo ahead of producing the deliverable",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "write the rules file that tells the agent how this project works",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "instruction-file"
+  },
+  {
+   "id": "f4",
+   "q": "new session, I need a landing page copy, load the required project guidance before drafting",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "give me a where-are-we table before we continue",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bearings"
+  },
+  {
+   "id": "f5",
+   "q": "I want the first real piece of work today to follow our conventions from the start",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "explain how the payment module is laid out before I touch it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  },
+  {
+   "id": "f6",
+   "q": "preflight before building",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "our instruction file is bloated, cut it down",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "instruction-file"
+  },
+  {
+   "id": "f7",
+   "q": "alright before you start designing this screen um go through whatever the project wants you to read",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "continue getting a new teammate set up on this project",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboard"
+  },
+  {
+   "id": "f8",
+   "q": "you used the wrong naming again even though the contributing notes spell it out",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n8",
+   "q": "write a handoff so tomorrow's session can continue this",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "phase-handoff"
+  },
+  {
+   "id": "f9",
+   "q": "run the pre work checklist for this repository then add the data export script",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "is the project healthy before edits begin, which module owns this behaviour",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  },
+  {
+   "id": "f10",
+   "q": "do the required reading and then write the migration",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "we are done for the day, close the session cleanly",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bearings"
+  }
+ ]
+}

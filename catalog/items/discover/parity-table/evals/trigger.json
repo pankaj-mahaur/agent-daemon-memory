@@ -1,0 +1,22 @@
+{"schema": 1, "item": "parity-table", "cases": [
+  {"id": "f1", "q": "give me a table to line up every behaviour of our settings screen against the old desktop version", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "work through the gaps between our android screen and the iOS one until they behave the same, over several sessions", "expect": "not", "style": "near-miss", "competitor": "parity-run"},
+  {"id": "f2", "q": "I want one sheet that lists what the original product does, row by row, and whether ours matches it yet", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "keep copying the behaviour of that reference product into our inbox, part by part, and check each part as you go", "expect": "not", "style": "near-miss", "competitor": "parity-run"},
+  {"id": "f3", "q": "set out side by side what the web app can do and which of those the phone app still lacks", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "map which rival products cover which areas so we can see where the market is crowded", "expect": "not", "style": "near-miss", "competitor": "competitor-surface-map"},
+  {"id": "f4", "q": "users keep saying the new checkout lost things the old one had, and nobody can say which", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "give me a table to weigh these three hosting providers on cost, speed and lock-in", "expect": "not", "style": "near-miss", "competitor": "option-matrix"},
+  {"id": "f5", "q": "we need a written record of each feature of the reference tool with our status next to it", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "capture screenshots before and after my CSS edit and check other widths did not shift", "expect": "not", "style": "near-miss", "competitor": "before-after-visual-check"},
+  {"id": "f6", "q": "every week someone finds another small thing the rebuilt editor does differently from the legacy one", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "score these two queue designs against our criteria so the pick is written down", "expect": "not", "style": "near-miss", "competitor": "option-matrix"},
+  {"id": "f7", "q": "before we retire the old admin panel I want to be sure nothing it did gets dropped", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "I changed the header spacing, show a visual proof for the reviewer that nothing else moved", "expect": "not", "style": "near-miss", "competitor": "before-after-visual-check"},
+  {"id": "f8", "q": "feature parity checklist template", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "which of the competing note apps overlap with us, surface by surface", "expect": "not", "style": "direct", "competitor": "competitor-surface-map"},
+  {"id": "f9", "q": "um so I need like a grid you know old app on one side new app on the other and what matches", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "finish porting the whole billing module so it matches the old system, another session may continue it", "expect": "not", "style": "near-miss", "competitor": "parity-run"},
+  {"id": "f10", "q": "make a parity sheet for the export page compared with the previous release", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "comparison grid for picking a database", "expect": "not", "style": "terse", "competitor": "option-matrix"}
+]}

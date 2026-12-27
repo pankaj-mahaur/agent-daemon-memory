@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ai-citation-patterns", "cases": [
+  {"id": "f1", "q": "What makes a page more likely to be quoted as a source by AI answer engines", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "getting cited by chatbots", "expect": "find", "style": "terse"},
+  {"id": "f3", "q": "Competitors show up as sources in AI generated answers and our pages never do", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Run through crawling, indexing and site speed problems that hurt search ranking", "expect": "not", "style": "near-miss", "competitor": "technical-seo-checklist"},
+  {"id": "f4", "q": "I want our documentation to be referenced when people ask an assistant about this topic", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Verify that every reference in this draft really says what the text claims", "expect": "not", "style": "near-miss", "competitor": "claim-proof-checker"},
+  {"id": "f5", "q": "Show content patterns that earn citations in AI search results", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "Audit the whole website for search engine optimisation problems", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "f6", "q": "so how do we get the AI search thing to mention us as a source", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Generate hundreds of landing pages from a data table for search traffic", "expect": "not", "style": "near-miss", "competitor": "programmatic-seo"}
+]}

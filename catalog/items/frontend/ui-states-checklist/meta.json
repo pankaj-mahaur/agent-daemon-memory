@@ -1,0 +1,94 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when building or reviewing a screen that loads or saves data and only the happy path works: what to show while loading, when empty, on errors, offline or without permission, and how to test it.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "ui-states-checklist",
+  "keywords": [
+    "empty state",
+    "loading state",
+    "error state",
+    "ui states",
+    "edge cases",
+    "no results",
+    "slow network",
+    "happy path",
+    "offline",
+    "permission denied",
+    "skeleton",
+    "spins forever"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "form-ux-checklist"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "choosing the visual design of a screen",
+      "use": null
+    },
+    {
+      "text": "form layout and field wording",
+      "use": "form-ux-checklist"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "78ca55c7"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Loading, empty, error, offline, denied and more. Use when only the happy path was built.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "UI states checklist",
+  "use_when": [
+    "you need the states a list, detail, form or chat screen must show",
+    "a screen is blank while waiting, or says nothing when there is no data or a request failed",
+    "no panel in the app should leave someone looking at a blank area",
+    "reviewing a screen where only the happy path was built"
+  ],
+  "version": 1
+}

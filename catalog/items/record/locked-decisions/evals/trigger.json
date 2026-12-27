@@ -1,0 +1,14 @@
+{"schema": 1, "item": "locked-decisions", "cases": [
+  {"id": "f1", "q": "Give me a table of approaches we tried and rejected for the sync layer.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "We have to settle which database to use; work through it and write it up.", "expect": "not", "style": "near-miss", "competitor": "decision-record"},
+  {"id": "f2", "q": "Someone proposes the same failed caching trick every few weeks.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Users keep asking for offline mode and we declined; log why the feature was refused.", "expect": "not", "style": "near-miss", "competitor": "out-of-scope-log"},
+  {"id": "f3", "q": "Record settled points per area, with the evidence and what would justify reopening them.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Go through long settled choices and verify the facts behind them are still true.", "expect": "not", "style": "near-miss", "competitor": "decision-review"},
+  {"id": "f4", "q": "rejected approaches table", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "Keep one running list of traps that cost someone time, each with its fix.", "expect": "not", "style": "near-miss", "competitor": "gotcha-ledger"},
+  {"id": "f5", "q": "I need a sheet that stops new sessions retrying things that already failed in a trial.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Template for one numbered record explaining a single choice.", "expect": "not", "style": "near-miss", "competitor": "adr"},
+  {"id": "f6", "q": "I want nobody to suggest the old build setup again unless something has changed.", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Bundle the open questions into one document my lead can answer in one sitting.", "expect": "not", "style": "direct", "competitor": "decision-pack"}
+]}

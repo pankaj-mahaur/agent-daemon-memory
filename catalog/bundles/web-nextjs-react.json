@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "id": "web-nextjs-react",
+  "title": "Next.js and React",
+  "summary": "Build Next.js and React apps: framework notes, component and form rules, tests, speed, security and deploy.",
+  "form": [],
+  "fit": {
+    "stack": [
+      "nextjs",
+      "react"
+    ],
+    "field": [
+      "web"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "nextjs": 0.6,
+      "react": 0.5,
+      "web": 0.1
+    },
+    "min": 0.6
+  },
+  "members": [
+    {
+      "id": "react-ui-patterns",
+      "why": "place state, stop re-renders, get effects and forms right"
+    },
+    {
+      "id": "stack-implementation-cards",
+      "why": "find where code goes and what to reuse"
+    },
+    {
+      "id": "nextjs-version-notes",
+      "why": "check which facts fit the installed version"
+    },
+    {
+      "id": "stack-defaults",
+      "why": "apply the quality defaults",
+      "on_demand": true
+    },
+    {
+      "id": "component-authoring-contract",
+      "why": "write components callers can restyle"
+    },
+    {
+      "id": "shadcn-tailwind-ui",
+      "why": "add and extend interface components",
+      "on_demand": true
+    },
+    {
+      "id": "ui-states-checklist",
+      "why": "cover loading, empty, error and success states"
+    },
+    {
+      "id": "form-ux-checklist",
+      "why": "check labels, validation and submit behaviour"
+    },
+    {
+      "id": "js-ts-testing-kit",
+      "why": "write and repair unit tests and mocks"
+    },
+    {
+      "id": "e2e-playwright-kit",
+      "why": "write browser tests that do not flake"
+    },
+    {
+      "id": "responsive-images",
+      "why": "serve the right size and format"
+    },
+    {
+      "id": "bundle-size-budget",
+      "why": "keep script size within a limit"
+    },
+    {
+      "id": "stack-security-overlays",
+      "why": "harden server actions, routes and settings"
+    },
+    {
+      "id": "diagnose-fetch-failure",
+      "why": "find why the page's request fails",
+      "on_demand": true
+    },
+    {
+      "id": "web-perf-pass",
+      "why": "measure and fix a slow page",
+      "on_demand": true
+    },
+    {
+      "id": "vps-node-deploy",
+      "why": "deploy and roll back on one server",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

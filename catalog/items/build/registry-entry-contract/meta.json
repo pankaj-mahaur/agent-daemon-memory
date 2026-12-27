@@ -1,0 +1,96 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when adding another provider, model, role, status or option to a list the code defines, such as a registry, enum or allow-list, so the type, the UI and the server all get it.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "registry-entry-contract",
+  "keywords": [
+    "model registry",
+    "add a new provider",
+    "add one more role",
+    "roles table in code",
+    "half registered",
+    "allow-list",
+    "new enum option",
+    "new status value",
+    "union type drift",
+    "add to the registry",
+    "as const satisfies"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "copying a whole feature and its wiring",
+      "use": "clone-pattern"
+    },
+    {
+      "text": "designing a new API",
+      "use": null
+    },
+    {
+      "text": "writing the reusable checklist for a repeating change",
+      "use": "touchpoint-recipe"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "207b174e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Add a provider, model, role or option in code so no list is missed. Use when adding one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Add an entry to a registry, enum or list",
+  "use_when": [
+    "you are adding one more role, provider or model to a table in code and nothing may be missed",
+    "a new id must be impossible to half register",
+    "you add a new option and the server rejects it although the dropdown offers it",
+    "the type, the label list and the server allow-list have drifted apart"
+  ],
+  "version": 1
+}

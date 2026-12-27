@@ -1,0 +1,96 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need what an auditor asks and samples under GDPR, ISO 27001, SOC 2, ISO 13485 with the US device rule, the EU AI Act or ISO 42001.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "legal",
+    "review_every_days": 180,
+    "verify_hint": "Check clause numbers, figures and dates in the current text."
+  },
+  "gate": [],
+  "id": "framework-audit-cards",
+  "keywords": [
+    "gdpr audit",
+    "iso 27001",
+    "soc 2",
+    "iso 13485",
+    "eu ai act",
+    "iso 42001",
+    "qmsr"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "frameworks-map",
+      "compliance-templates",
+      "audit-prep"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "which frameworks apply to a company",
+      "use": "frameworks-map"
+    },
+    {
+      "text": "running a readiness check end to end",
+      "use": "audit-prep"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b93b55ce"
+    ],
+    "origin": "adapted",
+    "parents": 7,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "compliance-frameworks",
+  "summary": "Auditor questions, sampling and hard rules for six frameworks. Use when one audit is named.",
+  "tags": {
+    "field": [
+      "software",
+      "compliance"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Framework audit cards",
+  "use_when": [
+    "an audit of a named framework is coming and you need its questions and samples",
+    "you need to check a hard rule or evidence item before an audit"
+  ],
+  "version": 1
+}

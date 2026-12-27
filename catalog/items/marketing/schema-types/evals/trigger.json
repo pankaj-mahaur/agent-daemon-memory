@@ -1,0 +1,14 @@
+{"schema": 1, "item": "schema-types", "cases": [
+  {"id": "f1", "q": "which structured data type fits a recipe page versus a how-to page", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "schema.org type for pricing page", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "write the JSON-LD for this article page and add it to the template", "expect": "not", "style": "near-miss", "competitor": "schema-markup"},
+  {"id": "f3", "q": "I added FAQ markup weeks ago and no rich result ever shows up, is that type still supported", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "what kinds of markup can still earn a fancy search listing for a local business site", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "my client expects star ratings in Google from our markup, which page types even qualify", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "I want to pick the right markup for each kind of page on our site before anyone writes code", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "check that the facts inside our structured data match what the page visibly says", "expect": "not", "style": "near-miss", "competitor": "schema-markup"},
+  {"id": "n3", "q": "run through crawlability, canonicals, sitemaps and markup errors before we ship the site", "expect": "not", "style": "near-miss", "competitor": "technical-seo-checklist"},
+  {"id": "f7", "q": "uh we have like product pages and event pages, what schema should each one be using", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "has Google dropped any rich snippet formats that I should stop bothering with", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "design the database tables and column types for our analytics events", "expect": "not", "style": "near-miss", "competitor": "analyst-schema"}
+]}

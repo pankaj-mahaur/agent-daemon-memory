@@ -1,0 +1,12 @@
+{"schema": 1, "item": "parallel-builder-rules", "cases": [
+  {"id": "f1", "q": "I am about to run several coding agents at once; what ground rules should each builder follow?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Two agents working side by side keep overwriting each other's edits.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Install a hook that physically blocks a session from writing outside its own folders.", "expect": "not", "style": "near-miss", "competitor": "lane-fence-hook"},
+  {"id": "f3", "q": "Let four builders work in one repository without stepping on shared files or breaking each other.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Write the task message I will hand to one helper agent to investigate this module.", "expect": "not", "style": "near-miss", "competitor": "agent-brief"},
+  {"id": "f4", "q": "Set the conduct each worker must keep when many of them build at the same time.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "rules for concurrent builders", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Describe the next slice of the feature so one builder knows its scope and done criteria.", "expect": "not", "style": "near-miss", "competitor": "part-brief"},
+  {"id": "f6", "q": "so we are splitting this into lanes with multiple agents what should all of them never do", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Which git branch naming and commit message style should this project use?", "expect": "not", "style": "near-miss", "competitor": "git-branching-and-commits"}
+]}

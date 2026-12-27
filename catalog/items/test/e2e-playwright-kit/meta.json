@@ -1,0 +1,101 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing or fixing Playwright end-to-end tests: flaky or CI-only failures, locators, waiting, reusing sign-in, traces and the pipeline job.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "Playwright Test"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "e2e-playwright-kit",
+  "keywords": [
+    "playwright",
+    "end to end tests",
+    "flaky e2e",
+    "storage state",
+    "page object",
+    "trace viewer",
+    "test locators"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "unit or component tests",
+      "use": "js-ts-testing-kit"
+    },
+    {
+      "text": "a one-off manual check of a page in a browser",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "69589556"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "js-ts-testing-kit",
+      "note": "use for unit, component and network-mocked tests"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-test-kits",
+  "summary": "Playwright waits, auth and flakes. Use when fixing browser tests. Not for units, use js-ts-testing-kit.",
+  "tags": {
+    "field": [
+      "software",
+      "web"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "playwright",
+      "typescript"
+    ]
+  },
+  "tier": "curated",
+  "title": "Playwright end-to-end kit",
+  "use_when": [
+    "you add end-to-end tests to a web app",
+    "browser tests fail at random or only in CI",
+    "you want tests to reuse a sign-in or to keep traces from a pipeline"
+  ],
+  "version": 1
+}

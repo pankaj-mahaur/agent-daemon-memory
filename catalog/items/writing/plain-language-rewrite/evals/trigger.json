@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "item": "plain-language-rewrite",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Rewrite this notice in plain language so people outside our field can follow it, without losing any facts.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Readers who are new to the subject keep writing back because they cannot work out what our letter asks them to do.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "Which shorter word can I use instead of utilise, commence and in order to?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "plain-english-swaps"
+  },
+  {
+   "id": "f3",
+   "q": "I want the general public to understand these instructions, but every date, amount and condition has to stay exactly right.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "Turn this expert explanation into something a newcomer can understand, and keep the warnings intact.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "This draft reads padded and vague. Mark what is wrong, line by line, before I send it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "copy-editor"
+  },
+  {
+   "id": "f5",
+   "q": "plain language version of this policy",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "um okay so this form text is really hard to understand, can you make it simple for people who aren't lawyers",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n3",
+   "q": "My article draft is finished. Take it through a full edit, one pass after another, before it goes out.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "edit-sweeps"
+  },
+  {
+   "id": "f7",
+   "q": "Our help page is full of insider terms and long sentences; reword it for someone who has never used the service.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "People with different backgrounds have to act on this announcement. Make it easy to read and check nothing changed in meaning.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Set up a script that applies the same style rule to every document and passes or fails it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prose-check"
+  },
+  {
+   "id": "f9",
+   "q": "My relatives got this letter and none of them can tell what it means. Can you say it in everyday words?",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "The work is blocked and I need to tell my manager. Give me the wording of a short message.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stakeholder-message"
+  },
+  {
+   "id": "f10",
+   "q": "Simplify the wording of this consent text for readers whose first language is not English, with all conditions preserved.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n6",
+   "q": "I dictated a rough block for an outreach note. Clean it up so it still sounds like me.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "draft-in-voice"
+  }
+ ]
+}

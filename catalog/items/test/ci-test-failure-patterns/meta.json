@@ -1,0 +1,81 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when tests pass locally but fail on CI, or fail on one OS or in Docker only. Lookup table of symptom, cause and fix for paths, line endings, timeouts, environment and shell differences.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "ci-test-failure-patterns",
+  "keywords": [
+    "ci only failure",
+    "windows runner",
+    "macos tmp",
+    "musl",
+    "cross platform"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "a test that fails at random on one machine",
+      "use": null
+    },
+    {
+      "text": "a failing build or install",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7bab6561"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "traps",
+  "summary": "Symptom, cause and fix rows for CI-only test failures. Use when a runner disagrees.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "CI test failure patterns",
+  "use_when": [
+    "tests pass locally, on my machine or laptop, but fail or are failing in CI, GitHub Actions, the pipeline, runner or build server, why",
+    "a test fails only on Windows, macOS, Mac, Linux, Ubuntu or Alpine but works on the other operating system",
+    "it breaks because of file paths, backslash, symlink, letter case, CRLF line endings, permissions, time zone, date, locale, temp directory, port, shell or a missing environment variable",
+    "a test job hangs, times out, is slow, runs out of memory or crashes only on the CI runner or inside a Docker container"
+  ],
+  "version": 1
+}

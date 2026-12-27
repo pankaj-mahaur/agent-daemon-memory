@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "id": "data-ml",
+  "title": "Data analysis and ML",
+  "summary": "Check numbers, choose charts, plan tracking and A/B tests, train and evaluate models, and share results safely.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "data-ml",
+      "ai-apps"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "data-ml": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "eval-spec",
+      "why": "write pass criteria first",
+      "on_demand": true
+    },
+    {
+      "id": "decision-record",
+      "why": "record what the analysis led to and why",
+      "on_demand": true
+    },
+    {
+      "id": "experiment-plan",
+      "why": "plan an A/B test and read it"
+    },
+    {
+      "id": "tracking-plan",
+      "why": "define events and metrics per decision"
+    },
+    {
+      "id": "eval-set-build",
+      "why": "build test examples, graders and splits",
+      "on_demand": true
+    },
+    {
+      "id": "extraction-method-pick",
+      "why": "decide between a model and plain rules",
+      "on_demand": true
+    },
+    {
+      "id": "report-build",
+      "why": "build a report with charts"
+    },
+    {
+      "id": "chart-picker",
+      "why": "choose a chart for the question and data",
+      "on_demand": true
+    },
+    {
+      "id": "ml-training-hygiene",
+      "why": "keep training correct and repeatable",
+      "on_demand": true
+    },
+    {
+      "id": "checks-that-can-lie",
+      "why": "see if a passing check tested anything",
+      "on_demand": true
+    },
+    {
+      "id": "redact-before-share",
+      "why": "remove secrets and personal data",
+      "on_demand": true
+    },
+    {
+      "id": "serverless-gpu-ops",
+      "why": "deploy a model to serverless GPUs",
+      "optional": true,
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

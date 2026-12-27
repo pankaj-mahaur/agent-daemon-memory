@@ -1,0 +1,94 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when many skills say the same thing and it belongs in one always-on rules or instructions file, or that file has fallen behind your skills. Extracts shared principles and drafts the text.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "rules-distill",
+  "keywords": [
+    "skills into rules",
+    "rules file",
+    "instructions file",
+    "same advice in several skills",
+    "duplicated guidance",
+    "consolidate",
+    "common principles",
+    "distill",
+    "standing rules",
+    "always-on"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "skill-stocktake",
+      "enforcement-ladder"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "turning one mistake into one rule or check",
+      "use": "enforcement-ladder"
+    },
+    {
+      "text": "deciding which skills to keep or remove",
+      "use": "skill-stocktake"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "56302f69"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lesson-routing",
+  "summary": "Turn advice repeated across skills into standing rules. Use when the rules file lags behind.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Distill rules from skills",
+  "use_when": [
+    "several skills each say the same thing and it should be written once, as a rule",
+    "the rules file or project instructions are out of date compared with the skills you have added",
+    "you want the common principles pulled out of the whole skill collection",
+    "guidance is duplicated in many places and you want it consolidated into the instructions every session reads"
+  ],
+  "version": 1
+}

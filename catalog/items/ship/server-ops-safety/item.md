@@ -1,49 +1,64 @@
 ---
 name: server-ops-safety
-description: "Use for hands-on work on a Linux server over SSH: process managers, systemd, nginx, env files, permissions, manual deploys, killing processes, limits. Failure modes and the safe way."
+description: "Use for hands-on SSH work on a Linux server: systemd, nginx, process managers, env files, file permissions, killing processes, limits, manual deploys. What breaks, and how to do it safely."
 ---
 
 # Server ops safety: commands that look harmless
 
-Each rule here comes from a failure that happened on a real box. None of the commands looked dangerous when typed.
+Each rule below covers a command that looks safe to type and can still take a service down, lose data or expose a secret.
 
 ## When to use
 
-Before running anything on a server that restarts a service, changes an env file or a permission, kills a process, uploads files, or sets a limit. If users are already affected by an outage, stabilise that first and use this for the individual steps.
+Read this ahead of any server action that restarts a service, edits an env file or a permission, ends a process, uploads files or sets a limit. During an outage that users can feel, get things stable first and apply these rules to each separate step.
 
-## Procedure
+## Not for
 
-1. **Connect by hostname or SSH alias**, never a raw IPv4 address. On an IPv6-only network a bare IPv4 literal times out and looks exactly like a firewall block.
-2. **Record a baseline first.** Service states, and for each site the HTTP status and body size. "200" alone does not tell a real page from an error page.
-3. **Back up before a write**: the env file, the config, the database before a migration. Know the one command that puts it back.
-4. **Process manager under a service unit.** If systemd owns the process manager, restart it through systemd. Running the manager's own update, kill or resurrect command inside your SSH session pulls the daemon out of the unit, ties it to your session, and can leave every app down.
-5. **Env changes: read the live process, not the file.** A process manager keeps a saved copy of each app's environment, an update flag only merges into it, and a value already in the process environment beats the `.env` file. After changing a secret, read the effective variable from the process's environment in `/proc`. To truly replace an env, delete the app entry and start it again from its config, after checking that config and its script path exist.
-6. **Deploy with the project's script.** Its exclude list is accumulated knowledge. A hand-made archive ignores `.gitignore` and can carry a local `.env` onto production. If the script cannot run, copy its excludes and its check that no env file is inside the archive.
-7. **Compare env files by hashing each value** on both sides. It shows which keys differ and reveals no secret.
-8. **Permissions: test as the consumer.** Never widen a credential directory with a recursive read grant so a tool can read it. A parent at mode 711 still allows traversal, so files become readable to any local user who knows the path. Copy the needed file, or run the tool as the file's own user, then verify as the other user with `sudo -u <user> test -r <file>`.
-9. **Killing a process over SSH: get the PID from something that does not contain your pattern**, such as the listening port or the unit's main PID. A pattern match on the full command line also matches the remote shell running your command, and the session kills itself with exit 255.
-10. **Limits: read the kernel's value.** A drop-in file missing its section header is ignored without a warning, and the service manager's "show" output cannot tell ignored from applied. Read the limit from the unit's cgroup files.
-11. **Updating a tool that runs as a service:** stop its unit, run the update detached from your SSH session, re-check any unit paths that embed a version number, reload, restart, verify.
-12. **On a shared box, touch only what is yours.** Work inside the named container or site. Never run a prune or cleanup that reaches other people's containers, images or volumes.
-13. **Deleting on a server: back up, byte-match the backup, then delete.** A backup you have not compared is a hope.
-14. **An empty answer is not a clean answer.** A log command that returns nothing may mean that user cannot read the log. A status command reports configuration, not state. Read the source of truth.
-15. **An SSH alias may not carry the port forwards you assume.** Check the alias before concluding a service is down.
-16. **Long or risky commands run in a session that survives a dropped connection** (tmux, or a detached unit), with a progress line you can read.
-17. **After every change, re-check against the baseline** from outside the box, then again a few minutes later.
+- A planned change that needs an audit, a backup and a written runbook.
+- A set deploy or rollback routine for one app: use the project's own, and keep applying the steps here while its deploy script runs.
+
+## Steps
+
+1. **Reach the box by its name or SSH alias**, not by a raw numeric address. An address may be out of date or unreachable from your network, and the timeout is easy to mistake for a firewall.
+2. **Write down how things stand before you start**: which services run, and what each site returns, both status code and size of the body. A 200 on its own can be an error page.
+3. **Copy whatever you are about to overwrite** (env file, config, or the database ahead of a migration), and have the restore command ready.
+4. **Respect the supervisor above the process manager.** When a systemd unit owns the manager, do restarts with systemd. The manager's own update, kill or resurrect, typed in your SSH shell, moves its daemon out of the unit and into your session, which can take all the apps with it.
+5. **After an env change, trust the running process over the file.** The manager stores its own copy of every app's variables, its update flag merges into that copy and never replaces it, and whatever the process already has wins over `.env`. Read the variable that is actually in force from the process's environment under `/proc`. For a clean replacement, remove the app entry and start it again from its config file, having first made sure that file and the script it points to are there.
+6. **Ship through the project's deploy script.** Its exclusion list is there for a reason. An archive you pack yourself pays no attention to `.gitignore` and may put a local `.env` on production. Where the script cannot be run, reuse its exclusions and its test that the archive holds no env file.
+7. **To compare two env files, hash every value** on each side. Differences show up by key name and no secret is printed.
+8. **Judge a permission as the user who needs the access.** Do not open up a folder of credentials recursively just so one tool can read it: mode 711 on a parent still lets people pass through, so anyone local who knows the path can then read the files. Hand over a copy of the one file, or run the tool under the owning account, and confirm from the other account with `sudo -u <user> test -r <file>`.
+9. **Before you end a process over SSH, find its PID by something free of your search text**, for example the port it listens on or the unit's main PID. Matching on the command line also catches the remote shell that carries your command, which then kills itself and returns exit 255.
+10. **Check a limit where the kernel holds it.** Leave the section header out of a drop-in and systemd ignores the setting; it logs a warning, but the reload prints nothing on your terminal. The unit's cgroup files give the real value.
+11. **A tool that runs as a service is updated in this order:** stop the unit; run the update detached from the SSH session; check that unit paths with a version number in them are still right; reload, restart and confirm.
+12. **On a machine others use, stay inside your own container or site.** No prune or cleanup command that could remove their containers, images or volumes.
+13. **Delete only after a backup that you have compared byte for byte** with the original. Until then you are only hoping it is good.
+14. **Silence proves nothing.** An empty log may only mean your account is not allowed to read it, and a status command tells you what is configured rather than what is happening. Go to where the truth is stored.
+15. **Do not assume an SSH alias forwards the ports you expect.** Look at its definition before you decide a service is down.
+16. **Put long or dangerous work where a lost connection cannot stop it** (tmux or a detached unit), printing progress you can follow.
+17. **Once a change is made, measure again against your notes** from outside the server, and repeat after some minutes.
 
 ## Examples
 
 ### A rotated API secret "is not working"
-The secret is correct in every env file and the provider still rejects it. The live process's environment shows the old value: the process manager's saved environment won. Fix: recreate the app entry from its config so the file is the single source.
+Every env file holds the right value, yet the provider refuses it. The running process still shows the previous one in its environment, because the manager's stored copy took priority. Remedy: rebuild the app entry from its config, leaving the file as the only source.
 
 ### A memory cap that does not apply
-The drop-in is written, the daemon reloaded, and "show" prints no limit. The cgroup's `memory.max` reads `max`: the file had no `[Service]` header and was ignored. Add the header, restart, read the cgroup again.
+You wrote the drop-in and reloaded, but "show" lists no limit and `memory.max` in the cgroup says `max`. The `[Service]` header was missing, so the file counted for nothing. Put it in, restart and read the cgroup once more.
 
-## Anti-patterns
+## Stops
 
-- "It returned 200, so it is up."
-- "It is in a private home directory, so nobody else can read it."
-- "I only wanted to upload one file", so the deploy script was skipped.
-- Treating a restart as a fault while a CI deploy is running.
-- Trusting a status command over the thing it describes.
-- Making a second change before verifying the first.
+- No backup you can restore, or a backup that does not byte-match: do not write or delete (steps 3 and 13).
+- The action would reach something that is not yours on a shared box: stop (step 12).
+- The last change is not verified yet: do not make a second one.
+
+## Done means
+
+The re-check against the baseline passes from outside the box, and again a few minutes later (step 17). A value you changed is read back from the live process or the kernel, not from the file.
+
+## Failure modes
+
+- Calling a site up because it answered 200.
+- Believing a private home folder keeps others out.
+- Skipping the deploy script for the sake of a single file.
+- Reading a restart as a crash while a CI deploy is in progress.
+- Believing a status command instead of the thing it reports on.
+- Stacking a second change on an unverified first one.

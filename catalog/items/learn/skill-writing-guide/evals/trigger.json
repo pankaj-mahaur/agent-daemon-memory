@@ -1,0 +1,22 @@
+{"schema": 1, "item": "skill-writing-guide", "cases": [
+  {"id": "f1", "q": "How can I judge for myself whether the skill I just wrote is good enough to hand to a reviewer?", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "A colleague's new skill is waiting for approval, check whether its trigger would ever fire.", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f2", "q": "How should the trigger line of a reusable capability be worded so the model opens the full file?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Before we accept this submitted skill, check it quotes real evidence for why it exists.", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f3", "q": "I am about to write a SKILL.md and want the numbers for how long it should be.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Go through this incoming skill and tell me if it duplicates one we already have.", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f4", "q": "What should I verify in my own agent playbook, such as field spellings and bundled scripts, before anyone else reads it?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "The agent proposed a skill from last week's session, pass or fail it for me.", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f5", "q": "The agent reads the one line summary of my instructions, follows that and never opens the steps.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Review this proposed change to a skill before we accept it.", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f6", "q": "My new SKILL.md is enormous and the model ignores half of it.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Give me a verdict with reasons on the draft skill my teammate just proposed.", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f7", "q": "I want the instruction packs I author to load at the right moment and stay lean.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "Which tool permissions and scripts in a proposed skill should make me refuse it?", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f8", "q": "SKILL.md authoring rules", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "This pull request edits a skill's description, should we let the change in?", "expect": "not", "style": "near-miss", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f9", "q": "right so I am going to write up a new skill thing, what should I know about the description first", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "Approve or reject the skill sitting in the review queue.", "expect": "not", "style": "direct", "competitor": "skill-proposal-review-checklist"},
+  {"id": "f10", "q": "Run me through the self-review points for a skill I wrote.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "Check the submitted skill's source and licence before we accept it.", "expect": "not", "style": "direct", "competitor": "skill-proposal-review-checklist"}
+]}

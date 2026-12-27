@@ -1,0 +1,12 @@
+{"schema": 1, "item": "prd-from-brief", "cases": [
+  {"id": "f1", "q": "Turn this one line feature idea into product requirements before anyone starts designing", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The client note asks for a dashboard but never says who it is for or what problem it solves", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "We just settled every choice in this chat, write it up as the requirements document", "expect": "not", "style": "near-miss", "competitor": "write-prd"},
+  {"id": "f3", "q": "All I have is a rough goal, help me work out users, limits and scope and then write the spec", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Give me an empty requirements template with the headings so I can fill it in", "expect": "not", "style": "near-miss", "competitor": "prd"},
+  {"id": "f4", "q": "I want to agree what we are building and why before engineering spends two sprints on it", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "brief to requirements doc", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Break the approved requirements document into tickets for the team", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f6", "q": "so the boss says we need a referral thing and that is all I got, can you make it proper requirements", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Split our signed off spec into small pieces of work on the issue tracker", "expect": "not", "style": "paraphrase", "competitor": "prd-to-issues"}
+]}

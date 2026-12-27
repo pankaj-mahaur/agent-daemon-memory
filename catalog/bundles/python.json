@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "python",
+  "title": "Python",
+  "summary": "Everyday Python work: pick libraries, avoid common traps, test and keep dependencies in order.",
+  "form": [],
+  "fit": {
+    "stack": [
+      "python",
+      "pytest"
+    ],
+    "field": [
+      "software"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "python": 0.6,
+      "pytest": 0.6
+    },
+    "min": 0.6
+  },
+  "members": [
+    {
+      "id": "search-first-ecosystems",
+      "why": "look in the registry first"
+    },
+    {
+      "id": "stack-implementation-cards",
+      "why": "find where code goes and what to reuse"
+    },
+    {
+      "id": "python-gotchas-card",
+      "why": "avoid common language and tool traps"
+    },
+    {
+      "id": "python-testing-kit",
+      "why": "write fixtures, patches and async tests"
+    },
+    {
+      "id": "test-first-loop",
+      "why": "build one failing test at a time"
+    },
+    {
+      "id": "regression-test-for-bug",
+      "why": "pin a bug with a test that fails without the fix",
+      "on_demand": true
+    },
+    {
+      "id": "error-handling-patterns",
+      "why": "decide where to catch, retry or surface",
+      "on_demand": true
+    },
+    {
+      "id": "dependency-hygiene",
+      "why": "add and update packages with checks",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

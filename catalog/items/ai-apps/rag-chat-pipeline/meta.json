@@ -1,0 +1,94 @@
+{
+  "category": "ai-apps",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a chat backend answers from an indexed corpus: building it, or fixing failed follow-ups, empty or uncited answers, cards that do not match, off-topic replies or slow pre-answer steps.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "rag-chat-pipeline",
+  "keywords": [
+    "rag",
+    "retrieval",
+    "citations",
+    "rerank",
+    "hybrid search",
+    "streaming"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "rag-retrieval-diagnosis",
+      "rag-smoke-conversations"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "a fixed approved source pack with per-mode output contracts",
+      "use": "grounded-answer-design"
+    },
+    {
+      "text": "changing an unrelated model call",
+      "use": "llm-feature-change"
+    },
+    {
+      "text": "retrieval that returns nothing or the wrong passages on a live index",
+      "use": "rag-retrieval-diagnosis"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "724721b8"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "rag-and-llm",
+  "summary": "Build or fix a cited chat backend over a corpus. Use when answers are wrong or uncited.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "RAG chat pipeline",
+  "use_when": [
+    "a chat backend that retrieves documents before answering is being built",
+    "follow-up questions fail or retrieval is skipped on turns that need it",
+    "citations or source cards do not match the answer text",
+    "off-topic questions are answered from general knowledge or the pre-answer steps are slow"
+  ],
+  "version": 1
+}

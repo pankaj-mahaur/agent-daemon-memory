@@ -1,0 +1,93 @@
+{
+  "also": [],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when a status note, recap, handoff or log said something wrong or already stale, or to avoid the usual mistakes in writing down work. Past corrections, each with when it does not apply.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "learning",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "record-lessons",
+  "keywords": [
+    "handoff",
+    "status note",
+    "recap",
+    "session log",
+    "stale notes",
+    "overstated",
+    "writing down work",
+    "common mistakes",
+    "record keeping",
+    "claimed but not run"
+  ],
+  "kind": "learning",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "capturing lessons from the current session",
+      "use": null
+    },
+    {
+      "text": "auditing a whole set of docs",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "57775e4a"
+    ],
+    "origin": "merged",
+    "parents": 14,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "decisions-and-logs",
+  "summary": "Common mistakes when writing down what got done. Use when a note or recap was wrong.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Record-keeping traps",
+  "use_when": [
+    "a status note said all was fine or a recap was already wrong",
+    "you want to know the usual mistakes people make when writing down what got done",
+    "seeding a new project's notes with record-keeping lessons",
+    "before closing a session or handing work over"
+  ],
+  "version": 1
+}

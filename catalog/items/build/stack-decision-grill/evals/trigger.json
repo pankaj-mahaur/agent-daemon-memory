@@ -1,0 +1,12 @@
+{"schema": 1, "item": "stack-decision-grill", "cases": [
+  {"id": "f1", "q": "quiz me one question at a time until we know which framework and database suit this new product", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I want to pick our technology from team size, traffic and budget rather than from whatever is fashionable", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "record that we chose Postgres and why, so the next person can read it", "expect": "not", "style": "near-miss", "competitor": "adr"},
+  {"id": "f3", "q": "we keep going back and forth between microservices and a monolith and nobody can say what the constraints are", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "what are your default language and hosting picks for a small web app", "expect": "not", "style": "near-miss", "competitor": "stack-defaults"},
+  {"id": "f4", "q": "help me choose a tech stack for a two person startup", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "get several independent opinions on whether we should drop this feature", "expect": "not", "style": "near-miss", "competitor": "decide-council"},
+  {"id": "f5", "q": "which stack should we use", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so I am starting this app and honestly I do not know what to build it with ask me whatever you need", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "move the old system to the new framework piece by piece without a big rewrite", "expect": "not", "style": "near-miss", "competitor": "strangler-migration"}
+]}

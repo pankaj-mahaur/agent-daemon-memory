@@ -1,0 +1,10 @@
+{"schema": 1, "item": "node-bun-runtime-card", "cases": [
+  {"id": "f1", "q": "Should this TypeScript service run on Node or on Bun, and what do I check first", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want faster installs and startup in our JavaScript project without breaking anything by switching runtime", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Node scripts behave strangely on my Windows laptop with path and permission errors, help me recover", "expect": "not", "style": "near-miss", "competitor": "windows-node-dev-gotchas"},
+  {"id": "f3", "q": "Help me decide whether to move our server code off the usual JavaScript engine to the newer all in one toolkit", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Check our JavaScript packages for known vulnerabilities and ones we no longer use", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f4", "q": "Node versus Bun choice", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "Half the team uses bun install and half uses npm and the lockfiles keep fighting each other", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Set up unit and integration testing for our TypeScript project from scratch", "expect": "not", "style": "near-miss", "competitor": "js-ts-testing-kit"}
+]}

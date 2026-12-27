@@ -1,0 +1,87 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a new project or repo has no notes or lessons yet, or before you commit or deploy: common traps and mistakes to watch for, such as a bad API key test, each with its fix and check.",
+  "eval": {
+    "cases": 13,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "cross-project-lessons-seed",
+  "keywords": [
+    "gotchas",
+    "pitfalls",
+    "common traps",
+    "common mistakes",
+    "starter lessons",
+    "lessons learned",
+    "new project",
+    "before you deploy",
+    "api key check",
+    "stale server",
+    "git",
+    "delegation"
+  ],
+  "kind": "learning",
+  "not_for": [
+    {
+      "text": "habits for writing and keeping lessons",
+      "use": null
+    },
+    {
+      "text": "debugging a specific failure",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "b2baff00"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lesson-routing",
+  "summary": "Common mistakes and what usually goes wrong, learned on other projects. Use when a new project has no notes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Cross-project gotchas seed: common traps",
+  "use_when": [
+    "a new repo has no notes or lessons yet and you want starter gotchas and common traps to watch for",
+    "what usually goes wrong: check known traps before you branch, commit, push, deploy or let a script rewrite files",
+    "a deploy reports success but the old version is still live, a stale server holds the port, or an old status note is wrong",
+    "traps in testing whether an API key works, a hung worker, a search that printed nothing, or a patch that did not take effect"
+  ],
+  "version": 1
+}

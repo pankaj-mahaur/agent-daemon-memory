@@ -1,0 +1,99 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when preparing, editing or releasing a podcast or other spoken-audio episode: outline, guest brief, safe cuts, mastering check, show notes, chapters and clip picks. You publish.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "check the loudness and peak requirements of the publishing platform"
+  },
+  "gate": [],
+  "id": "podcast-episode",
+  "keywords": [
+    "podcast",
+    "episode",
+    "show notes",
+    "chapters",
+    "audio edit",
+    "loudness"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "article-pipeline",
+      "crosspost-adapt"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a video explainer or short vertical video",
+      "use": null
+    },
+    {
+      "text": "only cleaning one voice track",
+      "use": null
+    },
+    {
+      "text": "only making captions",
+      "use": "caption-pass"
+    }
+  ],
+  "params": [
+    "issue tracker"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3f175857"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "captions-and-audio",
+  "summary": "Take an audio episode from outline to release checklist. Use when making a podcast.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Podcast episode",
+  "use_when": [
+    "you are preparing, editing or releasing a podcast or other spoken-audio episode",
+    "a raw recording needs a clean edit, show notes, chapters and clip picks"
+  ],
+  "version": 1
+}

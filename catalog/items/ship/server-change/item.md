@@ -1,6 +1,6 @@
 ---
 name: server-change
-description: "Change something on a live server on purpose without breaking it: audit first, name the risks, back up, change one thing, verify every neighbour, write the runbook. Typed only."
+description: "Use for changing a live server without breaking it (upgrade, config edit, new service, limit, cleanup): audit, back up, change one thing, check the other sites, write the runbook. Typed only."
 argument-hint: "[what to change on which server]"
 ---
 
@@ -22,44 +22,69 @@ No mode grants permission to commit, push, deploy, delete or spend: name each su
 
 Target: $ARGUMENTS
 
-**Use when** something on a server has to change on purpose: a runtime upgrade, a config change, a new service, a resource limit, a cleanup.
-**Not when** the server is already broken for users (stabilise that first as an outage) or it is an application release.
+## When to use
 
-Start read-only (the work mode below). Leave it only when you say go.
+**Use when** a server needs a deliberate change, such as moving to a newer runtime, editing configuration, adding a service, setting a resource limit or clearing things out.
 
-## Phases
+## Not for
+
+**Not when** users already see it failing (treat that as an outage and steady it first), nor for releasing an application.
+
+## Steps
+
+### Parameters
+
+| Field | Value |
+|---|---|
+| shape | chain |
+| size | one change |
+| scope | the named change on the named server |
+| roles | none |
+| gate | plan, per-action |
+| isolation | none |
+
+Begin without writing anything, as the work mode above sets out, and stay so until the go arrives.
+
+In the gate row, `plan` is your one go after the audit, and auto follows it. `per-action` covers only the listed stops and any commit, push, deploy, delete or spend: each of those needs its own yes.
+
+### Phases
 
 | # | Phase | Do | Gate to pass |
 |---|---|---|---|
-| 1 | Audit, edit nothing | What runs on the box; what shares the thing to be touched (other containers, sites, users, ports, volumes); current versions; disk and memory headroom. Baseline every site: HTTP status and body size | A map of neighbours |
-| 2 | Risks and questions | What can break and how you would know. Numbered questions so you can answer by number | **You say go** |
-| 3 | Back up | The config, the env file, the database or volume. Write the restore command and read it back | Backup named, restore command known |
-| 4 | Change | One change at a time, in a session that survives a dropped connection (tmux or a detached unit), with a progress line for anything long | The change applied and observed |
-| 5 | Verify the neighbours | Every dependent service against the baseline, from outside the box; again a few minutes later | Nothing drifted |
-| 6 | Explain | Four lines: what changed, how to check it, what you own now, what to do if it misbehaves | The summary is handed over |
-| 7 | Runbook | The steps as done, the backup location, the rollback, and any gotcha, in the project's infra notes | A future session could repeat or undo it |
+| 1 | Audit only | List what the machine runs and what else depends on the thing you will touch: sites, containers, users, volumes, ports. Note versions and spare disk and memory. Record each site's HTTP status and body size as a baseline | Neighbours mapped |
+| 2 | Risks, questions | Say what could break and what would reveal it. Number your questions for answering by number | **You say go** |
+| 3 | Back up | Copy the database or volume, the config and the env file. Put the restore command in writing and reread it | Backup and restore command both named |
+| 4 | Change | Alter one thing at a time, from tmux or a detached unit so a lost connection does no harm; long jobs print progress | Effect seen |
+| 5 | Check neighbours | Probe all dependants from outside the machine and compare with the baseline, then repeat some minutes on | No drift |
+| 6 | Explain | In four lines: the change, the way to check it, what is now yours to look after, the move if it acts up | Summary delivered |
+| 7 | Runbook | Into the project's infra notes go the actual steps, where the backup is, how to roll back and any surprise | Repeatable and reversible later |
 
 ## Rules
 
-- "Nothing must break" is the brief. If a step cannot be made reversible, say so before doing it.
-- Steps only you can do (a provider console, a DNS panel, a two-factor prompt) are given as a short numbered walkthrough, one step at a time.
-- Connect by hostname or SSH alias, not a raw IPv4 address: on an IPv6-only network a bare literal times out and looks like a firewall block.
-- A failed probe is checked before it is believed: a raw address, or a command that killed its own session, looks like a blocked server.
-- Restart a process manager through the service unit that owns it, never with the manager's own update or kill command inside your session.
-- After an env change, read the effective variable from the live process, not the file.
-- Never widen a permission or open a port to make the change easier.
-- Shared hosts: touch only the container or site named. Never run a prune or cleanup that can reach other containers, images or volumes.
-- Delete only after the backup is byte-compared with the original.
-- Never paste secrets or internal hostnames into logs, tickets or search queries.
-- Commit only when asked. Anything that would go to a remote is printed for you, never run.
+- The brief is that nothing breaks. A step with no way back is announced before it is taken.
+- Where only you can act (two-factor prompt, DNS panel, provider console), you get a brief numbered guide, delivered step by step.
+- Reach the machine through its SSH alias or hostname; a hard-coded address can be stale or unreachable from where you are, and the timeout then looks like a firewall.
+- A process manager is restarted via the service unit in charge of it. Do not call its own kill or update command from your session.
+- When env values change, confirm them on the running process, since the file alone does not show what it loaded.
+- Making the job easier is no reason to loosen a permission or open a port.
+- On a shared host, only the named site or container is yours. Never run a cleanup or prune command whose reach covers any other containers, images or volumes.
+- Nothing gets deleted until a byte comparison shows the backup matches.
+- Keep secrets and internal hostnames out of search queries, tickets and logs.
+- Commits wait for a request. A command aimed at a git remote is shown to you, not executed.
 
-## Stop and ask
+## Stops
 
-- After the audit, always.
-- Before any restart that affects more than the named service.
-- If the backup cannot be made.
-- If headroom is too low.
+Stop and ask the user:
+
+- Always once the audit is finished.
+- Ahead of a restart that reaches further than the service named.
+- When no backup can be taken.
+- When spare capacity is too small.
 
 ## Done means
 
-The change is verified from outside against the baseline, the backup is named, the rollback is written down, and the runbook exists. Hand any lesson worth keeping to wrap-up.
+An outside check against the baseline confirms the change, the backup has a name, the way back is written and the runbook is there. Pass any lesson that deserves keeping to wrap-up.
+
+## Failure modes
+
+- Believing a failed probe too soon: a bare address, or a command that ended its own session, can pass for a blocked server.

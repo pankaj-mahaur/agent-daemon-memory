@@ -1,0 +1,84 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need to find what is still billing at a cloud, GPU or model API provider. How to list it, which stopped states still charge, and what ends the charge.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verified_against": [
+      {
+        "range": "2026-12-24",
+        "what": "provider documentation"
+      }
+    ],
+    "verify_hint": "open each provider's billing and CLI pages"
+  },
+  "id": "billable-resources-by-provider",
+  "keywords": [
+    "idle resources",
+    "stopped instance",
+    "pod volume",
+    "batch jobs",
+    "cloud bill",
+    "gpu"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "estimating a cost, approving a spend or running the end-of-session check",
+      "use": "spend-guard"
+    }
+  ],
+  "parent": "spend-guard",
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "dd25a279"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "incident-and-watch",
+  "summary": "List what still bills at each provider. Use when checking that nothing is left charging.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Billable resources by provider",
+  "use_when": [
+    "finding pods, endpoints, virtual machines, volumes or batch jobs that may still be charging",
+    "deciding whether stopping a resource is enough or it has to be deleted"
+  ],
+  "version": 1
+}

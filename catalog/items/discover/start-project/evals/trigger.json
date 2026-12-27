@@ -1,0 +1,22 @@
+{"schema": 1, "item": "start-project", "cases": [
+  {"id": "f1", "q": "I am creating a new repository, set it up properly before any feature work", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Nobody can tell how to launch this repository, agents have no written rules and nothing verifies a change", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Get this existing codebase ready for its very first sessions with a coding agent", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want a fresh app where anyone can run it, test it and know the rules from day one", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "alright we are kicking off a new service today, get the basics in place for me", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "bootstrap new project", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "The project is already set up, take this one export feature from idea to a shipped change", "expect": "not", "style": "near-miss", "competitor": "spec-to-ship"},
+  {"id": "n2", "q": "Walk me through how requests flow in this codebase so I understand it", "expect": "not", "style": "near-miss", "competitor": "code-tour"},
+  {"id": "n3", "q": "Just add a hook that guards against deleting files, nothing else in the setup needs touching", "expect": "not", "style": "near-miss", "competitor": "guard-recipes"},
+  {"id": "n4", "q": "Here is a skill collection I found online, tell me what in it is worth using", "expect": "not", "style": "near-miss", "competitor": "adopt-repo"},
+  {"id": "n5", "q": "I am joining an existing codebase for a few weeks, help me get my bearings in it", "expect": "not", "style": "near-miss", "competitor": "onboard"},
+  {"id": "n6", "q": "Our agent rules file has grown stale and bloated, tighten up what is in it", "expect": "not", "style": "near-miss", "competitor": "instruction-file"},
+  {"id": "n7", "q": "Add a pre-commit hook that runs the formatter in this established repository", "expect": "not", "style": "near-miss", "competitor": "git-hooks-starter"},
+  {"id": "f7", "q": "Lay the groundwork for a brand new codebase: instructions, run commands and checks before anyone writes features", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "Every new session in this repo has to guess how to build and test it because nothing was set up", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Draft the requirements document for the reporting feature we want next quarter", "expect": "not", "style": "near-miss", "competitor": "write-prd"},
+  {"id": "f9", "q": "I want this empty folder to become a project that an agent can work in safely", "expect": "find", "style": "goal"},
+  {"id": "f10", "q": "We are about to hand this old repository to coding agents for the first time, prepare it", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "The project runs fine locally, now add a pipeline that runs the tests on every push", "expect": "not", "style": "near-miss", "competitor": "ci-bootstrap"},
+  {"id": "n10", "q": "I only have a rough idea for an app, discuss it with me before anything gets created", "expect": "not", "style": "near-miss", "competitor": "talk-before-build"}
+]}

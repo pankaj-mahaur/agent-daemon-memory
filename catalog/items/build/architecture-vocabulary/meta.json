@@ -1,0 +1,93 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a design talk stalls because boundary, layer, service, interface or module means something else to each person, or a term such as seam, adapter or deep module needs a meaning.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "architecture-vocabulary",
+  "keywords": [
+    "deep module",
+    "shallow module",
+    "seam",
+    "adapter",
+    "interface",
+    "module design",
+    "boundary",
+    "layer",
+    "coupling"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "architecture-review"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing an API specification",
+      "use": null
+    },
+    {
+      "text": "running a review of a codebase",
+      "use": "architecture-review"
+    }
+  ],
+  "params": [],
+  "parent": "architecture-review",
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "938a3fd6"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Shared words for module design and boundaries. Use when terms like seam or depth are unclear or drifting.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Architecture vocabulary",
+  "use_when": [
+    "someone asks what a deep module, seam or adapter is",
+    "a design discussion drifts between component, service, API and boundary",
+    "you need to judge whether a module hides enough to be worth keeping"
+  ],
+  "version": 1
+}

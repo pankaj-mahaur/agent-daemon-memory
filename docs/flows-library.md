@@ -148,16 +148,15 @@ Until then `test/flows-library.test.mjs` skips its port-dependent check and ever
 ## The same items in the catalog
 
 From 3.6.0 (beta) the 36 items of the six pack folders under `flows/packs/` are also items of the
-[catalog](catalog.md), with the same ids. Nothing moves for you:
+[catalog](catalog.md), with the same ids and a newer text. Nothing moves for you:
 
 - The pack plugins and their typed commands stay as they are.
 - A catalog install is a separate copy under the same or your own name (`--as`). It never writes over a
   skill folder the catalog did not write.
-- The catalog's items are not reviewed yet, so none can be found or installed until they are.
 
-For maintainers: until the packs retire, the pack source is the one to edit. Change it, run
-`scripts/catalog-migrate-v1.mjs` again ([how](catalog.md#the-content-pack-items)), and
-`test/catalog-migration.test.mjs` compares both renders.
+For maintainers: the catalog's text of these 36 is a newer one, so each is listed under `replaced` in
+`catalog/migration-exempt.json`. Until the packs retire, the pack source stays the one to edit for the packs, and the
+catalog item for the catalog ([how](catalog.md#the-content-pack-items)); `test/catalog-migration.test.mjs` checks the list.
 
 ## Checking against the preview validators
 

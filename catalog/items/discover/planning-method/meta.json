@@ -1,0 +1,103 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need a plan for a feature, refactor or migration before coding: which step comes first, how to break the work up, and which steps can run side by side.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "planning-method",
+  "keywords": [
+    "implementation plan",
+    "make a plan",
+    "order of work",
+    "what should go first",
+    "where do i start",
+    "slice into steps",
+    "how big should each step be",
+    "run in parallel",
+    "run side by side",
+    "dependencies between tasks",
+    "phases",
+    "migration plan"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "finding holes and risks in a plan already written",
+      "use": null
+    },
+    {
+      "text": "a trivial change or a single small pull request",
+      "use": null
+    },
+    {
+      "text": "finding where a change goes in code you have not read",
+      "use": "recon"
+    },
+    {
+      "text": "answering an open question from outside sources",
+      "use": "research"
+    }
+  ],
+  "params": [
+    "test command",
+    "default branch"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "184f4ff7"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "planning",
+  "summary": "Work out which step comes first, step size and what runs side by side. Use when planning.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Planning method: what to build first, in what steps",
+  "use_when": [
+    "make a plan for a feature that touches many files and takes a few days of work, so you do not lose track",
+    "you ask what should go first, the schema change, the API or the screen, and how to slice the rest",
+    "you want to break a big task into steps small enough to test and commit one at a time",
+    "you want to know which tasks can run at the same time and which would collide"
+  ],
+  "version": 1
+}

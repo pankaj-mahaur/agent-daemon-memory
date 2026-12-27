@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "ffmpeg-cookbook",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Show me the ffmpeg command to cut a clip between two timestamps without reencoding",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Take these raw takes and edit them into a finished two minute video, choosing the best moments",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f2",
+   "q": "How do I stick several recordings end to end into one file from the command line",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Add accurate captions to this talking head video and check the timing and wording",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caption-pass"
+  },
+  {
+   "id": "f3",
+   "q": "I need a terminal one-liner that turns a landscape video into a tall phone format",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Help me balance narration, music and effects so the voice stays clear in the final video",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audio-mix-for-video"
+  },
+  {
+   "id": "f4",
+   "q": "ffmpeg keeps failing with height not divisible by 2 when I export",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Animate a title card as a React component and render it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "explainer-animation"
+  },
+  {
+   "id": "f5",
+   "q": "My joined mp4 has audio drifting out of sync and timestamps errors in the terminal",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "What resolution and maximum length does a short vertical post accept",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "platform-specs"
+  },
+  {
+   "id": "f6",
+   "q": "I want to shrink a huge screen recording so it plays well on the web",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Check the exported video for black frames and glitches before I send it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contact-sheet"
+  },
+  {
+   "id": "f7",
+   "q": "video to gif command",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "The transcript keeps misspelling our product name, fix that across all subtitle renders",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caption-fix-files"
+  },
+  {
+   "id": "f8",
+   "q": "uh how do I like pull a frame out of a video every ten seconds using the command line",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "I have just an idea for a promo and want a whole video made from it",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "f9",
+   "q": "Find where the quiet gaps and scene changes are in a long recording with a command",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Produce forty variations of this ad with generation models and track which finished",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-batch"
+  },
+  {
+   "id": "f10",
+   "q": "ffmpeg loudness normalisation command for a podcast video",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Give me a timeline of what happens in this footage so we can decide the cuts",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "edit-map"
+  }
+ ]
+}

@@ -9,6 +9,7 @@ import path from "node:path";
 import { buildCatalog } from "../src/catalog/build/build.mjs";
 import { loadCatalog } from "../src/catalog/build/load.mjs";
 import { REPO_ROOT, tempDir } from "../testkit/catalog-tree.mjs";
+import { outsideRunnerEnv } from "../testkit/child-env.mjs";
 
 const TESTS = ["catalog-migration", "catalog-build-serve", "catalog-api-contract"].map((name) => path.join("test", `${name}.test.mjs`));
 
@@ -52,8 +53,7 @@ function releasedCopy(t, { from: source = REPO_ROOT, reviewed = "2030-01-02" } =
 test("the tests that read the repo's own catalog pass on a reviewed and released tree", (t) => {
   const repo = releasedCopy(t);
   // A test process started by a test reports to it unless this is cleared.
-  const env = { ...process.env };
-  delete env.NODE_TEST_CONTEXT;
+  const env = outsideRunnerEnv({ home: tempDir(t, "reviewed-home-") });
   const r = spawnSync(process.execPath, ["--test", "--test-reporter=spec", ...TESTS], { cwd: repo, env, encoding: "utf8", timeout: 300_000 });
   assert.equal(r.status, 0, r.stdout.split("\n").filter((l) => /✖|CK-\d|Error/.test(l)).slice(0, 30).join("\n"));
   assert.match(r.stdout, /^ℹ fail 0$/m);

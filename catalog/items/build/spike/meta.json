@@ -1,13 +1,43 @@
 {
-  "schema": 1,
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer words to find it by; headings put in the standard order.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for de-risking a plan: find out if something technically works before you promise or build it, with a quick disposable prototype in a scratch folder: one question, run it, record it. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "spike",
+  "keywords": [
+    "de-risk",
+    "disposable prototype",
+    "technical unknown",
+    "is this possible",
+    "before we promise it",
+    "try the risky part",
+    "quick experiment",
+    "see what it returns",
+    "code we will delete",
+    "proof of concept",
+    "test feasibility"
+  ],
   "kind": "workflow",
-  "title": "Spike",
-  "summary": "Prove one unknown with throwaway code. Use when a plan depends on something not yet seen.",
-  "description": "Prove one unknown with throwaway code before the plan depends on it: one question, a scratch folder, the smallest thing that answers it, the result recorded. Typed only.",
-  "use_when": [
-    "a plan depends on one thing that has not been seen working",
-    "only running a small disposable prototype will show whether something is possible"
+  "needs": [
+    "shell"
   ],
   "not_for": [
     {
@@ -17,55 +47,49 @@
     {
       "text": "comparing several working variants",
       "use": "bake-off"
+    },
+    {
+      "text": "testing whether users want it or will pay",
+      "use": "assumption-test"
     }
   ],
-  "keywords": ["experiment", "prototype", "throwaway", "proof of concept", "feasibility", "de-risk", "unknown", "does it work", "quick test", "doubt", "nobody has tried", "prove it works"],
-  "category": "build",
-  "sub": "refactor-and-migrate",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "define",
-      "build"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "shell"
-  ],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
+    "ideas_only": "unverified",
     "license": "MIT",
     "lineage": [
       "6a42094b"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Run disposable code to de-risk an unknown. Use when only running it will tell if it works.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Spike: prototype to find out if it works",
+  "use_when": [
+    "you must know whether a browser, library or API can really do something before you promise it",
+    "the docs are vague and only running code will show what an endpoint or integration returns",
+    "a plan rests on a guess about speed, size or behaviour, and you want to try the risky part first"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

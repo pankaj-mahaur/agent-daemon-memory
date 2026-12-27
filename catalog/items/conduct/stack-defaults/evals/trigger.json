@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "stack-defaults",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I am starting a new feature in our Next.js app, apply a sensible quality baseline",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f2",
+   "q": "review this new Django view against the usual defaults for the stack",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f3",
+   "q": "what standard practices should fresh code in a Next.js project meet",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Django feature baseline",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n1",
+   "q": "help me choose between Django and Next.js for a new product",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-decision-grill"
+  },
+  {
+   "id": "f5",
+   "q": "each new endpoint in our Django service handles validation and errors a different way",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "what are the deeper traps with Django and DRF serializers and querysets",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "django-stack-card"
+  },
+  {
+   "id": "f6",
+   "q": "okay we are adding a settings page in next js keep it up to the normal bar please",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "check the code I added to the Django project for the basics before I open a pull request",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "detect what this project is built with and record it for later sessions",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "stack-profiles"
+  },
+  {
+   "id": "f8",
+   "q": "I want new pages in the Next app to come out consistent from the first draft",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "review this pull request for logic bugs",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  }
+ ]
+}

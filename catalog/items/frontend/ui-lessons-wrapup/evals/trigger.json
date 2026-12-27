@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "ui-lessons-wrapup",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "The new settings screen is finished, capture what we learned from the styling mistakes",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Wrap up the whole task: update the docs, commit and write the handoff for tomorrow",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "handoff-notes"
+    },
+    {
+      "id": "f2",
+      "q": "I had to revert the card layout twice before it looked right, note what misled us.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "The modal still overlaps the footer on small screens, fix it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f3",
+      "q": "I want the next person styling this component to avoid the traps we just hit",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n3",
+      "q": "Compare screenshots before and after my spacing change to make sure nothing else moved",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "before-after-visual-check"
+    },
+    {
+      "id": "f4",
+      "q": "Do a no-blame look back at this frontend session and keep the corrections worth remembering",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "Give me the standing list of common animation and design pitfalls to read before I start",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "design-lessons"
+    },
+    {
+      "id": "f5",
+      "q": "The button looked done in the preview but the hover state never actually worked, remember that.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n5",
+      "q": "Run a retrospective on the last month of field work across the team",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "field-retro"
+    },
+    {
+      "id": "f6",
+      "q": "so we are done with the dashboard styles um save the things you got wrong and had to redo",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n6",
+      "q": "The server was down for an hour, write the blameless account of the outage",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "incident-postmortem"
+    },
+    {
+      "id": "f7",
+      "q": "save UI lessons",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n7",
+      "q": "We upgraded the framework, check which old stored lessons are still true",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "retest-lessons"
+    },
+    {
+      "id": "f8",
+      "q": "Record where the build was allowed to differ from the mockup and why, now the component work ends",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "Review the form page for contrast and keyboard problems",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f9",
+      "q": "Before we close this interface work, turn the fixes you needed into notes that prevent repeats",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n9",
+      "q": "This is the third time I report the same misaligned icon, your fix clearly did not work",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f10",
+      "q": "Look back over the visual corrections from today and store the ones that will matter again",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n10",
+      "q": "Build the pricing page from this wireframe",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ui-build"
+    }
+  ]
+}

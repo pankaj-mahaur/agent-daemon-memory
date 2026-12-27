@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "dark-pattern-guard",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "make the cancel link small and grey so fewer people find it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "design the screens and steps of a subscription cancellation flow with reasons and save offers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cancel-flow-patterns"
+  },
+  {
+   "id": "f2",
+   "q": "users complain they cannot close our popup and the page stays frozen behind it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "work out why subscribers are leaving and build a plan to retain more of them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "churn-save-flow"
+  },
+  {
+   "id": "f3",
+   "q": "add a countdown to the offer that starts over for each new visitor",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "should we charge per seat or by usage for our new product",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pricing-models"
+  },
+  {
+   "id": "f4",
+   "q": "I want to lift signups without tricking anyone, check this flow for manipulative design",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "review our pricing page tiers and packaging for revenue problems",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pricing-review"
+  },
+  {
+   "id": "f5",
+   "q": "show only three seats left on the checkout even though we have no real limit",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "audit the landing page to find why visitors do not convert",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cro-audit"
+  },
+  {
+   "id": "f6",
+   "q": "pre-ticked marketing consent box",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "plan the welcome and reactivation email sequence for trial users",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f7",
+   "q": "um can we make the no button say something like no I hate saving money",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "which types of lifecycle emails should a small app send",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-types"
+  },
+  {
+   "id": "f8",
+   "q": "people signed up online but now they have to phone us to stop paying",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n8",
+   "q": "does our AI generated voice clip need a disclosure and the speaker's consent",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "synthetic-media-disclosure-and-consent"
+  },
+  {
+   "id": "f9",
+   "q": "hide the renewal price until after they have entered their card",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "find where signups drop off between the landing page and first payment",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "funnel-diagnosis"
+  },
+  {
+   "id": "f10",
+   "q": "is our unsubscribe and paywall experience using any dark patterns",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "privacy compliance pitfalls",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "compliance-traps"
+  }
+ ]
+}

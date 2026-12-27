@@ -1,0 +1,22 @@
+{"schema": 1, "item": "code-reviewer", "cases": [
+  {"id": "f1", "q": "hey um can you review my diff before I commit it", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "prove that the fix really stops the crash by running it and trying to break it", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f2", "q": "I finished the change, get a fresh pair of eyes on it", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "commit and push these changes and open a pull request", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f3", "q": "can a reviewer that didn't write this look over my changes without editing them", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "the CI on my pull request is red, get it green", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f4", "q": "check the staged changes for bugs before commit", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "find out why this test fails only sometimes", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f5", "q": "do a code review of this branch and show a failing case for each problem", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "review the wording of my blog post", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f6", "q": "second opinion on the code I just wrote, don't fix anything yet", "expect": "find", "style": "direct"},
+  {"id": "n6", "q": "write the brief for the agent that will build this feature", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f7", "q": "read-only review of the finished diff please", "expect": "find", "style": "terse"},
+  {"id": "n7", "q": "the build broke with a type error, fix it", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f8", "q": "look for bugs in what I changed today before it goes in", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "grill me on this design before I start coding", "expect": "not", "style": "near-miss", "competitor": "claim-breaker"},
+  {"id": "f9", "q": "I want findings backed by concrete inputs that break it, on this diff", "expect": "find", "style": "goal"},
+  {"id": "n9", "q": "plan a week of social media posts", "expect": "not", "style": "direct", "competitor": "claim-breaker"},
+  {"id": "f10", "q": "have someone else inspect my patch before it lands", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "what is the capital of Australia", "expect": "not", "style": "direct", "competitor": "claim-breaker"}
+]}

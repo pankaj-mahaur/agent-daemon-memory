@@ -1,0 +1,87 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you design or repair how agent sessions are opened, closed, taken past a milestone or across a context reset. Four checklists and the failure modes to design out.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "session-ritual-guide",
+  "keywords": [
+    "session close",
+    "session open",
+    "checklist",
+    "routine",
+    "handoff",
+    "context reset",
+    "milestone"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "closing or resuming the current session now",
+      "use": null
+    },
+    {
+      "text": "writing a handoff right now",
+      "use": "handoff-notes"
+    },
+    {
+      "text": "checking that claimed work is really finished",
+      "use": "closure-audit"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "83d85999"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "sessions",
+  "summary": "Checklists for opening, closing and handing over agent sessions. Use when designing routines.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Session ritual guide",
+  "use_when": [
+    "you want to decide what a good session close or open should include",
+    "a session routine keeps failing, such as stale status or docs that describe plans",
+    "you are setting up session habits for a person or a team"
+  ],
+  "version": 1
+}

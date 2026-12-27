@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "decision-review",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Go through our old architecture decisions and check whether the reasons still hold",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Write a new record for the choice we just made about the message queue",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "adr"
+    },
+    {
+      "id": "f2",
+      "q": "We picked that library because it was the only one with streaming, and I doubt that is still true.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Help us choose between three credible approaches, give me a second opinion from several angles",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decide-council"
+    },
+    {
+      "id": "f3",
+      "q": "I want to know which past choices should be kept, revisited or retired",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n3",
+      "q": "Review the codebase structure and tell me where the boundaries are wrong",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "architecture-review"
+    },
+    {
+      "id": "f4",
+      "q": "Revisit earlier calls by testing the assumptions they rested on against how things are today",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "Lay out the options for our new storage layer in a comparison table",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "option-matrix"
+    },
+    {
+      "id": "f5",
+      "q": "Nobody remembers why we self-host the search, and the limits that forced it may be gone.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n5",
+      "q": "Summarise what the team shipped this sprint against what was planned",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "periodic-review"
+    },
+    {
+      "id": "f6",
+      "q": "can you um look back at the decision records from last year and tell me which ones are stale",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n6",
+      "q": "How should I structure and phrase a good decision record?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decision-record"
+    },
+    {
+      "id": "f7",
+      "q": "audit old ADRs",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n7",
+      "q": "Attack this claim that our retries can never duplicate an order",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "claim-breaker"
+    },
+    {
+      "id": "f8",
+      "q": "Six months on, was the vendor choice sound, and has anything it depended on changed",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "Before we commit to the new plan, imagine it failed and explain why",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "plan-loop"
+    },
+    {
+      "id": "f9",
+      "q": "Help me confirm nothing we settled long ago is now quietly costing us",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n9",
+      "q": "Test the belief that customers want offline mode before we build it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "assumption-test"
+    },
+    {
+      "id": "f10",
+      "q": "Re-examine our recorded technology choices and give each one a verdict",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n10",
+      "q": "Find docs that no longer match what the code does",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "docs-reality-test"
+    }
+  ]
+}

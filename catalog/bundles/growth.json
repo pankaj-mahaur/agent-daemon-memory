@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "id": "growth",
+  "title": "Growth",
+  "summary": "Measure where people drop off, test changes, and improve conversion, pricing, retention and referrals.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing",
+      "ecommerce"
+    ]
+  },
+  "members": [
+    {
+      "id": "pricing-review",
+      "why": "review plans, charging unit and price",
+      "on_demand": true
+    },
+    {
+      "id": "pricing-models",
+      "why": "compare ways of charging",
+      "on_demand": true
+    },
+    {
+      "id": "tactic-picker",
+      "why": "pick five tactics that fit",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "funnel-diagnosis",
+      "why": "find the stage that loses people"
+    },
+    {
+      "id": "tracking-plan",
+      "why": "decide which events and tags to record"
+    },
+    {
+      "id": "experiment-plan",
+      "why": "set up a fair A/B test"
+    },
+    {
+      "id": "experiment-backlog",
+      "why": "rank test ideas and keep results",
+      "on_demand": true
+    },
+    {
+      "id": "event-library",
+      "why": "name the user actions worth tracking",
+      "on_demand": true
+    },
+    {
+      "id": "churn-save-flow",
+      "why": "plan retention and payment recovery",
+      "on_demand": true
+    },
+    {
+      "id": "community-referral",
+      "why": "plan a referral or community loop",
+      "on_demand": true
+    },
+    {
+      "id": "email-lifecycle",
+      "why": "write mail for new and lapsed users"
+    },
+    {
+      "id": "landing-page-build",
+      "why": "build a page to test an offer",
+      "on_demand": true
+    },
+    {
+      "id": "cancel-flow-patterns",
+      "why": "shape honest cancel screens and offers",
+      "on_demand": true
+    },
+    {
+      "id": "dark-pattern-guard",
+      "why": "refuse tricks that push people",
+      "on_demand": true
+    },
+    {
+      "id": "cro-loop",
+      "why": "raise one page's conversion in rounds",
+      "on_demand": true
+    },
+    {
+      "id": "cro-audit",
+      "why": "find why a page does not convert"
+    },
+    {
+      "id": "attribution-audit",
+      "why": "check why traffic credit looks wrong",
+      "on_demand": true
+    },
+    {
+      "id": "cro-surface-checklists",
+      "why": "check forms, checkout and paywalls",
+      "on_demand": true
+    },
+    {
+      "id": "review-generation",
+      "why": "ask for reviews within the rules",
+      "on_demand": true
+    },
+    {
+      "id": "growth-review",
+      "why": "compare numbers with targets"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

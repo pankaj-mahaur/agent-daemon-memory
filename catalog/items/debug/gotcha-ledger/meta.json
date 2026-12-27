@@ -1,0 +1,92 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a weird error or quirk cost real time, or new people should avoid traps the project already fell into. One running table with the cause and fix of each, one row each.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "gotcha-ledger",
+  "keywords": [
+    "gotcha",
+    "traps",
+    "quirks",
+    "pitfalls",
+    "known issues",
+    "weird error",
+    "misleading error message",
+    "workaround",
+    "write down the fix",
+    "warn new people",
+    "lessons about this codebase"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "diagnosing a failure that is still unsolved",
+      "use": "debug-triage"
+    },
+    {
+      "text": "a log of what happened in one work session",
+      "use": "session-log"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "547a241e"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "gotchas",
+  "summary": "One running list of the traps a project has already hit, with fixes. Use when someone lost time to one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Gotcha ledger",
+  "use_when": [
+    "a confusing problem is finally solved and the next person should not lose the same hours",
+    "the same odd behaviour keeps being rediscovered and belongs in one written list",
+    "only one person remembers the trick or workaround",
+    "new people should be warned, so nobody steps on the same problem twice"
+  ],
+  "version": 1
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "wiring-smoke-probe", "cases": [
+  {"id": "f1", "q": "I just installed a new plugin and a couple of hooks; check that each one actually fires.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "My skill should have kicked in when I asked for a commit, but nothing happened at all.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "The tool server crashes with a stack trace halfway through a call; help me find the cause.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f3", "q": "New laptop set up today and I want proof the whole agent setup is connected before real work.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "We release next week; clone the repo from scratch and see whether the install steps still work.", "expect": "not", "style": "near-miss", "competitor": "fresh-clone-smoke-test"},
+  {"id": "f4", "q": "After the upgrade, how do I know the guard scripts are still being picked up?", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "hooks not firing after update", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "What plugins and tool servers are even worth enabling on this project?", "expect": "not", "style": "near-miss", "competitor": "capability-audit"},
+  {"id": "f6", "q": "so um I added a tool server yesterday can you verify it is really loaded and responding", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "This repository ships its own agent settings and hooks; review whether they are safe to trust.", "expect": "not", "style": "near-miss", "competitor": "agent-config-audit"}
+]}

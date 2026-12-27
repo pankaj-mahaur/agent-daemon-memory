@@ -1,0 +1,87 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when a big feature or migration should ship in small pieces, not one risky release at the end. Plans thin usable slices that each merge, reach production and get feedback early.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "incremental-delivery",
+  "keywords": [
+    "vertical slices",
+    "ship in small pieces",
+    "early feedback",
+    "big release",
+    "production",
+    "small pull requests",
+    "feature flags",
+    "long branch",
+    "migration",
+    "increments"
+  ],
+  "kind": "skill",
+  "not_for": [
+    {
+      "text": "a research or phase plan with nothing to ship",
+      "use": null
+    },
+    {
+      "text": "merging a branch or resolving a conflict",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "95857802"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "implementation",
+  "summary": "Cut a big feature into small slices that each ship safely. Use when it cannot land at once.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Incremental delivery in slices",
+  "use_when": [
+    "a big feature, module or migration is too large for one change or one release",
+    "you want something usable in production early and often, with feedback before it is all finished",
+    "nothing merges until the whole thing works, or a long branch keeps drifting"
+  ],
+  "version": 1
+}

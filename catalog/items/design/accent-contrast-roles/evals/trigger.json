@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "accent-contrast-roles",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Our brand orange looks great as a fill but unreadable as small text, which shade should be used for what?",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f2",
+      "q": "For each hue, which variant goes on text, icons, borders, focus rings and labelled fills, and what ratio must each meet?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f3",
+      "q": "I want one accent colour split into separate shades per use so every use stays readable.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f4",
+      "q": "The focus ring in our lime accent almost disappears on the white background.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f5",
+      "q": "Before I put the company teal on link text and button labels, what contrast targets apply to each use?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f6",
+      "q": "accent colour contrast roles",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f7",
+      "q": "so the yellow we use for brand stuff can it be the text colour or only the background i keep getting it wrong",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f8",
+      "q": "How do I work out whether white or black label text should sit on a coloured button fill?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f9",
+      "q": "We are about to tint icons and outlines with the marketing colour, tell me how to keep them visible enough.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f10",
+      "q": "One saturated hue is doing every job in our theme and half of those uses are too faint.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n1",
+      "q": "Measure the real contrast of white heading text sitting on top of a busy photo.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "contrast-ground-sampler"
+    },
+    {
+      "id": "n2",
+      "q": "What are the WCAG 2.2 AA criteria for a dialog and a form, with the number and how to check each one?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-wcag-reference"
+    },
+    {
+      "id": "n3",
+      "q": "Choose a fresh palette and fonts for a travel app from its audience and mood.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "type-and-palette"
+    },
+    {
+      "id": "n4",
+      "q": "Check this whole signup flow for what screen reader and keyboard users would hit.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "n5",
+      "q": "Our Tailwind colour class builds fine but has no effect on the page.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "design-token-silent-failures"
+    },
+    {
+      "id": "n6",
+      "q": "Scan the code for every hard-coded shade of blue that should be a design token.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "token-drift-scan"
+    },
+    {
+      "id": "n7",
+      "q": "Add dark mode by redefining semantic tokens under a data attribute without a flash on load.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "multi-theme-via-data-attribute"
+    },
+    {
+      "id": "n8",
+      "q": "Write a written style guide for our brand with palette, type licences and imagery that tokens get generated from.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "brand-guidelines"
+    },
+    {
+      "id": "n9",
+      "q": "Fix the built page so it meets AA: run the scanner, check keyboard, motion and reflow, then verify again.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "n10",
+      "q": "Recommend a few ready made interface aesthetics because our sites keep looking the same.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "visual-style-catalog"
+    }
+  ]
+}

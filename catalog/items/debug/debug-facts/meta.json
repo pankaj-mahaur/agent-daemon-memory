@@ -1,0 +1,90 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when every session hunts again for how to restart things, read logs, refresh local data or flush caches in one project. A blank template that records these facts once, ahead of the next bug.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "debug-facts",
+  "keywords": [
+    "debug card",
+    "facts needed for debugging",
+    "how to restart the services",
+    "where are the logs",
+    "reseed local data",
+    "clear the cache",
+    "write it down once",
+    "runbook template"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "gotcha-ledger",
+      "debug-triage"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing down a trap you just hit",
+      "use": "gotcha-ledger"
+    },
+    {
+      "text": "working through a bug report",
+      "use": "debug-triage"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "db963feb"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "triage",
+  "summary": "Fill-in template to write down how to debug one project. Use when sessions keep guessing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Debug facts card: restart, logs, reseed, cache",
+  "use_when": [
+    "you want to write down once how to restart the services and database, read logs and wipe the cache",
+    "each new session or bug wastes time working out how to reseed local data",
+    "you want a blank template of the facts needed before debugging an app"
+  ],
+  "version": 1
+}

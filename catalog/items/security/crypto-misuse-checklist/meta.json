@@ -1,0 +1,93 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when code hashes, signs, encrypts, stores passwords or checks tokens, or a hash does not match another system. Lists calls that run without error yet are weak or silently wrong.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "verify_hint": "re-check password hash minimums in the OWASP cheat sheet"
+  },
+  "gate": [],
+  "id": "crypto-misuse-checklist",
+  "keywords": [
+    "cryptography",
+    "keccak",
+    "password hashing",
+    "jwt",
+    "nonce reuse",
+    "constant time compare"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a general application security review",
+      "use": null
+    },
+    {
+      "text": "web auth and request patterns",
+      "use": "web-app-security-patterns"
+    },
+    {
+      "text": "where to keep and rotate keys",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3173af47"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "platform-security",
+  "summary": "Crypto calls that run but are weak or silently wrong. Use when hashing or signing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Crypto misuse checklist",
+  "use_when": [
+    "code hashes, signs, encrypts, stores passwords or creates tokens",
+    "a hash or signature does not match what another system computes",
+    "you review JWT or session token handling"
+  ],
+  "version": 1
+}

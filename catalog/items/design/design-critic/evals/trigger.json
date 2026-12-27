@@ -1,0 +1,12 @@
+{"schema": 1, "item": "design-critic", "cases": [
+  {"id": "f1", "q": "Have a second pair of eyes that did not make this landing page critique its layout and hierarchy, without editing anything.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Spin up a read-only reviewer agent to critique the design of my checkout screen.", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "I have stared at this dashboard so long I cannot tell whether it works, get someone independent to judge it.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Before we show the client, I want an outside verdict on whether these two screen designs are good enough to ship.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "independent design critique agent", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "can you get another agent to look at my app screens and tell me honestly whats weak in the design dont change the files", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "Just give me the scoring criteria for judging a page so I can apply them myself.", "expect": "not", "style": "near-miss", "competitor": "design-critique-rubric"},
+  {"id": "n2", "q": "Which things count as evidence and what are the ship thresholds when scoring a design by hand?", "expect": "not", "style": "near-miss", "competitor": "design-critique-rubric"},
+  {"id": "n3", "q": "I will review the page myself, show me the audit and critique score tables.", "expect": "not", "style": "near-miss", "competitor": "design-critique-rubric"},
+  {"id": "n4", "q": "Give me a way to compare two design options on paper with scores I fill in myself.", "expect": "not", "style": "near-miss", "competitor": "design-critique-rubric"}
+]}

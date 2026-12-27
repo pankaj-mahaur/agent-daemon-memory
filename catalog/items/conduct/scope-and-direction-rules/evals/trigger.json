@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "scope-and-direction-rules",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Set a rule that you stay inside what I asked for and follow my chosen approach.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Keep the work to the size of the request and leave the course of the project to me.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "I asked for a one line bug fix and got a refactor of four files.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "If you think my approach is wrong, say so, but do not quietly swap in your own.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "You swapped the library I picked for one you prefer halfway through the task.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "I want diffs I can review quickly because they contain only the thing I requested.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f7",
+   "q": "stop scope creep",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f8",
+   "q": "Every small request turns into renamed variables, new abstractions and extra features nobody wanted.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f9",
+   "q": "yeah so what happens is I ask for one thing and you go off redesigning stuff, I need you to stick to the brief and my direction",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Add standing instructions about not widening tasks or changing direction on your own.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Keep a list of the things we decided not to build so they stop coming back.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "out-of-scope-log"
+  },
+  {
+   "id": "n2",
+   "q": "Note that side idea down somewhere and return to the task at hand.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backlog-grooming"
+  },
+  {
+   "id": "n3",
+   "q": "Write the product requirements with a clear in scope and out of scope section for this feature.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "write-prd"
+  },
+  {
+   "id": "n4",
+   "q": "Do a cleanup pass over the whole module and remove dead code and duplication.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cleanup-pass"
+  },
+  {
+   "id": "n5",
+   "q": "Tell me when to ask a question and when to just choose and continue.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "autonomy-contract"
+  },
+  {
+   "id": "n6",
+   "q": "Define which actions you can take alone and which need my permission across this project.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "autonomy-contract"
+  },
+  {
+   "id": "n7",
+   "q": "Split this large requirements document into separate tickets we can schedule.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "prd-to-issues"
+  },
+  {
+   "id": "n8",
+   "q": "Make sure subagents cannot delete files or run dangerous commands while helping.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "subagent-safety-rules"
+  },
+  {
+   "id": "n9",
+   "q": "We are partway through a big feature; check that each part is fully complete before the next one.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "part-completion"
+  },
+  {
+   "id": "n10",
+   "q": "Help me decide the direction of the product for the next quarter by ranking the candidates.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prioritization-methods"
+  }
+]
+}

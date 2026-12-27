@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a product is reviewed slice by slice over several sessions. A durable ledger of status, findings, commits and what was actually verified.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "review-registry",
+  "keywords": [
+    "review ledger",
+    "review coverage",
+    "review status",
+    "slices reviewed",
+    "verification record",
+    "multi-session review"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "tracking the chunks of one findings list",
+      "use": "audit-progress"
+    },
+    {
+      "text": "a review finished in one sitting",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4655b26c"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "audit-progress",
+      "note": "use when working through one list of findings chunk by chunk"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "review-ledgers",
+  "summary": "Ledger of review slices. Use when reviews span sessions. Not for one list, use audit-progress.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Review registry",
+  "use_when": [
+    "a large product is reviewed page by page or module by module over days",
+    "someone asks which areas have been reviewed or whether a fix was verified",
+    "a review ends with further slices that the next session has to remember"
+  ],
+  "version": 1
+}

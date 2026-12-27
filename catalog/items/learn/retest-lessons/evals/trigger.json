@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "item": "retest-lessons",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "go back over the recorded pitfalls and see which ones still reproduce",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f2",
+      "q": "we upgraded the major version, are the old workarounds still needed",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "we just learned something, pick whether it belongs in a rule, a skill or a note",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "route-lesson"
+    },
+    {
+      "id": "f3",
+      "q": "a saved note sent me down the wrong path just now",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "confirm the prices and rate limits quoted in our plan are still current",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "facts-recheck"
+    },
+    {
+      "id": "f4",
+      "q": "uh we did a big refactor so can you verify the things we wrote down as learned",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f5",
+      "q": "revalidate old lessons",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n3",
+      "q": "the same mistake happened a second time even though it is written down",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "learning-health"
+    },
+    {
+      "id": "f6",
+      "q": "I want stored advice to be trustworthy, so test each entry against the code today",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "write up the lesson from this bug as a note",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "lesson-note-shape"
+    },
+    {
+      "id": "f7",
+      "q": "that gotcha we noted mentions a file that does not behave that way anymore",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n5",
+      "q": "the memory file is too big, shrink it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "instruction-file"
+    },
+    {
+      "id": "f8",
+      "q": "monthly check that what the project taught us still holds",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n6",
+      "q": "review all my installed skills and drop the dead ones",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "skill-stocktake"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when skills, rules and lessons have piled up and the setup needs pruning, or a cleanup needs a one-page report. Shows size before and after, keep or retire calls and at most five actions.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "tune-up",
+  "keywords": [
+    "tune up",
+    "cleanup",
+    "bloat",
+    "prune rules",
+    "stale lessons",
+    "maintenance pass",
+    "write up the cleanup",
+    "cleanup report",
+    "before and after size",
+    "keep or retire verdicts",
+    "tidy up agent setup"
+  ],
+  "kind": "preset",
+  "links": {
+    "next": [
+      "skill-doctor",
+      "skill-stocktake",
+      "retest-lessons",
+      "rules-distill",
+      "skill-repair",
+      "context-budget-audit"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "one skill that misfired",
+      "use": null
+    },
+    {
+      "text": "finding missing capability",
+      "use": null
+    },
+    {
+      "text": "taking catalog updates",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "6a20b7dc"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "maintain",
+  "summary": "Prune skills, rules and lessons and report it. Use when they have piled up since the last check.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Tune-up",
+  "use_when": [
+    "a release shipped or a month passed since the last pruning",
+    "the setup feels bloated or listing space is tight",
+    "you want the before and after of a setup cleanup written on one page"
+  ],
+  "version": 1
+}

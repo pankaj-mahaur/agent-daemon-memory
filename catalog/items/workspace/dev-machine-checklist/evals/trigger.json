@@ -1,0 +1,13 @@
+{"schema":1,"item":"dev-machine-checklist","cases":[
+{"id":"f1","q":"I just got a new laptop; what do I need to set up to start developing on it?","expect":"find","style":"direct"},
+{"id":"n1","q":"Write an orientation guide for a new colleague joining this codebase.","expect":"not","style":"near-miss","competitor":"onboarding-guide"},
+{"id":"f2","q":"Since switching computers my commits carry the wrong name and some keys are missing.","expect":"find","style":"symptom"},
+{"id":"n2","q":"A teammate says setup fails for them although it works for me; prove a clean checkout builds.","expect":"not","style":"near-miss","competitor":"fresh-clone-smoke-test"},
+{"id":"f3","q":"Give me a list so nothing gets left behind when I move my work to another computer.","expect":"find","style":"paraphrase"},
+{"id":"n3","q":"Add a formatter and git hooks to this project.","expect":"not","style":"near-miss","competitor":"quality-gates-setup"},
+{"id":"f4","q":"I am changing from Windows to Linux and want to lose no projects or secrets on the way.","expect":"find","style":"goal"},
+{"id":"n4","q":"Which commands verify this stack before I commit?","expect":"not","style":"near-miss","competitor":"stack-verify-commands"},
+{"id":"f5","q":"new machine setup list","expect":"find","style":"terse"},
+{"id":"n5","q":"Set up a build pipeline for the repository.","expect":"not","style":"direct","competitor":"ci-bootstrap"},
+{"id":"f6","q":"so before I wipe the old one, what should I be packing up and checking","expect":"find","style":"dictated"},
+{"id":"n6","q":"Roll the new release out to staging and then production.","expect":"not","style":"goal","competitor":"staged-environment-rollout"}]}

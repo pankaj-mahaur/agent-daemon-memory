@@ -1,10 +1,9 @@
 ---
 name: ui-build
-description: "Build a page or component to a chosen design direction, check it in a real browser at phone and desktop width, run an accessibility pass, then iterate on your corrections. Typed only."
+description: "Use when you want a page, screen or component designed and built, redesigned or copied from a reference, or one looks ugly or cluttered. Checked by screenshots in a real browser; typed only."
 argument-hint: "[page or component, and any reference]"
 ---
-
-# UI build: look at it, then ask you
+# UI build: judged by eye, checked in a browser
 
 ## Work mode (read first)
 
@@ -20,39 +19,55 @@ One-word override: when the arguments start with `mode:<name>` and <name> is one
 
 No mode grants permission to commit, push, deploy, delete or spend: name each such action and follow the usual rules.
 
-Target: $ARGUMENTS
+Input: $ARGUMENTS
 
-**Use when** the main deliverable is something people look at: a page, a component, a redesign, or a clone of a reference.
-**Not when** the UI is a thin form on top of new backend work. Build that as a feature, with the UI as one slice of it.
+## When to use
 
-## Phases
+- The thing being delivered is something people look at: a new page, a component, a redesign or a copy of a reference.
+- A screen looks cramped, flat or untrustworthy and needs a real design.
 
-| # | Phase | Do | Gate to pass |
-|---|---|---|---|
-| 1 | Understand | Survey the existing tokens, components, layout primitives and breakpoints | You know what to reuse |
-| 2 | Direction | Offer 2 to 4 directions with one recommended. For a clone, diff the reference first: wrapper, nesting, spacing, type scale. Check the options against the project's design system | **You pick** |
-| 3 | Build | Section by section, using system tokens before arbitrary values; keep purely visual work purely visual (no logic changes) | Renders with real content, all states present |
-| 4 | Look at it | Open it in a browser check: phone width and desktop, light and dark if the project has both. Screenshot each | No overflow, no clipped text, no unstyled element |
-| 5 | Accessibility | Contrast measured on the real rendered background (photo, gradient, tint), focus order, labels, reduced motion | No AA failure on text or controls |
-| 6 | Review | Read the diff once for correctness and scope, fix, read again | No finding at medium severity or above |
-| 7 | Your eyes | Show the screenshots. Apply your corrections literally, one round at a time | **You say it is right** |
-| 8 | Close | A short summary and a suggested commit message; no commit unless you ask | Summary handed over |
+## Not for
 
-## Rules
+- Matching design frames section by section: <<item:figma-page>>.
+- Small fixes from screenshots: <<item:nudge-loop>>.
+- A thin form on top of new backend work: build the feature, with the UI as one slice.
 
-- Never claim parity with a reference from the code. Compare screenshots.
-- A class that does nothing is a silent failure. Check the computed style, not the build output.
-- A swapped image that is referenced from a stylesheet needs its own cache-bust: the stylesheet's version does not cover the files it names.
-- Fixed pixel heights and viewport units break on small screens: test them at phone width.
-- Unrequested flourishes get reverted. Offer them in one line instead.
-- Every arbitrary value has a reason. If a system class is visually equal, use it.
-- Commit only when asked, staging files by name. When it ships, print the push command for you to run; never run it.
+## Steps
 
-## Stop and ask
+### Parameters
 
-- Phases 2 and 7 are always stops.
-- The reference and the design system disagree: ask which wins.
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | one page or component; 2 to 4 directions |
+| scope | the named surface only |
+| roles | none |
+| gate | plan at the direction pick; part at each screenshot round |
+| isolation | none |
+
+1. **Survey** the tokens, components, layout primitives and breakpoints already there. Done when you know what to reuse.
+2. **Direction.** Offer 2 to 4 directions and recommend one; for a copy, first compare the reference's wrapper, nesting, spacing and type scale layer by layer. Where the reference and the design system disagree, ask which wins. Check the drafts with <<item:anti-generic-ui-checklist>> and drop or rework a generic one. **You pick.**
+3. **Build** section by section with real copy and every state (loading, empty, error, long text). Use system tokens before one-off values; a one-off stays only when no token looks the same. In themes edited by non-developers, keep colours and sizes editable. A visual change changes no logic.
+4. **Look.** Open it at phone width (about 375 px) and desktop, in light and dark if both exist, and screenshot each. Run the same checklist on the screenshots. Fix overflow, clipped text and unstyled elements. Demo data added to fill a screen is removed afterwards.
+5. **Accessibility.** Measure contrast on the rendered background, including photos and gradients; check focus order, labels and reduced motion. Aim at WCAG AA.
+6. **Review** the diff for correctness and scope until nothing of medium weight or worse remains.
+7. **Your eyes.** Retake both widths after the last change, then show them and apply corrections as said, one round at a time, until you say it is right. For a check on your own phone, a temporary tunnel link helps; restart the dev server first and close the link after.
+8. **Close** with a short summary and a suggested commit message.
+
+## Stops
+
+- The direction pick and the final screenshots are always yours.
+- Reference against design system: ask.
+- A tunnel or public link exposes your machine: ask before opening one.
 
 ## Done means
 
-You have seen screenshots at both widths and accepted them, AA contrast holds on the real backgrounds, and nothing outside the asked-for surface changed. Hand any lesson worth keeping to wrap-up.
+You have seen both widths and accepted them, contrast passes on the real backgrounds, and nothing outside the asked surface changed. Hand any lesson worth keeping to wrap-up.
+
+## Failure modes
+
+- Claiming a match from the code. Compare screenshots side by side.
+- A style class that does nothing: the build passes, so read the computed style.
+- A replaced image still cached because the stylesheet that names it did not bust it.
+- Fixed pixel or viewport heights that break on a short phone screen.
+- Flourishes nobody asked for. Offer them in one line instead.

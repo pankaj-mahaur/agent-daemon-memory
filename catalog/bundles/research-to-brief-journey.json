@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "id": "research-to-brief-journey",
+  "title": "Research to brief",
+  "summary": "A question answered with sources, checked claim by claim, then told to a non-expert reader.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "research",
+      "writing"
+    ]
+  },
+  "members": [
+    {
+      "id": "research-note",
+      "why": "fix the question and the answer's shape"
+    },
+    {
+      "id": "deep-sweep",
+      "why": "research the field and gather sources"
+    },
+    {
+      "id": "research",
+      "why": "settle a narrower fact on the way",
+      "on_demand": true
+    },
+    {
+      "id": "report-build",
+      "why": "build the report, answer first"
+    },
+    {
+      "id": "claim-check",
+      "why": "verify each claim against its source"
+    },
+    {
+      "id": "layman-debrief",
+      "why": "say it in plain words"
+    },
+    {
+      "id": "doc-by-audience",
+      "why": "choose length and contents",
+      "on_demand": true
+    },
+    {
+      "id": "plain-language-rewrite",
+      "why": "rewrite hard passages, facts kept",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "research-note",
+      "in": "question and reader",
+      "out": "note with the question",
+      "stop": "you approve the question"
+    },
+    {
+      "n": 2,
+      "member": "deep-sweep",
+      "in": "approved question",
+      "out": "report with sources",
+      "stop": "read-only; new sources stop changing the answer"
+    },
+    {
+      "n": 3,
+      "member": "claim-check",
+      "in": "report with sources",
+      "out": "each claim marked by result",
+      "stop": "unverifiable claims are labelled, not dropped"
+    },
+    {
+      "n": 4,
+      "member": "report-build",
+      "in": "checked claims",
+      "out": "page or single file",
+      "stop": "each claim traces to a source"
+    },
+    {
+      "n": 5,
+      "member": "layman-debrief",
+      "in": "report",
+      "out": "short plain summary",
+      "stop": "it says nothing the report does not"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

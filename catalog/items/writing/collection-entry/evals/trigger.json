@@ -1,0 +1,22 @@
+{"schema": 1, "item": "collection-entry", "cases": [
+  {"id": "f1", "q": "Add a news item about our new office opening to the website", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "The phone number in the footer is wrong, change it to the new one", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f2", "q": "We hired someone, can you put their profile up on the team page along with the others?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Write the description for the picture of our founder so screen readers can announce it", "expect": "not", "style": "near-miss", "competitor": "alt-text-guide"},
+  {"id": "f3", "q": "Last month's announcement is still sitting at the top of the news list and it should be gone", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Turn this finished client project into a case-study page with fresh screenshots", "expect": "not", "style": "near-miss", "competitor": "portfolio-piece"},
+  {"id": "f4", "q": "There is a customer story that needs taking down from the stories section", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Push this draft article live through the admin panel of our content system, one approval per step", "expect": "not", "style": "near-miss", "competitor": "publish-gated"},
+  {"id": "f5", "q": "remove team profile", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Build this week's newsletter issue from these links and notes", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "f6", "q": "I want visitors to see our latest award listed with the other announcements", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Update the price of the basic plan on the pricing page", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f7", "q": "um can you take the story about the charity run and fix the date and the headline on it, and make sure it still shows in the list", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Write up a customer story from my interview notes and check every number and quote for permission", "expect": "not", "style": "near-miss", "competitor": "case-study-brief"},
+  {"id": "f8", "q": "A colleague left the company but their bio still shows up among the staff", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Our old blog posts are losing visits, decide which to keep, merge or retire", "expect": "not", "style": "near-miss", "competitor": "content-refresh"},
+  {"id": "f9", "q": "Put up a short post saying we moved, in the same place and shape as the earlier updates", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Swap the hero photo on the home page for this new one", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f10", "q": "List all the news entries we currently have on the site", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "This draft story needs a line by line copy edit for grammar and clarity, no rewriting", "expect": "not", "style": "near-miss", "competitor": "copy-editor"}
+]}

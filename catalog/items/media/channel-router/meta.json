@@ -1,0 +1,90 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a marketing or content channel (video, social, email) has several guides or playbooks and requests reach the wrong one: a thin router template sends each request type to its guide.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "channel-router",
+  "keywords": [
+    "content router",
+    "request dispatcher",
+    "route requests",
+    "channel guides",
+    "marketing channel",
+    "single entry file",
+    "format routing",
+    "content instruction file"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "making one idea into posts for several platforms",
+      "use": "crosspost-adapt"
+    },
+    {
+      "text": "planning drafts and a schedule across channels",
+      "use": "channel-pack"
+    },
+    {
+      "text": "laying out the folder for one episode",
+      "use": "episode-pack-layout"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f82d1df2"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-production",
+  "summary": "One entry file that sends each content request to its guide or playbook. Use when guides pile up.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "field",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Channel router",
+  "use_when": [
+    "a content or marketing channel has grown several guides and the assistant reads all of them, or picks the wrong one",
+    "you want a single entry file that routes each kind of request to one playbook",
+    "a new asset is asked for and the format is not chosen yet",
+    "a channel's instruction file keeps growing because it copies the guides"
+  ],
+  "version": 1
+}

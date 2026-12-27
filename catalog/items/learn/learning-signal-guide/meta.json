@@ -1,0 +1,89 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a session may teach something later sessions need and it should be stated so a memory or digest step can capture it: corrections, choices, repeat traps, useful commands.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "learning-signal-guide",
+  "keywords": [
+    "learning signal",
+    "capture lessons",
+    "correction",
+    "session digest",
+    "memory notes",
+    "recurring gotcha",
+    "what to remember"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding where a lesson should live",
+      "use": "route-lesson"
+    },
+    {
+      "text": "checking a lesson for secrets or planted commands",
+      "use": "lesson-safety-screen"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "6c461c25"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lesson-routing",
+  "summary": "Four signals a memory step can capture, and what not to record. Use when a lesson shows up mid-session.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Leaving clean learning signal",
+  "use_when": [
+    "you have just been corrected and are about to carry on",
+    "you made a judgment call that was not obvious and want it remembered or challenged",
+    "the same trap has shown up again, or a command turned out to be worth keeping",
+    "a session is ending and its lessons must be written in a capture format"
+  ],
+  "version": 1
+}

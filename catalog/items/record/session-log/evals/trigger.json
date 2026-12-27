@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "session-log",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "log entry format for the project",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "what goes in a session log",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "write a handoff note",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "f3",
+   "q": "add a dated entry to the session log",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n2",
+   "q": "give my teammate's pull request a cold second opinion",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "fresh-eyes-review"
+  },
+  {
+   "id": "f4",
+   "q": "layout of a session log entry",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n3",
+   "q": "fix the failing build",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "build-failure-triage"
+  },
+  {
+   "id": "f5",
+   "q": "record today's decisions in the session log",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f6",
+   "q": "session log entry with status and next steps",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n4",
+   "q": "design the database schema",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "postgres-cheatsheet"
+  }
+ ]
+}

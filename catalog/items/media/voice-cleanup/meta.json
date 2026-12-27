@@ -1,0 +1,104 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a voice recording, narration or voiceover has mistakes, retakes, fillers, hum or noise. Cuts only what you approve, denoises gently and delivers a measured audio master.",
+  "eval": {
+    "cases": 20,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "voice-cleanup",
+  "keywords": [
+    "voice cleanup",
+    "voice recording",
+    "recorded myself talking",
+    "background noise",
+    "background hum",
+    "remove mistakes",
+    "remove retakes",
+    "filler words",
+    "clean audio",
+    "voiceover edit",
+    "narration",
+    "loud breaths"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "platform-specs",
+      "caption-pass",
+      "footage-edit",
+      "audio-mix-for-video",
+      "tts-voiceover-craft"
+    ],
+    "requires": [
+      "edit-map"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "cutting video footage",
+      "use": "footage-edit"
+    },
+    {
+      "text": "mixing voice with music",
+      "use": "audio-mix-for-video"
+    },
+    {
+      "text": "generating speech from text",
+      "use": "tts-voiceover-craft"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0af07351"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "audio",
+  "summary": "Clean up a voice recording. Use when a narration has mistakes or noise. Not for video, use footage-edit.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Voice cleanup",
+  "use_when": [
+    "you recorded yourself talking, messed up several times and want it fixed",
+    "a hum, hiss, fan or air conditioner can be heard behind the voice",
+    "a raw narration has retakes, filler words or remarks to the editor",
+    "a voiceover or spoken audio file needs to sound clean and be at the right loudness"
+  ],
+  "version": 1
+}

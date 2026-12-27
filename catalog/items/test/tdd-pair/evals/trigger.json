@@ -1,0 +1,12 @@
+{"schema": 1, "item": "tdd-pair", "cases": [
+  {"id": "f1", "q": "have one agent write the failing test and a different one make it pass", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "separate test writer and implementer", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "do test driven development on this function yourself, red then green then refactor", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "f3", "q": "when the same model writes both the code and its tests, the tests just agree with whatever it built", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "split the roles so whoever codes the fix did not author the check, then someone verifies the check bites", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "this payment calculation is critical, I want it built test first with an independent reviewer of the tests", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "add tests to this old module that has none, without changing its behavior", "expect": "not", "style": "near-miss", "competitor": "test-backfill"},
+  {"id": "f6", "q": "can we do that thing where one of you writes tests and another one codes it, like a pair", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "write a test that reproduces this crash so it never comes back", "expect": "not", "style": "near-miss", "competitor": "regression-test-for-bug"},
+  {"id": "n4", "q": "review this pull request diff for bugs and style problems", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"}
+]}

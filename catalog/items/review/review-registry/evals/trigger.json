@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "review-registry",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a file that records every page we have reviewed and its status",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "I got an audit report with thirty findings, track fixing them chunk by chunk",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-progress"
+  },
+  {
+   "id": "f2",
+   "q": "We inspect the app one module at a time and need to remember what has been covered",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "One long list of vulnerabilities to close over several days, I need a resume file for it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-progress"
+  },
+  {
+   "id": "f3",
+   "q": "Nobody can say whether the billing screen was ever checked or just skimmed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "Track the status and commit of each item in this lint backlog",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-progress"
+  },
+  {
+   "id": "f4",
+   "q": "I want the next session to see which features still need a look and pick one",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "A new session must know which batch of findings to fix next",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-progress"
+  },
+  {
+   "id": "f5",
+   "q": "review coverage log template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Make a ledger for working through the upgrade plan items with verify commands",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "audit-progress"
+  },
+  {
+   "id": "f6",
+   "q": "uh can we have a doc where each flow says pending, fixing or verified as we review it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "Progress file for the penetration test fixes",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "audit-progress"
+  }
+ ]
+}

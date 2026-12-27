@@ -1,0 +1,22 @@
+{"schema": 1, "item": "sales-collateral", "cases": [
+  {"id": "f1", "q": "Put together sales materials our reps can actually send to prospects after a call.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want every seller to have one solid leave-behind document per buyer type before next quarter.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "sales one-pager", "expect": "find", "style": "terse"},
+  {"id": "f4", "q": "Our account execs keep forwarding an ancient brochure to buyers because there is nothing better to hand over.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Every demo turns into a walk through each menu and the buyer glazes over halfway.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "Prospects raise the same pushback about price and switching effort on nearly every call, and everyone improvises an answer.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "Write a cheat sheet for handling buyer doubts so new reps stop freezing on the phone.", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "okay so we need like a battle card against the other vendor and something the champion can show their boss", "expect": "find", "style": "dictated"},
+  {"id": "f9", "q": "The champion at a prospect has to convince their finance lead without us in the room, give them something to pass on.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Create a demo script for sellers that starts from the buyer's problem instead of listing features.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Draft a first email to a head of operations who has never heard of us.", "expect": "not", "style": "near-miss", "competitor": "cold-outreach"},
+  {"id": "n2", "q": "The lead I emailed twice has gone silent, what should the next follow-up say?", "expect": "not", "style": "near-miss", "competitor": "cold-outreach"},
+  {"id": "n3", "q": "Rewrite the headline and hero section on our pricing page so visitors understand the offer.", "expect": "not", "style": "near-miss", "competitor": "cro-surface-page-types"},
+  {"id": "n4", "q": "Turn this outline into slides for my conference talk next month.", "expect": "not", "style": "near-miss", "competitor": "slide-deck"},
+  {"id": "n5", "q": "We changed our target audience and price, so write down the shared positioning everyone should work from.", "expect": "not", "style": "near-miss", "competitor": "positioning-card"},
+  {"id": "n6", "q": "Give me headline and body variations for a paid social campaign promoting the free trial.", "expect": "not", "style": "near-miss", "competitor": "ad-copy-templates"},
+  {"id": "n7", "q": "Record a short screen clip of the checkout flow in our web app for people who will not run it.", "expect": "not", "style": "near-miss", "competitor": "demo-recording"},
+  {"id": "n8", "q": "Which message shape should I use for a short LinkedIn connection note to a stranger?", "expect": "not", "style": "near-miss", "competitor": "outreach-frameworks"},
+  {"id": "n9", "q": "I want our shop to show up in map results when people nearby search for us.", "expect": "not", "style": "goal", "competitor": "local-seo"},
+  {"id": "n10", "q": "Read this blog draft as a second reader and flag anything unclear for the audience.", "expect": "not", "style": "direct", "competitor": "copy-editor"}
+]}

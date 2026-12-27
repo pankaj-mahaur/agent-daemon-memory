@@ -1,0 +1,98 @@
+{
+  "also": [],
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when about to hack into, scan, pentest or decompile something that may not be yours: settles who owns the website, app, phone or router, whether you have permission, and what is in scope.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "authorised-use-gate",
+  "keywords": [
+    "am i allowed to hack this",
+    "is it legal to scan",
+    "someone else's website",
+    "break into a device",
+    "not my phone or router",
+    "who owns the system",
+    "written permission first",
+    "reverse engineer an app",
+    "get into an account",
+    "pentest",
+    "authorised to test"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "whether a test, scan or command is safe to run against a shared or production system",
+      "use": "verification-safety-rules"
+    },
+    {
+      "text": "reading or reviewing source code you work in, or a legal question that needs a lawyer",
+      "use": null
+    },
+    {
+      "text": "running the security test on your own staging system",
+      "use": "pentest-engagement"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c411a1c8"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "reverse-engineering",
+  "summary": "Ask first whose site, app or device it is before probing it. Use when permission is unclear.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Am I allowed to test or reverse engineer this",
+  "use_when": [
+    "you want to reverse engineer someone else's app, installer or device to see how it works inside",
+    "you want to hack, scan or check a website or server that is not yours for security holes",
+    "is it legal or allowed for me to poke at this system, or do I need written permission first",
+    "a client or friend asks you to get into an account, phone or device and you are not sure who owns it"
+  ],
+  "version": 1
+}

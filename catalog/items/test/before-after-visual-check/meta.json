@@ -1,0 +1,85 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a style, layout or copy change must be shown not to break other widths, pages or languages. Compares screenshots of the live version and your local preview into a table for the pull request.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "before-after-visual-check",
+  "keywords": [
+    "visual regression",
+    "screenshot diff",
+    "before and after",
+    "responsive check",
+    "pixel diff",
+    "pull request proof"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "exploratory functional testing of a whole app",
+      "use": null
+    },
+    {
+      "text": "judging a new design that has no baseline",
+      "use": null
+    }
+  ],
+  "params": [
+    "default branch",
+    "deploy target"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c432f776"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "verification",
+  "summary": "Compare live and preview screenshots of a change. Use when layout or copy edits need proof.",
+  "tags": {
+    "field": [
+      "web"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Before and after visual check",
+  "use_when": [
+    "a style, layout or copy change must be shown not to break other widths, pages or languages",
+    "a reviewer needs before and after screenshots on a pull request"
+  ],
+  "version": 1
+}

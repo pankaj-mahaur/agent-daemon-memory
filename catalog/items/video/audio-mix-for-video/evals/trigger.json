@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "audio-mix-for-video",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "mix the narration, music and sound effects on my video so the voice stays clear",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "write and generate a voiceover for this explainer with a text to speech voice",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "tts-voiceover-craft"
+  },
+  {
+   "id": "f2",
+   "q": "the background track drowns out what the presenter is saying, sort out the balance",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "the synthetic narrator mispronounces our terms and pauses in odd places, fix the read",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tts-voiceover-craft"
+  },
+  {
+   "id": "f3",
+   "q": "my upload sounds much softer than the other videos in the feed, bring it to a proper volume",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "add burned-in subtitles that stay in time with the speech",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caption-pass"
+  },
+  {
+   "id": "f4",
+   "q": "scenes in the exported film jump between very loud and very quiet",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "the captions drift behind the spoken words halfway through the clip",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "caption-pass"
+  },
+  {
+   "id": "f5",
+   "q": "people watching on their phones say they cannot make out the words over the soundtrack",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "plan the whole production of this video from script to final export as stages",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "f6",
+   "q": "every time a whoosh plays the speech disappears underneath it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "write the prompt for a generated clip including the ambient sound I want to hear",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-prompt-director"
+  },
+  {
+   "id": "f7",
+   "q": "I want the final render to sound even and finished before it goes out",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n7",
+   "q": "direct a talking-head clip where the presenter lips are out of sync with the voice",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ugc-video-director"
+  },
+  {
+   "id": "f8",
+   "q": "duck music under voice",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "cut a long landscape recording into vertical shorts with a strong opening",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "footage-edit"
+  },
+  {
+   "id": "f9",
+   "q": "um the audio on this reel is all over the place like the music is way too loud when I talk can you fix that",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "turn a one line idea into a finished video",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "f10",
+   "q": "normalize the loudness of the finished video file and check the peaks",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "the scene animation flickers when I render it, frames look different from the preview",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "motion-rules"
+  }
+ ]
+}

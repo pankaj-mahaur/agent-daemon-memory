@@ -1,0 +1,111 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a token, theme or utility change builds clean but looks wrong, a Tailwind v4 class has no effect, or you are about to add a token: symptom, cause, fix and a check for each.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "inline theme option; font-weight companion of a text size",
+        "url": "https://tailwindcss.com/docs/theme"
+      },
+      {
+        "facts": "one unit for all breakpoints",
+        "url": "https://tailwindcss.com/docs/responsive-design"
+      },
+      {
+        "facts": "parentheses for CSS variables in v4",
+        "url": "https://tailwindcss.com/docs/upgrade-guide"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "v4",
+        "what": "Tailwind CSS docs"
+      }
+    ],
+    "verify_hint": "re-test each row against the installed Tailwind version and its docs"
+  },
+  "id": "design-token-silent-failures",
+  "keywords": [
+    "tailwind v4",
+    "design tokens",
+    "class has no effect",
+    "theme variable",
+    "custom breakpoint",
+    "arbitrary value",
+    "build passes"
+  ],
+  "kind": "learning",
+  "not_for": [
+    {
+      "text": "unlayered CSS or legacy specificity beating utilities",
+      "use": "css-cascade-traps"
+    },
+    {
+      "text": "contrast targets for accent colours",
+      "use": "accent-contrast-roles"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d54a9d69"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "css-cascade-traps",
+      "note": "use when a built style loses to another rule or layout breaks; not when a token or class emits nothing"
+    }
+  ],
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Eight token and utility failures only the page shows. Use when a clean build looks wrong. Not for cascade clashes, use css-cascade-traps.",
+  "tags": {
+    "field": [
+      "software",
+      "design"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "tailwind-v4",
+      "css"
+    ]
+  },
+  "tier": "core",
+  "title": "Design token failures that build clean",
+  "use_when": [
+    "a token, theme or utility change builds clean but looks wrong",
+    "a utility class has no effect and no error appears",
+    "you are about to add a design token"
+  ],
+  "version": 1
+}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "wire", "cases": [
+  {"id": "f1", "q": "Check whether this repository is set up properly for coding agents", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Write me the instruction file that tells an agent how to build and test this project", "expect": "not", "style": "near-miss", "competitor": "instruction-file"},
+  {"id": "f2", "q": "I just created a fresh repo and want it ready before any assistant starts working in it", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "I want an agent to look around this unfamiliar project read-only and report how to run it and what breaks", "expect": "not", "style": "near-miss", "competitor": "study"},
+  {"id": "f3", "q": "Every new session says it cannot find the backlog or any map of the code", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Add pre-commit hooks and lint after every agent edit", "expect": "not", "style": "near-miss", "competitor": "quality-gates-setup"},
+  {"id": "f4", "q": "I use two coding tools that each read their own rules file, do those still match?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Carry the edit I made in one assistant's rules file over to the other copy", "expect": "not", "style": "near-miss", "competitor": "instruction-sync"},
+  {"id": "f5", "q": "agent readiness check for repo", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "Before I change this module, read it and tell me how it works", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f6", "q": "I want agents in this codebase to know where the records, the task list and the code map live, tell me what to type", "expect": "find", "style": "goal"},
+  {"id": "n6", "q": "Run the whole CI gate on my machine before I push and give me a go or no-go", "expect": "not", "style": "near-miss", "competitor": "ci-local-gate"},
+  {"id": "f7", "q": "um so this is an old project and before I let agents loose on it can you tell me what is missing for them", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "We are adopting this codebase over several sessions and need the assistant's rules and skills fitted to it, keep a ledger", "expect": "not", "style": "near-miss", "competitor": "onboard"},
+  {"id": "f8", "q": "Agents keep wandering through folders here because nothing tells them where notes and plans are kept", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Compare every line of my standing rules with past sessions to see whether it is actually followed", "expect": "not", "style": "near-miss", "competitor": "instruction-claims-table"},
+  {"id": "f9", "q": "Give me a sheet of the setup gaps in this project before agents start on it", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "The hook I installed yesterday never fires, prove whether skills and hooks actually load", "expect": "not", "style": "near-miss", "competitor": "wiring-smoke-probe"},
+  {"id": "f10", "q": "Is this repo prepared for agent work?", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Do the README install steps still work from a clean clone?", "expect": "not", "style": "near-miss", "competitor": "fresh-clone-smoke-test"}
+]}

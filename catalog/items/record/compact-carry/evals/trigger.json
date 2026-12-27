@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "compact-carry",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I want to compact now but the plan has to survive it intact",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "write a handoff file so a teammate can pick this up tomorrow",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "phase-handoff"
+  },
+  {
+   "id": "f2",
+   "q": "we are about to squash the conversation history, write what must be preserved through it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "this build will run for several days, set up a state file so it can resume",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "long-run-continuity"
+  },
+  {
+   "id": "f3",
+   "q": "give me the text to pass along with the compact command so the decisions stay",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "is everything pushed and is anything still running before I close the laptop",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "closure-audit"
+  },
+  {
+   "id": "f4",
+   "q": "last time I compacted it forgot the next steps and half the constraints",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "I hit my usage limit yesterday, keep a state file so the run continues exactly where it stopped",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "long-run-continuity"
+  },
+  {
+   "id": "f5",
+   "q": "I want to start the next phase in a fresh chat without losing where we are",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "the plan is final, hand it to another assistant to implement",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "phase-handoff"
+  },
+  {
+   "id": "f6",
+   "q": "compact focus instructions",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "give me a short recap of where we left off",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bearings"
+  },
+  {
+   "id": "f7",
+   "q": "okay um the context is getting big so before we compact tell me what to keep in it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "one part of the big build is done, write up everything the next person needs",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "phase-handoff"
+  },
+  {
+   "id": "f8",
+   "q": "research is finished, prepare a short carry over note for a clean conversation",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "I want a lean instruction file so the coding agent knows our build commands",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "instruction-file"
+  },
+  {
+   "id": "f9",
+   "q": "after the history got summarised the agent went off and redid finished work, about to compact again",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "show me a where-are-we table for this session",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bearings"
+  },
+  {
+   "id": "f10",
+   "q": "write focus instructions so compacting keeps our task list and open questions",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "this overnight job must survive quota pauses, record goal and stop condition on disk",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "long-run-continuity"
+  }
+ ]
+}

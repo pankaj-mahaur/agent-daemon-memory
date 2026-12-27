@@ -1,0 +1,12 @@
+{"schema": 1, "item": "incident-postmortem", "cases": [
+  {"id": "f1", "q": "Our checkout was down for an hour yesterday and I need a written account of what happened and why.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "The same outage came back twice because nobody wrote down the cause or who fixes what.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Add a short one-line entry to the running record of production problems.", "expect": "not", "style": "near-miss", "competitor": "incident-log"},
+  {"id": "f3", "q": "Help me document a blameless review after the database failure, with timeline, impact and follow-up actions.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "The site is returning errors right now, help me find where the fault is.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f4", "q": "We want the team to learn from last night's failed release, so give me a structure for writing it up.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "An API key just got pushed to a public repo, what do I do first?", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "f5", "q": "outage write-up template", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "right so the payment thing broke on friday and uh my lead wants the whole story written up properly", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Gather what we learned from using this tool in real work over the past month.", "expect": "not", "style": "near-miss", "competitor": "field-retro"}
+]}

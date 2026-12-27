@@ -1,0 +1,102 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when colours or spacing no longer match across screens because values are typed straight into the code. A read-only scan listing each one and the nearest design token.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "theme variables, namespaces, the spacing base value and which variables are emitted",
+        "url": "https://tailwindcss.com/docs/theme"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "4.x",
+        "what": "tailwind-v4"
+      }
+    ],
+    "verify_hint": "re-check the theme variable notes against the current Tailwind theme docs"
+  },
+  "id": "token-drift-scan",
+  "keywords": [
+    "design tokens",
+    "hard-coded colors",
+    "magic numbers",
+    "hex values",
+    "token drift",
+    "theme variables",
+    "inconsistent colors",
+    "different shades",
+    "audit hardcoded styles",
+    "replace hex codes"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "creating or renaming a token set",
+      "use": null
+    },
+    {
+      "text": "a visual review of a page",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4ac9c9a7"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Find hard-coded colours and spacing in your code that skip the shared variables. Use when screens no longer match.",
+  "tags": {
+    "field": [
+      "design",
+      "web"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Token drift scan: find hard-coded colours and sizes",
+  "use_when": [
+    "buttons, cards or screens use slightly different shades of the same colour or uneven gaps, and you want every hard-coded value listed",
+    "someone asks to check the code for hex colours and pixel values that do not use the theme variables",
+    "before a rebrand, dark mode or restyle, you need to find the colours written directly into components",
+    "you plan a design token cleanup and want to know which values have an exact or close token"
+  ],
+  "version": 1
+}

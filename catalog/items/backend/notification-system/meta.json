@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a feature must alert people by in-app list, push or email, a bulk or scheduled send is planned, or an alert arrived late, twice or never.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "notification-system",
+  "keywords": [
+    "push notification",
+    "web push",
+    "in-app notification",
+    "alert not received",
+    "duplicate notification",
+    "vapid keys",
+    "service worker push",
+    "bulk announcement",
+    "idempotent send"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "general job queue work",
+      "use": null
+    },
+    {
+      "text": "marketing email programmes",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3dc9f577"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Rules for alerts and push, plus a missing-alert trace. Use when adding or debugging alerts.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Notification system rules",
+  "use_when": [
+    "a feature needs to notify users or staff in the app, by push or by email",
+    "an alert did not arrive, arrived late or arrived twice",
+    "a scheduled alert or a bulk announcement is being planned",
+    "a bulk send runs inside a web request"
+  ],
+  "version": 1
+}

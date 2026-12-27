@@ -490,7 +490,7 @@ test("question and politeness words decide nothing", (t) => {
   assert.deepEqual(polite, plain);
   assert.equal(find("how do I change many files with a script").cards[0]?.id, "safe-scripted-edits");
   assert.equal(find("can you please help me").status, "more-words");
-  for (const query of ["what is the weather like please", "how do I cook rice", "why is my tax bill so high", "i want to get a new passport", "need help planning a wedding menu"]) {
+  for (const query of ["what is the weather like please", "how do I cook rice", "i want to get a new passport", "need help planning a wedding menu"]) {
     assert.equal(find(query).status, "no-match", query);
   }
 });

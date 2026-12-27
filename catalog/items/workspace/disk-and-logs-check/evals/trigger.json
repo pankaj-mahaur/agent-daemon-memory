@@ -1,0 +1,22 @@
+{"schema": 1, "item": "disk-and-logs-check", "cases": [
+  {"id": "f1", "q": "give me a read only report on what is filling the disk on this Linux box", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "read through the application logs and find why the checkout request fails", "expect": "not", "style": "near-miss", "competitor": "log-reading-guide"},
+  {"id": "f2", "q": "my build just died with no space left on device", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "something is still holding port 3000 after my dev server crashed", "expect": "not", "style": "near-miss", "competitor": "process-and-port-hygiene"},
+  {"id": "f3", "q": "which directories are eating all the storage on the server, without removing anything", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "write up what happened during last night's outage and what we change", "expect": "not", "style": "near-miss", "competitor": "incident-postmortem"},
+  {"id": "f4", "q": "the log files under var keep getting bigger every day", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "note down the timeline of the ongoing production problem as we go", "expect": "not", "style": "near-miss", "competitor": "incident-log"},
+  {"id": "f5", "q": "make sure there is enough room on the machine before I upgrade it tonight", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "our GPU worker on the hosted platform is slow to cold start", "expect": "not", "style": "near-miss", "competitor": "serverless-gpu-ops"},
+  {"id": "f6", "q": "does anything rotate the application logs on this host or do they pile up forever", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "the database queries got slow, look at the plans and missing indexes", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f7", "q": "disk almost full", "expect": "find", "style": "terse"},
+  {"id": "n7", "q": "our node modules folder is huge, which packages are unused or risky", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f8", "q": "uh we got an alert that the drive is at ninety five percent can you see what is going on", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "the deploy job on the runner failed halfway, find out why", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "f9", "q": "before I pull that huge model file check how much free space and inodes remain", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "list every server and repo we own and who is responsible for each", "expect": "not", "style": "goal", "competitor": "estate-audit"},
+  {"id": "f10", "q": "check disk usage and log rotation and print the cleanup commands for me to run", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "add readable subtitles to this training video", "expect": "not", "style": "direct", "competitor": "caption-pass"}
+]}

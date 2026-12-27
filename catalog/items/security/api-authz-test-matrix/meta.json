@@ -1,0 +1,89 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when writing authentication or authorisation tests for an API you own. Builds role and object matrices, lists the requests to send and the status each must return.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "api-authz-test-matrix",
+  "keywords": [
+    "authorization tests",
+    "access control",
+    "idor",
+    "bola",
+    "401 403",
+    "role matrix"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "reviewing a change for security problems",
+      "use": "appsec-review-checklist"
+    },
+    {
+      "text": "testing a system you have no permission to test",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "96219960"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "appsec-review-checklist",
+      "note": "use when you need the review rows for a change, not the tests"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "threat-and-testing",
+  "summary": "Authn and authz test matrix for your API. Use when writing access tests. Not for reviewing a change, use appsec-review-checklist.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "API authorisation test matrix",
+  "use_when": [
+    "you are writing authorisation tests for an API",
+    "you want to check whether one user can read or change another user's record by changing an id",
+    "you are asked whether rate limits and sign-in need tests"
+  ],
+  "version": 1
+}

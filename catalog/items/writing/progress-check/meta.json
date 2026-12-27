@@ -1,68 +1,101 @@
 {
-  "schema": 1,
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First version of this item.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you ask where the work stands: what is next or left to do, is it done, a status report or update, or where the work was left off. Reads the files, answers briefly and changes nothing except a file you ask for.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
   "id": "progress-check",
+  "keywords": [
+    "what is next",
+    "is it done yet",
+    "what is left to do",
+    "how far along",
+    "how much remains",
+    "where do we stand",
+    "where did we leave off",
+    "status report",
+    "any update",
+    "waiting on me",
+    "how is it going",
+    "pending tasks"
+  ],
   "kind": "workflow",
-  "title": "Progress check",
-  "summary": "A short factual progress report from the files. Use when you ask where things stand.",
-  "description": "A short factual progress report read from the files and the tree: done, in progress, left, and what is blocked on you. A number, not a story. Typed only.",
-  "use_when": [
-    "you ask where things stand, what is left or whether it is done",
-    "you want the state of the current work reported with evidence: pending, done and next",
-    "you lost sight of how much is finished, how much remains and what is holding it up, and want an honest count"
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
   ],
   "not_for": [
     {
-      "text": "explaining in simple words what was just done",
-      "use": "layman-debrief"
+      "text": "explaining how or why in plain words",
+      "use": null
+    },
+    {
+      "text": "writing the day's work into docs or notes",
+      "use": null
+    },
+    {
+      "text": "auditing what is still billing",
+      "use": null
     }
   ],
-  "keywords": ["status", "what is left", "pending", "remaining", "how far", "is it done", "percent complete", "finished or not", "completed so far", "status update", "whats pending", "how much is done"],
-  "category": "writing",
-  "sub": "messages-and-status",
-  "also": [
-    "record"
-  ],
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "communicate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [],
-  "delivery": "typed",
+  "parent": null,
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "91c378bb"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "messages-and-status",
+  "summary": "What is next or left, is it done: a quick status. Use when you ask how far the work has got.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Progress check: what is next, is it done",
+  "use_when": [
+    "what is next, what should we do now, what is left to do, or which tasks are still pending, blocked or waiting on me",
+    "is it done, is this task finished yet, did everything get completed, how much work remains and how long will it take",
+    "any update? where are we now: give me a short status report on the task, migration, plan or project",
+    "remind me where we left off, what we did yesterday, what I was working on, or which tools and agents were used"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

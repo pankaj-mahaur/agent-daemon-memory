@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "change-type-checklists",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "This diff adds a database migration, give me the checks a general read tends to miss.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I am reviewing a pull request that only bumps a third party package, what should I specifically verify?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "Our reviews keep passing feature flag changes that later turn out to have no way to switch off cleanly.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "API change review checks.",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n1",
+   "q": "Review this branch for logic bugs and report anything that would break at runtime.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "f5",
+   "q": "right so this one edits the build pipeline config, what do I need to look at before I pass it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "I changed a parser; what evidence shows that this kind of change actually works?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "proof-by-change-type"
+  },
+  {
+   "id": "n3",
+   "q": "Our deploy runs the new column migration after the app starts, in what order should those happen?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-order-in-deploy"
+  },
+  {
+   "id": "f6",
+   "q": "I want a review of this prompt change to cover everything particular to that kind of edit.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Scan all our project dependencies for known vulnerabilities and abandoned packages.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dependency-audit"
+  }
+ ]
+}

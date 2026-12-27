@@ -1,0 +1,92 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a CI run may be lying: it shows success though something is broken, a step errored yet passed, a piped command hid the exit code, or a rerun turned it green.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "traps-ci-and-pipelines",
+  "keywords": [
+    "false green",
+    "green check",
+    "passing run",
+    "did the checks really run",
+    "pipeline pitfalls",
+    "hidden exit code",
+    "silently skipped",
+    "rerun passed",
+    "skipped required check",
+    "cached pass"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "repairing one failing test",
+      "use": "ci-test-failure-patterns"
+    },
+    {
+      "text": "getting a change request merged",
+      "use": "green-pr"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "2a84b6fe"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "traps",
+  "summary": "Ten ways a green check or red run misleads. Use when a CI result cannot be trusted.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Pipeline result traps",
+  "use_when": [
+    "before merging on the strength of a passing run, to be sure the jobs really ran",
+    "a job reported success although something inside it errored",
+    "a piped command swallowed a failing exit code",
+    "a run is red for no visible reason, or a rerun turned it green"
+  ],
+  "version": 1
+}

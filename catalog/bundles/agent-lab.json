@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "id": "agent-lab",
+  "title": "Agent lab",
+  "summary": "Build and test model features, tool servers and agent skills, with pass criteria written first.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "ai-apps",
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "eval-spec",
+      "why": "write pass criteria before any change"
+    },
+    {
+      "id": "grounded-answer-design",
+      "why": "design answers from your material",
+      "on_demand": true
+    },
+    {
+      "id": "llm-cost-plan",
+      "why": "plan routing, caps and caching",
+      "on_demand": true
+    },
+    {
+      "id": "model-tier-routing",
+      "why": "pick how strong a model each step needs"
+    },
+    {
+      "id": "eval-set-build",
+      "why": "build test examples, graders"
+    },
+    {
+      "id": "lanes",
+      "why": "split a build across agents and branches",
+      "on_demand": true
+    },
+    {
+      "id": "llm-feature-change",
+      "why": "change prompts or models safely"
+    },
+    {
+      "id": "rag-chat-pipeline",
+      "why": "build or fix a chat with citations",
+      "on_demand": true
+    },
+    {
+      "id": "mcp-server-build",
+      "why": "build a tool server, safe and tested",
+      "on_demand": true
+    },
+    {
+      "id": "agent-tool-design",
+      "why": "check each tool an agent will call"
+    },
+    {
+      "id": "agent-self-debug",
+      "why": "recover a run that loops or drifts",
+      "on_demand": true
+    },
+    {
+      "id": "rag-retrieval-diagnosis",
+      "why": "find why search returns wrong passages"
+    },
+    {
+      "id": "rag-smoke-conversations",
+      "why": "run scripted chats before shipping"
+    },
+    {
+      "id": "wiring-smoke-probe",
+      "why": "prove what loaded and fired",
+      "on_demand": true
+    },
+    {
+      "id": "skill-compliance-probe",
+      "why": "score how well a rule is followed",
+      "on_demand": true
+    },
+    {
+      "id": "context-budget-audit",
+      "why": "see what fills the context window"
+    },
+    {
+      "id": "skill-promotion",
+      "why": "make a one-project skill reusable",
+      "on_demand": true
+    },
+    {
+      "id": "skill-doctor",
+      "why": "find why the wrong skill fires",
+      "on_demand": true
+    },
+    {
+      "id": "skill-stocktake",
+      "why": "decide which installed skills to keep",
+      "on_demand": true
+    },
+    {
+      "id": "skill-repair",
+      "why": "fix a skill from a real failure"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "eval-spec",
+      "in": "an intended change",
+      "out": "pass criteria and cases",
+      "stop": "criteria come before the change"
+    },
+    {
+      "n": 2,
+      "member": "eval-set-build",
+      "in": "the criteria",
+      "out": "a test set with graders",
+      "stop": "the current version has a baseline",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "llm-feature-change",
+      "in": "the change and the baseline",
+      "out": "a changed feature with results",
+      "stop": "criteria pass with no lost case"
+    },
+    {
+      "n": 4,
+      "member": "wiring-smoke-probe",
+      "in": "the change, in a fresh session",
+      "out": "what loaded and fired",
+      "stop": "the expected parts are seen",
+      "optional": true
+    },
+    {
+      "n": 5,
+      "member": "context-budget-audit",
+      "in": "what loaded in that session",
+      "out": "what takes the room",
+      "stop": "the largest costs are cut or accepted",
+      "optional": true
+    },
+    {
+      "n": 6,
+      "member": "skill-repair",
+      "in": "a failing case that a skill caused",
+      "out": "a proposed fix",
+      "stop": "the case passes; you accept the fix",
+      "optional": true
+    }
+  ]
+}

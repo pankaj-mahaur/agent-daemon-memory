@@ -1,0 +1,12 @@
+{"schema": 1, "item": "variable-font-audit", "cases": [
+  {"id": "f1", "q": "audit this variable font file before we add it to the site", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "recommend an open licensed heading and body pair for a magazine style site", "expect": "not", "style": "near-miss", "competitor": "font-pairings"},
+  {"id": "f2", "q": "headings render much thinner than in the design although the weight is set to 700", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "my font-weight rule is being overridden by another selector and has no effect", "expect": "not", "style": "near-miss", "competitor": "css-cascade-traps"},
+  {"id": "f3", "q": "check which axes and ranges our new adjustable typeface really supports", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "our font family token builds fine but the utility class does nothing", "expect": "not", "style": "near-miss", "competitor": "design-token-silent-failures"},
+  {"id": "f4", "q": "bold text looks smeared, as if the browser is faking it", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "record load speed figures before we change how assets are served", "expect": "not", "style": "direct", "competitor": "perf-baseline"},
+  {"id": "f5", "q": "the self hosted woff2 with a weight slider shows up narrow on some pages", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "font weight axis check", "expect": "find", "style": "terse"}
+]}

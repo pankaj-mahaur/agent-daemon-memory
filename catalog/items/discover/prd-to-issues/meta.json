@@ -1,0 +1,94 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a plan, spec or requirements document has to become tickets or cards. Splits the work into thin end-to-end slices, shows what waits on what and who can do each.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "prd-to-issues",
+  "keywords": [
+    "break into tickets",
+    "split the spec",
+    "share out the work",
+    "cards for the board",
+    "tasks for developers",
+    "vertical slices",
+    "who starts where",
+    "dependencies between tasks",
+    "work breakdown",
+    "tracer bullet"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "prd",
+      "issue",
+      "issue-triage"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "writing a single item",
+      "use": "issue"
+    },
+    {
+      "text": "triaging items that already exist",
+      "use": "issue-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "794ea953"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "Break a plan or spec into small tasks people can pick up. Use when work must be shared out.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Split a plan or spec into tickets",
+  "use_when": [
+    "break the approved plan or spec into tickets, tasks or board cards",
+    "share out the work from a spec so each developer knows where to start and nobody blocks anybody",
+    "slice a plan into pieces of work that different people or agents can pick up independently",
+    "a long requirements document has to become a backlog of small issues in order"
+  ],
+  "version": 1
+}

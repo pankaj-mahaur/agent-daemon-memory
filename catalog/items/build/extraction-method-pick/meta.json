@@ -1,0 +1,101 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when unsure whether to write a parser or regex rules, or call an LLM per record, to get data out of text, and when that costs too much or runs too long. Not for choosing which model.",
+  "eval": {
+    "cases": 22,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "extraction-method-pick",
+  "keywords": [
+    "extraction",
+    "extract data",
+    "every line",
+    "language model cost",
+    "scraper",
+    "parsing",
+    "hand written rules",
+    "regex",
+    "llm or rules",
+    "emails",
+    "missed records",
+    "coverage"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "lenient-llm-output-parsing",
+      "regex-extractor-hygiene"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "parsing the output of your own model",
+      "use": null
+    },
+    {
+      "text": "details of writing patterns",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "8b25347f"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "implementation",
+  "summary": "Decide whether text extraction needs a model or plain rules. Use when extracting fields.",
+  "tags": {
+    "field": [
+      "software",
+      "data-ml"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Pick an extraction method",
+  "use_when": [
+    "about to build a scraper or extractor for invoices, logs, listings, emails or documents",
+    "deciding between hand written rules, regular expressions and AI for turning text into structured data",
+    "an LLM call for each record is expensive or slow",
+    "a parser silently skips records or misses fields"
+  ],
+  "version": 1
+}

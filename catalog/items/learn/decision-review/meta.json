@@ -1,0 +1,85 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when old architecture or tech choices may no longer make sense. Lists each accepted record's assumptions, tests them against today's code, and marks it holding, changed or to replace.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "decision-review",
+  "keywords": [
+    "adr audit",
+    "revisit old decisions",
+    "does this choice still make sense",
+    "why we chose it",
+    "old tech choices",
+    "settled long ago",
+    "still valid",
+    "stale or outdated decision",
+    "assumptions still true",
+    "superseded"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing a first record for a new choice",
+      "use": "decision-record"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "edc2ba14"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "memory-upkeep",
+  "summary": "Check whether decisions settled long ago still rest on true facts. Use when auditing them.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Decision review",
+  "use_when": [
+    "you suspect an early architecture call, never revisited, now adds cost or friction",
+    "a record names a library version, path or service that has since changed",
+    "a major upgrade or migration is planned and earlier decisions may block or no longer justify it"
+  ],
+  "version": 1
+}

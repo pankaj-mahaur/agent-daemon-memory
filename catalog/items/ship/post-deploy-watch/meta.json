@@ -1,0 +1,104 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a release is out and needs watching: compare live URLs with a baseline for a set time, report drift and late errors, give a go or no-go, or compare staging with production.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "post-deploy-watch",
+  "keywords": [
+    "canary",
+    "watch after deploy",
+    "drift from normal",
+    "go or no-go",
+    "errors creeping up",
+    "staging vs production",
+    "baseline comparison",
+    "release watch",
+    "smoke monitoring",
+    "5xx"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "undoing a release that is already known to be bad",
+      "use": "rollback-release"
+    },
+    {
+      "text": "designing a monitoring dashboard",
+      "use": null
+    },
+    {
+      "text": "running the deploy itself",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "60555907"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "rollback-release",
+      "note": "use when the release must be undone"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "incident-and-watch",
+  "summary": "Watch the live site after a release for drift from normal. Use when a deploy is risky. Not for undoing it, use rollback-release.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Post-deploy watch",
+  "use_when": [
+    "you want someone to stay on the live site for a while after a release and say when something drifts",
+    "problems tend to show up only later, after a release or upgrade, when everyone has gone",
+    "you want a go or no-go on the new version before leaving",
+    "staging looked fine but production may answer differently"
+  ],
+  "version": 1
+}

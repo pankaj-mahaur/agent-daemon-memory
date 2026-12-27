@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "platform-specs",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What are the current size and length limits for videos on the main social apps",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Turn this launch note into ready posts for each of our channels",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "channel-pack"
+  },
+  {
+   "id": "f2",
+   "q": "Which dimensions and aspect ratio should I export so a vertical clip is accepted and not cropped",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Rewrite my long article post so it suits another network",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "crosspost-adapt"
+  },
+  {
+   "id": "f3",
+   "q": "Look up how many characters a post caption may hold on each network",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Give me the command that resizes this video to 1080 by 1920",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ffmpeg-cookbook"
+  },
+  {
+   "id": "f4",
+   "q": "My upload got rejected for being too long and I do not know the ceiling",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Plan a week of posts for our account",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "social-week"
+  },
+  {
+   "id": "f5",
+   "q": "The feed cuts off the top and bottom of my picture after I post it",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Script and cut a punchy vertical clip with a strong opening",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "f6",
+   "q": "I want to export one video that every channel will take without errors",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Design thumbnail variants that get more clicks",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "thumbnail-pack"
+  },
+  {
+   "id": "f7",
+   "q": "reel dimensions and limits",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "Audit our app store listing and tell me what to improve",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "aso-audit"
+  },
+  {
+   "id": "f8",
+   "q": "hey um how big can the file be if I am uploading an ad video",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "I want one file stating what our ads may claim and show",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "brand-rules-file"
+  },
+  {
+   "id": "f9",
+   "q": "Check whether a three minute portrait video fits the allowed duration for short posts",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Verify my finished export's audio level and true peak before I upload it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "loudness-check"
+  },
+  {
+   "id": "f10",
+   "q": "Delivery requirements table for ad formats across platforms",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Run our video from script to final upload, stage by stage",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  }
+ ]
+}

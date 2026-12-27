@@ -1,0 +1,14 @@
+{"schema": 1, "item": "debug-facts", "cases": [
+  {"id": "f1", "q": "set up a debugging card for this project with how to list services and read their logs", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "every new session guesses how to restart the database and wipe the cache, write it down once", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "write down how we deploy, which environments exist and how to roll back", "expect": "not", "style": "near-miss", "competitor": "deploy-facts"},
+  {"id": "f3", "q": "I want a fill in page so nobody has to rediscover where logs live when something breaks", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "something is broken right now and the page shows zero everywhere, find the cause", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f4", "q": "each time there is a bug we waste the first half hour working out how to reseed local data", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "project troubleshooting facts sheet", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "nobody knows which localhost port and preview command the frontend uses, save that somewhere", "expect": "not", "style": "near-miss", "competitor": "ui-context-card"},
+  {"id": "f6", "q": "can you make me that one pager um with the services and the caches and how to clear them for debugging", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "I need a verified sheet of commands for inspecting data, tracing a request and checking recent history in our repo", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "add a row to our running table about the odd timezone trap that cost us yesterday", "expect": "not", "style": "near-miss", "competitor": "gotcha-ledger"},
+  {"id": "f8", "q": "give me a blank template for the facts needed before debugging this app", "expect": "find", "style": "direct"}
+]}

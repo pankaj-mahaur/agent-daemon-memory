@@ -1,0 +1,22 @@
+{"schema": 1, "item": "claim-check", "cases": [
+  {"id": "f1", "q": "Fact-check this article before it goes out on Thursday", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Find out current pricing and licence terms for a few vector databases so we can pick one", "expect": "not", "style": "near-miss", "competitor": "research"},
+  {"id": "f2", "q": "Do the sources I cite actually support what my report claims?", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "We bumped the version and renamed some files, refresh every dated fact in this note", "expect": "not", "style": "near-miss", "competitor": "facts-recheck"},
+  {"id": "f3", "q": "Go through every number and quote in this draft and trace each one back to where it came from", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Tests pass but I doubt the feature does what I say it does, poke at the change", "expect": "not", "style": "near-miss", "competitor": "test-gap-sweep"},
+  {"id": "f4", "q": "Verify the statements on our sales page against real evidence before we publish it", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "A customer says the invoice total on screen is wrong and nobody knows why, find the cause", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f5", "q": "I pieced this summary together from research notes, make sure nothing got garbled on the way over", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "A teammate opened a pull request and I need a verdict on it", "expect": "not", "style": "near-miss", "competitor": "fresh-eyes-review"},
+  {"id": "f6", "q": "A reader found a wrong percentage in our last status memo and I worry this one has the same problem", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Tighten the wording of this announcement, it reads stiff and repetitive", "expect": "not", "style": "near-miss", "competitor": "prose-check"},
+  {"id": "f7", "q": "Some of the names and figures in this write-up look off compared with the sources I remember", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "Set up an agent that reads a page and flags marketing claims lacking proof next to them", "expect": "not", "style": "near-miss", "competitor": "claim-proof-checker"},
+  {"id": "f8", "q": "I want to send this report knowing every factual assertion in it holds up", "expect": "find", "style": "goal"},
+  {"id": "n8", "q": "Several documents cite tickets and logs, someone will act on them, audit the whole set", "expect": "not", "style": "near-miss", "competitor": "evidence-pass"},
+  {"id": "f9", "q": "verify quotes and figures", "expect": "find", "style": "terse"},
+  {"id": "n9", "q": "Turn this finished report into a slide deck for the leadership meeting", "expect": "not", "style": "direct", "competitor": "slide-deck"},
+  {"id": "f10", "q": "okay so before I send this memo can you like check the facts in it are actually true", "expect": "find", "style": "dictated"},
+  {"id": "n10", "q": "Write a README for this command line tool", "expect": "not", "style": "direct", "competitor": "write-doc"}
+]}

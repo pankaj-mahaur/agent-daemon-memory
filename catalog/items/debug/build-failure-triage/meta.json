@@ -1,0 +1,89 @@
+{
+  "category": "debug",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a local build, compile, install or type check fails with an error, a module is not found, or it worked before and broke after a pull or upgrade. Finds the first real error and cause.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "build-failure-triage",
+  "keywords": [
+    "build error",
+    "install fails",
+    "type error",
+    "native module",
+    "lockfile",
+    "stale cache"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "failures seen only on the build server",
+      "use": null
+    },
+    {
+      "text": "a test that passes and fails on unchanged code",
+      "use": null
+    },
+    {
+      "text": "a running application that misbehaves",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "962eca12"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "triage",
+  "summary": "Find why a local build, install or type check fails. Use when the command errors.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Build failure triage",
+  "use_when": [
+    "my build is failing or the project will not compile, build or start, here is the error, help me fix it",
+    "npm, pnpm, yarn, pip or cargo install fails, cannot find module or package, native module or wrong version error",
+    "it worked yesterday and now the build is broken after git pull, a dependency or tool upgrade, or a new machine",
+    "TypeScript type errors, tsc, webpack, Vite, bundler, compiler or linker error output in my terminal"
+  ],
+  "version": 1
+}

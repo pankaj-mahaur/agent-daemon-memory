@@ -1,46 +1,59 @@
 ---
 name: session-docs-sync
-description: "Use at the end of a multi-step session: re-read all of it, route outcomes, decisions and lessons to the right docs, update in place, and check the numbers agree."
+description: "Use when a multi-step session ends: update the docs and notes: put the whole conversation's decisions, outcomes and lessons in the right files, edit in place and check that the numbers agree."
 ---
 
-# Session docs sync: close a session so the next one starts from the files alone
+# Session docs sync: end a session so that the files alone brief the next one
 
-Decide what to write and where, for any kind of session: coding, research, outreach, planning.
+Work out what to record and in which place, whatever the session was about: code, research, outreach or planning.
 
 ## When to use
 
-At the end of any session with several steps, or when the user asks to bring the docs and notes up to date.
+A session of several steps is closing, or the user wants notes and docs brought current.
 
-## Procedure
+## Not for
 
-1. **Orient.** Get today's date from the system, never from file names. Find the project's doc system: its instruction file, docs folder, status file, changelog, backlog. If there is none, produce a handoff block in the reply instead. Read every file before editing it.
-2. **Reconstruct the whole session**, not just the last task. Sort what happened into buckets:
-   - Outcomes: what shipped or was sent, with counts and confirmations actually seen
-   - Not done or dropped, and why
-   - Pending on the user: a login, a decision, a date to wait for
-   - Decisions and preferences stated
-   - Corrections the user made
-   - Mechanics learned: gotchas, tool limits, steps that worked
-   - Numbers: totals and statuses
-   Record only what was verified; mark the rest unverified.
-3. **Route, one topic per file.** Today's events to the dated log; project outcome and state to the status file; a durable fact or decision to the memory or decisions file; how-tos and gotchas to the playbook or docs for that area; new folders or skills to the changelog and indexes.
-4. **Write rules.** Update in place, never `-v2` files. Absolute dates. Exact counts. Clear status marks. No secrets, one-time codes, card numbers or home addresses. No new sync files unless the user asks.
-5. **Organise.** A folder of dated files gets an index-by-type table at the top of its README. Do not move or rename files unless asked; it breaks links. If asked, fix every link and log it.
-6. **Verify.** Re-read the changed sections. The same numbers must appear in every place that states them. Search for stale "pending" lines and old totals. Bump "updated" dates. A fresh session should be able to answer what was done, what is pending and how to do it again, from the files alone.
-7. **Report briefly.** Synced, which files, the list of changes, what is pending on the user, and that nothing was committed unless asked.
+- One verified change that made some documents stale: update only those.
+
+## Steps
+
+1. **Orient.** Take today's date from the system, not from file names. Locate where this project keeps its notes: the instruction file, a docs folder, status file, changelog and backlog. With no such system, put a handoff block in your reply. Read each file first, then edit.
+2. **Go back over all of it,** beyond the latest task, and group what happened:
+   - Results: things delivered or sent, with the counts and confirmations you really saw
+   - Left undone or abandoned, with the reason
+   - Waiting for the user: a date, a login or a decision
+   - Choices and preferences the user voiced
+   - Where the user corrected you
+   - How things work: traps, limits of tools, sequences that succeeded
+   - Figures: status and totals
+   Write down only what you checked, and label anything else unverified.
+3. **Send each topic to one file.** The dated log takes what happened today; the status file takes project state and results; lasting facts and choices belong in the memory or decisions file; traps and how-to steps in that area's playbook or docs; new skills or folders in the changelog and indexes.
+4. **How to write it.** Edit the existing file and never start a `-v2` copy. Give full dates and exact counts, and mark status plainly. Leave out secrets, one-time codes, home addresses and card numbers. Create a sync file only when the user asks for one.
+5. **Tidy.** Where a folder holds dated files, open its README with a table that indexes them by type. Renaming or moving breaks links, so do it only on request, then repair each link and note the change.
+6. **Check.** Reread what you edited. A figure stated in several places has to match in all of them. Hunt for old totals and leftover "pending" lines, and refresh each "updated" date. From the files alone, a new session should learn what is finished, what waits and how to repeat the work.
+7. **Report in a few lines:** that the sync is done, the files touched, the changes, what still waits on the user, and that no commit was made unless one was requested.
+
+## Stops
+
+- Moving or renaming files waits for the user to ask.
+- A commit waits for the user to ask; the push is the user's.
+
+## Done means
+
+The files alone tell a fresh session where things stand, and the report lists what changed.
 
 ## Examples
 
-- A research session ends: outcomes go to the project status file, the sources that proved unreliable go to the area's notes, and the open question goes under "pending on the user".
-- A release session ends: the changelog and README match the shipped build, the plan part is marked done with the date, and the push command is printed for the user to run.
+- After research: results land in the project status file, unreliable sources are noted with that area, and the unanswered question is listed as pending on the user.
+- After a release: README and changelog describe the build that shipped, the plan part carries a done mark and date, and the push command is shown for the user to run.
 
 ```print
 git push -u origin <branch>
 ```
 
-## Anti-patterns
+## Failure modes
 
-- Summarising only the last task.
-- Recording intentions as facts.
-- Editing generated or vendored copies.
-- Committing or pushing as part of the sync: docs the user asked for are written without asking, but a commit is only made when asked, staging files by name, and the push is always the user's.
+- A summary that covers only the final task.
+- A plan or hope written down as something that happened.
+- Changes made to vendored or generated copies.
+- Slipping a commit or push into the sync. Requested docs get written straight away; commit only on request, naming each file to stage, and leave every push to the user.

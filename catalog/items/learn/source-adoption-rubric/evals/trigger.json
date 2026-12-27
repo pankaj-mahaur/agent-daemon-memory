@@ -1,0 +1,64 @@
+{
+ "schema": 1,
+ "item": "source-adoption-rubric",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I am looking through other people's prompt collections, how do I decide what to borrow and what to leave",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "I keep installing things from curated lists and end up with a bloated setup I do not trust",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want my agent to work well with a database it barely knows, preferably using guidance someone already maintains",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "adopt, adapt or skip",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "so uh there is this repo with no license and I want to know if I can take stuff from it or only the ideas",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "Pull the three copies of our deploy skill together into one and point every agent at it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "n2",
+   "q": "Record which rules from each copied skill survived after we merged the duplicates",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "n3",
+   "q": "Work out why the copies of one skill in our folders differ and which edits each one has",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "n4",
+   "q": "Show me which of my installed skills are copies of each other and which have drifted",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+  "also": [],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when many findings, lint complaints or upgrade items will be fixed over several sessions: a running progress file saying what is done and which chunk is next, for a fresh session to pick up.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "audit-progress",
+  "keywords": [
+    "audit progress",
+    "running doc for fixes",
+    "which chunk is next",
+    "where to pick up",
+    "track fixed findings",
+    "lint complaints",
+    "findings ledger"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a record of review passes over many slices",
+      "use": "review-registry"
+    },
+    {
+      "text": "finding the problems in the first place",
+      "use": null
+    },
+    {
+      "text": "a single fix",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5dfdc605"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "review-registry",
+      "note": "use when tracking which pages or modules have been reviewed"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "review-ledgers",
+  "summary": "Running progress doc for a long list of fixes. Use when work spans sessions. Not for slices, use review-registry.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Audit progress file",
+  "use_when": [
+    "you have many lint complaints or audit findings to work through and a fresh session must know where to pick up",
+    "you want a running doc for an upgrade or fix backlog that says which chunk is next",
+    "fixing the findings will take several sessions or be handed to someone else",
+    "you need to track which findings are fixed in a half-finished audit"
+  ],
+  "version": 1
+}

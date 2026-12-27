@@ -1,0 +1,101 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when about to delete, overwrite, edit, upgrade or migrate something you cannot afford to lose: saves a fresh copy or snapshot of the data or settings, checks it, and writes the restore command.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "backup-before-change",
+  "keywords": [
+    "make a copy before editing",
+    "back it up first",
+    "save a copy before deleting",
+    "so i can undo it",
+    "in case i mess it up",
+    "don't want to lose data",
+    "snapshot before upgrade",
+    "dump the database first",
+    "before dropping a table",
+    "before i overwrite a file",
+    "restore command"
+  ],
+  "kind": "skill",
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "scheduled backups",
+      "use": null
+    },
+    {
+      "text": "a full restore drill",
+      "use": "backup-restore-drill"
+    },
+    {
+      "text": "planning a whole server change",
+      "use": null
+    },
+    {
+      "text": "undoing a release",
+      "use": "rollback-release"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "886e9915"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "servers-and-infra",
+  "summary": "Take a backup, check it and note how to undo. Use when about to change or delete data.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Make a copy before you delete or edit something",
+  "use_when": [
+    "make a copy before I delete or edit this, in case something goes wrong",
+    "you are about to run a delete, update or migration on the production database and need a backup",
+    "you are about to overwrite a config or env file, remove a volume or change permissions on a server",
+    "you want to save the current state so you can undo the change if the upgrade breaks"
+  ],
+  "version": 1
+}

@@ -30,8 +30,8 @@ test("the catalog holds the 36 pack items of all six folders, under their shippe
 });
 
 const replaced = replacedIn(CATALOG_DIR);
-/** Two items that still have the pack's text. */
-const [kept, other] = legacy.map((i) => i.id).filter((id) => !Object.hasOwn(replaced, id));
+/** Two pack items to try it on. `rewritten` gives them the pack's text back when this catalog has replaced them. */
+const [kept, other] = legacy.map((i) => i.id);
 
 /** What of the installed SKILL.md is not the pack's. The catalog adds front-matter lines of its own. */
 function differs(item, now) {
@@ -67,11 +67,23 @@ function rewritten(t, ids, named) {
   const dir = path.join(tempDir(t), "catalog");
   // Without the lock files: after a release an edit also needs a version bump, which is not the point here.
   fs.cpSync(CATALOG_DIR, dir, { recursive: true, filter: (from) => !RELEASE_FILES.includes(path.relative(CATALOG_DIR, from)) });
+  const exempt = path.join(dir, "migration-exempt.json");
+  const first = JSON.parse(fs.readFileSync(exempt, "utf8"));
+  const back = [kept, other].filter((id) => Object.hasOwn(first.replaced ?? {}, id));
+  if (back.length) {
+    for (const id of back) {
+      delete first.replaced[id];
+      fs.rmSync(path.join(dir, "items", catalog.get(id).meta.category, id), { recursive: true });
+    }
+    fs.writeFileSync(exempt, JSON.stringify(first));
+    const lineage = path.join(tempDir(t), "lineage.json");
+    fs.writeFileSync(lineage, JSON.stringify(lineageMap()));
+    migrate({ catalog: dir, lineage });
+  }
   for (const id of ids) {
     const file = path.join(dir, "items", catalog.get(id).meta.category, id, "item.md");
     fs.appendFileSync(file, "\nA better last line.\n");
   }
-  const exempt = path.join(dir, "migration-exempt.json");
   const was = JSON.parse(fs.readFileSync(exempt, "utf8"));
   for (const id of named) delete was.items[id];
   fs.writeFileSync(exempt, JSON.stringify({ ...was, replaced: { ...was.replaced, ...Object.fromEntries(named.map((id) => [id, { reason: "A better text." }])) } }));

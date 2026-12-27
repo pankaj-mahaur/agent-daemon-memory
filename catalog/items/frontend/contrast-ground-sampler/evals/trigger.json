@@ -1,0 +1,12 @@
+{"schema": 1, "item": "contrast-ground-sampler", "cases": [
+  {"id": "f1", "q": "Check the contrast of this white title sitting on top of a photograph", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The checker says the hero text passes but I can barely read it over the gradient", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Sample the pixels actually behind each label and tell me the worst ratio on that textured card", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "My screenshot based contrast script reports numbers that look far too good for thin text on video", "expect": "find", "style": "symptom"},
+  {"id": "f5", "q": "I need a trustworthy ratio for captions laid over a dark overlay on a moving background", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "text over image contrast", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "Decide whether our accent colour may be used for body text, borders or only filled buttons", "expect": "not", "style": "near-miss", "competitor": "accent-contrast-roles"},
+  {"id": "n2", "q": "Which ratio does level AA require for large text and for interface component borders", "expect": "not", "style": "near-miss", "competitor": "a11y-wcag-reference"},
+  {"id": "n3", "q": "The card titles look a few pixels off, measure where each line of text starts", "expect": "not", "style": "near-miss", "competitor": "measure-alignment"},
+  {"id": "n4", "q": "Make the whole signup page meet AA, keyboard order and labels included, and fix it", "expect": "not", "style": "near-miss", "competitor": "a11y-pass"}
+]}

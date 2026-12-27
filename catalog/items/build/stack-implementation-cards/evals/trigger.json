@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "item": "stack-implementation-cards",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Show me the usual way to lay out a new endpoint in FastAPI.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "I am about to write code in an Expo app; what stack-specific habits should I follow?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "Which commands run the tests and type check for this kind of project?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "stack-verify-commands"
+    },
+    {
+      "id": "f3",
+      "q": "I keep writing Go services the way I would write Node and reviewers push back.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Work out which frameworks this unfamiliar repository actually uses.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "stack-verify-commands"
+    },
+    {
+      "id": "f4",
+      "q": "Give me a short implementation reference for Django REST work before I start coding.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n3",
+      "q": "What quality baseline should new Next.js code here be reviewed against?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "stack-defaults"
+    },
+    {
+      "id": "f5",
+      "q": "Express route implementation notes",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "um I need to add a page in Next can you pull up the quick notes for React stuff",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n4",
+      "q": "Check the framework security settings on our Django application.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "stack-security-overlays"
+    },
+    {
+      "id": "f7",
+      "q": "Give me the implementation pointers for building a Python library the conventional way.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n5",
+      "q": "Record the conventional constraints and approvers for this kind of project before we choose a stack.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "stack-profiles"
+    }
+  ]
+}

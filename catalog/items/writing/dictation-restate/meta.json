@@ -1,0 +1,92 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a request is dictated, comes out garbled, doubled or in mixed languages. Works out what you meant, restates it, flags each guess, then acts or asks about the one doubtful word.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "dictation-restate",
+  "keywords": [
+    "dictated prompt",
+    "voice input",
+    "restate request",
+    "mixed language",
+    "figure out what i meant",
+    "garbled command"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "dictation-edit"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "cleaning dictated text to send to another person",
+      "use": null
+    },
+    {
+      "text": "plainly typed requests",
+      "use": null
+    },
+    {
+      "text": "a standing table of recurring mishearings",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4a26f73c"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "dictated-input",
+  "summary": "Work out a garbled or dictated request, then act. Use when a message is hard to read as typed.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Dictation restate",
+  "use_when": [
+    "a spoken command or name came out as nonsense and you want it figured out and carried out",
+    "a long run-on message with repeated words and stray full stops holds several requests",
+    "words are written in an unexpected script or mixed languages",
+    "a request holds names said out loud that landed as ordinary words"
+  ],
+  "version": 1
+}

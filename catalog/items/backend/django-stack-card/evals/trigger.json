@@ -1,0 +1,14 @@
+{"schema": 1, "item": "django-stack-card", "cases": [
+  {"id": "f1", "q": "Show me the quick reference for working in a Django project with DRF.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "What are the usual Python traps with mutable default arguments and import order?", "expect": "not", "style": "near-miss", "competitor": "python-gotchas-card"},
+  {"id": "f2", "q": "I am picking up a Python web backend built on Django and want the key conventions at a glance.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "How do I set up pytest fixtures and coverage for a plain Python library?", "expect": "not", "style": "near-miss", "competitor": "python-testing-kit"},
+  {"id": "f3", "q": "My REST framework serializer endpoint fires a new query for every item in the list.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "django drf cheat card", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Which Postgres index type suits a JSON column that I filter on?", "expect": "not", "style": "near-miss", "competitor": "postgres-cheatsheet"},
+  {"id": "f5", "q": "Remind me how viewsets, serializers and permissions are normally wired together.", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "uh I need to add a model and an API endpoint in django, what should I keep in mind", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Give me the runtime notes for a Node or Bun service before I change it.", "expect": "not", "style": "near-miss", "competitor": "node-bun-runtime-card"},
+  {"id": "f7", "q": "Is there a short sheet on ORM, migrations and API view habits for this kind of backend?", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "makemigrations keeps generating files I did not expect after I edited a model.", "expect": "find", "style": "symptom"}
+]}

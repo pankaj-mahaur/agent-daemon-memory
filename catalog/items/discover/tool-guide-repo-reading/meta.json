@@ -1,0 +1,89 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need to study a remote repository that is not on disk: pack it once, search the pack, read line ranges, and work through a queue of links one takeaway at a time.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "tool-guide-repo-reading",
+  "keywords": [
+    "repomix",
+    "remote repository",
+    "pack repository",
+    "grep codebase",
+    "link triage"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "adopt-repo",
+      "search-first"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding what to adopt from a repository",
+      "use": "adopt-repo"
+    },
+    {
+      "text": "looking for an existing library before writing code",
+      "use": "search-first"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "710ac0f7"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Pack a remote repository once, then search and slice it. Use when you must study its code.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Reading a remote repository",
+  "use_when": [
+    "a repository link is pasted and several of its files need reading",
+    "several repository links are waiting and need triage and notes",
+    "a remote repository is too large to read file by file"
+  ],
+  "version": 1
+}

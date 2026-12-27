@@ -1,0 +1,14 @@
+{"schema": 1, "item": "reduced-motion-audit", "cases": [
+  {"id": "f1", "q": "check that our landing page respects the reduce motion setting before release", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "the fade-in flashes and jumps on first load, fix the animation", "expect": "not", "style": "near-miss", "competitor": "motion-rules"},
+  {"id": "f2", "q": "a user with animations turned off in their system still sees things sliding around", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "write a timing and easing table for each element in the onboarding screen", "expect": "not", "style": "near-miss", "competitor": "motion-spec"},
+  {"id": "f3", "q": "give me pass or fail tests for visitors who ask their device for less movement", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "the transitions feel stiff and mechanical, what would make them feel natural", "expect": "not", "style": "near-miss", "competitor": "motion-principles"},
+  {"id": "f4", "q": "I want to ship knowing nobody who is sensitive to motion gets parallax or autoplay", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "the scroll effect drops frames, how do I make it cheaper to paint", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "f5", "q": "with animation disabled at the OS level some sections stay invisible, verify every effect", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "run a full WCAG AA pass on the site and fix the keyboard problems", "expect": "not", "style": "near-miss", "competitor": "a11y-pass"},
+  {"id": "f6", "q": "prefers-reduced-motion test", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "what length and file size limits apply to our animated promo video upload", "expect": "not", "style": "direct", "competitor": "platform-specs"}
+]}

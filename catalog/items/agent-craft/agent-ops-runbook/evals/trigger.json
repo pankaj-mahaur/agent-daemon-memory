@@ -1,0 +1,12 @@
+{"schema": 1, "item": "agent-ops-runbook", "cases": [
+  {"id": "f1", "q": "we run agents on a schedule with nobody watching, what should we control and measure", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "put a price cap on this batch job that bills per call and shut it down after", "expect": "not", "style": "near-miss", "competitor": "spend-guard"},
+  {"id": "f2", "q": "our unattended bot suddenly fails on most runs overnight, what do we do first", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "set up sensible kill switches and limits for agents deployed as background services", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "this session keeps looping on the same command and making no progress", "expect": "not", "style": "near-miss", "competitor": "agent-self-debug"},
+  {"id": "f4", "q": "which health numbers should I track for autonomous workers in production", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "write up the status update and postmortem for the release we rolled back", "expect": "not", "style": "near-miss", "competitor": "incident-postmortem"},
+  {"id": "f5", "q": "unattended agent operations", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "what format should each run record its steps and outcome in", "expect": "not", "style": "near-miss", "competitor": "audit-every-attempt"},
+  {"id": "f6", "q": "okay we are going to let the agent run as a service now what guardrails do we need around it", "expect": "find", "style": "dictated"}
+]}

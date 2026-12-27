@@ -1,0 +1,22 @@
+{"schema": 1, "item": "issue-triage", "cases": [
+  {"id": "f1", "q": "triage our open tickets and tell me what needs attention first", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "the dashboard shows zero for everyone since this morning, find out why", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f2", "q": "sort the pile of incoming requests so each one has a clear next state", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "write up a single new ticket for the export feature with acceptance checks", "expect": "not", "style": "near-miss", "competitor": "issue"},
+  {"id": "f3", "q": "which of these waiting items could a coding agent safely pick up on its own", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "review this diff line by line for correctness problems", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f4", "q": "the tracker has two hundred stale entries and nobody knows which still matter", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "turn the finished requirements document into a set of tickets", "expect": "not", "style": "near-miss", "competitor": "prd-to-issues"},
+  {"id": "f5", "q": "for each outstanding pull request tell me whether to merge it, rebuild it, close it or park it", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "there is an error on login and I have no idea where it comes from", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f6", "q": "contributors complain their reports sit for weeks with no label, no answer and no decision", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "just note this idea on the list while we keep coding, do not start it", "expect": "not", "style": "near-miss", "competitor": "backlog-grooming"},
+  {"id": "f7", "q": "I want the queue in a state where anyone can tell what is ready to be worked on", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "give me a health overview of the repository including failing checks and unread security alerts", "expect": "not", "style": "near-miss", "competitor": "repo-triage"},
+  {"id": "f8", "q": "backlog sorting pass", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "reconcile the backlog with what we actually finished today", "expect": "not", "style": "direct", "competitor": "backlog-grooming"},
+  {"id": "f9", "q": "uh can you look at ticket forty two and like figure out if it is real and where it should go", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "fill in the body for one card about dark mode", "expect": "not", "style": "near-miss", "competitor": "issue"},
+  {"id": "f10", "q": "review this one reported request and move it to the right column", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "break our migration plan into work items for three people", "expect": "not", "style": "terse", "competitor": "prd-to-issues"}
+]}

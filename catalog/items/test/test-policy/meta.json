@@ -1,0 +1,88 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing down a team's testing standards so everyone, new contributors included, knows the bar: required tests, what must pass to merge, coverage, mocking, flaky and skipped tests.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "test-policy",
+  "keywords": [
+    "test policy",
+    "testing rules",
+    "testing standards",
+    "testing guidelines",
+    "bar for automated checks",
+    "new contributors",
+    "required tests",
+    "template",
+    "must pass before merge",
+    "coverage floor"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing tests first for one change",
+      "use": "test-first-loop"
+    },
+    {
+      "text": "shared state or flaky tests in an existing suite",
+      "use": "flake-hunt"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "2882a775"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "tdd-and-suites",
+  "summary": "A blank team testing policy to fill in. Use when expected tests are unclear or argued.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "define",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Test policy",
+  "use_when": [
+    "a team wants its required tests and merge conditions written down as an agreed document",
+    "new contributors or agents should know the project's bar for automated checks from day one",
+    "decide what tests every pull request must include and what coverage target to hold",
+    "people keep disagreeing about which tests are expected, mocking, flaky or skipped tests"
+  ],
+  "version": 1
+}

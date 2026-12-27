@@ -1,0 +1,90 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when specialist agents or reviewers need an owner for work or a question. Ownership map, tie-breaker for doing it yourself or dispatching, single and paired dispatch, checks on returns.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "specialist-routing",
+  "keywords": [
+    "specialist agents",
+    "specialist reviewers",
+    "who decides",
+    "tie-breaker",
+    "dispatch",
+    "orchestrator",
+    "routing table",
+    "delegate or do it",
+    "escalation"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "gathering several viewpoints on one question",
+      "use": null
+    },
+    {
+      "text": "choosing how deep a model a step needs",
+      "use": "model-tier-routing"
+    },
+    {
+      "text": "splitting a build across parallel branches",
+      "use": null
+    },
+    {
+      "text": "reviewing a code diff itself",
+      "use": "code-reviewer"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "01174092"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "context-and-cost",
+  "summary": "Decide who owns each piece of work: main thread or a specialist. Use when work splits.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "router"
+    ],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Specialist routing",
+  "use_when": [
+    "a project has specialist agents and it is unclear whether an edit should go to one",
+    "one request needs two specialists, such as visual work and written copy",
+    "a question touches two domains, such as security and database, and nobody decides who owns it",
+    "writing down which kinds of work the main thread keeps"
+  ],
+  "version": 1
+}

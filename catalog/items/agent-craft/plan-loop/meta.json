@@ -1,0 +1,88 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a plan, proposal, design doc or spec needs critique before sign-off: poke holes, find gaps and risks. Fresh reviewers report ranked findings and you fix them, in capped rounds.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "plan-loop",
+  "keywords": [
+    "plan review",
+    "design doc review",
+    "critique",
+    "proposal",
+    "poke holes",
+    "second opinion",
+    "outside reviewers",
+    "sign-off",
+    "spec review",
+    "stress test",
+    "risks and gaps",
+    "review rounds"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "subagents"
+  ],
+  "not_for": [
+    {
+      "text": "reviewing code that already exists",
+      "use": null
+    },
+    {
+      "text": "an idea whose choices are not made yet",
+      "use": null
+    }
+  ],
+  "params": [],
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d7d3dff5"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Critique a plan or design doc with fresh reviewers. Use when nothing is built from it yet.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "loop"
+    ],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Plan loop",
+  "use_when": [
+    "you want someone else to critique a plan, design doc or proposal before building it",
+    "you are the only one who has read a plan and want holes poked in it before approval",
+    "a risky change to payments, user data or login has a written approach nobody has challenged",
+    "a plan or design for several parts or sessions is written and nothing is built yet"
+  ],
+  "version": 1
+}

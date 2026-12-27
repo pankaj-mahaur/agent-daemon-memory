@@ -1,0 +1,106 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a coding-agent setup is new, inherited, cloned or just changed: read-only audit of instructions, permissions, MCP servers, hooks and agents, with ranked findings and fixes to apply.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "Rule evaluation order, matching limits and mode behaviour.",
+        "url": "https://code.claude.com/docs/en/permissions"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "Claude Code docs, checked 2026-12",
+        "what": "host"
+      }
+    ],
+    "verify_hint": "recheck permission rule order"
+  },
+  "gate": [],
+  "id": "agent-config-audit",
+  "keywords": [
+    "agent config audit",
+    "audit settings",
+    "mcp config secrets",
+    "permission rules",
+    "hook safety",
+    "inherited setup"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "vulnerabilities in application code",
+      "use": null
+    },
+    {
+      "text": "choosing the mechanism that should hold one rule",
+      "use": "enforcement-ladder"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "6457c6c6"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "enforcement-ladder",
+      "note": "use for deciding how strongly one rule must be held"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "guardrails",
+  "summary": "Read-only audit of a coding-agent setup. Use when it is new, inherited or changed. Not for choosing a rule's mechanism, use enforcement-ladder.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Agent config audit",
+  "use_when": [
+    "you open a repository or inherit a setup that ships its own agent config",
+    "settings, instruction files, hooks or tool-server config changed and are about to be committed",
+    "you ask whether your agent config holds secrets or allows too much"
+  ],
+  "version": 1
+}

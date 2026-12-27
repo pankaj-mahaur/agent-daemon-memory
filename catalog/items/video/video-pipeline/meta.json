@@ -1,0 +1,96 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a topic, idea, episode or long fact-heavy draft has to become an upload-ready video: claim table, voiceover, proof on screen, render and upload pack, with approvals and a spend gate.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "video-pipeline",
+  "keywords": [
+    "video",
+    "script",
+    "episode",
+    "idea to video",
+    "upload pack",
+    "deep dive video",
+    "video essay",
+    "news explainer",
+    "weekly roundup",
+    "source cards",
+    "talking head draft"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "spend-guard",
+      "proof-script",
+      "proof-led-edit-rules",
+      "ai-explainer-video"
+    ]
+  },
+  "needs": [
+    "shell",
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "only a thumbnail or only captions",
+      "use": null
+    },
+    {
+      "text": "a short app or product intro from generated clips",
+      "use": "ai-explainer-video"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c1484455"
+    ],
+    "origin": "adapted",
+    "parents": 9,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "video-pipelines",
+  "summary": "Stages and approvals from an idea or long draft to an upload pack. Use when a researched topic or channel episode becomes a video.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Video pipeline",
+  "use_when": [
+    "produce the next episode of my channel, weekly series or news roundup with the whole method: scoring topics, a claim table, narration and title",
+    "turn this article, blog post, notes or bare topic into a narrated video ready to upload, with stages and approvals in one order",
+    "make a long deep dive or investigative YouTube video of ten or twenty minutes with many facts and show the sources on screen",
+    "fix a long talking-head draft that drags or feels like a lecture, or work through screenshot notes on the edit"
+  ],
+  "version": 1
+}

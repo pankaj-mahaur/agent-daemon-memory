@@ -1,0 +1,112 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when work should run asynchronously with retries, off the request, or when a redelivered message runs a task twice. Walks the touchpoints for one queue job type and makes its handler idempotent.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "no retry without attempts; no backoff means immediate retry",
+        "url": "https://docs.bullmq.io/guide/retrying-failing-jobs"
+      },
+      {
+        "facts": "acks_late default off; max_retries default 3; reject on worker lost",
+        "url": "https://docs.celeryq.dev/en/stable/userguide/tasks.html"
+      },
+      {
+        "facts": "25 retries over about 20 days, then the Dead set",
+        "url": "https://github.com/sidekiq/sidekiq/wiki/Error-Handling"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "pages read 2026-12-26",
+        "what": "BullMQ, Celery, RQ, Sidekiq docs"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "background-job-recipe",
+  "keywords": [
+    "background job",
+    "out of the request",
+    "run asynchronously",
+    "queue worker",
+    "retries",
+    "redelivered message",
+    "ran twice",
+    "idempotent handler",
+    "new job type",
+    "dead letter",
+    "outbox",
+    "slow request"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "jobs that spend money or credits",
+      "use": "billed-job-lifecycle"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c7c41ad1"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "Move slow work out of the request into a queued background job. Use when adding one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Background job: move work to a queue",
+  "use_when": [
+    "you move slow work, such as a file import or thumbnail generation, out of the request to run asynchronously",
+    "a new background task needs a queue handler with retries",
+    "the queue redelivered a message and a task ran or sent something twice"
+  ],
+  "version": 1
+}

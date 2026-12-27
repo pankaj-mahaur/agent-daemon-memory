@@ -1,252 +1,114 @@
 {
   "schema": 1,
-  "items": {
+  "items": {},
+  "replaced": {
     "adopt-repo": {
-      "tier": "curated",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten fresh."
     },
     "audit-sweep": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Found-by words rewritten; guard trial moved to a disposable copy with a restore."
     },
     "backlog-grooming": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rows gain id, state, owner, date; moving shipped rows waits for a yes. Added half-done notes, parameters, pointers."
     },
     "bake-off": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Clearer words to find it by; headings put in the standard order."
     },
     "bearings": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Clearer search words; section headings renamed and some sentences reworded; same steps and stops."
     },
     "commit-ship": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
     },
     "competitor-teardown": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Adds a documented grade, fixed comparison conditions, a structure and state table and a decision per behaviour."
     },
     "docs-update": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Clearer search words and headings; only safe commands run without a question; a step for the changelog entry."
     },
     "figma-page": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Reworded, description too; 'Extraction traps' section removed (see figma-extraction-traps); sections now wait for your approval."
     },
     "final-review": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Words it is found by and body wording rewritten, Stops and Done means sections added; the guard check now runs on a disposable copy."
     },
     "git-accident-recovery": {
-      "tier": "core",
-      "rules": [
-        "CK-42"
-      ]
+      "reason": "Reworded; added 'Not for', 'Stops', 'Done means', untrack and history-removal advice; 'Anti-patterns' is now 'Failure modes'."
     },
     "git-etiquette": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Description and found-by words reworded; body rewritten with new sections; tidy-up limited to your own files."
     },
     "incident": {
-      "tier": "curated",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Clearer search words; section headings renamed and some sentences reworded; same steps and stops."
     },
     "layman-debrief": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Words it is found by and body wording rewritten; steps unchanged."
     },
     "long-run-continuity": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Text reworded with the same steps and stops; the words the item is found by rewritten."
     },
     "nudge-loop": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Several verdicts per note, keep-or-remove gate, unverifiable changes, visual check matrix."
     },
     "preview-share": {
-      "tier": "core",
-      "rules": [
-        "CK-42"
-      ]
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
     },
     "progress-check": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
     },
     "recon": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
     },
     "refactor": {
-      "tier": "curated",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten fresh with parameters."
     },
     "research": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
     },
     "safe-scripted-edits": {
-      "tier": "curated",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Clearer words to find it by; standard headings, with stops and done means drawn from the steps."
     },
     "security-advisory-triage": {
-      "tier": "core",
-      "rules": [
-        "CK-42"
-      ]
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
     },
     "server-change": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Text and the words it is found by reworded; behaviour unchanged."
     },
     "server-ops-safety": {
-      "tier": "core",
-      "rules": [
-        "CK-42"
-      ]
+      "reason": "Words it is found by rewritten, some text reworded; steps unchanged."
     },
     "session-docs-sync": {
-      "tier": "curated",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Text reworded with the same steps; added Not for, Stops and Done means sections."
     },
     "ship-it": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Search words rewritten; text reworded into the standard sections, steps the same."
     },
     "spend-guard": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten as a catalog item; replaces the version shipped before."
     },
     "spike": {
-      "tier": "curated",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Clearer words to find it by; headings put in the standard order."
     },
     "stakeholder-message": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten: order by purpose, fact tracing, polishing limits, stops and a check before handover."
     },
     "tidy": {
-      "tier": "curated",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Clearer words to find it by; headings put in the standard order."
     },
     "ui-build": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Rewritten fresh with parameters, stops, failure modes and phone-check steps."
     },
     "web-app-security-patterns": {
-      "tier": "core",
-      "rules": [
-        "CK-42"
-      ]
+      "reason": "Added redirect, field binding, single-use token and webhook patterns, stops, done criteria and a prove-it table."
     },
     "windows-safe-commands": {
-      "tier": "core",
-      "rules": [
-        "CK-42",
-        "CK-45"
-      ]
+      "reason": "Reworded, added required sections and a dialect table reference."
     },
     "worktree-lifecycle": {
-      "tier": "core",
-      "rules": [
-        "CK-42"
-      ]
+      "reason": "Words it is found by rewritten; steps unchanged."
     },
     "wrap-up": {
-      "tier": "core",
-      "rules": [
-        "CK-41",
-        "CK-42"
-      ]
+      "reason": "Text reworded throughout with new section headings; words the item is found by rewritten."
     }
-  },
-  "replaced": {}
+  }
 }

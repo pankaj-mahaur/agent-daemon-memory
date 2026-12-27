@@ -1,71 +1,96 @@
 {
-  "schema": 1,
+  "also": [
+    "frontend"
+  ],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-24",
+      "note": "[content] Several verdicts per note, keep-or-remove gate, unverifiable changes, visual check matrix.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you send a screenshot of something already built and ask for one more small change to spacing, size, corners, borders or colour. Makes that tweak, checks it on screen and waits; typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "nudge-loop",
+  "keywords": [
+    "screenshot",
+    "another screenshot",
+    "still looks wrong",
+    "spacing under a heading",
+    "text against the border",
+    "slightly smaller",
+    "rounded corners",
+    "visual tweak",
+    "alignment glitch",
+    "button text wraps",
+    "icon cut off",
+    "colour shade"
+  ],
   "kind": "workflow",
-  "title": "Nudge loop",
-  "summary": "Fix one screenshot note at a time and check it. Use when you steer visual work by rounds.",
-  "description": "The screenshot loop for visual work: you send an image and one line, it fixes exactly that, checks it at the width the screenshot shows, and waits for your next nudge. Typed only.",
-  "use_when": [
-    "visual work is steered by a screenshot and one line, round after round",
-    "you go back and forth on small fixes to the appearance of something on screen"
+  "needs": [
+    "browser"
   ],
   "not_for": [
     {
       "text": "a first build of a page or component",
       "use": "ui-build"
+    },
+    {
+      "text": "choosing between several candidate looks",
+      "use": "bake-off"
     }
   ],
-  "keywords": ["screenshot", "visual tweak", "polish", "spacing and margins", "alignment glitch", "button text wraps", "icon cut off", "colours", "modal appearance", "off by pixels", "looks wrong", "see attached capture"],
-  "category": "agent-craft",
-  "sub": "loops",
-  "also": [
-    "frontend"
-  ],
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "build"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": [
-      "loop"
-    ]
-  },
   "params": [],
-  "needs": [
-    "browser"
-  ],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "ea4383e9"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Fix a small visual problem from a screenshot, one note at a time. Use when it still looks off.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "loop"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Nudge loop: small screenshot fixes",
+  "use_when": [
+    "you send another screenshot of the same screen with one short note on what looks wrong",
+    "you want one element slightly smaller or bigger, or its corners rounded more",
+    "spacing under a heading or around text in a card or border needs another adjustment",
+    "you go back and forth on small visual fixes to something already built"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

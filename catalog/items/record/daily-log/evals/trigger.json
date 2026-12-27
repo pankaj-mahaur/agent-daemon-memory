@@ -1,0 +1,16 @@
+{"schema": 1, "item": "daily-log", "cases": [
+  {"id": "f1", "q": "Add today's finished work to my daily notes.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "We just shipped the export fix; jot it into my journal for the date with what was decided.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "By Friday I cannot remember what I actually did on Monday across my projects.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Append an entry for this session to the project's own session log.", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f4", "q": "I want one dated record of everything meaningful I did today, from every repo.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Write a handoff so the next person can pick up this half finished migration.", "expect": "not", "style": "near-miss", "competitor": "handoff-notes"},
+  {"id": "f5", "q": "note the day", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay we are done for now um sync my notes with what we figured out this afternoon", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Update the progress file for this long running task with the current step.", "expect": "not", "style": "near-miss", "competitor": "progress-log"},
+  {"id": "f7", "q": "The research wrapped up, capture the outcome under today's date in my personal notebook.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Record the timeline of yesterday's production outage and what we tried.", "expect": "not", "style": "near-miss", "competitor": "incident-log"},
+  {"id": "f8", "q": "Decisions keep getting lost because nothing gets written down once a task is over.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "I learned a gotcha today; should it live in this repo's rules or somewhere shared by every project?", "expect": "not", "style": "near-miss", "competitor": "record-layout-card"},
+  {"id": "n6", "q": "Do a weekly review of what slipped and what to change next.", "expect": "not", "style": "direct", "competitor": "periodic-review"}
+]}

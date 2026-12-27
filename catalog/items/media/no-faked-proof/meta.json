@@ -1,0 +1,73 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a video script quotes someone, even second-hand, or says something was posted or released, or when a capture fails, a mockup is suggested or stock footage stands in as evidence.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "no-faked-proof",
+  "keywords": [
+    "fake screenshot",
+    "mockup post",
+    "proof",
+    "quote on screen",
+    "fabricated proof",
+    "receipts",
+    "demo vs released",
+    "mock tweet",
+    "stock footage",
+    "unverified claim",
+    "second-hand quote"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2d076e8a"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-safety",
+  "summary": "Never fabricate a post, quote, receipt or source in a video. Use when a claim needs proof on screen.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "No faked proof",
+  "version": 1
+}

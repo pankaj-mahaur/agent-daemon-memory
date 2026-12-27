@@ -1,0 +1,14 @@
+{"schema": 1, "item": "flows-overlay-json", "cases": [
+  {"id": "f1", "q": "I want this repository to hold flows to at most two parallel agents for everyone who works on it", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I edited our committed flows settings file but runs still behave the old way", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "suggest a named preset with the size, rounds and roles that fits this project", "expect": "not", "style": "near-miss", "competitor": "preset-recipes"},
+  {"id": "f3", "q": "fill in a flows-overlay.json for this repo", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "make the team's flows runs here use only the cheaper model profiles without raising anyone's limits", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "record the stacks, size and risk signals of this repository in one profile", "expect": "not", "style": "near-miss", "competitor": "project-profile"},
+  {"id": "f5", "q": "repo flows overlay file", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "what does the word overlay mean in this catalog, I see it used two ways", "expect": "not", "style": "near-miss", "competitor": "adapt-glossary"},
+  {"id": "f6", "q": "where do I commit per project defaults for reviewer role notes and check commands used by flows", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "add a hook that stops parallel workers from editing files outside their lane", "expect": "not", "style": "near-miss", "competitor": "lane-fence-hook"},
+  {"id": "f7", "q": "can you give me that settings json for flows you know the one each person has to accept", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "give me starter git hooks that run our tests before anything gets pushed", "expect": "not", "style": "direct", "competitor": "git-hooks-starter"}
+]}

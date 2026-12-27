@@ -1,0 +1,106 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when setting up one run or repository for an agent: pick a ready profile (shared, live system, attended, unattended), no interview, and record its modes, permissions, git gates and stops.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "mode names and what each runs with no prompt; deny rules block in every mode; auto in project settings does not take effect",
+        "url": "https://code.claude.com/docs/en/permission-modes"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "pages read 2026-12-25",
+        "what": "Claude Code permission modes docs"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "conduct-kits",
+  "keywords": [
+    "conduct profile",
+    "preset",
+    "agent freedom",
+    "agreed limits",
+    "permission mode",
+    "agent settings",
+    "shared repository",
+    "live system",
+    "unattended agent",
+    "stop conditions"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "git-write-gates"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing down project facts and preferences",
+      "use": null
+    },
+    {
+      "text": "agreeing your own standing permissions in a short interview",
+      "use": "autonomy-contract"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "a2c0b941"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "modes",
+  "summary": "Four presets for agent freedom: modes, edit and git limits, stops. Use when setting up a run.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Conduct profiles",
+  "use_when": [
+    "a repository shared with other people needs written settings for the agent to run under",
+    "you are about to let an agent loose on a live system or leave it alone with no agreed limits",
+    "you want a preset for how much it may do with edits and git"
+  ],
+  "version": 1
+}

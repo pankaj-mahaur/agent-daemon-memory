@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "mcp-server-skeleton",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "give me a starter MCP server in TypeScript with one tool and one resource",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "review the tool names and descriptions on our existing MCP server, the model keeps picking the wrong one",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "f2",
+   "q": "I want to expose a couple of functions from my app to an AI assistant over the Model Context Protocol",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "are the input schemas of my MCP tools too loose, please critique them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "f3",
+   "q": "what files do I need so a local client can launch my own context protocol server over standard input and output",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "our server returns enormous results that flood the context, assess the tool design",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "f4",
+   "q": "scaffold a small package that serves read-only data to coding agents, with a check that it actually starts",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "audit the error messages our MCP tools give back to the model",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "f5",
+   "q": "my MCP server example imports the old single SDK package and no longer matches the docs",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "we have forty tools on one server, which should be merged or removed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "f6",
+   "q": "the client connects to my stdio server then drops because log lines end up in the protocol stream",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "design the tool set for an in-app agent so it chooses and calls them well",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "f7",
+   "q": "I want to get a new MCP integration running today from a known good base that I can fill in",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n7",
+   "q": "how should parameters be shaped so an LLM function call fails less often",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "f8",
+   "q": "new MCP server boilerplate",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "check whether the destructive tools in our server are clearly marked and safe to call",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "f9",
+   "q": "so um I want to build one of those mcp things so claude can look up our stock levels where do I start the code",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "which tool should the agent reach for when searching a large local folder of notes",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "tool-selection-guide"
+  },
+  {
+   "id": "f10",
+   "q": "template for an MCP server with a smoke test",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "go over our published server's tool list before release and rate each description",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  }
+ ]
+}

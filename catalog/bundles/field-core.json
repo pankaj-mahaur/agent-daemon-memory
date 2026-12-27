@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "id": "field-core",
+  "title": "Field core",
+  "summary": "Shared habits for work that is not code: set up, judge, loop, batch, control spend and keep lessons.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing",
+      "sales",
+      "media",
+      "design",
+      "writing",
+      "research",
+      "education",
+      "ops",
+      "ecommerce"
+    ]
+  },
+  "members": [
+    {
+      "id": "field-intake",
+      "why": "set up a business or file collection"
+    },
+    {
+      "id": "feedback-intake",
+      "why": "turn feedback into numbered requests"
+    },
+    {
+      "id": "scope-brief",
+      "why": "agree what is in, out and done",
+      "on_demand": true
+    },
+    {
+      "id": "decision-record",
+      "why": "write down a choice that is hard to undo",
+      "on_demand": true
+    },
+    {
+      "id": "checklist-harness",
+      "why": "track a long list across days",
+      "on_demand": true
+    },
+    {
+      "id": "draft-check-loop",
+      "why": "draft, check and fix until a text passes",
+      "on_demand": true
+    },
+    {
+      "id": "batch-units",
+      "why": "apply one standard to many records",
+      "on_demand": true
+    },
+    {
+      "id": "claim-proof-checker",
+      "why": "flag statements with nothing behind them",
+      "on_demand": true
+    },
+    {
+      "id": "panel-review",
+      "why": "get scored findings from several roles"
+    },
+    {
+      "id": "spend-guard",
+      "why": "approve and cap anything that bills",
+      "on_demand": true
+    },
+    {
+      "id": "long-run-continuity",
+      "why": "resume a long job from its state file",
+      "on_demand": true
+    },
+    {
+      "id": "wrap-up",
+      "why": "close with notes, lessons and a handoff",
+      "on_demand": true
+    },
+    {
+      "id": "progress-check",
+      "why": "answer what is done and what is next",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

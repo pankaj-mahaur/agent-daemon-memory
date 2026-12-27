@@ -1,0 +1,22 @@
+{"schema": 1, "item": "seo-reviewer", "cases": [
+  {"id": "f1", "q": "Review this pull request for anything that could hurt our search rankings before it merges.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want a second pair of eyes on the new page templates so we do not lose organic traffic when they ship.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "SEO diff review", "expect": "find", "style": "terse"},
+  {"id": "f4", "q": "This branch renames a bunch of URLs and touches the routing, check whether search engines will still find those pages.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Last release quietly added noindex to half the product pages, look over this change set so that does not repeat.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "A template edit might have dropped the canonical tags and duplicated titles, can you check the diff without fixing it?", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "Before we ship, inspect my edits to robots.txt and the sitemap generator and report what would block crawlers.", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "um can you look over the changes i made to the landing pages and tell me if google is gonna be upset", "expect": "find", "style": "dictated"},
+  {"id": "f9", "q": "Check the headings, titles and meta tags in the new articles on this branch against our keyword map, report only.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Run a read-only search engine optimisation review on the files changed in this commit.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Organic traffic to the whole site fell sharply last month, work out why.", "expect": "not", "style": "near-miss", "competitor": "seo-audit"},
+  {"id": "n2", "q": "We neglected search for two years, go through the entire site and repair every problem you find.", "expect": "not", "style": "near-miss", "competitor": "seo-sweep"},
+  {"id": "n3", "q": "Give me the list of technical settings a page needs to be crawlable and indexable.", "expect": "not", "style": "near-miss", "competitor": "technical-seo-checklist"},
+  {"id": "n4", "q": "Plan a separate landing page for every city and integration that people search for.", "expect": "not", "style": "near-miss", "competitor": "programmatic-seo"},
+  {"id": "n5", "q": "Our navigation menus are crowded and addresses are inconsistent, design a new page plan.", "expect": "not", "style": "near-miss", "competitor": "site-architecture"},
+  {"id": "n6", "q": "Our listings still show the old phone number after the move and there is a duplicate profile.", "expect": "not", "style": "near-miss", "competitor": "local-seo"},
+  {"id": "n7", "q": "Read this article draft for tone and clarity and flag weak sentences for the writer.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "n8", "q": "Code search returns files from the old folder, refresh the index before this session.", "expect": "not", "style": "near-miss", "competitor": "search-index-health"},
+  {"id": "n9", "q": "Write ad headlines for the search campaign we are launching next week.", "expect": "not", "style": "direct", "competitor": "ad-copy-templates"},
+  {"id": "n10", "q": "I need a short message that gets another site owner to link to our guide.", "expect": "not", "style": "goal", "competitor": "cold-outreach"}
+]}

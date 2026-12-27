@@ -1,0 +1,101 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when writing or reviewing Python defaults, exception handlers, type checks, resources or concurrency, or setting up lint, type and test settings.",
+  "eval": {
+    "cases": 8,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "verified_against": [
+      {
+        "range": "3.11+",
+        "what": "Python"
+      }
+    ],
+    "verify_hint": "check ruff settings tables, sqlite3 and asyncio notes in current docs"
+  },
+  "gate": [],
+  "id": "python-gotchas-card",
+  "keywords": [
+    "python",
+    "gotchas",
+    "mutable default",
+    "bare except",
+    "asyncio",
+    "ruff",
+    "mypy",
+    "pyproject"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing the test suite",
+      "use": null
+    },
+    {
+      "text": "framework rules such as Django",
+      "use": null
+    },
+    {
+      "text": "per-language naming and coding standards",
+      "use": "quality-floor-languages"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "d8f35634"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-cards",
+  "summary": "Common Python traps and tool defaults. Use when writing or reviewing Python code.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "stack",
+    "stack": [
+      "python"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Python gotchas card",
+  "use_when": [
+    "writing or reviewing Python that has default arguments, exception handlers or type checks",
+    "choosing between asyncio, threads and processes",
+    "setting up lint, type check and test settings for a new package"
+  ],
+  "version": 1
+}

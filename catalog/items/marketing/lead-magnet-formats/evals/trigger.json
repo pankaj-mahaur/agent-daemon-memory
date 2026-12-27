@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "lead-magnet-formats",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What lead magnet formats work for people who are still comparing options?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Should this guide sit behind an email form or be free to read?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "gated content form fields",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f4",
+   "q": "Hardly anyone fills in our download form, it asks for eight things.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f5",
+   "q": "I want something to give away that collects emails from visitors just learning about the problem.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "Write the follow-up email sequence with exits for people who grabbed our free guide.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  },
+  {
+   "id": "f6",
+   "q": "so uh we want to offer a freebie and I can't decide what kind, like an ebook or a calculator or what",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Build one landing page that offers our accounting guide and collects email addresses.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "f7",
+   "q": "What should happen right after someone requests the download, and what do we check before launching it?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Build the landing page that hosts our free report.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "landing-page-build"
+  },
+  {
+   "id": "f8",
+   "q": "How much can we ask visitors to tell us in exchange for a free resource?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Write the follow-up email series for people who downloaded the report.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "email-lifecycle"
+  }
+ ]
+}

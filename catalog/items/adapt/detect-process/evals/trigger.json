@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "item": "detect-process",
+ "cases": [
+  {"id": "f1", "q": "how does this project ship? find out before you commit", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "commit these changes and push", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+  {"id": "f2", "q": "I'm new here, are direct commits to the main branch allowed or is a pull request required", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "set up a GitHub Actions pipeline for this project", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "f3", "q": "work out the branch and merge rules before you touch anything", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "CI failed, find the root cause", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f4", "q": "does merging here deploy to production? check", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "get this PR to green", "expect": "not", "style": "near-miss", "competitor": "green-pr"},
+  {"id": "f5", "q": "what's the release process in this repository", "expect": "find", "style": "direct"},
+  {"id": "n5", "q": "do a release with an atomic swap script", "expect": "not", "style": "near-miss", "competitor": "atomic-release-script"}
+ ]
+}

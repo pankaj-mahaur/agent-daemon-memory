@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ui-control-recipes", "cases": [
+  {"id": "f1", "q": "accessible markup for a small toggle and filter chips", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "audit the whole checkout flow for WCAG AA and fix what fails", "expect": "not", "style": "near-miss", "competitor": "a11y-pass"},
+  {"id": "f2", "q": "the focus outline on our inputs disappears against the card background", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "which success criterion covers error messages and what exactly does it require", "expect": "not", "style": "near-miss", "competitor": "a11y-wcag-reference"},
+  {"id": "f3", "q": "how should I code a field with its label, hint and error so screen readers announce them", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "our long form autosaves and sometimes overwrites a submitted entry", "expect": "not", "style": "near-miss", "competitor": "form-autosave-contract"},
+  {"id": "f4", "q": "the dropdown panel opens behind the sticky header", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "we only built the happy path, what about loading, empty and offline screens", "expect": "not", "style": "direct", "competitor": "ui-states-checklist"},
+  {"id": "f5", "q": "the tiny close icon is hard to tap on phones, show me the right way to enlarge its hit area", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "I want our page number links to work properly with a keyboard", "expect": "find", "style": "goal"}
+]}

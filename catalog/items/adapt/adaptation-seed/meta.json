@@ -1,0 +1,78 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you set up, customise or clean up an AI coding assistant for a project: its instruction file, project skills, checklists or notes. Eight starter lessons, each with its limits.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "adaptation-seed",
+  "keywords": [
+    "instruction file",
+    "project skills",
+    "seed lessons",
+    "stale command",
+    "checklist add-on"
+  ],
+  "kind": "learning",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing a project overview document",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "1ab2c776"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "maintain",
+  "summary": "Eight starter lessons on adapting an assistant to one project. Use when setting up or tuning it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Adaptation seed lessons",
+  "use_when": [
+    "you are setting up, customising or tuning an AI assistant or coding agent for a project",
+    "you are writing, trimming or cleaning up the instruction file, project skills, checklist or notes it reads",
+    "the assistant picks the wrong skill, ignores project rules or uses an outdated command or note",
+    "you ask what should and should not go into a project's instructions for an AI assistant"
+  ],
+  "version": 1
+}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "done-means-observed",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Make it a rule that nothing is called done until you have seen it work.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Only report success after watching the actual behavior, not because the code looks right.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "You told me the fix was complete and the page still crashes the moment I click the button.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "A passing build is not proof; run the thing and look at the result before you claim it works.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Three times now the task was announced as finished and the command had never even been executed.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "I want to trust a finished report without having to test everything again myself.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f7",
+   "q": "verify before claiming done",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f8",
+   "q": "The summary said the email gets sent, but no one ever checked an inbox and nothing arrives.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f9",
+   "q": "um can you please actually try it and see it happen before you tell me it is all sorted",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Add a standing instruction that completion claims need observed evidence.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Which kind of proof fits a config change compared with a UI change or a migration?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "proof-by-change-type"
+  },
+  {
+   "id": "n2",
+   "q": "Go back through your report and check each claim against what you actually ran.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-evidence-self-audit"
+  },
+  {
+   "id": "n3",
+   "q": "Take screenshots of the screen before and after the style change and compare them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "before-after-visual-check"
+  },
+  {
+   "id": "n4",
+   "q": "Define the verdict labels to use when a check passes, fails or could not be run.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "evidence-status-words"
+  },
+  {
+   "id": "n5",
+   "q": "Make sure each new test can actually fail by breaking the code on a copy.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-harden"
+  },
+  {
+   "id": "n6",
+   "q": "Give me the exact commands this stack uses to run lint, types and tests.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "stack-verify-commands"
+  },
+  {
+   "id": "n7",
+   "q": "Score how thorough the testing of this release was, area by area.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "release-cut"
+  },
+  {
+   "id": "n8",
+   "q": "Check that the bundled production build really imports and starts before we ship.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prod-import-check"
+  },
+  {
+   "id": "n9",
+   "q": "I already reported this bug once and you sent the same kind of fix again.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "learning-health"
+  },
+  {
+   "id": "n10",
+   "q": "Run my change through the sign off checklist for a database migration.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "change-type-checklists"
+  }
+ ]
+}

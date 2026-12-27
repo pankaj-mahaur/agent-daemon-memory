@@ -1,0 +1,12 @@
+{"schema": 1, "item": "error-handling-patterns", "cases": [
+  {"id": "f1", "q": "Where should try and catch go in this service, and how should failures travel up the layers?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "The checkout page has been throwing a 500 since this morning, help me track it down.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f2", "q": "Decide what people see on screen when the call to the payment provider does not go through.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "The model returns broken JSON with trailing commas and code fences, make my parser cope.", "expect": "not", "style": "near-miss", "competitor": "lenient-llm-output-parsing"},
+  {"id": "f3", "q": "Things fail silently here because half the catch blocks just log nothing and carry on.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Help me pick and install an error tracking and tracing service.", "expect": "not", "style": "near-miss", "competitor": "tool-selection-guide"},
+  {"id": "f4", "q": "I want one consistent way of raising, wrapping and reporting exceptions across the whole backend.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "The nightly build is red with a compile error, work out what broke it.", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"},
+  {"id": "f5", "q": "swallowed exceptions review", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so when the other API times out should we retry or show a message or just throw it up, help me decide how to deal with that", "expect": "find", "style": "dictated"}
+]}

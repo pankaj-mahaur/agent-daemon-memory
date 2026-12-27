@@ -1,68 +1,96 @@
 {
-  "schema": 1,
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Rewritten as a catalog item; replaces the version shipped before.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when someone wants to see or try the app or website running: start it locally, view it on a phone, or share a demo link, tunnel or zip. Opens what will be shared first and states its limits.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
   "id": "preview-share",
+  "keywords": [
+    "run locally",
+    "start the server",
+    "localhost",
+    "view on phone",
+    "share a link",
+    "demo link",
+    "public url",
+    "tunnel",
+    "port in use",
+    "static build",
+    "let me see it",
+    "site not loading"
+  ],
   "kind": "skill",
-  "title": "Preview and share",
-  "summary": "Run a build and prepare a link that really opens. Use when work must be seen running.",
-  "description": "Use when work must be seen running: start or reuse a local server, confirm it really serves the page, and prepare a shareable preview, printing the share step for the user to run.",
-  "use_when": [
-    "work must be seen running by you or someone else",
-    "someone should try the real thing and give feedback before it is released"
+  "links": {},
+  "needs": [
+    "shell"
   ],
   "not_for": [
     {
-      "text": "a deploy to production",
-      "use": "ship-it"
+      "text": "deploying to a shared or production environment",
+      "use": null
+    },
+    {
+      "text": "long jobs that serve nothing to view",
+      "use": null
     }
   ],
-  "keywords": ["localhost", "dev server", "tunnel", "share link", "live demo", "run it locally", "url", "see it running", "try it", "browser", "local build", "client look"],
-  "category": "ship",
-  "sub": "deploy",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "ship",
-      "verify"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "shell",
-    "browser"
-  ],
-  "delivery": "listed",
+  "parent": null,
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "f6d36945"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Start the app and give a link or zip that opens. Use when someone wants to see or try it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Run it locally and share a preview link",
+  "use_when": [
+    "run or spin up the project, app or website on my machine, start the dev server and give me the localhost link to open in the browser",
+    "I want to see how the page looks, or try and test my changes on my phone or another device on the same wifi",
+    "show it to someone else: send the client, boss or team a temporary public link to the demo, open a tunnel, or zip a static build",
+    "port or address already in use, the server will not start, the site or shared link shows nothing or does not load, is it still running, restart or stop it"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

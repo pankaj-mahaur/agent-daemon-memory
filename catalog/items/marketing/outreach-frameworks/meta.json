@@ -1,0 +1,86 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want a skeleton for a first message to someone, such as after their news or to ask one question first, or a draft reads like a pitch: four shapes, when each fits and when not.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop anything that no longer holds"
+  },
+  "id": "outreach-frameworks",
+  "keywords": [
+    "cold email template",
+    "message skeleton",
+    "write to them about their news",
+    "ask one question first",
+    "sales pitch",
+    "first message",
+    "reach out without sounding salesy",
+    "direct message structure"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "personalisation, subject lines and follow-ups",
+      "use": "cold-outreach"
+    },
+    {
+      "text": "emails to people who already signed up",
+      "use": "email-lifecycle"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "06c4bd90"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "paid-and-outbound",
+  "summary": "Four skeletons for writing to someone the first time. Use when a cold email or DM needs a shape.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Outreach message shapes",
+  "use_when": [
+    "you want a skeleton or template for writing to someone about news they just announced",
+    "you want to ask a busy person one question first and make the offer after they answer",
+    "you need a format or template for an opening email or DM to a possible client or partner",
+    "you want to reach out without sounding salesy, or your draft reads like a sales pitch"
+  ],
+  "version": 1
+}

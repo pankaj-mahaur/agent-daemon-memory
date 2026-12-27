@@ -1,65 +1,92 @@
 {
-  "schema": 1,
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Text reworded with the same steps; added Not for, Stops and Done means sections.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use when a multi-step session ends: update the docs and notes: put the whole conversation's decisions, outcomes and lessons in the right files, edit in place and check that the numbers agree.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "session-docs-sync",
+  "keywords": [
+    "update the docs",
+    "documentation after a session",
+    "decisions from the conversation",
+    "write down what we learned",
+    "session knowledge",
+    "sync the notes",
+    "end of session",
+    "status file",
+    "organise the notes",
+    "solved but undocumented",
+    "day of mixed work"
+  ],
   "kind": "skill",
-  "title": "Session docs sync",
-  "summary": "Route a session's outcomes and lessons into the docs. Use when a multi-step session ends.",
-  "description": "Use at the end of a multi-step session: re-read all of it, route outcomes, decisions and lessons to the right docs, update in place, and check the numbers agree.",
-  "use_when": [
-    "a multi-step session ends and its outcomes and lessons belong in documents"
+  "needs": [
+    "git"
   ],
   "not_for": [
     {
       "text": "one verified change that made documents stale",
       "use": "docs-update"
+    },
+    {
+      "text": "closing work with a commit, recap and handoff",
+      "use": "wrap-up"
+    },
+    {
+      "text": "only a dated journal entry",
+      "use": "daily-log"
     }
   ],
-  "keywords": ["end of session", "lessons learned", "outcomes", "learnings", "record decisions", "findings from chat", "this long session", "file into documents", "session knowledge", "solved before", "after mixed work", "related notes"],
-  "category": "record",
-  "sub": "docs",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "communicate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "git"
-  ],
-  "delivery": "listed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "2c56ac7c"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "doc-upkeep",
+  "summary": "Write a whole session's decisions and lessons into the docs. Use when a long session ends.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Save a session into the docs",
+  "use_when": [
+    "a long or mixed session is ending and the documentation needs to catch up",
+    "decisions and lessons from the conversation need writing into the right files",
+    "something got solved in chat and no document mentions it"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

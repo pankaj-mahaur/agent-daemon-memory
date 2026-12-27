@@ -1,0 +1,17 @@
+{"schema": 1, "item": "contributor-credit-rules", "cases": [
+  {"id":"f1","q":"how do we make sure everyone who helped with this release gets named properly","expect":"find","style":"paraphrase"},
+  {"id":"f2","q":"someone complained their work shipped but their name was left out of the announcement","expect":"find","style":"symptom"},
+  {"id":"f3","q":"I want a fair record of who did what in this version before any thank-you text gets written","expect":"find","style":"goal"},
+  {"id":"n1","q":"write the release notes for users describing what changed","expect":"not","style":"near-miss","competitor":"write-release-notes"},
+  {"id":"f4","q":"credit contributors correctly","expect":"find","style":"terse"},
+  {"id":"f5","q":"so when we list the people in the release, how do we check their handles and not thank anyone twice","expect":"find","style":"dictated"},
+  {"id":"n2","q":"check which licences our copied code carries and where it came from","expect":"not","style":"near-miss","competitor":"licence-and-provenance"},
+  {"id":"f6","q":"rules for attributing contributors","expect":"find","style":"direct"},
+  {"id":"n3","q":"add an entry to the changelog for this fix","expect":"not","style":"near-miss","competitor":"changelog-upkeep"},
+  {"id":"n4","q":"cut and tag the new version","expect":"not","style":"near-miss","competitor":"release-cut"},
+  {"id": "f7", "q": "half the commits come from bots and co-authors, who actually goes in the thank you list", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "make sure no internal names or secrets are in the repository before we open it up", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f8", "q": "thanking release contributors", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "The last announcement mentioned one person twice under two different emails and missed someone else entirely", "expect": "find", "style": "symptom"},
+  {"id": "f10", "q": "Before we publish the shout-outs, I want the list built from the real history between two tags", "expect": "find", "style": "goal"}
+]}

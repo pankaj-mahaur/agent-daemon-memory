@@ -1,0 +1,85 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you report or compare numbers from your agent session history. Defines a real prompt, session and friction rate, the task mix views and the coverage a report must state.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "session-metrics-guide",
+  "keywords": [
+    "metrics",
+    "friction rate",
+    "task mix",
+    "prompts per session",
+    "coverage",
+    "session history"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "running the study itself",
+      "use": "session-study"
+    },
+    {
+      "text": "checking an analysis for integrity",
+      "use": "study-integrity-checklist"
+    },
+    {
+      "text": "finding where the history files live",
+      "use": "history-sources-guide"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9ffc3400"
+    ],
+    "origin": "merged",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "session-study",
+  "summary": "Definitions and formulas for agent session history numbers. Use when quoting or comparing them.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Session metrics guide",
+  "use_when": [
+    "you are writing or reviewing a report on your own agent sessions",
+    "two reports disagree about the same quantity",
+    "a friction rate or task mix is about to be quoted or compared with an earlier study"
+  ],
+  "version": 1
+}

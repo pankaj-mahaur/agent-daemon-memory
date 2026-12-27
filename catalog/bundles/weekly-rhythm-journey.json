@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "weekly-rhythm-journey",
+  "title": "Weekly rhythm",
+  "summary": "A light routine for one person: see where things stand, sort the queue, journal the work and close the week.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "ops",
+      "writing"
+    ]
+  },
+  "members": [
+    {
+      "id": "bearings",
+      "why": "recap the work and name the next step"
+    },
+    {
+      "id": "issue-triage",
+      "why": "sort issues and pull requests into states",
+      "optional": true
+    },
+    {
+      "id": "backlog-grooming",
+      "why": "capture ideas and keep the list tidy"
+    },
+    {
+      "id": "now-next-later",
+      "why": "show the plan without promised dates",
+      "on_demand": true
+    },
+    {
+      "id": "periodic-review",
+      "why": "recap the week",
+      "optional": true
+    },
+    {
+      "id": "weekly-review",
+      "why": "tidy notes and backlog",
+      "on_demand": true
+    },
+    {
+      "id": "daily-log",
+      "why": "journal what was done and decided",
+      "on_demand": true
+    },
+    {
+      "id": "stakeholder-message",
+      "why": "write a short update for someone",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "bearings",
+      "in": "notes and open work",
+      "out": "short recap and next step",
+      "stop": "you choose what comes next"
+    },
+    {
+      "n": 2,
+      "member": "issue-triage",
+      "in": "your tracker queue",
+      "out": "state per item",
+      "stop": "you confirm before the tracker changes",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "backlog-grooming",
+      "in": "new ideas and open items",
+      "out": "tidy backlog",
+      "stop": "listing only; nothing gets built"
+    },
+    {
+      "n": 4,
+      "member": "daily-log",
+      "in": "finished task or session",
+      "out": "dated entry",
+      "stop": "the entry is written"
+    },
+    {
+      "n": 5,
+      "member": "weekly-review",
+      "in": "week of notes",
+      "out": "stale items found and cleared",
+      "stop": "you approve removals"
+    },
+    {
+      "n": 6,
+      "member": "periodic-review",
+      "in": "log and finished work",
+      "out": "weekly recap",
+      "stop": "the recap is written; you send it",
+      "optional": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

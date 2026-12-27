@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "mcp-server-build",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I want to write my own MCP server that exposes our ticket search as a couple of tools",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "help me let the assistant call functions from my Python service over the model context protocol",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "my MCP server shows as connected but the tool list comes back completely empty",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "we need to plug our internal CLI into AI clients using the standard connector protocol, where do I begin",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want one server that works both locally as a subprocess and remotely over HTTP",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "add an MCP transport",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so um I have this little server for model context protocol and I wanna add two more tools to it can you help",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "turn this script into something a chat client can discover and invoke through MCP",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "the stdio session dies right after the handshake, I think something is printing to stdout",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "add a new tool to our existing MCP server for creating invoices",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "give me a fresh TypeScript starter for an MCP server with one example tool, one resource and a smoke test",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-server-skeleton"
+  },
+  {
+   "id": "n2",
+   "q": "review the proposed shapes of this new MCP tool before anyone builds it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "n3",
+   "q": "the agent keeps picking the wrong one of two similar tools, how should I reshape them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "n4",
+   "q": "our tool returns way too much data and the agent cannot recover when a call fails, what rules fix that",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-tool-design"
+  },
+  {
+   "id": "n5",
+   "q": "is this MCP command boundary right and what would a successful result actually prove, check it before implementation",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-tool-design-review"
+  },
+  {
+   "id": "n6",
+   "q": "scaffold a new TypeScript tool server, I only want the working boilerplate",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "mcp-server-skeleton"
+  },
+  {
+   "id": "n7",
+   "q": "I am adding a new REST endpoint for listing orders, what should the path and errors look like",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "api-design"
+  },
+  {
+   "id": "n8",
+   "q": "do a security review of our assistant for prompt injection through tool results",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-app-threat-checklist"
+  },
+  {
+   "id": "n9",
+   "q": "write tests proving each role only reaches its own objects in our API",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "api-authz-test-matrix"
+  },
+  {
+   "id": "n10",
+   "q": "review my webhook endpoint that verifies signatures and handles duplicate deliveries",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "webhook-receiver-checklist"
+  }
+ ]
+}

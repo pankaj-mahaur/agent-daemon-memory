@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "item": "project-profile",
+ "cases": [
+  {"id": "f1", "q": "I just cloned this repo, what kind of project is it", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "give me the stacks, size and any red flags of this repository in a few lines", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "new to this codebase, quickly tell me what we're dealing with before choosing tools", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "what languages and frameworks are in here and how big is it", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "walk me through how a request flows through this code", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "n2", "q": "pull that open source library into our repo", "expect": "not", "style": "near-miss", "competitor": "adopt-repo"},
+  {"id": "n3", "q": "trace where the login request goes and which files it touches", "expect": "not", "style": "near-miss", "competitor": "recon"},
+  {"id": "f5", "q": "give me a quick snapshot of this repository before we start", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "someone handed me this folder of code and I have no idea what it is built with", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "repo overview", "expect": "find", "style": "terse"}
+ ]
+}

@@ -1,0 +1,16 @@
+{"schema": 1, "item": "skill-promotion", "cases": [
+  {"id": "f1", "q": "move this project skill to my user folder so every repository gets it", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I want to share a skill from this repo with a teammate, prepare it", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "write a brand new skill for our deploy steps", "expect": "not", "style": "near-miss", "competitor": "skill-proposal"},
+  {"id": "f3", "q": "I keep copying the same skill folder from one project into another", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "add test cases to check when this skill triggers", "expect": "not", "style": "near-miss", "competitor": "skill-evals"},
+  {"id": "f4", "q": "um that release skill worked over in the other repo too so make it global", "expect": "find", "style": "dictated"},
+  {"id": "f5", "q": "promote skill to global", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "the shared skill gave the wrong answer today, fix its instructions", "expect": "not", "style": "near-miss", "competitor": "skill-repair"},
+  {"id": "f6", "q": "make a local skill safe to use anywhere, with project specific bits taken out", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "save this preference in the right memory place", "expect": "not", "style": "near-miss", "competitor": "record-layout-card"},
+  {"id": "f7", "q": "a skill written for one codebase just helped in a second one", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "measure whether the skill makes any difference compared with no skill", "expect": "not", "style": "near-miss", "competitor": "skill-evals"},
+  {"id": "f8", "q": "lift it from project level to user level", "expect": "find", "style": "direct"},
+  {"id": "n6", "q": "at the end of this milestone, is anything worth turning into a skill", "expect": "not", "style": "near-miss", "competitor": "harvest-skills"}
+]}

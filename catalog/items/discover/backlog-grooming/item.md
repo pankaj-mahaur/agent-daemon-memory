@@ -1,53 +1,72 @@
 ---
 name: backlog-grooming
-description: "While you are listing future work, not building it: add means append a row to the backlog, never plan or implement. Reconcile the list with what shipped on request. Typed only."
+description: "Use when work is only to be listed, with no planning or code: add it to the backlog or todo list, defer, reprioritise, mark what shipped and tidy stale rows. Typed only."
 argument-hint: "[the items to add, or 'reconcile']"
 ---
 
-# Backlog grooming: add means append
+# Backlog grooming: listing is not building
 
 Input: $ARGUMENTS
 
-While you are sorting what to do later, an agent that hears "add text-to-speech for the chat" and starts planning text-to-speech has misread the room. This recipe fixes the reading: nothing here is built.
+The costly mistake here is starting work on an idea you only wanted written down. Until you ask for a build, this recipe changes the list and nothing else.
 
-**Use when**
+## When to use
 
-- You are listing, sorting or deferring work, and the conversation is about the backlog document.
-- An idea comes up mid-task and you say to park it.
+- You are listing, sorting or deferring work, and the talk is about the backlog.
 - You ask to reconcile the backlog with what has been done.
+
+## Not for
+
+- Building or planning one of the items now.
+- Ranking which item to build next.
+- Recording why an idea was rejected for good: <<item:out-of-scope-log>>.
 
 ## Steps
 
-1. **Hold the mode.** Once you are grooming, every "add", "also" and "and this too" is an append until you say to build something. An implementation recipe that matches the words does not apply.
-2. **Find the backlog.** The project's existing file (a backlog file, a docs page, a section of the plan). If there is none, ask once where it should live; do not invent a new file silently.
-3. **Append one row per item,** in your words, tightened:
-   - the item, as an outcome ("chat answers can be played as speech")
-   - why, or who asked
-   - the gate: *needs approval*, *after launch*, *blocked on X*, or *ready*
-   - a rough size only if you give one
-4. **Do not expand it.** No design, no sub-tasks, no estimate you did not ask for.
-5. **Reconcile on request.** Compare the list with the commit log and the session notes; move finished items to a done section with the date and the commit. Do not delete rows.
-6. **Confirm in one line:** what was added, and how many items now wait on approval.
-7. **Leave the mode only on an explicit signal,** such as "now build this" or "start on item 3".
+### Parameters
 
-## Examples
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | one row per item you name |
+| scope | the backlog file, plus the commit log when reconciling |
+| roles | none |
+| gate | part: a report after each batch of added rows, with no wait; per-action before creating a file or moving rows to the Closed or Done section |
+| isolation | none |
 
-- You say: "also add text to speech for the chat answers". Append the row "Chat answers can be played as speech, gate: needs approval" and reply: "Added. 4 items waiting on approval."
-- You say: "remove the done things from the backlog". Check each row against the log, move three to **Done** with their commit hashes, and list one that looks done but has no commit, asking about it.
+1. **Stay in listing mode.** Any "add", "also" or "one more" now means a new row, even if the words would normally start a build recipe.
+2. **Locate the list.** Use what the project already keeps: a backlog file, a page in the docs or a heading in the plan. If there is nothing, ask a single time for a location.
+3. **Write one row for each idea** and append it straight away. Give it the next free id, then:
+   - item: the result wanted, in your terms, shortened ("the report can be downloaded as CSV")
+   - state: *open*, *doing*, *done* or *dropped*
+   - gate: *ready*, *needs approval*, *blocked on X* or *after a named event*
+   - owner: who acts next, or *unassigned*
+   - why: who wants it, or why it was raised or put off
+   - date added, and size only when you state it
 
-## Stop and ask
+   A list with its own columns keeps them.
+4. **Add nothing of your own:** no sketch of a solution, no breakdown, no guess at effort.
+5. **Leave a trail for half-done work.** Note in its row what stopped it, so nobody repeats the dead end.
+6. **Reprioritise when told.** Move or re-mark only the rows you name, to the order or gate you give, and note why in the row.
+7. **Reconcile when asked.** Check rows against commit history and session notes. Show the rows that shipped with their commit hashes and wait for a yes, then move them to the Closed or Done section with date and hash. None are erased.
+8. **Report briefly:** the ids added or changed and how many rows need approval.
+9. **Switch to building only on a clear request,** for example "start B-019".
 
-- When there is no backlog file and you have not said where it goes.
-- When a row looks done but no commit shows it.
+Example: "also let people export the report as CSV" becomes row B-019, "The report can be downloaded as CSV", open, needs approval, answered with "Added B-019; 7 rows need approval."
+
+## Stops
+
+- There is no backlog file and you have not said where it goes.
+- A row looks done but no commit shows it: list it and ask.
 
 ## Done means
 
-The rows you named are appended as you worded them, nothing was built, and the reply says what was added. Hand any lesson worth keeping to wrap-up.
+Every idea you named has a row in your terms, no code or design was produced, and you were told what changed. Pass lasting lessons to wrap-up.
 
 ## Failure modes
 
-- Starting to plan or build the item.
-- Creating a new backlog file when one exists.
-- Rewriting your item into something bigger than you said.
-- Deleting completed rows instead of moving them. The history is the point.
-- Pitching which item to build next when you did not ask.
+- Planning or coding an idea that was only meant to be listed.
+- Opening a second list beside the one the project has.
+- Growing a small wish into a larger feature while wording it.
+- Erasing shipped rows, which loses the record of what was done.
+- Recommending what to tackle next when nobody asked.

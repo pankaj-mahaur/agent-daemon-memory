@@ -1,0 +1,92 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a new or sister brand, shop or product line needs its voice, claims, buyers, images and channels written down, or content keeps guessing them. Gives one fill-in file.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read the steps against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "brand-profile",
+  "keywords": [
+    "brand profile",
+    "brand rules",
+    "claims",
+    "audience",
+    "new brand",
+    "sister brand",
+    "brand voice"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "fork-workspace-checklist"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding market position and message",
+      "use": null
+    },
+    {
+      "text": "learning one person's writing voice",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "751ea64e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "voice-and-style",
+  "summary": "Fill-in page of brand decisions. Use when a brand, shop or product line needs its rules written.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Brand profile",
+  "use_when": [
+    "you are launching a new brand, online store or product line and want its basics written in one file",
+    "AI or writers keep getting the brand's tone, claims or customers wrong, or you have to explain the brand again each time",
+    "you are making brand guidelines for a second or sister brand and want to reuse the first one's rules safely"
+  ],
+  "version": 1
+}

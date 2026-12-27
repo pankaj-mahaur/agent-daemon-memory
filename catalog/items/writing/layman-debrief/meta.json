@@ -1,16 +1,42 @@
 {
-  "schema": 1,
-  "id": "layman-debrief",
-  "kind": "workflow",
-  "title": "Layman debrief",
-  "summary": "Four plain lines about the work just done. Use when you want it explained simply.",
-  "description": "A short plain-language digest of what was just done, four lines you can read in ten seconds: what it was, what changed, how to check, what is left for you. Typed only.",
-  "use_when": [
-    "you want the simple version of work just done",
-    "you approved or received work you did not really understand and want the result explained",
-    "the last answer was too long or technical to follow and you want it again in simple terms",
-    "you did not grasp the result and want the gist in simpler, everyday language, as if told to someone who does not code"
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Words it is found by and body wording rewritten; steps unchanged.",
+      "v": 2
+    }
   ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use for putting what you just did into ordinary everyday words so you can understand the result: what it was, what changed, how to check, what is left for you. Four lines, typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "layman-debrief",
+  "keywords": [
+    "plain english please",
+    "explain simply",
+    "without the jargon",
+    "non-technical summary",
+    "explain like im five",
+    "not a developer",
+    "what did you do",
+    "what did you just change",
+    "too technical",
+    "you lost me",
+    "in simple words"
+  ],
+  "kind": "workflow",
+  "needs": [],
   "not_for": [
     {
       "text": "a message to someone else",
@@ -23,52 +49,48 @@
     {
       "text": "explaining how a protocol or a tool works, from sources",
       "use": "research"
+    },
+    {
+      "text": "rewriting a document or page in plain words",
+      "use": "plain-language-rewrite"
     }
   ],
-  "keywords": ["plain english", "in simple words", "no jargon", "explain simply", "what did you do", "what does that mean", "too technical", "you lost me", "eli5", "sum it up", "did not understand", "like a normal person"],
-  "category": "writing",
-  "sub": "messages-and-status",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "communicate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "1b8c3818"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "messages-and-status",
+  "summary": "Explain the work just done in plain English, without jargon. Use when your report was too technical.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Layman debrief: what you just did, in plain English please",
+  "use_when": [
+    "say that again in simpler, ordinary language, plain English please: I did not understand a word of that",
+    "explain what you just did, fixed or changed in non-technical terms, as if to a beginner who does not code",
+    "I was away or approved the change without really understanding it: catch me up and help me grasp the result",
+    "give me the gist of what happened, what it means for me, how to check it and whether I have to do anything"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

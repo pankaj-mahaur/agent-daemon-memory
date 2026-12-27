@@ -1,6 +1,6 @@
 ---
 name: audit-sweep
-description: "Work through an existing list of findings (audit, review, lint or dependency backlog) chunk by chunk: highest severity first, one concern per commit, a progress file that survives sessions. Typed only."
+description: "Use for fixing all audit, review, pen test, lint run or dependency backlog findings: highest severity first, one concern per commit, each fixed, deferred or declined in a progress file. Typed only."
 argument-hint: "[findings list or file]"
 ---
 
@@ -22,51 +22,77 @@ No mode grants permission to commit, push, deploy, delete or spend: name each su
 
 List: $ARGUMENTS
 
-**Use when** a list already exists: a security audit, a code review, a lint or dependency backlog, post-merge cleanup.
-**Not when** the list still has to be produced. Review first, then sweep.
+## When to use
 
-## Phases
+Use when the findings are already written down: from a code review, a security audit, a backlog of lint or dependency items, or cleanup after a merge.
+
+## Not for
+
+- A list nobody has produced yet. Do the review, then sweep.
+
+## Steps
+
+### Parameters
+
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | every finding on the list, in chunks of entries with one cause or one file, one concern per commit; no cap on findings or chunks is set |
+| scope | the findings list or file you give; for an entire project with no list, waves over the project |
+| roles | none |
+| gate | plan: you approve the order and what is put off; part: your go-ahead on each chunk plan, except on a non-stop run you asked for; per-action: commits only on request, and the push command is printed, never run |
+| isolation | none |
+
+### Phases
 
 | # | Phase | Do | Gate to pass |
 |---|---|---|---|
-| 1 | Load the list | Put every finding in one ledger (id, severity, file, status, evidence) or adopt the existing file. Check each finding is still real against the current code | Stale findings are marked, not silently removed |
-| 2 | Order and chunk | Severity first. Group findings that share a root cause or a file. Refactors that are not fixes are **deferred by design** and listed as such | **You approve** the order and the deferrals |
-| 3 | Per chunk: plan | Three lines: what changes, what could break, how it is checked | You say go, unless you asked for a non-stop run |
-| 4 | Per chunk: fix | Make the smallest change that closes the finding, one concern only; add a regression check where feasible | The check passes |
-| 5 | Per chunk: review | Read the chunk diff cold, fix what you find, read again. For a guard, remove or break it once and watch a check fail | No finding at medium severity or above |
-| 6 | Per chunk: record | Update the ledger and the progress file; offer a commit point | Ledger row closed with evidence |
-| 7 | Final verify | Run the whole project's checks once; re-run the original audit tool if there was one | No regression |
-| 8 | Close | Hand over a done / deferred / declined table and make sure the progress file matches it | The table is handed over |
+| 1 | Load the list | Keep one ledger with id, severity, file, status and evidence per finding, or take over the one already there. Test each entry against today's code | Outdated entries carry a mark; none vanishes quietly |
+| 2 | Order and chunk | Highest severity leads. Entries with one cause or one file form a chunk. A refactor that fixes nothing is **deferred by design** and shown that way | **You approve** the sequence and what is put off |
+| 3 | Per chunk: plan | In three lines, give the edit, the breakage risk and the check | Your go-ahead, except on a non-stop run you asked for |
+| 4 | Per chunk: fix | Close the finding with the least change, keeping to one concern, and add a regression check if practical | Check is green |
+| 5 | Per chunk: review | Read the diff as a stranger would, correct it, then reread. For a guard, try it on a disposable copy, never live: save the original, take the protection out of that copy, see a check go red, restore it and see it pass | Nothing at medium or higher |
+| 6 | Per chunk: record | Write the result into ledger and progress file, and propose a commit point | Row closed, with proof |
+| 7 | Final verify | One run of all project checks, plus the first audit tool again where one exists | Nothing regressed |
+| 8 | Close | Present a table of done, deferred and declined that agrees with the progress file | Table delivered |
 
-Phases 3 to 6 repeat for each chunk. In a non-stop run the unit of work is one chunk and the stop condition is no open row at the agreed severity.
+For every chunk, go through phases 3 to 6. A non-stop run takes one chunk at a time and ends when no row of the agreed severity is open.
 
-## Variant: wave audit for "make this project production-grade"
+### Variant: wave audit for "make this project production-grade"
 
-With no list yet and the whole project in scope, run waves. Each wave is a review that produces findings, then this sweep to close them, then a short notes update before the next wave.
+When the scope is the entire project and there is no list, go in waves. A wave reviews, records findings, runs this sweep on them and adds short notes before the next begins.
 
-1. Foundation: docs, baseline commands, what runs and how
-2. Verification and security: make the checks runnable first, then trust boundaries and auth
-3. API contracts and data integrity: callers, serialisers, pagination, business rules
-4. Performance: payloads, duplicate fetches, N+1 queries, repeated work
-5. Dead code and docs drift: remove only after proof of non-use
-6. UX and end-to-end: real workflows, once correctness is stable
+1. Groundwork: the docs, the basic commands, and which things run and in what way
+2. Checks and safety: first get verification running, then look at auth and trust boundaries
+3. Contracts and data: API callers, serialisers, paging and business rules
+4. Speed: payload size, repeated fetches, N+1 queries and redundant work
+5. Stale docs and unused code: delete only once non-use is proven
+6. User journeys: real end-to-end workflows after correctness settles
 
-Do not optimise a path whose contract or permissions are still wrong, and do not call browser validation complete while runtime health is broken.
+Hold off on optimising any path whose permissions or contract remain wrong. While runtime health is broken, never report browser validation as finished.
 
-## Rules
+### Rules
 
-- One concern per commit, so one fix can be reverted without losing another.
-- "Add X to the backlog" means append a row. It never means implement X.
-- A finding that needs a design decision is escalated, not guessed.
-- Never weaken a check to close a finding.
-- Commit only when asked, staging files by name. When the work ships, print the push command for the user; never push.
+- Keep one concern to a commit, so that reverting a fix costs no other.
+- A request to "add X to the backlog" asks for a new row only, not for X to be built.
+- Escalate any finding that turns on a design choice; no guessing.
+- No check gets weakened to make a finding go away.
+- Commits happen only on request, with files staged by name. After shipping, print the push command for the user; never push.
 
-## Stop and ask
+## Stops
 
-- A finding needs a design or product decision.
-- Fixing it needs a public API, schema or config change.
-- Closing a finding would mean removing a check or a permission.
+Stop and ask the user when:
+
+- A product or design decision is needed.
+- The fix would alter a schema, config or public API.
+- The only way to close it takes out a permission or a check.
 
 ## Done means
 
-Every row is fixed, deferred or declined with a reason, the progress file says so, and the final check passed. Hand any lesson worth keeping to wrap-up.
+Each row ends fixed, declined or deferred with its reason, the progress file agrees, and the last full check passed. Pass lessons worth saving to wrap-up.
+
+## Failure modes
+
+- Fixing a finding that the current code no longer has.
+- A ledger and a progress file that disagree, so the next session redoes or skips work.
+- Calling the sweep done while rows are still open.

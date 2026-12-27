@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "item": "compliance-traps",
+  "cases": [
+    {
+      "id": "n1",
+      "q": "what traps make a CI pipeline look green when it is not",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "traps-ci-and-pipelines"
+    },
+    {
+      "id": "f2",
+      "q": "our control looked fine on paper but the auditor rejected the evidence, what usually goes wrong",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "I want to avoid the usual pitfalls before we claim we meet the standard",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f1",
+      "q": "what are the common mistakes people make during compliance audits",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n2",
+      "q": "list the ways a security check can pass while verifying nothing",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "traps-security-verification"
+    },
+    {
+      "id": "f4",
+      "q": "lessons learned about how certification reviews catch teams out",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "audit pitfalls",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "before the assessor arrives, remind me where organisations usually fool themselves about being compliant",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "prepare our evidence pack for the surveillance visit",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "audit-prep"
+    },
+    {
+      "id": "n4",
+      "q": "what goes wrong when tagging and publishing a release",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    }
+  ]
+}

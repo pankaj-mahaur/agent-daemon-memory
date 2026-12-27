@@ -1,0 +1,106 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a page, report, list, dashboard or API call takes forever, or a SQL query is slow and was fine when the table was small. Measures it, reads the query plan, fixes one thing and re-measures.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "query-performance-review",
+  "keywords": [
+    "slow query",
+    "slow page",
+    "slow sql",
+    "report takes forever",
+    "dashboard loads slowly",
+    "page crawls",
+    "response time",
+    "quick at launch",
+    "suggested index",
+    "optimize query",
+    "n+1",
+    "database timeout"
+  ],
+  "kind": "workflow",
+  "links": {
+    "requires": [
+      "postgres-cheatsheet"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "looking up an index type or lock level",
+      "use": "postgres-cheatsheet"
+    },
+    {
+      "text": "a speed audit of a whole product",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "3ac7307b"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "postgres-cheatsheet",
+      "note": "use for index, plan and lock look-up"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Speed up one slow page or query that got worse as rows grew. Use when it takes seconds. Not for index look-up, use postgres-cheatsheet.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Slow query and page performance review",
+  "use_when": [
+    "a screen that was fast on launch day is now slow because the table has grown large",
+    "a per-account list takes longer every month as its records add up",
+    "an index has been proposed and it is unclear which query it would help",
+    "the database reads far more data than the result needs"
+  ],
+  "version": 1
+}

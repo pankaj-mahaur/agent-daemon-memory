@@ -1,0 +1,92 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when laptop, staging, production or hosts differ in config, or a renamed setting lingers. Compares variable names and keyed hashes across files and processes, read-only, values hidden.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "env-parity-check",
+  "keywords": [
+    "env file",
+    "environment variables",
+    "config diff",
+    "config drift",
+    "parity",
+    "missing setting",
+    "renamed variable",
+    "staging vs prod",
+    "works locally",
+    "dotenv"
+  ],
+  "kind": "workflow",
+  "links": {
+    "requires": [
+      "server-ops-safety"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "replacing a leaked key",
+      "use": "secret-leak-response"
+    },
+    {
+      "text": "general hands-on server work",
+      "use": "server-ops-safety"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7d51aa6c"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Compare config and env settings between setups, values hidden. Use when one setup differs.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Environment parity check",
+  "use_when": [
+    "login or another feature works on your laptop but fails on the live site with the same code",
+    "you want a staging against production config diff, or to know two setups carry the same settings",
+    "a setting was added or renamed and some hosts may lack it or still have only the old name",
+    "a rotated key is still rejected although the files hold the new one"
+  ],
+  "version": 1
+}

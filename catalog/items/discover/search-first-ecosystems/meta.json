@@ -1,0 +1,108 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when looking for an existing package in Node, Python, Go, Rust, Java, Ruby or PHP and judging whether it is maintained and safe to adopt.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "registry search",
+        "url": "https://docs.npmjs.com/searching-for-and-choosing-packages-to-download"
+      },
+      {
+        "facts": "project metadata",
+        "url": "https://docs.pypi.org/api/json/"
+      },
+      {
+        "facts": "vulnerability query",
+        "url": "https://google.github.io/osv.dev/"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "as read on 2026-12-25",
+        "what": "registry and database documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "search-first-ecosystems",
+  "keywords": [
+    "registry",
+    "package search",
+    "dependency",
+    "maintenance",
+    "npm",
+    "pypi",
+    "crates"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "ecosystems outside these seven",
+      "use": null
+    },
+    {
+      "text": "auditing the dependencies a project already has",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": "search-first",
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f7bb89bd"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "research",
+  "summary": "Registry lookups for seven ecosystems. Use when checking for a library before writing one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "stack",
+    "stack": [
+      "node",
+      "python",
+      "go",
+      "php"
+    ]
+  },
+  "tier": "curated",
+  "title": "Search before writing, by ecosystem",
+  "use_when": [
+    "you are about to hand-write something a package in one of these seven ecosystems may already do",
+    "you need to judge whether a candidate dependency is still maintained"
+  ],
+  "version": 1
+}

@@ -1,0 +1,89 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you want to cache or memoize slow or costly work, or a cache returns old or wrong data. Key, cache-aside, read-through or write-through, when to clear an entry, stampedes, broken files.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "caching-patterns",
+  "keywords": [
+    "caching",
+    "cache key",
+    "redis",
+    "cache-aside",
+    "write-through",
+    "invalidation",
+    "stale cache",
+    "cache stampede",
+    "ttl",
+    "slow endpoint",
+    "memoize",
+    "speed up"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "caching the prompts of a language model",
+      "use": "llm-cost-plan"
+    },
+    {
+      "text": "live data that must never be stale",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c061fcf5"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Decide how to cache: key, read-through or write-through, expiry. Use when slow work repeats for the same input, or users see old values after a record changes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Caching patterns",
+  "use_when": [
+    "a slow endpoint, database query, report or API call is repeated and you want to speed it up by caching it",
+    "the same files are processed again on every run",
+    "users still see the old value, or someone else's, after a cache was added or a record was updated",
+    "a popular entry expires and many requests hit the database at once"
+  ],
+  "version": 1
+}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "gen-clip-brief",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I want an AI generated clip; help me pin down what we need before making it.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I asked for a cool video of our idea and the first generation was nothing like what I meant.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want to end up with a clear agreed description of the clip so no credits are wasted.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "Someone should talk to camera and introduce the offer, but nobody has decided the words, the voice or the look of the person.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Not sure whether this needs text to video, animating a still, or a talking avatar. Work it out with me.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "All I have is one vague sentence about the footage I want a model to make.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f7",
+   "q": "Every attempt at our synthetic presenter comes out with a different tone because we never settled who is speaking.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f8",
+   "q": "brief for AI clip",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "um so I need like a ten second generated video for the launch but I have not really thought about the details yet",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Gather the details for a generated spokesperson video before production.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Turn this scene description into a detailed prompt for the video model, with camera moves.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "video-prompt-director"
+  },
+  {
+   "id": "n2",
+   "q": "Take this blog post and produce a complete finished video, edit and all.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "n3",
+   "q": "Write me a prompt for a still hero image of the product on a marble table.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "n4",
+   "q": "Script and direct a creator style testimonial advert for our app.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ugc-video-director"
+  },
+  {
+   "id": "n5",
+   "q": "Plan the shot list and brief for new photos of the bottle for the store page.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "product-image-brief"
+  },
+  {
+   "id": "n6",
+   "q": "How much will a month of generating images and clips cost us, and where should we cap it?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "media-spend-plan"
+  },
+  {
+   "id": "n7",
+   "q": "Make a 30 second vertical reel on three tips from our last release.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "release-notes-video"
+  },
+  {
+   "id": "n8",
+   "q": "Write a brief for the article our writer starts next week.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "content-brief"
+  },
+  {
+   "id": "n9",
+   "q": "Hand this coding job to another agent with a clear written task.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "agent-brief"
+  },
+  {
+   "id": "n10",
+   "q": "I only have a fuzzy product idea; ask me questions until the requirements are clear.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "needs-brief"
+  }
+ ]
+}

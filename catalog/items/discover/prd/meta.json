@@ -1,0 +1,89 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a product change needs a written requirements document: headings for what is being built, for whom, what is left out and how success is judged. Blank skeleton, adapted by shape.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "prd",
+  "keywords": [
+    "prd",
+    "requirements document",
+    "requirements format",
+    "product spec",
+    "write-up headings",
+    "success criteria",
+    "what we will not do",
+    "user stories",
+    "one agreed document"
+  ],
+  "kind": "template",
+  "not_for": [
+    {
+      "text": "writing one issue",
+      "use": "issue"
+    },
+    {
+      "text": "splitting a document into items",
+      "use": "prd-to-issues"
+    },
+    {
+      "text": "writing up what was discussed and agreed",
+      "use": "write-prd"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "f25bb911"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "One requirements document the whole team can agree on. Use when a product change must be written down.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Requirements document",
+  "use_when": [
+    "you want the headings for a write-up that tells the team what is being built, for whom and what will not be done",
+    "nothing written says what is excluded or what counts as success",
+    "you want a blank requirements skeleton to fill in yourself or keep in the repository"
+  ],
+  "version": 1
+}

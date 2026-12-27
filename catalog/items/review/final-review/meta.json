@@ -1,70 +1,97 @@
 {
-  "schema": 1,
+  "also": [
+    "ship"
+  ],
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Words it is found by and body wording rewritten, Stops and Done means sections added; the guard check now runs on a disposable copy.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "listed",
+  "description": "Use when you are about to commit, merge or deploy: senior sign-off on the task's diff in any stack. Review first, fix only blockers and should-fixes, label the evidence, give one verdict.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "final-review",
+  "keywords": [
+    "review before merge",
+    "last look",
+    "second pair of eyes",
+    "sign off pull request",
+    "review my changes",
+    "before commit",
+    "before deploy",
+    "ready to ship",
+    "final check",
+    "risky edits",
+    "catch defects"
+  ],
   "kind": "skill",
-  "title": "Final review",
-  "summary": "Senior sign-off on a task's diff with one verdict. Use when work is ready to commit or merge.",
-  "description": "Use before commit, merge or deploy: senior sign-off on the task's diff in any stack. Review first, fix only blockers and should-fixes, label the evidence, give one verdict.",
-  "use_when": [
-    "a diff is about to be committed, merged or deployed",
-    "the tests are green but something about the edits seems risky"
+  "needs": [
+    "git",
+    "shell"
   ],
   "not_for": [
     {
       "text": "closing a findings list that already exists",
       "use": "audit-sweep"
+    },
+    {
+      "text": "only reviewing a diff or pull request, read-only, with a failing case per bug",
+      "use": "code-reviewer"
+    },
+    {
+      "text": "checking the whole range and writing notes to cut a release",
+      "use": "release-cut"
     }
   ],
-  "keywords": ["code review", "check diff", "before merge", "before commit", "second look", "staged changes", "ready to ship", "catch bugs", "review my changes", "regressions", "sanity check"],
-  "category": "review",
-  "sub": "sign-off",
-  "also": [
-    "ship"
-  ],
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "review"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "git",
-    "shell"
-  ],
-  "delivery": "listed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "f06dd6b9"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 21,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "sign-off",
+  "summary": "Last look over your changes before merge or deploy, then sign off or fix. Use when work is done.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Final review before commit or merge",
+  "use_when": [
+    "you want a strict last look at your changes before you commit, merge or deploy them",
+    "you need someone to sign off the work or say what is wrong with it",
+    "the tests pass but the edits still feel risky and you want defects caught before they ship"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

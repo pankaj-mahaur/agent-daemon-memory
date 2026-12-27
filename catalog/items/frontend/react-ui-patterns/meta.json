@@ -1,0 +1,88 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when React UI code raises a how-to: where state or a useEffect goes, laggy typing or re-renders, too many props, forms, menus and dialogs, rows that mix up, or searching a list as you type.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [],
+    "verify_hint": "re-read against current framework guidance"
+  },
+  "id": "react-ui-patterns",
+  "keywords": [
+    "react components",
+    "state management",
+    "re-renders",
+    "memoization",
+    "useeffect",
+    "custom hook",
+    "too many props",
+    "prop drilling",
+    "laggy input",
+    "list keys",
+    "search as you type",
+    "error boundary"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "a slow page whose cause is unknown",
+      "use": "web-perf-pass"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "7aff6c75"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "ui-engineering",
+  "summary": "React state, slow re-renders, effects and forms. Use when a screen or component misbehaves.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "stack",
+    "stack": [
+      "react"
+    ]
+  },
+  "tier": "curated",
+  "title": "React UI decision rules",
+  "use_when": [
+    "you are unsure whether state belongs in a component, its parent, context, the URL or a store",
+    "a component keeps gaining boolean props and render switches",
+    "the screen re-renders too much or a long list feels slow",
+    "typing lags, rows mix up after sorting, or you are wiring forms, menus, dialogs or search as you type"
+  ],
+  "version": 1
+}

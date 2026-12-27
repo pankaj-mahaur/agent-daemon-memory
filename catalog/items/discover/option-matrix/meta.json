@@ -1,0 +1,95 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a choice is hard to reverse or you are torn: a design, architecture, public API or life path. Lays out several options before judging, weighs them on agreed criteria, records why.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "option-matrix",
+  "keywords": [
+    "lay out the options",
+    "compare approaches",
+    "candidate designs",
+    "torn between",
+    "hard to reverse",
+    "weigh trade-offs",
+    "pros and cons",
+    "decision matrix",
+    "alternatives",
+    "which approach",
+    "before committing",
+    "which design"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "deep-sweep",
+      "decide-council"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "a go or stop verdict on an idea",
+      "use": "decide-council"
+    },
+    {
+      "text": "a question needing sourced research",
+      "use": "deep-sweep"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "219da7e6"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "decide",
+  "summary": "Generate and compare candidate designs, then pick. Use when a choice is hard to reverse.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Option matrix",
+  "use_when": [
+    "you want the options for a design, such as storage or a public interface, laid out with a recommendation",
+    "a first approach fell apart or picks made on a whim keep getting rewritten",
+    "a hard to reverse choice should be made once and be explainable later",
+    "you are torn between personal paths and want help weighing them"
+  ],
+  "version": 1
+}

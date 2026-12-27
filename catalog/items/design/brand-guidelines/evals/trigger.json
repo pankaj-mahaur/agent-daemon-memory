@@ -1,0 +1,14 @@
+{"schema": 1, "item": "brand-guidelines", "cases": [
+  {"id": "f1", "q": "I need a written style guide skeleton covering our colours, fonts, logo use and tone", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "give me a blank document to fill in so designers and developers follow the same visual and verbal rules", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "we are launching a new product and have nothing yet, propose identity directions and let me pick", "expect": "not", "style": "near-miss", "competitor": "brand-kit"},
+  {"id": "f3", "q": "I want one written source that our design tokens can later be generated from", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "turn our existing colour values into layered code tokens and a specimen page", "expect": "not", "style": "near-miss", "competitor": "token-system"},
+  {"id": "f4", "q": "brand style guide template", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "people keep using slightly different blues and stretching the logo because nothing is written down", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "we need three logo concepts for this new event, tested small and in one colour", "expect": "not", "style": "near-miss", "competitor": "logo-direction"},
+  {"id": "f6", "q": "um so can you set up the doc with the palette and contrast and the type licences and how to name the image files", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "a form for recording approved palette pairs, typeface rights, logo clear space and photo style", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "every email I draft reads like a robot, capture how I actually write from my samples", "expect": "not", "style": "near-miss", "competitor": "voice-profile"},
+  {"id": "f8", "q": "start a brand manual for our company that I can complete section by section", "expect": "find", "style": "direct"}
+]}

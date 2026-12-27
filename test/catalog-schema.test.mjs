@@ -44,8 +44,6 @@ test("the taxonomy has a place for conversion, plans, comparisons, doc upkeep, h
   const places = [
     "growth/conversion-and-pricing", "growth/measurement-and-tests", "discover/planning", "discover/product-comparison", "record/doc-upkeep",
     "record/handoffs", "media/briefs-and-scripts", "build/standards-and-pitfalls", "writing/sources-and-fact-checks",
-    // Stays while drafts still name it.
-    "marketing/conversion-and-analytics",
   ];
   for (const place of places) {
     const [category, id] = place.split("/");
@@ -61,7 +59,7 @@ test("the data files parse and hold the counted vocabulary and taxonomy", () => 
   const categories = Object.values(taxonomy.categories);
   assert.equal(taxonomy.shelves.length, 6);
   assert.equal(categories.length, 22);
-  assert.equal(categories.reduce((n, c) => n + Object.keys(c.subs).length, 0), 117);
+  assert.equal(categories.reduce((n, c) => n + Object.keys(c.subs).length, 0), 116);
   assert.deepEqual(taxonomy.shelves.flatMap((s) => s.categories).sort(), Object.keys(taxonomy.categories).sort());
   for (const [id, c] of Object.entries(taxonomy.categories)) assert.ok(taxonomy.shelves.find((s) => s.id === c.shelf).categories.includes(id), id);
   const vocab = read("vocab.json");

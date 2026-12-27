@@ -1,0 +1,107 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a website has lost organic search traffic or rankings, or has SEO problems across many pages, for example after a migration, redesign or long neglect. Audits the whole site, fixes the issues in approved batches and re-checks each fix.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "FAQ rich results no longer appear in Google Search from May 2026.",
+        "url": "https://developers.google.com/search/docs/appearance/structured-data/faqpage"
+      }
+    ],
+    "verify_hint": "re-check which structured data types still show rich results"
+  },
+  "id": "seo-sweep",
+  "keywords": [
+    "seo fix",
+    "site audit",
+    "search console",
+    "migration",
+    "indexing",
+    "redirects"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "technical-seo-checklist"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "an audit with no changes",
+      "use": null
+    },
+    {
+      "text": "one new landing page or conversion work",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command",
+    "deploy target",
+    "issue tracker"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e740d921"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "seo-audit",
+      "note": "use for a read-only list of findings"
+    }
+  ],
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Audit, fix and re-check a whole site's search problems. Use when search health has slipped. Not for a read-only list of findings, use seo-audit.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "SEO sweep",
+  "use_when": [
+    "search traffic or indexing has dropped across a site, for instance after a relaunch or a domain move",
+    "a long-neglected site has search problems on many pages that need fixing and re-checking, not only listing"
+  ],
+  "version": 1
+}

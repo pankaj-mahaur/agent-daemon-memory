@@ -1,0 +1,94 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when editing a news, research, product or explainer video where each fact needs proof on screen, or a draft feels like a talking head. Evidence order, pacing numbers and a final check.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "proof-led-edit-rules",
+  "keywords": [
+    "proof on screen",
+    "explainer video",
+    "source card",
+    "shorts pacing",
+    "b-roll evidence",
+    "captions",
+    "back up claims",
+    "strongest evidence",
+    "stock footage",
+    "viewers trust",
+    "real footage the audience can check",
+    "video edit"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "source-card"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "writing the script or choosing the claims",
+      "use": null
+    },
+    {
+      "text": "thumbnail design",
+      "use": null
+    },
+    {
+      "text": "animation technique in general",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "91221002"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "media-production",
+  "summary": "What to show on screen to back up each claim in a video. Use when cutting news or explainers.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "field",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Proof-led edit rules",
+  "use_when": [
+    "editing a short or long video whose factual claims need sources on screen",
+    "a draft is mostly a presenter talking, with unsupported claims or unreadable sources",
+    "you need pacing and screen-share numbers for a proof-first explainer"
+  ],
+  "version": 1
+}

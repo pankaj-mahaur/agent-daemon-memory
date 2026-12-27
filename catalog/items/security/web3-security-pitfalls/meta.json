@@ -1,0 +1,95 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when computing selectors, topics or hashes, converting token decimals, verifying a wallet signature or on-chain payment, or asking a user to sign. Lists silent traps, with check values.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "web3-security-pitfalls",
+  "keywords": [
+    "keccak256",
+    "function selector",
+    "wallet signature",
+    "sha3-256",
+    "permit signature",
+    "payment verification",
+    "token decimals",
+    "wei"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "general web, database or cloud security",
+      "use": "web-app-security-patterns"
+    },
+    {
+      "text": "auditing contract logic such as reentrancy or economics",
+      "use": null
+    },
+    {
+      "text": "chains that use other curves and hashes",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "32d85583"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "platform-security",
+  "summary": "Hashing, selector, token unit, signature and pre-sign traps on Ethereum-style chains. Use when coding them.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Web3 security pitfalls",
+  "use_when": [
+    "a selector, event topic, slot or address is computed in code",
+    "a selector, signature check or token amount does not match the chain or a library",
+    "a server verifies a wallet sign-in or an on-chain payment",
+    "code builds a transaction, approval or typed message for a user to sign"
+  ],
+  "version": 1
+}

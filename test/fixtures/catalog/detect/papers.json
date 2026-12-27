@@ -12,6 +12,6 @@
     "unconfirmed": ["research"],
     "monorepo": false,
     "host": [],
-    "bundles": ["core-discipline"]
+    "bundles": ["core-discipline", "research-and-decide"]
   }
 }

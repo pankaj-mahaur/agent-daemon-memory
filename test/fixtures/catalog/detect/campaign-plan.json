@@ -10,6 +10,6 @@
     "unconfirmed": ["marketing"],
     "monorepo": false,
     "host": [],
-    "bundles": ["core-discipline"]
+    "bundles": ["core-discipline", "marketing", "seo"]
   }
 }

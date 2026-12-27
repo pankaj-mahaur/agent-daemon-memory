@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ci-pipeline-starter", "cases": [
+  {"id": "f1", "q": "Give me a starter CI pipeline file with gates that I can fill in for my project.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want every pull request to run lint and tests before anyone can merge it.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "A bare skeleton for automated checks on each change, with blanks for my own commands.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "basic CI yaml skeleton", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "Look through this repository and tell me which test, lint and build commands to run locally.", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "f5", "q": "Broken code keeps landing because nothing runs automatically when people open changes.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "I am not sure our test command is right; which one runs the whole suite for this language?", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "n3", "q": "What should I run on my own machine before I commit, for type check and tests?", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "f6", "q": "um I just need a simple pipeline template, install then test then build, something I can paste in", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "I need the exact build command for this kind of project before I say the task is done.", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"}
+]}

@@ -1,0 +1,85 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when starting a study of past sessions or auditing loaded rules: record what instruction files, memory notes and skills claim, as a table to verify against history.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "study-baseline",
+  "keywords": [
+    "baseline",
+    "claims to verify",
+    "session study",
+    "instruction files",
+    "memory audit"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "memory-staleness-patterns"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "judging whether saved notes are stale or clashing",
+      "use": "memory-staleness-patterns"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "cd1c3ae4"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "session-study",
+  "summary": "Claims-to-verify list from instructions and memory. Use when starting a study of past sessions.",
+  "tags": {
+    "field": [
+      "software",
+      "ai-apps"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Study baseline",
+  "use_when": [
+    "a study of past sessions or transcripts is about to start",
+    "the rules and memories an agent loads need checking against what really happens",
+    "a pile of instruction files and notes is about to be merged or cleaned"
+  ],
+  "version": 1
+}

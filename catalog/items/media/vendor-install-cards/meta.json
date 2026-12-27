@@ -1,0 +1,77 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a media task needs an outside tool or hosted service and you must know what to install and under which licence. Short route cards with official pointers.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "verify_hint": "re-read each card's named source page for the install command and licence line"
+  },
+  "gate": [],
+  "id": "vendor-install-cards",
+  "keywords": [
+    "install",
+    "licence",
+    "hosted service",
+    "video rendering",
+    "avatar video",
+    "text to speech",
+    "transcription"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "c0708f21"
+    ],
+    "origin": "adapted",
+    "parents": 7,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-assets",
+  "summary": "Route cards for outside media tools: install pointer and licence. Use when a media job needs one.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Vendor install cards",
+  "version": 1
+}

@@ -1,0 +1,14 @@
+{"schema": 1, "item": "postgres-cheatsheet", "cases": [
+  {"id": "f1", "q": "Show me the PostgreSQL quick reference for index types.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "The orders endpoint takes eight seconds on production data. Work out why and fix it.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f2", "q": "Which lock does adding a column or building an index take in Postgres?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Our customer list page gets slower every month as the table grows.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f3", "q": "I want to look up how to read the node names in an explain plan.", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "postgres lock levels", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "A teammate wants to add an index but cannot say which query needs it. Review that.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f5", "q": "An ALTER TABLE is hanging and I need to see what kinds of locks conflict with it.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "hey what was the difference again between a gin and a btree index in postgres", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Profile this slow report request against realistic data and prove the improvement.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f7", "q": "When is a partial or covering index the right choice in this database?", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "The planner shows a sequential scan and I need a refresher on what each plan step means.", "expect": "find", "style": "symptom"}
+]}

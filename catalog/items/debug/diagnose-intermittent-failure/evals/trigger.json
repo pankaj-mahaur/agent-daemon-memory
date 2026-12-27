@@ -1,0 +1,22 @@
+{"schema": 1, "item": "diagnose-intermittent-failure", "cases": [
+  {"id": "f1", "q": "the API answers 503 saying the feature is turned off but the env file clearly has the flag switched on", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "the same curl call works in one terminal and fails in the other one on my machine", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "this test passes alone but goes red about one run in five on the build server", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "f3", "q": "requests to my local backend succeed sometimes and get rejected other times even though nothing was edited", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "the browser console says blocked by CORS policy when my page calls our API", "expect": "not", "style": "near-miss", "competitor": "diagnose-fetch-failure"},
+  {"id": "f4", "q": "I changed a setting and restarted, yet the response still behaves like the old value is in use", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "I need to find out which running process is actually serving port 8000 and what configuration it loaded", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "the dashboard is completely blank every time I open it and I have no idea why", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f6", "q": "connection refused only now and then", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "so the server says it is running right but um every few tries the connection just gets refused", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "the assistant keeps running the same command again and again and burning tokens without progress", "expect": "not", "style": "near-miss", "competitor": "agent-self-debug"},
+  {"id": "f8", "q": "help me debug a response that the current code should not even be able to return", "expect": "find", "style": "direct"},
+  {"id": "f9", "q": "two requests that are identical get different answers, as if more than one server were behind the address", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "the deploy job fails on our own runner although the same script works by hand on the host", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "n6", "q": "the new route gives 404 on the live domain behind the CDN although the deploy finished", "expect": "not", "style": "near-miss", "competitor": "edge-and-cdn-gotchas"},
+  {"id": "n7", "q": "we have the root cause reproduced, write the fix plan before touching any code", "expect": "not", "style": "near-miss", "competitor": "bug-spec"},
+  {"id": "f10", "q": "stale process serving old config", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "decide where try and catch belong and what people see when an outside payment call fails", "expect": "not", "style": "near-miss", "competitor": "error-handling-patterns"},
+  {"id": "n9", "q": "turn this log and chat message into a bug write up that another person can reproduce", "expect": "not", "style": "near-miss", "competitor": "bug-report"},
+  {"id": "n10", "q": "the pipeline build fails every time although it builds fine on my laptop", "expect": "not", "style": "near-miss", "competitor": "build-gotchas"}
+]}

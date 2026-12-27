@@ -1,0 +1,64 @@
+{
+ "schema": 1,
+ "item": "human-gated-memory-changes",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Should the assistant be allowed to change its own saved memories, or must a person accept each change first",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "My agent rewrote one of its remembered notes overnight and I only noticed days later",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Set a standing policy so a human reviews whatever the model wants to store about itself",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "self-written memory needs review",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "so like I want the bot to only propose memory updates and I am the one who accepts them",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "What should happen to the stored entry when a person edits or deletes something the assistant remembers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "memory-edit-and-forget-semantics"
+  },
+  {
+   "id": "n2",
+   "q": "When a user removes a remembered fact in our app, can it come back at the next import",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "memory-edit-and-forget-semantics"
+  },
+  {
+   "id": "n3",
+   "q": "Which parts of the stored memories should an export include or leave out",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "memory-edit-and-forget-semantics"
+  },
+  {
+   "id": "n4",
+   "q": "I want to open a remembered entry in a text editor and save it, how should that work",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "memory-edit-and-forget-semantics"
+  }
+ ]
+}

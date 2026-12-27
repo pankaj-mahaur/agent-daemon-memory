@@ -1,0 +1,96 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you need to write a creative brief for a video, poster, design or campaign: what it is for, who it is for, format, deadline and limits, agreed before work starts or is handed over.",
+  "eval": {
+    "cases": 10,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "creative-brief",
+  "keywords": [
+    "creative brief",
+    "write a brief",
+    "fill in a brief",
+    "one page brief",
+    "one agreed sheet",
+    "before we start designing",
+    "brief for a freelancer",
+    "video brief",
+    "design requirements",
+    "audience and goal",
+    "definition of done"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "offering several concepts to choose from",
+      "use": "concept-pitch-round"
+    },
+    {
+      "text": "a brief for an article",
+      "use": "content-brief"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "d2b1c9a0"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "concept-pitch-round",
+      "note": "use when the direction is open and several concepts should be pitched"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "briefs-and-scripts",
+  "summary": "Write a brief before design or video work starts. Use when a job begins. Not for pitching, use concept-pitch-round.",
+  "tags": {
+    "field": [
+      "media",
+      "design",
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "One-page creative brief",
+  "use_when": [
+    "you want to write or fill in a short brief for a promo video, poster or design",
+    "everyone making a video or campaign images should work from one agreed sheet",
+    "a client or team asks for a design and what it is for, who it is for and when it is due are not written down",
+    "creative work is being handed to a designer, editor, freelancer or agent who needs to know what is wanted"
+  ],
+  "version": 1
+}

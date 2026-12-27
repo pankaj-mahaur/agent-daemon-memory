@@ -1,0 +1,106 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when this week's fixes or merged pull requests are missing from the changelog. Reads the diffs, logs one line per change users can see as upcoming, saves after you agree.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "changelog-upkeep",
+  "keywords": [
+    "changelog",
+    "unreleased section",
+    "add changelog entry",
+    "keep a changelog",
+    "missing entries",
+    "change list",
+    "upcoming changes",
+    "log pull requests",
+    "landed fixes",
+    "update the changelog",
+    "changelog out of date",
+    "merged work not recorded"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "writing the notes of a version being released",
+      "use": "write-release-notes"
+    },
+    {
+      "text": "cutting or tagging a release",
+      "use": null
+    },
+    {
+      "text": "updating other documentation after a change",
+      "use": null
+    }
+  ],
+  "params": [
+    "default branch"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "1700ceb6"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "write-release-notes",
+      "note": "use when one version is being released and needs its notes"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "docs",
+  "summary": "Keep the Unreleased section true to the diff. Use when fixes or changes are not listed. Not for version notes, use write-release-notes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Changelog upkeep",
+  "use_when": [
+    "fixes or features merged this week and the changelog mentions none of them",
+    "pull requests have to be logged as upcoming, not yet released changes"
+  ],
+  "version": 1
+}

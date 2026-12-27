@@ -1,0 +1,22 @@
+{"schema": 1, "item": "ai-layer-facts", "cases": [
+  {"id": "f1", "q": "Give me a template to record the facts about how AI works in this project", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Document which models, prompts and request path our app really uses, checked against the code", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Every new session has to rediscover where the model call lives and which settings it uses", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Fill in a notes file describing our LLM integration from one real request", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Leave the next developer an accurate sheet about this product's AI parts", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "Our old write-up of the assistant no longer matches the code; capture what is true today without copying any keys", "expect": "find", "style": "paraphrase"},
+  {"id": "f7", "q": "AI layer overlay", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "Nobody on the team can say which provider or fallback answers a chat message here", "expect": "find", "style": "symptom"},
+  {"id": "f9", "q": "um can you make a doc that just lists the facts of our AI setup, like what calls what", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Write down this repository's model wiring as it stands, separate from any rules for changing it", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Plan routing and spend caps for a feature that calls a model on every request", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "n2", "q": "Which model tier should handle this delegated task", "expect": "not", "style": "near-miss", "competitor": "model-tier-routing"},
+  {"id": "n3", "q": "Audit the instruction files, hooks and tool server settings this repository ships for the coding agent", "expect": "not", "style": "near-miss", "competitor": "agent-config-audit"},
+  {"id": "n4", "q": "What can the agent do on this machine and which connectors are wired", "expect": "not", "style": "near-miss", "competitor": "capability-audit"},
+  {"id": "n5", "q": "Is our language model app open to prompt injection or data leaks", "expect": "not", "style": "near-miss", "competitor": "llm-app-threat-checklist"},
+  {"id": "n6", "q": "check whether my rules file matches how past sessions really went", "expect": "not", "style": "near-miss", "competitor": "instruction-claims-table"},
+  {"id": "n7", "q": "Record our test, lint and build commands with a result line for each change", "expect": "not", "style": "near-miss", "competitor": "stack-verify-commands"},
+  {"id": "n8", "q": "Check whether the tools our MCP server exposes are well designed", "expect": "not", "style": "near-miss", "competitor": "mcp-tool-design-review"},
+  {"id": "n9", "q": "Produce onboarding notes explaining the overall folder structure to a new hire", "expect": "not", "style": "goal", "competitor": "onboarding-guide"},
+  {"id": "n10", "q": "The model returns broken JSON now and then and our parser throws", "expect": "not", "style": "symptom", "competitor": "lenient-llm-output-parsing"}
+]}

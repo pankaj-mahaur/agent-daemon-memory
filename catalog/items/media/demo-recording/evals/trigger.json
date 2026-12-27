@@ -1,0 +1,22 @@
+{"schema": 1, "item": "demo-recording", "cases": [
+  {"id": "f1", "q": "Record a demo video of the signup flow in our web app.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Give me a link so the client can click through the app themselves.", "expect": "not", "style": "near-miss", "competitor": "preview-share"},
+  {"id": "f2", "q": "I need a screen clip that walks through how a user creates their first project on the site.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Start the dev server and tunnel it so I can open it on my phone.", "expect": "not", "style": "near-miss", "competitor": "preview-share"},
+  {"id": "f3", "q": "Capture a tutorial video of the checkout steps in the browser for the help page.", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Build a static bundle my colleague can unzip and try.", "expect": "not", "style": "near-miss", "competitor": "preview-share"},
+  {"id": "f4", "q": "Make a short movie of the dashboard being used so stakeholders can watch it later.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Add subtitles timed to the narration of my finished video.", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f5", "q": "Our sales contacts never run the build, they only ask to see the new feature working.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "The captions drifted after I trimmed the audio, check them.", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f6", "q": "Every time I film the screen by hand the cursor jumps around and the pacing is a mess.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Animate how requests travel through our architecture, step by step.", "expect": "not", "style": "near-miss", "competitor": "explainer-animation"},
+  {"id": "f7", "q": "I want people to understand the new export feature just by watching it happen.", "expect": "find", "style": "goal"},
+  {"id": "n7", "q": "Show a sorting algorithm with an exact animated reveal and narration.", "expect": "not", "style": "near-miss", "competitor": "explainer-animation"},
+  {"id": "f8", "q": "screen recording of web flow", "expect": "find", "style": "terse"},
+  {"id": "n8", "q": "Cut my hour long interview recording down to five minutes.", "expect": "not", "style": "near-miss", "competitor": "footage-edit"},
+  {"id": "f9", "q": "so can you like record a walkthrough of the onboarding in the app so I can share the video", "expect": "find", "style": "dictated"},
+  {"id": "n9", "q": "Turn this landscape talk into a vertical highlight version.", "expect": "not", "style": "direct", "competitor": "footage-edit"},
+  {"id": "f10", "q": "Produce a walkthrough clip of the settings page.", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "The port is already taken and I cannot see my work in the browser.", "expect": "not", "style": "symptom", "competitor": "preview-share"}
+]}

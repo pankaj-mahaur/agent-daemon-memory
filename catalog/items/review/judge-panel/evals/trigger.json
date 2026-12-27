@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "judge-panel",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Set up several judges to choose the best of these four landing page headlines.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I have three summaries of the same report and cannot tell which one deserves to go out.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Get independent scoring on this single proposal draft and either pass it or return it.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Pick between these prompts.",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n1",
+   "q": "Have a group of reviewers hunt for bugs in this pull request.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "f5",
+   "q": "so I got a few design options back and um I need a fair way to settle on one",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Is it true that this runtime added a built in test runner? Check that one statement.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-check"
+  },
+  {
+   "id": "n3",
+   "q": "Measure both implementations of the sorting routine and tell me which is faster.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "perf-baseline"
+  },
+  {
+   "id": "f6",
+   "q": "I want an unbiased verdict on whether this open ended answer is good enough to accept.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Polish the grammar and flow of this one blog draft for me.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "copy-editor"
+  }
+ ]
+}

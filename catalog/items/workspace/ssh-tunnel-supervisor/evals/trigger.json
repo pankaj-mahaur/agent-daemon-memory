@@ -1,0 +1,12 @@
+{"schema": 1, "item": "ssh-tunnel-supervisor", "cases": [
+  {"id": "f1", "q": "Keep my SSH port forward to the remote database alive and restart it automatically.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "My local client says connection refused on the forwarded port since the laptop woke up.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "After every reboot I have to reopen the link to the server by hand, make it come back itself.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want events sent through the forwarded port to reach the remote service without delay again.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "The dev server will not start because the port is already taken by an old process.", "expect": "not", "style": "near-miss", "competitor": "process-and-port-hygiene"},
+  {"id": "f5", "q": "Syncs to the remote service arrive hours late after I switch networks.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "tunnel keeps dropping", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "the ssh tunnel died again can you set something up so it just reconnects on its own", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "Give a colleague a link so they can look at the app running on my machine.", "expect": "not", "style": "near-miss", "competitor": "preview-share"},
+  {"id": "n3", "q": "Read the server logs and tell me why the remote service threw errors last night.", "expect": "not", "style": "near-miss", "competitor": "log-reading-guide"}
+]}

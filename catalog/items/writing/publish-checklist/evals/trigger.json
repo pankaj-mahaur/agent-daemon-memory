@@ -1,0 +1,12 @@
+{"schema": 1, "item": "publish-checklist", "cases": [
+  {"id": "f1", "q": "What should I check before this article goes live?", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Put this draft live through our CMS admin panel, asking me at each step, then check the page", "expect": "not", "style": "near-miss", "competitor": "publish-gated"},
+  {"id": "f2", "q": "Show me a checklist for publishing a page", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "Last time a post went out with a broken link and a placeholder still in it, what should I run through first?", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "The private project is going open source, scrub it for secrets and names on a fresh copy", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "f4", "q": "pre-publish checklist", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "My new pages are not showing up in Google, check robots, noindex and sitemaps", "expect": "not", "style": "near-miss", "competitor": "technical-seo-checklist"},
+  {"id": "f5", "q": "so um the post is basically written, just give me the list of things to tick off before we put it out", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "I want nothing embarrassing on the page once readers see it, what are the final checks?", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "I am about to push this branch, sync the docs and changelog and run the local checks", "expect": "not", "style": "near-miss", "competitor": "pre-push-sync"}
+]}

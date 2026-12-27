@@ -1,0 +1,109 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when pages are not indexed or not showing in Google, or for a technical SEO check around a migration: robots.txt, noindex, canonicals, redirects, sitemaps, hreflang, Core Web Vitals.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "Good: LCP 2.5 s, INP 200 ms, CLS 0.1, at the 75th percentile, per device class.",
+        "url": "https://web.dev/articles/vitals"
+      },
+      {
+        "facts": "Titles have no length limit but are cut to fit.",
+        "url": "https://developers.google.com/search/docs/appearance/title-link"
+      },
+      {
+        "facts": "FAQ rich results no longer appear in Google Search from May 2026.",
+        "url": "https://developers.google.com/search/docs/appearance/structured-data/faqpage"
+      }
+    ],
+    "verify_hint": "re-check vitals, title and FAQ sources, and the redirect, sitemap, noindex and snippet pages named under Official pages"
+  },
+  "id": "technical-seo-checklist",
+  "keywords": [
+    "technical seo",
+    "core web vitals",
+    "canonical",
+    "sitemap",
+    "noindex",
+    "crawl",
+    "robots.txt",
+    "hreflang"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "seo-sweep"
+    ]
+  },
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "fixing a whole site in batches",
+      "use": "seo-sweep"
+    },
+    {
+      "text": "writing page content or structured data",
+      "use": null
+    }
+  ],
+  "params": [
+    "deploy target"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b81d39d8"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Crawl, index, canonical, redirect and speed checks. Use when pages drop out or after a migration.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Technical SEO checklist",
+  "use_when": [
+    "my website, page or URL disappeared or dropped from search results, is not ranking or crawled, or Search Console reports errors such as duplicate, blocked or 404 after launch",
+    "run, check, audit or review technical SEO: crawling, indexing, page speed, mobile, HTTPS and URL structure before or after a site launch or redesign"
+  ],
+  "version": 1
+}

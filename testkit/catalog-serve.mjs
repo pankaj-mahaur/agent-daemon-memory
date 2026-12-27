@@ -55,7 +55,8 @@ export function acceptedCopy(t, { ids, bundles = [], version, out }) {
   const edit = (file, change) => fs.writeFileSync(file, `${JSON.stringify(change(JSON.parse(fs.readFileSync(file, "utf8"))), null, 2)}\n`);
   for (const category of fs.readdirSync(path.join(src, "items"))) {
     for (const id of fs.readdirSync(path.join(src, "items", category))) {
-      edit(path.join(src, "items", category, id, "meta.json"), (m) => (ids.includes(id) ? { ...m, status: "accepted", since: version } : { ...m, status: "proposed" }));
+      // `since` carries no pre-release suffix
+      edit(path.join(src, "items", category, id, "meta.json"), (m) => (ids.includes(id) ? { ...m, status: "accepted", since: version.replace(/-.*$/, "") } : { ...m, status: "proposed" }));
     }
   }
   for (const name of fs.readdirSync(path.join(src, "bundles"))) {

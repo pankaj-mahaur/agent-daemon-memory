@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "llm-feature-change",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I need to edit the system prompt of our summariser that is already in production",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "we are moving the classify call to a newer model, walk me through doing it safely",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "since yesterday the tool arguments from the model sometimes fail validation in our extraction step",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "reorder the fallback list and raise the timeout on the call that writes product blurbs",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I want to tune the confidence threshold on the moderation step without breaking what works",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f6",
+   "q": "prompt tweak in prod",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "uh can you help me change the retry behaviour on that model call we have for replying to tickets",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "the safety filter in front of our AI reply needs to be stricter, how do I go about altering it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f9",
+   "q": "users complain replies got cut short ever since someone touched the generation settings",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f10",
+   "q": "add post-processing that checks the model answer before we save it to the record",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "before we build anything, plan model routing and a spending cap for the new AI feature",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-cost-plan"
+  },
+  {
+   "id": "n2",
+   "q": "design a new tutor that may only use approved lesson material, nothing exists yet",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "grounded-answer-design"
+  },
+  {
+   "id": "n3",
+   "q": "assemble a held-out set of real inputs and graders to measure our prompt",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "eval-set-build"
+  },
+  {
+   "id": "n4",
+   "q": "write down the pass and fail bar for this AI change before anyone edits a thing",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "eval-spec"
+  },
+  {
+   "id": "n5",
+   "q": "fix the reader that loses results when the reply has chatter around the YAML block",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "lenient-llm-output-parsing"
+  },
+  {
+   "id": "n6",
+   "q": "answers come back empty even though the document is indexed, check thresholds and chunking",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rag-retrieval-diagnosis"
+  },
+  {
+   "id": "n7",
+   "q": "which model and effort level should each of these subagents get",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "model-tier-routing"
+  },
+  {
+   "id": "n8",
+   "q": "review our agent for risky tool actions and runaway cost from hostile input",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "llm-app-threat-checklist"
+  },
+  {
+   "id": "n9",
+   "q": "we are building a chat backend over our indexed manuals from scratch",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "rag-chat-pipeline"
+  },
+  {
+   "id": "n10",
+   "q": "reshape the search tool our agent calls so it stops choosing the wrong one",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "agent-tool-design"
+  }
+ ]
+}

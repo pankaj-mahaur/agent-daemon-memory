@@ -1,0 +1,22 @@
+{"schema": 1, "item": "tool-contract", "cases": [
+  {"id": "f1", "q": "Give me a fill-in sheet that records what our publishing connector can and cannot do", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Publish the approved post through the connector now and verify it is live", "expect": "not", "style": "near-miss", "competitor": "publish-gated"},
+  {"id": "f2", "q": "I need a contract template for the CMS connector we publish through", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "Write a new MCP server that lets an agent post to our blog", "expect": "not", "style": "near-miss", "competitor": "mcp-server-build"},
+  {"id": "f3", "q": "Each time we publish we rediscover whether the connector can delete or only draft, and nobody wrote it down", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Review the inputs and results of this proposed tool before we change its meaning", "expect": "not", "style": "near-miss", "competitor": "mcp-tool-design-review"},
+  {"id": "f4", "q": "Document the actions, limits and rollback options of the site publishing integration on one page", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "The agent keeps picking the wrong tool, help me reshape the tool descriptions", "expect": "not", "style": "near-miss", "competitor": "agent-tool-design"},
+  {"id": "f5", "q": "I want anyone on the team to know, before posting, which operations the publishing link really supports", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "Run the last checks on links and preview for the article going out today", "expect": "not", "style": "near-miss", "competitor": "publish-checklist"},
+  {"id": "f6", "q": "connector capability sheet", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Update the opening hours text on our file based website", "expect": "not", "style": "near-miss", "competitor": "content-edit"},
+  {"id": "f7", "q": "so can you make me that page where we note down what the publishing connector does and when we last checked it", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Record why we chose this publishing platform over the other one", "expect": "not", "style": "near-miss", "competitor": "decision-record"},
+  {"id": "f8", "q": "The connector was upgraded and our notes about what it allows are probably stale, I need a dated record again", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Which tool should I use here, a search tool or a file reader", "expect": "not", "style": "near-miss", "competitor": "tool-selection-guide"},
+  {"id": "f9", "q": "Capture how this blogging integration handles drafts, edits and images in a standard form", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "A bot wants to bump the SDK our integration depends on, handle the upgrade", "expect": "not", "style": "near-miss", "competitor": "upgrade-train"},
+  {"id": "f10", "q": "Fill in the publishing connector record for our newsletter platform", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Add a new story to the news section and show it on the listing page", "expect": "not", "style": "direct", "competitor": "collection-entry"}
+]}

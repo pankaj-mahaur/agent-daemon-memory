@@ -1,0 +1,101 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when deciding which page should target which search query. Maps one primary intent to each address by buyer stage, and shows gaps, orphans and pages competing with each other.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "keyword-map",
+  "keywords": [
+    "keyword research",
+    "search intent",
+    "cannibalization",
+    "keyword mapping",
+    "content gaps",
+    "which page ranks"
+  ],
+  "kind": "workflow",
+  "needs": [
+    "web"
+  ],
+  "not_for": [
+    {
+      "text": "a technical or on-page audit",
+      "use": null
+    },
+    {
+      "text": "a publishing calendar",
+      "use": null
+    },
+    {
+      "text": "writing the pages",
+      "use": null
+    },
+    {
+      "text": "deciding what to do with decayed pages",
+      "use": "content-refresh"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "28261c03"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "content-refresh",
+      "note": "use for deciding keep, merge or retire on pages that are fading"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Give each page one search intent and find gaps and overlaps. Use when pages compete. Not for fading pages, use content-refresh.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Keyword map",
+  "use_when": [
+    "you need to know which page should target a query",
+    "pages seem to compete for the same search",
+    "content planning or a restructure needs a query map first"
+  ],
+  "version": 1
+}

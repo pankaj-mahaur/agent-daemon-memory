@@ -1,0 +1,12 @@
+{"schema": 1, "item": "user-data-registry-check", "cases": [
+  {"id": "f1", "q": "I added a table that stores customer phone numbers, how do I make sure account erasure and export cover it", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "a deleted account still shows up in an analytics table we copied the rows into last month", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "fill the new email column from the old profile records for everyone", "expect": "not", "style": "near-miss", "competitor": "data-backfill"},
+  {"id": "f3", "q": "I want a test that fails whenever someone adds a place holding personal information and forgets to list it", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "check this cloud storage and CI setup for exposed secrets and open permissions", "expect": "not", "style": "near-miss", "competitor": "cloud-infra-security-checklist"},
+  {"id": "f4", "q": "we are renaming the column that holds home addresses, what has to be updated for privacy deletion", "expect": "find", "style": "direct"},
+  {"id": "n3", "q": "do we need consent and a label for a cloned voice in this video", "expect": "not", "style": "near-miss", "competitor": "synthetic-media-disclosure-and-consent"},
+  {"id": "f5", "q": "new PII field checklist", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so we are splitting the users table into two and both halves have personal stuff in them what do I check", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "list the real tables and columns in this database for me", "expect": "not", "style": "near-miss", "competitor": "recon"}
+]}

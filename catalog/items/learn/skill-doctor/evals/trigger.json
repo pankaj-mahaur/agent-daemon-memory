@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "skill-doctor",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "The wrong skill keeps firing when I ask for a code review, work out why",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Two of my skills seem to be fighting over the same requests",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "My list of installed skills is huge, show me which ones collide or duplicate each other",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "Check the descriptions across all skills for overlap in what triggers them",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "I ask for a deploy and something about documentation loads instead",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f6",
+   "q": "Sometimes one helper answers and sometimes its near twin does, for the very same wording",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f7",
+   "q": "Make it predictable which skill gets picked for a given request",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f8",
+   "q": "skill collisions check",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "um I think a couple of my skills are stepping on each other, can you diagnose which ones",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Find colliding and duplicate skill descriptions in my setup",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Should I still keep this old scraping skill or is it time to drop it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-stocktake"
+  },
+  {
+   "id": "n2",
+   "q": "Monthly check of my skills, decide what stays and what goes",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-stocktake"
+  },
+  {
+   "id": "n3",
+   "q": "The migration skill told me to run a command that no longer exists, repair it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "n4",
+   "q": "A skill missed a step and gave outdated instructions, correct it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-repair"
+  },
+  {
+   "id": "n5",
+   "q": "Sessions feel full and slow, rank what loads into the context window",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "context-budget-audit"
+  },
+  {
+   "id": "n6",
+   "q": "Merge the drifted copies of the same skills across my agent folders into one set",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-estate-consolidation"
+  },
+  {
+   "id": "n7",
+   "q": "Draft trigger queries and with and without runs to test my freshly edited skill",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-evals"
+  },
+  {
+   "id": "n8",
+   "q": "What wording rules should I follow so a new skill fires often enough",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "trigger-writing-rules"
+  },
+  {
+   "id": "n9",
+   "q": "Which areas of this project do my installed skills miss completely",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "capability-audit"
+  },
+  {
+   "id": "n10",
+   "q": "Do the regular upkeep pass on my setup now that a release went out",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tune-up"
+  }
+ ]
+}

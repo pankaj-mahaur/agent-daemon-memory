@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "dark-mode-theming",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "How do I add dark mode to my web app properly?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "The page flashes white for a moment on every reload even though I picked the night theme.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "One component library has to look different for each brand and product area through a single attribute.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "multi-theme-via-data-attribute"
+  },
+  {
+   "id": "f3",
+   "q": "I want a low-light colour scheme that follows the system preference and still lets people switch.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Can I use our accent colour for link text and focus rings and still pass contrast?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "accent-contrast-roles"
+  },
+  {
+   "id": "f4",
+   "q": "Make our site comfortable to read at night without washed out or glaring colours.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "dark theme tokens",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "Consolidate our near-duplicate spacing and colour values into one token source.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "token-system"
+  },
+  {
+   "id": "f6",
+   "q": "so um we need a night version of the dashboard what do I decide first",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Plan the second palette for a light interface so shadows, borders and images still work after switching.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f8",
+   "q": "In the black theme our cards vanish into the background and the shadows do nothing.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "The build passes but my new theme colour class generates no CSS.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-token-silent-failures"
+  }
+ ]
+}

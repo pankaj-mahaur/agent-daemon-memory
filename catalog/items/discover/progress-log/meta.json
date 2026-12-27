@@ -1,0 +1,95 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a long build spans several sittings and you need a file that tracks where the job stands: done, doing, left to do, and what was broken before you started.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "progress-log",
+  "keywords": [
+    "progress log",
+    "done doing to do",
+    "what is left",
+    "where the job stands",
+    "state of a long build",
+    "survives a restart",
+    "several sittings",
+    "tracking file",
+    "pre-existing failures",
+    "resume work"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "parity-run",
+      "progress-check"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "closing one finished part of a plan",
+      "use": "part-completion"
+    },
+    {
+      "text": "logging a non-code session",
+      "use": null
+    },
+    {
+      "text": "asking where the work stands right now",
+      "use": "progress-check"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "b7958eb6"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "planning",
+  "summary": "File of what is done, in progress and left to do. Use when a long build spans several sittings.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Progress log",
+  "use_when": [
+    "you need a file showing what is finished, what is underway and what is left",
+    "you want a skeleton for tracking the state of a long build across several sittings",
+    "the job has to survive a restart and another session must see where it stands",
+    "failures you caused need to be told apart from ones that were already there"
+  ],
+  "version": 1
+}

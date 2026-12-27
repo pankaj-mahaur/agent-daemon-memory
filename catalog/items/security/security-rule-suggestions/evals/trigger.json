@@ -1,0 +1,12 @@
+{"schema": 1, "item": "security-rule-suggestions", "cases": [
+  {"id": "f1", "q": "Suggest some standing security rules I could add to this project", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "What guardrails should the assistant always follow here around credentials, origins and permissions", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I want a short set of safety rules offered one by one so I can accept or reject each", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "While debugging, the agent keeps widening allowed origins and loosening validators just to make errors disappear", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Fill the memory of this brand new project with security lessons and good habits about keys and tokens", "expect": "not", "style": "near-miss", "competitor": "security-learning-seeds"},
+  {"id": "n2", "q": "Check this change for auth and injection problems before we merge it", "expect": "not", "style": "near-miss", "competitor": "security-pass"},
+  {"id": "f5", "q": "security rules for my agent", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "I am building the login and session handling for a web app, which mistakes should I design against", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f6", "q": "okay so propose a few rules about not pasting passwords in chat and asking before scanning someone else's server", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "I need a public page telling researchers how to report a vulnerability to us", "expect": "not", "style": "near-miss", "competitor": "security-policy-template"}
+]}

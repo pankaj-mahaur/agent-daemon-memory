@@ -1,0 +1,14 @@
+{"schema": 1, "item": "skill-outline", "cases": [
+  {"id": "f1", "q": "Give me a skeleton for a new skill file in this project.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Teach me how to write a good skill, with advice on length, tone and structure.", "expect": "not", "style": "near-miss", "competitor": "skill-writing-guide"},
+  {"id": "f2", "q": "I want to capture a routine of ours as a skill and need a fill-in layout with sections for inputs, steps and stops.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Provide a blank starting structure for teaching the assistant one repeatable procedure in this codebase.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "My skill exists but never fires when it should, help me rewrite its trigger wording.", "expect": "not", "style": "near-miss", "competitor": "trigger-writing-rules"},
+  {"id": "f4", "q": "My skill files are all shaped differently and most never say when they should not be used.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "One of my installed skills is broken and gives wrong steps, please diagnose it.", "expect": "not", "style": "near-miss", "competitor": "skill-repair"},
+  {"id": "f5", "q": "blank skill template", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um can you start me off with an empty skill file for our deploy checks I will fill in the parts", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Show me example presets for release and review chores specific to this repo.", "expect": "not", "style": "near-miss", "competitor": "preset-recipes"},
+  {"id": "f7", "q": "What headings belong in a project skill so it states its trigger, its stops and its finish line?", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Create the top-level instruction file that describes this repository to the assistant.", "expect": "not", "style": "direct", "competitor": "instruction-file"}
+]}

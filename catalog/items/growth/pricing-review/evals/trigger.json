@@ -1,0 +1,17 @@
+{"schema": 1, "item": "pricing-review", "cases": [
+  {"id": "f1", "q": "Review our pricing before we launch the new plans.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Prospects keep asking which plan they need because our price list makes no sense.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "We want to raise what we charge next quarter without upsetting current customers too much.", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "Should we bill per user or per project, and how much should people get for nothing?", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "What should we offer someone at the moment they click to cancel their subscription?", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "f5", "q": "free trial or freemium", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um we have never really thought about what to charge, can you help figure out the tiers and what goes in each one", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "The layout of our pricing page confuses visitors. Look at the page design and suggest fixes.", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "n3", "q": "Give me a reference list of the common subscription and usage billing structures.", "expect": "not", "style": "direct", "competitor": "pricing-models"},
+  {"id": "n4", "q": "Work out what our model calls cost per request and how to bring that bill down.", "expect": "not", "style": "near-miss", "competitor": "llm-cost-plan"},
+  {"id": "f7", "q": "almost everyone picks the cheapest plan and our biggest users pay next to nothing", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "visitors leave our checkout page halfway, look at the form and suggest changes", "expect": "not", "style": "near-miss", "competitor": "cro-audit"},
+  {"id": "f8", "q": "help me decide how much to charge for our app and what each tier includes", "expect": "find", "style": "direct"},
+  {"id": "f9", "q": "is our free plan too generous, and should the paid ones be priced by seats or by usage", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "pricing tiers sanity check", "expect": "find", "style": "terse"}
+]}

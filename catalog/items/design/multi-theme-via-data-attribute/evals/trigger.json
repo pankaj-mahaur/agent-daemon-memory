@@ -1,0 +1,14 @@
+{"schema": 1, "item": "multi-theme-via-data-attribute", "cases": [
+  {"id": "f1", "q": "the same components need to look different per brand by flipping one attribute on the root", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "the partner area of our site has its new background but the text is still in the main brand colour", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "our colours and spacing are full of near duplicates, turn the brand guide into tokens", "expect": "not", "style": "near-miss", "competitor": "token-system"},
+  {"id": "f3", "q": "how can each product area have its own skin without forking the component library", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want to add more colour schemes later without touching any component code", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "data-theme switching with Tailwind v4", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "um we need light, dark and a partner branded version of the same buttons and cards, how do I set that up", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "can this accent colour be used for link text and focus rings and still be readable", "expect": "not", "style": "near-miss", "competitor": "accent-contrast-roles"},
+  {"id": "f7", "q": "only one section of the site should use a different palette from the rest", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "the build passes but my new colour token does nothing on screen", "expect": "not", "style": "near-miss", "competitor": "design-token-silent-failures"},
+  {"id": "f8", "q": "set up runtime theme swapping with CSS custom properties scoped by an attribute", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "should we even offer a dark version, and how do we repair the unreadable parts of ours", "expect": "not", "style": "near-miss", "competitor": "dark-mode-theming"}
+]}

@@ -1,0 +1,120 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want text written in your own voice or your own writing fixed: a post, email, cover letter, application, bio or reply under your name, with its English and grammar corrected. Also when a draft sounds like AI or not like you.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "draft-in-voice",
+  "keywords": [
+    "write as me",
+    "sound like me",
+    "my writing style",
+    "proofread in my voice",
+    "fix my grammar",
+    "correct my english",
+    "sounds like ai",
+    "humanize text",
+    "linkedin post",
+    "reply in my own words",
+    "cover letter",
+    "bio"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "dictation-edit"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a plain tidy of a dictated or rough block, with no voice to match",
+      "use": "dictation-edit"
+    },
+    {
+      "text": "a neutral note to a client or colleague",
+      "use": "stakeholder-message"
+    },
+    {
+      "text": "a long article or essay",
+      "use": "article-pipeline"
+    },
+    {
+      "text": "building a voice profile as its own job",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "df4d7e83"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "stakeholder-message",
+      "note": "use for a neutral note when your own voice does not matter"
+    },
+    {
+      "id": "article-pipeline",
+      "note": "use for a long piece with a brief, outline and claim check"
+    },
+    {
+      "id": "voice-profile",
+      "note": "use for the blank card that holds how you write"
+    },
+    {
+      "id": "article-short-run",
+      "note": "use when notes have to become a short article or post, edited once"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "voice-and-style",
+  "summary": "A post, email or reply that sounds like you. Use when it goes out under your name. Not for a neutral note, use stakeholder-message.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Draft in your own voice",
+  "use_when": [
+    "you ask to write, rewrite or draft my post, email, mail, cover letter, application, intro, profile or bio as me, in my own words, style and tone",
+    "you want to fix, correct, polish or improve the English, grammar, spelling or wording of your own writing in your voice, keeping the same meaning",
+    "a draft does not sound like you: too long, stiff, too formal or robotic, written by AI, and should read natural and human"
+  ],
+  "version": 1
+}

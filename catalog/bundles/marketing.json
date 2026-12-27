@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "id": "marketing",
+  "title": "Marketing",
+  "summary": "Position an offer, write channel content, compare rivals and plan a launch.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "marketing"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "marketing": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "positioning-card",
+      "why": "settle buyers, offer and why it matters"
+    },
+    {
+      "id": "competitor-profile",
+      "why": "collect what rivals charge and say"
+    },
+    {
+      "id": "launch-plan",
+      "why": "plan a launch and its announcement"
+    },
+    {
+      "id": "positioning-first",
+      "why": "settle audience and message before copy",
+      "on_demand": true
+    },
+    {
+      "id": "research-source-guides",
+      "why": "find the words buyers use",
+      "on_demand": true
+    },
+    {
+      "id": "brand-profile",
+      "why": "hold the brand decisions for every draft",
+      "on_demand": true
+    },
+    {
+      "id": "content-calendar",
+      "why": "keep posting dates and owners",
+      "on_demand": true
+    },
+    {
+      "id": "ad-campaign",
+      "why": "plan paid ads and budget on paper",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "social-week",
+      "why": "draft a week of posts from one theme"
+    },
+    {
+      "id": "competitor-pages",
+      "why": "write honest comparison pages"
+    },
+    {
+      "id": "ad-copy-templates",
+      "why": "give patterns for paid ad text",
+      "on_demand": true
+    },
+    {
+      "id": "dark-pattern-guard",
+      "why": "keep popups, prices and cancel honest",
+      "on_demand": true
+    },
+    {
+      "id": "claim-proof-checker",
+      "why": "flag claims with nothing behind them",
+      "on_demand": true
+    },
+    {
+      "id": "plain-english-swaps",
+      "why": "cut inflated wording from copy",
+      "on_demand": true
+    },
+    {
+      "id": "marketing-critic",
+      "why": "judge a draft before it ships",
+      "on_demand": true
+    },
+    {
+      "id": "channel-pack",
+      "why": "turn one idea into drafts per channel"
+    },
+    {
+      "id": "crosspost-adapt",
+      "why": "rework a piece for other platforms",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

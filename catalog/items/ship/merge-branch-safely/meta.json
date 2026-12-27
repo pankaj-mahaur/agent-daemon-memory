@@ -1,0 +1,107 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when main or staging has moved on and you must bring those commits into your branch. Keeps uncommitted work and earlier fixes, resolves merge conflicts, tells old failures from new.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "merge-branch-safely",
+  "keywords": [
+    "merge main into my branch",
+    "branch is behind main",
+    "catch up my feature branch",
+    "update my feature branch",
+    "team's integration branch",
+    "pull latest into my branch",
+    "resolve merge conflicts",
+    "without losing my work",
+    "sync with upstream",
+    "long lived branch",
+    "merge-tree",
+    "lock file conflict"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "landing several ready pull requests in a chosen order",
+      "use": "merge-train"
+    },
+    {
+      "text": "undoing a bad merge or recovering lost work",
+      "use": null
+    },
+    {
+      "text": "creating or removing worktrees",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "a16b2786"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "merge-train",
+      "note": "use when several pull requests must land in order"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Bring new main commits into a feature branch. Use when it is behind. Not for landing many pull requests, use merge-train.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Merge main into your branch safely",
+  "use_when": [
+    "main has moved a long way since you started and you want its new commits in your branch without losing yours",
+    "your feature work needs to catch up with the integration branch the whole team shares",
+    "a merge stopped on conflicts, or fixes vanished after pulling the shared branch",
+    "you need to know whether tests failed because of the merge or before it"
+  ],
+  "version": 1
+}

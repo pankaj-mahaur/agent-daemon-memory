@@ -1,0 +1,14 @@
+{"schema": 1, "item": "store-specs-apple", "cases": [
+  {"id": "f1", "q": "what is the character limit for the subtitle on the App Store", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "iOS screenshot sizes", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "review our app store listing and tell me why installs and ranking are weak", "expect": "not", "style": "near-miss", "competitor": "aso-audit"},
+  {"id": "f3", "q": "App Store Connect keeps rejecting my keyword field, what are the rules for it", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "how long can the preview video on an iPhone listing be and what format", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "I am filling in the Apple listing for our app and want every field within limits the first time", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "my iPad screenshots were refused for wrong dimensions, which resolutions does Apple accept", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "plan how to ask happy users for ratings so our star average goes up", "expect": "not", "style": "near-miss", "competitor": "review-generation"},
+  {"id": "n3", "q": "audit both our store pages for conversion and keyword gaps against rivals", "expect": "not", "style": "near-miss", "competitor": "aso-audit"},
+  {"id": "f7", "q": "hey so how many characters can the app name and promo text be on apple", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "double check this iPhone app description and title fit what Apple allows", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "write a launch post and channel versions announcing that our iPhone app is out", "expect": "not", "style": "near-miss", "competitor": "channel-pack"}
+]}

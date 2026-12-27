@@ -1,0 +1,99 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when unsure which compliance frameworks apply to a company, how far their evidence overlaps, or in what order to build and reuse it. Not legal advice.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "legal",
+    "review_every_days": 180,
+    "verify_hint": "Confirm applicability, scope thresholds and dates."
+  },
+  "gate": [],
+  "id": "frameworks-map",
+  "keywords": [
+    "which compliance",
+    "framework applicability",
+    "control overlap",
+    "evidence reuse",
+    "gdpr",
+    "soc 2",
+    "hipaa",
+    "nis2",
+    "pci dss"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "framework-audit-cards",
+      "compliance-templates"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the auditor questions for one framework",
+      "use": "framework-audit-cards"
+    },
+    {
+      "text": "filling in a register or record",
+      "use": "compliance-templates"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "f2e8a2e1"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "compliance-frameworks",
+  "summary": "Which frameworks apply and what evidence they share. Use when scoping or adding a framework.",
+  "tags": {
+    "field": [
+      "software",
+      "compliance"
+    ],
+    "form": [
+      "dataset"
+    ],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Frameworks map",
+  "use_when": [
+    "you are unsure which compliance frameworks apply to a company or product",
+    "a second framework is being added and evidence should be reused",
+    "an audit calendar across frameworks is being planned"
+  ],
+  "version": 1
+}

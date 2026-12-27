@@ -1,0 +1,22 @@
+{"schema": 1, "item": "channel-pack", "cases": [
+  {"id": "f1", "q": "okay so we ship on tuesday and i need the announcement written for linkedin and x and our newsletter and the community forum", "expect": "find", "style": "dictated"},
+  {"id": "f2", "q": "every launch gets posted in one place and the other channels hear nothing, turn this launch note into posts with a schedule", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "I have one essay and want it adapted for each social platform, not copy pasted", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "draft launch posts for the social networks and one announcement email from this one idea", "expect": "find", "style": "direct"},
+  {"id": "f5", "q": "our last release went out as a single short post and hardly anyone outside that one feed heard of it", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "spring offer campaign: email, social, site banner", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "make me a launch set from our getting started guide: posts, a thread, a forum note and dates", "expect": "find", "style": "direct"},
+  {"id": "f8", "q": "new version is out, I want to tell people everywhere at once, give me the drafts and when each goes", "expect": "find", "style": "goal"},
+  {"id": "f9", "q": "repurpose this announcement so it reads native on three different networks", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "spread word of the new guide wherever our readers spend time, with each version written for that place", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "write this week's issue of our newsletter", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "n2", "q": "write one blog article about the feature we shipped", "expect": "not", "style": "near-miss", "competitor": "article-pipeline"},
+  {"id": "n3", "q": "send the campaign to our list now", "expect": "not", "style": "near-miss", "competitor": "email-lifecycle"},
+  {"id": "n4", "q": "improve the conversion rate of our signup page over a few test rounds", "expect": "not", "style": "near-miss", "competitor": "cro-loop"},
+  {"id": "n5", "q": "make this draft sound like me instead of generic", "expect": "not", "style": "near-miss", "competitor": "draft-in-voice"},
+  {"id": "n6", "q": "produce a launch video for the release", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "n7", "q": "write the changelog for this release from the commits", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "n8", "q": "audit which channel our signups actually came from last quarter", "expect": "not", "style": "near-miss", "competitor": "funnel-diagnosis"},
+  {"id": "n9", "q": "why does the build fail on the CI runner", "expect": "not", "style": "direct", "competitor": "build-failure-triage"},
+  {"id": "n10", "q": "add a unique index to the users table", "expect": "not", "style": "direct", "competitor": "query-performance-review"}
+]}

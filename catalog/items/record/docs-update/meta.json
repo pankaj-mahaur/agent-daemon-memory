@@ -1,15 +1,53 @@
 {
-  "schema": 1,
+  "also": [
+    "ship"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer search words and headings; only safe commands run without a question; a step for the changelog entry.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for stopping docs drift from the code: after a tested change, correct in place only what the change made stale, in the README, API reference, changelog, architecture notes and agent files. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "docs-update",
+  "keywords": [
+    "update the documentation",
+    "update the readme",
+    "docs are out of date",
+    "sync docs with code",
+    "correct the api reference",
+    "add an entry to the changelog",
+    "document the new setting",
+    "readme still mentions the old name",
+    "architecture notes are outdated",
+    "setup instructions are wrong now",
+    "update the agent instructions file"
+  ],
   "kind": "workflow",
-  "title": "Docs update",
-  "summary": "Fix every doc that a change made stale, in place. Use when a change is verified.",
-  "description": "Bring the project's own documents back in line with what actually shipped: only the ones the change made stale, edited in place, describing what exists. Typed only.",
-  "use_when": [
-    "a change is done and verified and the project's documents may be behind it",
-    "an endpoint, default, setting or command changed and the written reference still says the old thing"
+  "needs": [
+    "shell",
+    "git"
   ],
   "not_for": [
+    {
+      "text": "catching up a changelog that has fallen behind on many merged changes",
+      "use": null
+    },
     {
       "text": "a full audit of every document",
       "use": null
@@ -17,60 +55,50 @@
     {
       "text": "closing a whole session",
       "use": "wrap-up"
+    },
+    {
+      "text": "saving what a whole long session did to docs and notes",
+      "use": "session-docs-sync"
     }
   ],
-  "keywords": ["readme", "documentation", "changelog", "out of date docs", "stale guide", "markdown", "setup instructions", "update the docs", "written instructions", "md files"],
-  "category": "record",
-  "sub": "docs",
-  "also": [
-    "ship"
-  ],
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "communicate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": [
-      "checklist"
-    ]
-  },
   "params": [],
-  "needs": [
-    "shell",
-    "git"
-  ],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "7ca9bbe5"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 8,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "doc-upkeep",
+  "summary": "Update the README, guides and changelog after a change. Use when docs still say the old thing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Docs update: bring the docs in line with a code change",
+  "use_when": [
+    "an endpoint, default, setting or command changed and the written reference still says the old thing",
+    "a fix or feature is done, tested or just shipped, and the documentation, changelog, notes and README must reflect it",
+    "a guide still mentions a service, file, flag or option that was renamed or removed, or its setup steps no longer work",
+    "you want to keep the documentation in sync and stop it drifting from the code after a change"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

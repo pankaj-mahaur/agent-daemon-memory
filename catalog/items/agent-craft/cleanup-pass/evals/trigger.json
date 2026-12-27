@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "cleanup-pass",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "The feature works now, do a tidying sweep over my changes before I commit.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "This module is tangled and one file does everything, restructure it without changing behaviour.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "refactor"
+  },
+  {
+   "id": "f2",
+   "q": "My branch still has debug prints, commented out blocks and unused imports all over it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Split the duplicated billing logic into cleaner pieces, the design itself is the problem.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "refactor"
+  },
+  {
+   "id": "f3",
+   "q": "Strip the leftovers that piled up while I was experimenting.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "This email draft sounds like every other one, check it for padding.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "copy-editor"
+  },
+  {
+   "id": "f4",
+   "q": "I want this diff to hold only what the change needs before anyone reads it.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "The report is complete, go through it in several editing passes.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "edit-sweeps"
+  },
+  {
+   "id": "f5",
+   "q": "remove dead code",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "The page takes six seconds to load and I need it under two.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "perf-loop"
+  },
+  {
+   "id": "f6",
+   "q": "right so it runs, now clear out the junk I left behind while hacking on it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "Have someone who did not write this judge whether the change is correct.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  }
+ ]
+}

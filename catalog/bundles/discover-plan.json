@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "id": "discover-plan",
+  "title": "Discover: plan the work",
+  "summary": "Turn a chosen direction into work: requirements, a plan, small tasks, incoming feedback and what comes first.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "write-prd",
+      "why": "write the direction as requirements"
+    },
+    {
+      "id": "start-project",
+      "why": "set up the repository if there is none",
+      "on_demand": true
+    },
+    {
+      "id": "feedback-intake",
+      "why": "split messy feedback into numbered asks",
+      "on_demand": true
+    },
+    {
+      "id": "issue-triage",
+      "why": "sort tracker items into states",
+      "on_demand": true
+    },
+    {
+      "id": "prd-to-issues",
+      "why": "break requirements into tasks"
+    },
+    {
+      "id": "spec-to-ship",
+      "why": "carry an approved spec to release",
+      "on_demand": true
+    },
+    {
+      "id": "plan-file",
+      "why": "keep one master plan across phases"
+    },
+    {
+      "id": "prioritize-options",
+      "why": "choose what comes first"
+    },
+    {
+      "id": "plan-gate",
+      "why": "decide when work needs an approved plan"
+    },
+    {
+      "id": "backlog-grooming",
+      "why": "keep later ideas in a tidy list"
+    },
+    {
+      "id": "parity-run",
+      "why": "plan by the gap when a platform trails",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1,
+  "steps": [
+    {
+      "n": 1,
+      "member": "write-prd",
+      "in": "the chosen direction",
+      "out": "a requirements document",
+      "stop": "scope and non-scope are agreed"
+    },
+    {
+      "n": 2,
+      "member": "plan-file",
+      "in": "the requirements",
+      "out": "phases with a done rule each",
+      "stop": "every phase says how it is checked"
+    },
+    {
+      "n": 3,
+      "member": "prd-to-issues",
+      "in": "the plan",
+      "out": "small tasks",
+      "stop": "each task can be finished and checked alone"
+    },
+    {
+      "n": 4,
+      "member": "feedback-intake",
+      "in": "incoming feedback",
+      "out": "numbered asks",
+      "stop": "each ask is confirmed or dropped",
+      "optional": true
+    },
+    {
+      "n": 5,
+      "member": "prioritize-options",
+      "in": "tasks and asks",
+      "out": "an order of work",
+      "stop": "the first task is named, the rest parked"
+    },
+    {
+      "n": 6,
+      "member": "backlog-grooming",
+      "in": "what was parked",
+      "out": "a tidy backlog",
+      "stop": "every item has one place"
+    }
+  ]
+}

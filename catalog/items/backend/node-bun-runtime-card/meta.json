@@ -1,0 +1,113 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing Node or Bun for a JavaScript or TypeScript project, considering a move, or unsure of commands in a repository that already uses Bun.",
+  "eval": {
+    "cases": 8,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "Type stripping versions and limits.",
+        "url": "https://nodejs.org/api/typescript.html"
+      },
+      {
+        "facts": "Lockfile format and frozen install.",
+        "url": "https://bun.com/docs/pm/lockfile"
+      },
+      {
+        "facts": "Install scripts and trusted list.",
+        "url": "https://bun.com/docs/pm/lifecycle"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2026-12",
+        "what": "Node.js docs"
+      },
+      {
+        "range": "2026-12",
+        "what": "Bun docs"
+      }
+    ],
+    "verify_hint": "recheck Node type stripping and Bun lockfile and install script rules"
+  },
+  "gate": [],
+  "id": "node-bun-runtime-card",
+  "keywords": [
+    "bun vs node",
+    "javascript runtime",
+    "bun install",
+    "lockfile",
+    "trusted dependencies",
+    "typescript in node"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "framework choice or deploy configuration",
+      "use": null
+    },
+    {
+      "text": "debugging application logic",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b2167eb7"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-cards",
+  "summary": "One-page choice between Node and Bun, and what changes if you move. Use when picking a JavaScript runtime. Not for frameworks or deploy setup.",
+  "tags": {
+    "field": [
+      "web",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "stack",
+    "stack": [
+      "node"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Node or Bun runtime card",
+  "use_when": [
+    "a new project or script needs a runtime",
+    "a move from Node to Bun is being considered",
+    "a repository uses Bun and its commands are unclear"
+  ],
+  "version": 1
+}

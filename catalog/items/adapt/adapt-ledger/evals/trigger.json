@@ -1,0 +1,17 @@
+{"schema": 1, "item": "adapt-ledger", "cases": [
+  {"id":"f1","q":"give me a small file that records how far we got tailoring the agent setup to this repo","expect":"find","style":"paraphrase"},
+  {"id":"f2","q":"every new session starts the setup fitting over because it cannot tell what was already done","expect":"find","style":"symptom"},
+  {"id":"f3","q":"I want the next session to resume adjusting our assistant configuration exactly where this one stopped","expect":"find","style":"goal"},
+  {"id":"n1","q":"write a hand-over note with what I tried, what failed and the open questions","expect":"not","style":"near-miss","competitor":"handoff-notes"},
+  {"id":"f4","q":"setup adaptation ledger","expect":"find","style":"terse"},
+  {"id":"f5","q":"um can we keep track somewhere of which bits of the setup we've already fitted to the project","expect":"find","style":"dictated"},
+  {"id":"n2","q":"go ahead and fit the installed skills and rules to this project's stack","expect":"not","style":"near-miss","competitor":"adapt"},
+  {"id":"f6","q":"template for tracking adaptation progress","expect":"find","style":"direct"},
+  {"id":"n3","q":"keep a list of review findings and whether each one got fixed","expect":"not","style":"near-miss","competitor":"findings-ledger"},
+  {"id":"n4","q":"record the traps we hit in this codebase so nobody falls in again","expect":"not","style":"near-miss","competitor":"gotcha-ledger"},
+  {"id": "f7", "q": "we were halfway through customising the agent for this repo, how do I make sure that progress is not lost", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "fill in a table of every task still waiting to be done, with its state and what blocks it", "expect": "not", "style": "near-miss", "competitor": "progress-log"},
+  {"id": "f8", "q": "blank progress sheet for project tuning", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "Next week a fresh chat has to pick up the tune-up of my rules and skills without redoing the finished parts", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "I can never remember which commit we were on when we last refreshed the assistant setup", "expect": "find", "style": "symptom"}
+]}

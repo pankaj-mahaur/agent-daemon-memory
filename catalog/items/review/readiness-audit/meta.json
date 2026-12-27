@@ -1,0 +1,96 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when about to go live: checks runtime, secrets, security, data, monitoring, jobs, release gates, backups and rollback, read-only. Ends in READY, READY WITH NOTES or NOT READY.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "readiness-audit",
+  "keywords": [
+    "launch",
+    "go live",
+    "production readiness",
+    "go no go",
+    "health checks",
+    "backups",
+    "rollback"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "reviewing one diff before merge",
+      "use": "final-review"
+    },
+    {
+      "text": "an audit of speed only",
+      "use": "performance-audit"
+    },
+    {
+      "text": "running the deploy itself",
+      "use": null
+    }
+  ],
+  "params": [
+    "deploy target"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f01e0bd5"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "audits",
+  "summary": "Go or no-go audit before a launch, blockers first. Use when a service is about to go live.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Launch readiness audit",
+  "use_when": [
+    "you ask whether a service is ready to launch or go live",
+    "a deployment needs hardening or an audit before go-live",
+    "you need to know that running services are healthy and restore and rollback would work"
+  ],
+  "version": 1
+}

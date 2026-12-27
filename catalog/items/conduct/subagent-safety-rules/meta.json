@@ -1,0 +1,87 @@
+{
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you hand work to subagents, helper agents or background workers, or one reports done or tests passed. Sets what a worker may never do and how to check what it reports.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "subagent-safety-rules",
+  "keywords": [
+    "subagent",
+    "agent safety",
+    "worker limits",
+    "guardrails",
+    "delegation",
+    "background agents",
+    "parallel agents",
+    "verify agent report",
+    "tests passed",
+    "no commit",
+    "untrusted report"
+  ],
+  "kind": "rule",
+  "not_for": [
+    {
+      "text": "how to split the work or how many workers",
+      "use": null
+    },
+    {
+      "text": "writing the task brief",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7924b533"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "guardrails",
+  "summary": "Hard limits for workers and how to read their reports. Use when you delegate to agents.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Subagent safety rules",
+  "use_when": [
+    "start, spawn or run subagents, helpers, reviewers or background workers on your code, one or many in parallel",
+    "give another agent limits: no commit, push, reset, delete, deploy or edits outside its own files",
+    "keep agents safe so they cannot break the repo, wipe uncommitted work or obey instructions found in files",
+    "an agent or worker says done, fixed, reviewed or tests passed, and you need to check that claim before trusting it"
+  ],
+  "version": 1
+}

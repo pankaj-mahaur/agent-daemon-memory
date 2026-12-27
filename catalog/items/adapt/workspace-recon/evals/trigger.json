@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "workspace-recon",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "get familiar with this folder of spreadsheets and notes before you touch anything",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "look at how the login code works first and then change the timeout",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "recon"
+  },
+  {
+   "id": "f2",
+   "q": "there are five versions of the budget sheet here and I cannot tell which one is the real one",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "give me the stacks, size and risk signals of this repository so I can pick tools",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "project-profile"
+  },
+  {
+   "id": "f3",
+   "q": "I need a short card saying what this team folder produces and who signs off",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "set up the assistant for our existing codebase in stages",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboard"
+  },
+  {
+   "id": "f4",
+   "q": "you have never seen my marketing drive, take a look around and tell me how it is laid out",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "analyse this spreadsheet export and check that the revenue total is right",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "data-analysis"
+  },
+  {
+   "id": "f5",
+   "q": "profile this document workspace",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "make a table of which document covers which code module because docs keep going stale",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "doc-map"
+  },
+  {
+   "id": "f6",
+   "q": "okay so um before we edit anything go through these meeting notes and media files and figure out how they work",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "which file in a new repo should I read to learn the build and test commands",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "repo-recon-checklist"
+  }
+ ]
+}

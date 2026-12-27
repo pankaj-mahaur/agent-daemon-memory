@@ -1,0 +1,93 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need a blank audit sheet: control matrix, evidence index, processing record, risk register, impact assessment, corrective action, management review or incident log.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "legal",
+    "review_every_days": 180,
+    "verify_hint": "Check required fields in the current law or standard."
+  },
+  "gate": [],
+  "id": "compliance-templates",
+  "keywords": [
+    "compliance template",
+    "risk register",
+    "ropa",
+    "dpia",
+    "capa",
+    "breach log",
+    "control matrix"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "framework-audit-cards",
+      "frameworks-map"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the questions an auditor asks for a given framework",
+      "use": "framework-audit-cards"
+    },
+    {
+      "text": "working out which frameworks apply",
+      "use": "frameworks-map"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b844c46c"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "compliance-frameworks",
+  "summary": "Blank audit evidence sheets, from control matrix to incident log. Use when starting a record.",
+  "tags": {
+    "field": [
+      "software",
+      "compliance"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Compliance sheets",
+  "use_when": [
+    "you are starting a register or record that an auditor will ask for",
+    "evidence has to be indexed so one artefact serves several frameworks"
+  ],
+  "version": 1
+}

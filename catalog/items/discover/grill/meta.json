@@ -1,0 +1,87 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use when an idea, plan or design is still vague or needs a stress test. Asks one question at a time with a recommended answer; a docs option checks it against what the project has written.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "grill",
+  "keywords": [
+    "interview",
+    "questions",
+    "stress test",
+    "requirements",
+    "vague idea",
+    "clarify"
+  ],
+  "kind": "workflow",
+  "not_for": [
+    {
+      "text": "choosing between known, close options",
+      "use": null
+    },
+    {
+      "text": "breaking a tie between judges or views",
+      "use": null
+    },
+    {
+      "text": "a go or stop verdict on whether an idea is worth doing",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "8d462792"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "specify",
+  "summary": "Interview a fuzzy plan one question at a time. Use when choices are not yet made.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Grill",
+  "use_when": [
+    "an idea is only a few sentences, or the requirements and plan are vague, and the important choices are not decided",
+    "a plan or design should be stress tested or challenged, with holes poked in it, before work or a build starts",
+    "you want to be grilled, questioned or interviewed, one question at a time, until nothing is left open",
+    "you want questions that clarify or settle choices, check the design against the project docs and record decisions"
+  ],
+  "version": 1
+}

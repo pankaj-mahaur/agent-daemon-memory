@@ -1,0 +1,12 @@
+{"schema": 1, "item": "security-learning-seeds", "cases": [
+  {"id": "f1", "q": "Add some starter security lessons to the memory of this new project", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I want the assistant to begin with sensible habits for handling keys and other sensitive things here", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "An API key was just committed and pushed to the remote, what do I do now", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "f3", "q": "Preload a fresh repository with notes on treating secrets and live systems carefully, for me to approve one by one", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Seed the project memory with lessons about testing and proving that a fix works", "expect": "not", "style": "near-miss", "competitor": "test-learning-seeds"},
+  {"id": "f4", "q": "security memory starter notes", "expect": "find", "style": "terse"},
+  {"id": "f5", "q": "Every new project the agent relearns the same careless mistakes with tokens in logs", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Run a security review of the changes on this branch before I merge", "expect": "not", "style": "near-miss", "competitor": "security-pass"},
+  {"id": "f6", "q": "Before we write any code here, I want the project notes to already warn about leaking credentials and careless production changes.", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "give me ready made security lessons I can load into project memory", "expect": "find", "style": "direct"}
+]}

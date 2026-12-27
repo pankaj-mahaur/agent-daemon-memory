@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "item": "record-lessons",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "the status note said everything was fine but the process had been dead for hours",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "what format should a single stored learning have when I write it down",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "lesson-note-shape"
+  },
+  {
+   "id": "f2",
+   "q": "which mistakes do people usually make when writing down what got done, so we can avoid them",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "I just learned something that should stick, which file should it live in",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "route-lesson"
+  },
+  {
+   "id": "f3",
+   "q": "I want our progress notes to stop overstating what was really finished",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n3",
+   "q": "I keep correcting the same mistake even though a lesson for it is saved",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "learning-health"
+  },
+  {
+   "id": "f4",
+   "q": "give me some starting warnings about keeping logs and handoffs truthful",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "this new project has no notes, seed it with traps that recur across projects",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "cross-project-lessons-seed"
+  },
+  {
+   "id": "f5",
+   "q": "stale handoff and log pitfalls",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "write one file so a fresh session can pick up my unfinished work",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "handoff-notes"
+  },
+  {
+   "id": "f6",
+   "q": "my recap claimed the branch was ahead by two commits and that was already wrong",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "what kinds of signals from this session are worth capturing and what should be left out",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "learning-signal-guide"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "web3-security-pitfalls", "cases": [
+  {"id": "f1", "q": "What security mistakes should I watch for in code that calls Ethereum contracts?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Give me general patterns for login, sessions and input validation in a normal web app.", "expect": "not", "style": "near-miss", "competitor": "web-app-security-patterns"},
+  {"id": "f2", "q": "My backend signs transactions and reads token balances from a chain, what usually goes wrong?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "What are the prompt injection risks in our chatbot that can call tools?", "expect": "not", "style": "near-miss", "competitor": "llm-app-threat-checklist"},
+  {"id": "f3", "q": "Token amounts in our wallet screen are off by a huge factor for some coins.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Plan an authorised attack test of our staging servers with a written scope.", "expect": "not", "style": "near-miss", "competitor": "pentest-engagement"},
+  {"id": "f4", "q": "wallet signature verification traps", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "Audit the third party packages in our project for known vulnerabilities.", "expect": "not", "style": "direct", "competitor": "dependency-audit"},
+  {"id": "f5", "q": "I want our decentralised app front end to never trick users into signing something dangerous.", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "so we are sending stuff to an ethereum style chain from node, anything that could drain funds", "expect": "find", "style": "dictated"}
+]}

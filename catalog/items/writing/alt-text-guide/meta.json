@@ -1,0 +1,82 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a photo, product picture, icon, chart or screenshot needs a description for blind users, or you must decide what to write as alt text and whether to leave it empty.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "alt-text-guide",
+  "keywords": [
+    "alt text",
+    "alternative text",
+    "describe images",
+    "blind visitors",
+    "screen reader",
+    "product pictures",
+    "decorative image",
+    "chart description",
+    "image accessibility"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "auditing a whole page for accessibility problems",
+      "use": "a11y-pass"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "44be8ef4"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "editing-and-checks",
+  "summary": "Describe pictures for blind visitors and screen readers. Use when an image needs alt text.",
+  "tags": {
+    "field": [
+      "software",
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Alt text for images",
+  "use_when": [
+    "you have to write image descriptions so blind visitors using a screen reader know what each picture shows",
+    "product photos have a description box and you do not know what to put in it",
+    "you are unsure whether a decorative picture needs a description or an empty one",
+    "a portrait, chart, diagram or picture of words has to be described for someone who cannot see it"
+  ],
+  "version": 1
+}

@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "anti-generic-ui-checklist",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Checklist to stop a new screen from looking like every other AI generated design",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Check this page for contrast and keyboard problems",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f2",
+      "q": "Before building this landing page, help me pick a look that is actually ours and not the usual defaults",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n2",
+      "q": "Build the landing page for our app from this copy and ship it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "landing-page-build"
+    },
+    {
+      "id": "f3",
+      "q": "Everything you design comes out with the same purple gradient, centered hero and three rounded cards",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n3",
+      "q": "What easing and duration should a modal use when it opens",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "motion-principles"
+    },
+    {
+      "id": "f4",
+      "q": "The mockup feels bland and template-like and I cannot say why",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n4",
+      "q": "Record where our design tokens live and which widths we test at",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ui-context-card"
+    },
+    {
+      "id": "f5",
+      "q": "I want a few clearly different design directions to choose from before any code is written",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n5",
+      "q": "The new design stutters while scrolling, fix the slowdown",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web-perf-pass"
+    },
+    {
+      "id": "f6",
+      "q": "avoid bland UI",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n6",
+      "q": "Add the glass material effect to the tab bar in our iOS app",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "liquid-glass-ios"
+    },
+    {
+      "id": "f7",
+      "q": "can you like make sure the design does not look cookie cutter before you start building it",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n7",
+      "q": "Keep the thumbnails on our channel looking like one series",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "thumbnail-theme"
+    },
+    {
+      "id": "f8",
+      "q": "Run through the telltale lazy styling choices in this interface proposal and flag them",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "Write down the colors and claims our generated adverts must stick to",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "brand-rules-file"
+    },
+    {
+      "id": "f9",
+      "q": "Our new signup screen could belong to any startup, help me give it a face of its own",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n9",
+      "q": "Write a prompt for a hero picture that does not look like stock art",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "image-prompt-director"
+    },
+    {
+      "id": "f10",
+      "q": "I want to settle the mood, type and color for this app on purpose instead of by habit",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n10",
+      "q": "Which motion effects on this page cost the most to draw",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web-animation-perf-rules"
+    }
+  ]
+}

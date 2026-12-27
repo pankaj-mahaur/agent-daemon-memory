@@ -11,6 +11,6 @@
     "unconfirmed": ["ecommerce"],
     "monorepo": false,
     "host": [],
-    "bundles": ["core-discipline"]
+    "bundles": ["core-discipline", "node", "ecommerce"]
   }
 }

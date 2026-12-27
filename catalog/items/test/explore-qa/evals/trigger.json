@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "explore-qa",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Do some exploratory testing on the new draft editor and try to break it.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Run the ordered release checks for the UI in the browser and report pass or fail.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "browser-qa-pass"
+  },
+  {
+   "id": "f2",
+   "q": "I want the surprises found in the upload flow before real users find them.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n2",
+   "q": "Read the handlers and trace the state writes of each control, no need to run the app.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "click-path-audit"
+  },
+  {
+   "id": "f3",
+   "q": "Behave like a careful but unpredictable customer in this feature and note every odd thing.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "The export button simply does nothing when clicked, find the cause.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f4",
+   "q": "People say the list is wrong only after switching between the two modes, we cannot pin it down.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "Paste me a console script that shows what covers this control.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "browser-probe-snippets"
+  },
+  {
+   "id": "f5",
+   "q": "Wander around the history view, undo, go back, reload mid-way, and tell me what falls apart.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "File this bug I found with steps, expected, actual and severity.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "bug-report"
+  },
+  {
+   "id": "f6",
+   "q": "A draft sometimes comes back with someone else's attachment and it seems completely random.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "Turn these flows into automated Playwright tests with reliable waits.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "e2e-playwright-kit"
+  },
+  {
+   "id": "f7",
+   "q": "Stress the screen with odd sequences of actions a normal test script would never think of.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n7",
+   "q": "Try to disprove that one claim in the pull request with a failing case.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "claim-breaker"
+  },
+  {
+   "id": "f8",
+   "q": "break this feature",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "Review the diff for bugs without changing anything and give a failing case for each.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "code-reviewer"
+  },
+  {
+   "id": "f9",
+   "q": "can you just play with the new import screen like a real user would and see what goes wrong",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "Check the page for keyboard and contrast failures against AA and repair them.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "a11y-pass"
+  },
+  {
+   "id": "f10",
+   "q": "Exploratory test the tabbed settings with half saved changes.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Capture before and after screenshots to prove the restyle.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "before-after-visual-check"
+  }
+ ]
+}

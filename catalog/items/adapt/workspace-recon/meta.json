@@ -1,0 +1,93 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a folder of documents, spreadsheets, meeting notes or media is new to you and you need your bearings before editing: how it is organised, what it produces and which copy is current.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "workspace-recon",
+  "keywords": [
+    "new to this folder",
+    "folder layout",
+    "spreadsheets and notes",
+    "media files",
+    "which version is current",
+    "source of truth",
+    "take a look around",
+    "get oriented",
+    "document folder",
+    "approval path"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "studying a code repository",
+      "use": null
+    },
+    {
+      "text": "keeping files filed and indexed afterwards",
+      "use": "doc-map"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "fdf9b9a7"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "Profile a folder of documents, sheets, notes or media. Use when you are new to it.",
+  "tags": {
+    "field": [
+      "research",
+      "ops"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Workspace recon",
+  "use_when": [
+    "you are new to a folder and need a tour of what is in it and how it is organised",
+    "you need your bearings in spreadsheets, meeting notes and media files before editing them",
+    "several versions of one file exist and it is unclear which is the real one",
+    "a mostly-document folder should be set up so later sessions can work in it"
+  ],
+  "version": 1
+}

@@ -1,0 +1,14 @@
+{"schema": 1, "item": "agent-harness-triage", "cases": [
+  {"id": "f1", "q": "the coding agent says command denied every time it tries to run the tests, what is going on", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "since this morning every shell command and file edit the assistant attempts just errors out", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "the agent keeps running the same search over and over and burning tokens without learning anything new", "expect": "not", "style": "near-miss", "competitor": "agent-self-debug"},
+  {"id": "f3", "q": "work out why my agent setup lost its hooks and memory notes after I upgraded it", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "our checkout page shows a total of zero and I cannot tell where the bug comes from", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f4", "q": "I want unattended agent runs to actually finish the job instead of stopping silently", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "tool calls all failing", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "I just installed a new hook, prove that it really fires before I rely on it", "expect": "not", "style": "near-miss", "competitor": "wiring-smoke-probe"},
+  {"id": "f6", "q": "um so the agent just went quiet, did nothing, and the connected tools seem to be gone too", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "review the hook and settings changes in this repo before I commit them, I inherited this setup", "expect": "not", "style": "near-miss", "competitor": "agent-config-audit"},
+  {"id": "f7", "q": "figure out whether the failure sits in the assistant's permissions, its sandbox or its configuration", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "diagnose why the agent cannot execute anything in this project", "expect": "find", "style": "direct"}
+]}

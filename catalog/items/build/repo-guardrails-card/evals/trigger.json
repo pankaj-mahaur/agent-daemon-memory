@@ -1,0 +1,14 @@
+{"schema": 1, "item": "repo-guardrails-card", "cases": [
+  {"id": "f1", "q": "make me a one page sheet of the hard limits an agent must respect before changing anything here", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "write down which folders are hands off, what needs a plan first and what a push deploys", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "generate the full agent instruction file for this project with build, test and lint commands", "expect": "not", "style": "near-miss", "competitor": "instruction-file"},
+  {"id": "f3", "q": "a new teammate changed a safety threshold because nothing told them it was protected", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "write an onboarding guide for a contractor who will work on the billing area", "expect": "not", "style": "near-miss", "competitor": "onboarding-guide"},
+  {"id": "f4", "q": "I want anyone touching this codebase to know the few rules whose breach costs real money", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "project guardrails card", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "give me git hooks that run the tests and check commit messages before each push", "expect": "not", "style": "near-miss", "competitor": "git-hooks-starter"},
+  {"id": "f6", "q": "so like I need a short thing the assistant reads first, what it must not break and what to ask about", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "audit the settings, hooks and tool server config that came with this repository", "expect": "not", "style": "near-miss", "competitor": "agent-config-audit"},
+  {"id": "f7", "q": "boil down what must never break here, and how we confirm it, into something one screen long", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "the assistant pushed to the branch and it went straight to production, nobody had written that down", "expect": "find", "style": "symptom"}
+]}

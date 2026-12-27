@@ -1,0 +1,108 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when reading a Figma or design file misleads: empty frame, blurry screenshot, dead asset link, wrong positions, hidden or masked layers, or before writing CSS from its measurements.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "figma-extraction-traps",
+  "keywords": [
+    "figma",
+    "design connector",
+    "figma mcp",
+    "metadata read",
+    "empty frame",
+    "missing image",
+    "node id",
+    "design to code",
+    "wrong crop",
+    "stale design",
+    "hidden layers",
+    "masks"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing formats and scales for exported assets",
+      "use": "design-asset-export"
+    },
+    {
+      "text": "proving by measurement that the built page matches",
+      "use": "pixel-fidelity-pass"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "641ca81d"
+    ],
+    "origin": "merged",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "design-asset-export",
+      "note": "use when choosing format, scale and checks for each exported asset"
+    },
+    {
+      "id": "pixel-fidelity-pass",
+      "note": "use when a match with the design has to be measured and reported"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-to-code",
+  "summary": "What goes wrong reading layers and measurements from a design file. Use when a read looks off. Not for proving a match, use pixel-fidelity-pass.",
+  "tags": {
+    "field": [
+      "web",
+      "design"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Design file reading traps",
+  "use_when": [
+    "a frame reads as empty, or hidden layers, masks or overrides confuse what you extract from the mockup",
+    "a screenshot comes out blurry, or a downloaded asset is empty or its link has expired",
+    "you want to trust positions and measurements from the design file before writing CSS",
+    "a node shows old content, sits on another page or no longer matches what was signed off"
+  ],
+  "version": 1
+}

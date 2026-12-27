@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "design-audit",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Audit this new pricing page against our written design rules and report every breach.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Build me a new hero section that matches our brand.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ui-build"
+  },
+  {
+   "id": "f2",
+   "q": "I keep spotting hex values typed straight into components and font sizes that are not on our scale.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Restyle the profile page so it feels less cramped and more trustworthy.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-build"
+  },
+  {
+   "id": "f3",
+   "q": "Verify that the section I just changed follows the documented spacing, colour and type standards.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "score this mockup",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "design-critique-rubric"
+  },
+  {
+   "id": "f4",
+   "q": "I want proof the landing page respects our design rulebook before it ships.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Give me your honest critique of this mockup and whether it is good enough to ship, we have no rules written.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "design-critic"
+  },
+  {
+   "id": "f5",
+   "q": "Compare the built screen with the design render and list where they differ from the spec.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Scan the whole codebase with a script for hard-coded colours that should use the token file.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "token-drift-scan"
+  },
+  {
+   "id": "f6",
+   "q": "design rules audit",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Check this flow meets WCAG AA and fix the keyboard and screen reader failures.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "a11y-pass"
+  },
+  {
+   "id": "f7",
+   "q": "um can you go through the checkout section and tell me if it breaks any of our style rules",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "Measure whether the white headline is readable over the photo behind it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "contrast-ground-sampler"
+  },
+  {
+   "id": "f8",
+   "q": "Has anything on this dashboard drifted from the guidelines our designers wrote down?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "Capture screenshots of the page before and after my CSS edit for the pull request reviewer.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "before-after-visual-check"
+  },
+  {
+   "id": "f9",
+   "q": "Some text on the updated banner looks too faint and the gaps look off compared with our guidelines.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n9",
+   "q": "Our colours and spacing are a mess of near duplicates, set up a proper token system.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "token-system"
+  },
+  {
+   "id": "f10",
+   "q": "Run a rule by rule design check on the settings page.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Before I report this UI task finished, walk me through the completion checklist.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-delivery-checklist"
+  }
+ ]
+}

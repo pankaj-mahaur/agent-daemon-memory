@@ -1,14 +1,45 @@
 {
-  "schema": 1,
-  "id": "bake-off",
-  "kind": "preset",
-  "title": "Bake-off",
-  "summary": "Compare variants on real data and lock the winner. Use when only the output can settle a choice.",
-  "description": "Run several variants on real data, compare them side by side, let you pick, then lock the winner as the default and clean up the losers. Typed only.",
-  "use_when": [
-    "the right choice can only be seen in real output, such as a model, voice, prompt or setting",
-    "you want to see or hear every candidate before deciding which one to ship"
+  "also": [
+    "discover"
   ],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer words to find it by; headings put in the standard order.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for finding the better model, prompt, voice, provider or setting: run each on one real input, compare quality, speed, cost; you pick one to ship as the default, losers are cleaned up. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "bake-off",
+  "keywords": [
+    "which one is better",
+    "play me each option",
+    "which prompt is better",
+    "pick between tracks",
+    "which voice",
+    "which model to use",
+    "compare side by side",
+    "try a few versions",
+    "let me choose",
+    "lock the choice",
+    "pick the winner"
+  ],
+  "kind": "preset",
+  "needs": [],
   "not_for": [
     {
       "text": "a choice that documents can settle",
@@ -17,55 +48,52 @@
     {
       "text": "proving that one unknown works at all",
       "use": "spike"
+    },
+    {
+      "text": "comparing different looks for one screen",
+      "use": "design-options"
+    },
+    {
+      "text": "an A/B test on live users",
+      "use": "experiment-plan"
     }
   ],
-  "keywords": ["compare", "side by side", "candidates", "variants", "samples", "choose between", "which is best", "listen", "judge output"],
-  "category": "agent-craft",
-  "sub": "evals",
-  "also": [
-    "discover"
-  ],
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "verify"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
+    "ideas_only": "unverified",
     "license": "MIT",
     "lineage": [
       "a9c46e04"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "evals",
+  "summary": "Test two or more options on your own input and choose. Use when you cannot tell which is better.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Bake-off: try each option, pick the best",
+  "use_when": [
+    "you want to hear or see each voice, track, model or prompt next to the others before choosing which to ship",
+    "people keep arguing about which option is better and nobody has proof from real output",
+    "you want a few providers, tools or render settings tried on your data, with quality, speed and cost compared"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

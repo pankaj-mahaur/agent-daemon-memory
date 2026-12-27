@@ -1,0 +1,92 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a web page stutters or drops frames on scroll and you need measurements. Snippets for scroll runs, frame stats, slow-frame blame, CPU profiles, slow WebGL calls and a visual check.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "the entry type, the 50 ms threshold and the script attribution fields",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Long_animation_frame_timing"
+      }
+    ],
+    "verified_against": [],
+    "verify_hint": "re-check the long animation frame fields and run each probe on a current browser"
+  },
+  "id": "web-perf-harness",
+  "keywords": [
+    "scroll jank",
+    "frame time",
+    "long animation frame",
+    "cpu profile",
+    "webgl stall",
+    "visual diff",
+    "playwright"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "first-load scores and a general speed baseline",
+      "use": null
+    },
+    {
+      "text": "rules for writing cheap animations",
+      "use": null
+    }
+  ],
+  "parent": "web-perf-pass",
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3f857fe0"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "performance",
+  "summary": "Snippets that measure scroll jank and compare before and after. Use when a page stutters.",
+  "tags": {
+    "field": [
+      "web",
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Web performance harness",
+  "use_when": [
+    "a page stutters while scrolling and you need to know which section and which script cause it",
+    "you must prove that a performance change helped, with before and after numbers",
+    "a WebGL or animation-heavy page is slow and the usual audit score does not explain it"
+  ],
+  "version": 1
+}

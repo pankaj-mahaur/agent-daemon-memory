@@ -1,0 +1,82 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you need ad headlines, body text, descriptions or a call to action for search or social ads: fill-in patterns, when each fits and what to test first.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read the guidance against current practice and drop anything that no longer holds"
+  },
+  "id": "ad-copy-templates",
+  "keywords": [
+    "ad copy",
+    "headlines",
+    "search ads",
+    "social ads",
+    "call to action",
+    "ad variants"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "targeting, budget or campaign structure",
+      "use": "ad-campaign"
+    },
+    {
+      "text": "headlines and sections of a web page",
+      "use": "landing-page-build"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "a4fc8dbb"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "paid-and-outbound",
+  "summary": "Fill-in patterns for paid ad body text and headlines. Use when you write or vary ads.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Ad copy templates",
+  "use_when": [
+    "writing or refreshing text for a search or social ad",
+    "a draft ad reads flat or you need new angles to test"
+  ],
+  "version": 1
+}

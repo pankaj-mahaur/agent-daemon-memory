@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "trial-protocol",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I want proof that the new deploy rule actually changes how the agent behaves before I keep it",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f2",
+   "q": "how do I run a comparison with and without this skill loaded",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f3",
+   "q": "is there a fair way to tell whether an extra instruction file earns its place",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f4",
+   "q": "I added a big agent definition and I honestly cannot tell if answers got better",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "write the pass and fail criteria for the feature I am about to build",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "eval-spec"
+  },
+  {
+   "id": "f5",
+   "q": "set up a baseline arm and a treatment arm for this agent definition, then judge them",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "check whether the agent really follows the steps of this skill when a prompt pushes against them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-compliance-probe"
+  },
+  {
+   "id": "f6",
+   "q": "A/B test a skill",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "okay so before we keep this rule can we try the same tasks once without it and once with it",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n3",
+   "q": "add eval cases to my skill so I can see if it triggers on the right prompts",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "skill-evals"
+  },
+  {
+   "id": "f8",
+   "q": "what should I fix in advance so the comparison of two agent setups is not biased",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "go through all my installed skills and tell me which ones to drop",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "skill-stocktake"
+  }
+ ]
+}

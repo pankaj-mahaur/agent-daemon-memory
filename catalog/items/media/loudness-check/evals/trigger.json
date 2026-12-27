@@ -1,0 +1,12 @@
+{"schema": 1, "item": "loudness-check", "cases": [
+  {"id": "f1", "q": "check the integrated loudness and true peak of my exported video before I upload it", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "my finished episode sounds much quieter than everything else in the feed", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "balance the music bed under the voiceover so the speech stays clear", "expect": "not", "style": "near-miss", "competitor": "audio-mix-for-video"},
+  {"id": "f3", "q": "how do I tell whether the final render is at the right volume level for streaming", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "I want the delivered file to pass the platform audio level rules first time", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "chain the script, render, captions and export steps of our videos into one repeatable run", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "f5", "q": "measure LUFS on export", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "add subtitles to this recording and check the timing", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "f6", "q": "um can you like measure how loud this mp4 is and tell me if it clips", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "look through the whole cut for visual glitches, typos and wrong frames", "expect": "not", "style": "near-miss", "competitor": "contact-sheet"}
+]}

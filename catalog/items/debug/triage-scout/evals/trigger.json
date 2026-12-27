@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "triage-scout",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "send a scout to find which layer this bug starts in without fixing it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "walk me through the order to check things in when something shows zero results",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f2",
+   "q": "have a separate agent gather evidence on where the fault originates and report back only findings",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "the build fails with a wall of compiler errors, sort them and fix them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "build-failure-triage"
+  },
+  {
+   "id": "f3",
+   "q": "the dashboard is suddenly empty and I want someone to check services, data and cache before we read code",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "label and prioritise the open issues in the tracker",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "f4",
+   "q": "requests started timing out this morning, go find out where it comes from and change nothing",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "filter this scanner output down to the findings that are really exploitable",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "vulnerability-triage-filter"
+  },
+  {
+   "id": "f5",
+   "q": "I want the long log digging kept out of this chat and just the conclusion returned",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "write up what caused yesterday's outage and the follow-up actions",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "incident-postmortem"
+  },
+  {
+   "id": "f6",
+   "q": "read-only bug scout",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "we fixed the crash, now add a test so it cannot come back",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "regression-test-for-bug"
+  },
+  {
+   "id": "f7",
+   "q": "uh can you delegate the first look at this broken page to a helper and tell me where it starts",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "look over this unfamiliar repository and tell me what state it is in",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "repo-triage"
+  },
+  {
+   "id": "f8",
+   "q": "run the cheap checks in a side worker and stop at the first one that explains the failure",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "how do I read this kind of log output myself",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "log-reading-guide"
+  },
+  {
+   "id": "f9",
+   "q": "localise this outage to one layer while I keep working on something else here",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "turn my notes about the broken export into a proper ticket",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "bug-report"
+  },
+  {
+   "id": "f10",
+   "q": "use a subagent to investigate one symptom and return the evidence",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "find out how other libraries handle cache invalidation",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "research"
+  }
+ ]
+}

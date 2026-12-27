@@ -258,7 +258,7 @@
         },
         "media-delivery": {
           "title": "Media delivery",
-          "blurb": "Release and upload packs, platform specs, channel router, localize-and-release chain."
+          "blurb": "Release and upload packs, platform specs, channel router, translate-and-publish chain."
         },
         "media-assets": {
           "title": "Media assets",
@@ -479,10 +479,6 @@
         "lifecycle-and-retention": {
           "title": "Lifecycle and retention",
           "blurb": "Email lifecycle, churn save flow, referral and community, review generation."
-        },
-        "conversion-and-analytics": {
-          "title": "Conversion and analytics",
-          "blurb": "CRO audit, funnel diagnosis, experiments, attribution audit, tracking plan."
         },
         "listings-and-stores": {
           "title": "Listings and stores",

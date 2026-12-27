@@ -1,0 +1,12 @@
+{"schema": 1, "item": "nextjs-version-notes", "cases": [
+    {"id": "n1", "q": "which shared quality defaults should I start this Next feature with", "expect": "not", "style": "near-miss", "competitor": "stack-defaults"},
+    {"id": "f2", "q": "my dynamic route shows the missing page but the server still answers with status 200", "expect": "find", "style": "symptom"},
+    {"id": "f3", "q": "before I touch the bundler configuration after upgrading to 16, what behaves differently now", "expect": "find", "style": "paraphrase"},
+    {"id": "f1", "q": "what changed in recent Next.js versions that affects my dev and build scripts", "expect": "find", "style": "direct"},
+    {"id": "n2", "q": "my production JavaScript is too big, set a size limit for the bundle", "expect": "not", "style": "near-miss", "competitor": "bundle-size-budget"},
+    {"id": "f4", "q": "effects fire twice locally since we moved to the App Router, is that expected", "expect": "find", "style": "symptom"},
+    {"id": "f5", "q": "Next 16 upgrade gotchas", "expect": "find", "style": "terse"},
+    {"id": "f6", "q": "I want to upgrade our Next app without the build quietly changing on us", "expect": "find", "style": "goal"},
+    {"id": "n3", "q": "look up the current documentation for this library call before using it", "expect": "not", "style": "near-miss", "competitor": "current-docs-lookup"},
+    {"id": "n4", "q": "the build fails in CI and I do not know why, help me triage it", "expect": "not", "style": "near-miss", "competitor": "build-failure-triage"}
+]}

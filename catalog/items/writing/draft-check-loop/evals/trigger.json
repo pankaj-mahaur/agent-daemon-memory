@@ -1,0 +1,12 @@
+{"schema": 1, "item": "draft-check-loop", "cases": [
+  {"id": "f1", "q": "Write the announcement, then test it against my list of must-haves and repair it until every one passes.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I keep saying improve this landing page and it just drifts with no finish line, I have clear criteria.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Make this date parsing function behave correctly by writing failing tests and then the code.", "expect": "not", "style": "near-miss", "competitor": "test-first-loop"},
+  {"id": "f3", "q": "Produce a report where each requirement is verified one by one and only the misses get rewritten.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Send fresh reviewers to attack my migration plan before we start building it.", "expect": "not", "style": "near-miss", "competitor": "plan-loop"},
+  {"id": "f4", "q": "I need a cover email that meets all eight points from the client, checked and corrected in rounds.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Just proofread this one paragraph for typos and grammar.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f5", "q": "write, verify, revise until passing", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "so can you draft the script and then keep checking it against my requirements till it actually meets them all", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Get a reviewer who has not seen our chat to look over this finished change.", "expect": "not", "style": "near-miss", "competitor": "fresh-eyes-review"}
+]}

@@ -1,0 +1,83 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when copy, docs or emails sound stiff or corporate and need shorter words: a lookup of plain replacements, fillers to delete and swaps that would change the meaning.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop anything that no longer holds"
+  },
+  "id": "plain-english-swaps",
+  "keywords": [
+    "plain english",
+    "simpler words",
+    "jargon",
+    "wordy",
+    "filler words",
+    "corporate tone",
+    "readability"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "a full multi-pass edit of a draft",
+      "use": "edit-sweeps"
+    },
+    {
+      "text": "cutting a list of hype and banned phrases",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "bb1ef131"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "content-and-social",
+  "summary": "Plain replacements for inflated words, fillers to cut, and risky swaps. Use when copy sounds stiff.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Plain English word swaps",
+  "use_when": [
+    "editing copy, docs or emails that sound stiff or corporate",
+    "looking for a shorter word for an inflated one"
+  ],
+  "version": 1
+}

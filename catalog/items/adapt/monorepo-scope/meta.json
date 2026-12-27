@@ -1,0 +1,103 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when a repository holds several packages and you must decide which instructions, rules, skills and profiles belong at the root and which in one package, and which of them actually load.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "load order, size guidance, excludes, AGENTS.md reading",
+        "url": "https://code.claude.com/docs/en/memory"
+      },
+      {
+        "facts": "nested skills load after work on a file in their folder",
+        "url": "https://code.claude.com/docs/en/skills"
+      },
+      {
+        "facts": "the nearest file wins",
+        "url": "https://agents.md/"
+      }
+    ],
+    "verify_hint": "re-read the official pages on how instruction files and skills load"
+  },
+  "gate": [],
+  "id": "monorepo-scope",
+  "keywords": [
+    "monorepo",
+    "multi-package",
+    "nested instruction files",
+    "package level rules",
+    "root vs package",
+    "profile per package",
+    "instructions not loading",
+    "workspace setup"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "describing what a single repository is",
+      "use": "project-profile"
+    },
+    {
+      "text": "splitting work among parallel agents",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "37a9c698"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "maintain",
+  "summary": "What goes at the root and what goes in a package when setting up agents. Use when a repo holds many packages.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Monorepo scope",
+  "use_when": [
+    "one instruction file has grown to cover every package in the repository",
+    "an agent applies one package's conventions to another",
+    "instructions in a package folder seem to be ignored"
+  ],
+  "version": 1
+}

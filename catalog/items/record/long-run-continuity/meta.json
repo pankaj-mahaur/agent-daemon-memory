@@ -1,71 +1,104 @@
 {
-  "schema": 1,
+  "also": [
+    "agent-craft"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Text reworded with the same steps and stops; the words the item is found by rewritten.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for work spanning days, or cut by a usage limit, full context window, compaction, interruption or hand-over to another agent: a small state file resumes where you left off, no redoing. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "long-run-continuity",
+  "keywords": [
+    "continue where you left off",
+    "usage limit reset",
+    "save progress state",
+    "context window full",
+    "state file",
+    "compaction",
+    "too big for one sitting",
+    "interrupted",
+    "pick up again",
+    "lost the plan",
+    "unattended run"
+  ],
   "kind": "workflow",
-  "title": "Long-run continuity",
-  "summary": "Keep a state file so a long run resumes exactly. Use when work spans days or a limit pause.",
-  "description": "For work that spans days, a compaction, a usage-limit pause or a hand-over: keep a small state file so the run resumes exactly where it stopped. Typed only.",
-  "use_when": [
-    "work spans days, a compaction, a usage-limit pause or a hand-over",
-    "the context window or session is about to run out and the progress has to be preserved"
+  "needs": [
+    "git"
   ],
   "not_for": [
     {
       "text": "closing finished work",
       "use": "wrap-up"
+    },
+    {
+      "text": "writing one handoff note when you stop",
+      "use": "phase-handoff"
+    },
+    {
+      "text": "catching up on what changed while you were away",
+      "use": "catch-up"
+    },
+    {
+      "text": "the state file of a repeat-until-done loop",
+      "use": "loop-state"
     }
   ],
-  "keywords": ["handoff", "usage limit", "compaction", "state file", "continue later", "multi day", "checkpoint", "interrupted", "resume point", "hit my limit", "next session"],
-  "category": "record",
-  "sub": "sessions",
-  "also": [
-    "agent-craft"
-  ],
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "operate"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": [
-      "loop"
-    ]
-  },
   "params": [],
-  "needs": [
-    "git"
-  ],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
+    "ideas_only": "unverified",
     "license": "MIT",
     "lineage": [
       "9002a881"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "handoffs",
+  "summary": "Save progress state so a long task resumes where it stopped. Use when it spans sessions.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "loop"
+    ],
+    "phase": [
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Save progress and resume a long task",
+  "use_when": [
+    "you hit a usage limit and want to continue where you left off",
+    "a task is too big for one sitting or the context window is nearly full",
+    "you have to pause now and carry on next week without rework",
+    "a half finished job moves to another agent"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

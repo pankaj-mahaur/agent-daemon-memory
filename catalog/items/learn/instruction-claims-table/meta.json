@@ -1,0 +1,87 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you doubt your project rules or standing instructions are followed or still true. Compares each line with what actually happens in past sessions: confirmed, contradicted or new.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "instruction-claims-table",
+  "keywords": [
+    "are my rules followed",
+    "rules being ignored",
+    "rule adherence",
+    "is claude.md out of date",
+    "project rules vs practice",
+    "audit claude.md",
+    "audit agents.md",
+    "compare with past sessions"
+  ],
+  "kind": "rule",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "editing or rewriting the instruction file",
+      "use": null
+    },
+    {
+      "text": "testing one rule with fresh prompts",
+      "use": "skill-compliance-probe"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d36ee58b"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "memory-upkeep",
+  "summary": "Check whether your project rules are really followed. Use when you doubt a rules file.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Are your project rules really followed",
+  "use_when": [
+    "your project rules say one thing and you doubt that is what actually happens",
+    "you ask whether your rules are followed, or whether the agent ignores some of them",
+    "your instructions file may be out of date and nobody has checked it against session history",
+    "you want evidence from recent sessions before you add or remove a rule"
+  ],
+  "version": 1
+}

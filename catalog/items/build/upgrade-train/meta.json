@@ -1,0 +1,95 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when moving a pinned engine, SDK or core library to a new version that could change behaviour. Diffs the interface, greps removed names, runs fake and real tests, smoke-checks, reads CI.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "upgrade-train",
+  "keywords": [
+    "dependency upgrade",
+    "version bump",
+    "sdk migration",
+    "breaking change",
+    "pinned version",
+    "fixtures"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding whether to add, replace or remove a package",
+      "use": "dependency-hygiene"
+    },
+    {
+      "text": "judging a security advisory",
+      "use": "security-advisory-triage"
+    },
+    {
+      "text": "tagging and publishing your own release",
+      "use": "release-cut"
+    },
+    {
+      "text": "proving a restructure changes no behaviour",
+      "use": "behaviour-preservation-proof"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "fb75c469"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "refactor-and-migrate",
+  "summary": "Upgrade a pinned core dependency with proof. Use when an engine or SDK bump may break you.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Upgrade train",
+  "use_when": [
+    "you bump a pinned engine, SDK, protocol or core framework your product is built on",
+    "a bot opens a version bump and you must decide if it is safe to merge",
+    "a past upgrade broke something the tests did not catch"
+  ],
+  "version": 1
+}

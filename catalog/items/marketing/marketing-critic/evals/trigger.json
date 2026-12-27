@@ -1,0 +1,12 @@
+{"schema": 1, "item": "marketing-critic", "cases": [
+  {"id": "f1", "q": "Give me a second opinion on this ad copy my colleague wrote, scored with concrete fixes.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Have someone else read our campaign plan as a few imagined buyers and rate how it lands with each.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "This launch email reads fine to us but replies are flat and I can't see what a stranger would trip on.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want my sales page judged and rescored after each revision until it is strong, without anyone rewriting it for me.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Line edit this announcement and hand me the corrected text.", "expect": "not", "style": "near-miss", "competitor": "copy-editor"},
+  {"id": "f5", "q": "critique my headline", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Judge this slide deck design and the illustrations for quality problems.", "expect": "not", "style": "near-miss", "competitor": "artifact-critic"},
+  {"id": "n3", "q": "Review the pull request that changes our page metadata for search risks.", "expect": "not", "style": "near-miss", "competitor": "seo-reviewer"},
+  {"id": "f6", "q": "um can you look at this signup page a freelancer made and tell me honestly if it would convert", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Write five fresh ad headlines and descriptions for the spring offer.", "expect": "not", "style": "direct", "competitor": "ad-copy-templates"}
+]}

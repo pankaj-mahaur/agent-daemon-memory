@@ -1,0 +1,101 @@
+{
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when deciding where to catch errors, how to log and report them, or what users see when an API call or payment fails. Also reviews code where errors are swallowed or fail silently.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "error-handling-patterns",
+  "keywords": [
+    "error handling",
+    "exceptions",
+    "try catch",
+    "swallowed errors",
+    "fails silently",
+    "error messages shown to users",
+    "what users see on failure",
+    "typed errors",
+    "error boundary",
+    "error responses"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "debug-triage",
+      "lenient-llm-output-parsing"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "fixing a bug that is happening now",
+      "use": "debug-triage"
+    },
+    {
+      "text": "choosing or installing logging and tracing tools",
+      "use": null
+    },
+    {
+      "text": "repairing badly formed model output",
+      "use": "lenient-llm-output-parsing"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "527bf94d"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "patterns",
+  "summary": "Where to catch and report errors and what users see. Use when a failure must be handled.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Error handling patterns",
+  "use_when": [
+    "you are deciding where try and catch belong and how errors pass between layers",
+    "users see a raw error, a blank screen or nothing at all when a call to another service fails",
+    "code catches errors and ignores them, so failures happen silently",
+    "you want one consistent way to throw, log and return errors across the app"
+  ],
+  "version": 1
+}

@@ -1,0 +1,98 @@
+{
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when the agent should say what it intends and pause for your go-ahead before making a change: a rebuild, a server cleanup or spending waits for an agreed plan, a tiny fix does not.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "plan-gate",
+  "keywords": [
+    "plan first",
+    "ask before acting",
+    "wait for my ok",
+    "approval",
+    "before starting",
+    "propose first",
+    "dont touch yet",
+    "scope grows",
+    "tiny fix",
+    "go ahead",
+    "agree the approach",
+    "permission to edit"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "how to size and order the steps of a plan",
+      "use": null
+    },
+    {
+      "text": "the file layout of a long plan",
+      "use": null
+    },
+    {
+      "text": "questioning a vague idea until it is settled",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "07e9bf75"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "planning",
+  "summary": "Agree on the approach before edits, spending or other big work starts. Use when a task is about to start.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Plan gate",
+  "use_when": [
+    "you want expensive or multi-part work to start only once the approach is agreed",
+    "a standing rule is wanted so big jobs start with an outline you accept",
+    "the assistant dives into edits or helpers too early, or asks approval for every tiny fix",
+    "it is unclear how far a short yes or go-ahead reaches, or work has grown past the plan"
+  ],
+  "version": 1
+}

@@ -1,13 +1,58 @@
 {
-  "schema": 1,
+  "also": [],
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Adds a documented grade, fixed comparison conditions, a structure and state table and a decision per behaviour.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you are about to design a flow or screen: use 2 to 4 rival or similar apps yourself first, and note what they share, where they annoy users, what to copy, reject or add. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
   "id": "competitor-teardown",
+  "keywords": [
+    "competitor analysis",
+    "how do other apps do this",
+    "look at what competitors do",
+    "try rival products",
+    "how the best products handle it",
+    "before we design ours",
+    "match a reference app",
+    "copy the good parts",
+    "compare our screen with theirs",
+    "where users get annoyed",
+    "ideas from similar apps"
+  ],
   "kind": "workflow",
-  "title": "Competitor teardown",
-  "summary": "Study reference products before building the same thing. Use when others already ship it.",
-  "description": "A structured study of reference products before you build what others already ship: steal three, reject one, find one gap, and feed the result into the plan. Typed only.",
-  "use_when": [
-    "you are about to build something that other products already ship",
-    "you want to avoid reinventing or badly solving what established apps already do"
+  "links": {
+    "pairs_with": [
+      "recon",
+      "adopt-repo",
+      "research",
+      "competitor-profile",
+      "parity-run"
+    ]
+  },
+  "needs": [
+    "web"
   ],
   "not_for": [
     {
@@ -21,54 +66,55 @@
     {
       "text": "picking a tool or checking a claim from sources",
       "use": "research"
+    },
+    {
+      "text": "fact sheets on what rivals charge and how they describe themselves",
+      "use": "competitor-profile"
+    },
+    {
+      "text": "the build passes that bring your product up to match",
+      "use": "parity-run"
     }
   ],
-  "keywords": ["competitors", "rival apps", "similar products", "reference products", "market", "how others do", "analysis", "how other apps", "study products", "incumbents"],
-  "category": "discover",
-  "sub": "research",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "define"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "web"
-  ],
-  "delivery": "typed",
+  "parent": null,
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "1dff0a6c"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "siblings": [],
+  "since": "3.5.1",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "product-comparison",
+  "summary": "Study how 2 to 4 similar apps handle one flow or screen. Use when others already ship it.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Competitor teardown: how other apps do it",
+  "use_when": [
+    "see how other apps or market leaders handle a flow or screen before we design ours",
+    "try rival products on the same flow and screenshot them to learn their patterns and pain points",
+    "another product does this better, or is the quality bar, and we want to know exactly how to be as good",
+    "similar products have already solved this problem: learn what works, what to copy, and do not reinvent it badly"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

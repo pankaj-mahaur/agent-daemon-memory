@@ -4,7 +4,7 @@
   "cases": [
     {"id":"f1","q":"prune everything left over from last month's experiments","expect":"find","style":"direct"},
     {"id":"n1","q":"simplify the structure of the parser code","expect":"not","competitor":"refactor","style":"near-miss"},
-    {"id":"f4","q":"inventory the junk first, delete second, only with my yes","expect":"find","style":"paraphrase"},
+    {"id":"f4","q":"list the junk first, delete second, only with my yes","expect":"find","style":"paraphrase"},
     {"id":"f3","q":"the laptop is cluttered with cloned repos and dead containers","expect":"find","style":"paraphrase"},
     {"id":"n2","q":"bulk replace a deprecated call across the source","expect":"not","competitor":"safe-scripted-edits","style":"near-miss"},
     {"id":"n3","q":"move these classes into a cleaner package layout","expect":"not","competitor":"refactor","style":"near-miss"},

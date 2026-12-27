@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "item": "traps-ui-and-media",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "What are the usual false passes when checking a web page or a video by eye and by screenshot?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "My narrow screenshot looks like the desktop layout with the right side chopped off.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f3",
+      "q": "I want to be sure my visual checks of this page are not lying to me before I report it works.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f4",
+      "q": "Keyboard users cannot see where they are on the page, yet every screenshot I took looked fine.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f5",
+      "q": "The console was empty when I looked, but visitors say errors appear while the page loads.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f6",
+      "q": "The clip went up to the host without complaint and now viewers get a black box.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f7",
+      "q": "I moved the big banner picture into a stylesheet and the page now feels slower to show up.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f8",
+      "q": "UI verification false positives",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f9",
+      "q": "okay so I checked the text contrast just by looking at it is there a way that can mislead me",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "f10",
+      "q": "List the gotchas to keep in mind while verifying screens, page speed and uploaded video.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Audit this page against the accessibility standard and fix the violations.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "n2",
+      "q": "Before I send this rendered video to the client, run through it and write notes on every fault.",
+      "expect": "not",
+      "style": "goal",
+      "competitor": "contact-sheet"
+    },
+    {
+      "id": "n3",
+      "q": "Profile the landing page and bring the largest paint under two seconds.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web-perf-pass"
+    },
+    {
+      "id": "n4",
+      "q": "Which rules should my animations follow so scrolling stays smooth?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "web-animation-perf-rules"
+    },
+    {
+      "id": "n5",
+      "q": "The login endpoint says forbidden but still returns data; what else misleads in security checks?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "traps-security-verification"
+    },
+    {
+      "id": "n6",
+      "q": "Every job shows green while one step silently did nothing; what else fools us in build runs?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "traps-ci-and-pipelines"
+    },
+    {
+      "id": "n7",
+      "q": "The tag exists but the package registry still serves the old build; what misleads here?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "deploy-safely"
+    },
+    {
+      "id": "n8",
+      "q": "Does this new dashboard look like every other generated template? Give me a list to check it against.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "anti-generic-ui-checklist"
+    },
+    {
+      "id": "n9",
+      "q": "Build the settings screen from this mockup with proper states and spacing.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ui-build"
+    },
+    {
+      "id": "n10",
+      "q": "Review the finished cut for picture and sound quality and score it for me.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "judge-panel"
+    }
+  ]
+}

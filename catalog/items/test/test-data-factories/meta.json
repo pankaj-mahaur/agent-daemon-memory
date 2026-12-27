@@ -1,0 +1,107 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when tests repeat long object literals, one schema change breaks many of them, or random and time-based data makes runs differ. Factories, builders, seeds, clocks and honest stand-ins.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "seed() returns the seed; setDefaultRefDate since v8.",
+        "url": "https://fakerjs.dev/api/faker"
+      },
+      {
+        "facts": "factory.random.reseed_random.",
+        "url": "https://factoryboy.readthedocs.io/en/stable/reference.html"
+      }
+    ],
+    "verify_hint": "check faker and factory_boy seeding calls"
+  },
+  "gate": [],
+  "id": "test-data-factories",
+  "keywords": [
+    "test data",
+    "factory function",
+    "builder",
+    "faker seed",
+    "fixtures",
+    "frozen time"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "django-testing-kit",
+      "test-gap-sweep"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "Django-specific factory setup",
+      "use": "django-testing-kit"
+    },
+    {
+      "text": "seeding a development database",
+      "use": null
+    },
+    {
+      "text": "finding which behaviour has no test",
+      "use": "test-gap-sweep"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "5bbf7386"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "stack-test-kits",
+  "summary": "Factories, builders, seeds and clocks for test data. Use when fixtures are long or runs differ.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Test data factories",
+  "use_when": [
+    "tests repeat large object literals and a model change breaks many of them",
+    "a test fails only on some dates, orders or random values and you need it reproducible",
+    "choosing between a factory, a builder, a fixture and a snapshot"
+  ],
+  "version": 1
+}

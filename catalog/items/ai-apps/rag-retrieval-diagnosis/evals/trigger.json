@@ -1,0 +1,16 @@
+{"schema": 1, "item": "rag-retrieval-diagnosis", "cases": [
+  {"id": "f1", "q": "Why is retrieval returning the wrong chunks for questions our documents clearly answer?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "The assistant says it found nothing, yet the page with that answer is definitely in the corpus.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "Search over our knowledge base keeps pulling unrelated passages, help me work out which stage loses the good one.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "retrieval comes back empty", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "I just changed the chunk size, give me a few test conversations to confirm the bot still behaves.", "expect": "not", "style": "near-miss", "competitor": "rag-smoke-conversations"},
+  {"id": "f5", "q": "I want to know whether the bad answers come from indexing, filtering or ranking before I change the model.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "I changed the prompt template, run a few sample dialogues to verify the document chat.", "expect": "not", "style": "near-miss", "competitor": "rag-smoke-conversations"},
+  {"id": "f6", "q": "okay so the bot keeps answering from some old unrelated document and I cannot tell why it picks that one", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "The right passage exists but never reaches the model context, where should I look first?", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "Before the release, give me scripted turns that check the bot still cites sources.", "expect": "not", "style": "near-miss", "competitor": "rag-smoke-conversations"},
+  {"id": "n4", "q": "Write a short pass or fail sheet for chatting with the handbook bot after the upgrade.", "expect": "not", "style": "near-miss", "competitor": "rag-smoke-conversations"},
+  {"id": "f8", "q": "Since we re-ingested the handbook, half of the questions that used to work return no sources at all.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "We moved to a new vector store, confirm with a few conversations that answers still hold up.", "expect": "not", "style": "near-miss", "competitor": "rag-smoke-conversations"},
+  {"id": "f9", "q": "Give me a checklist for debugging poor recall in a retrieval augmented generation system.", "expect": "find", "style": "direct"}
+]}

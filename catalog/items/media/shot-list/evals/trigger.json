@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "shot-list",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a table for planning every shot before we film the product demo",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Turn this one scene line into a prompt for the video model so the motion stops drifting",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-prompt-director"
+  },
+  {
+   "id": "f2",
+   "q": "We got to set and nobody had decided the framing or the sound for half the scenes",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "I need six generated photos of the same mug that look like one shoot",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "product-shot-series"
+  },
+  {
+   "id": "f3",
+   "q": "I want each camera setup written down as a row with no blank cells before generating clips",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Decide which colours, fonts and pacing all our videos should share",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-design-spec"
+  },
+  {
+   "id": "f4",
+   "q": "Help me walk into the filming day with every visual choice already made",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Take this topic all the way to an upload ready video with a cover and title",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "video-pipeline"
+  },
+  {
+   "id": "f5",
+   "q": "filming plan table",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Write release notes for the version we are about to tag",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "write-release-notes"
+  },
+  {
+   "id": "f6",
+   "q": "okay so before I start generating clips I need like a sheet with every scene and angle and what is heard",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Lay out scene by scene what the lens sees, how it moves and how long it lasts",
+   "expect": "find",
+   "style": "paraphrase"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "glossary-sheet", "cases": [
+  {"id": "f1", "q": "I need a blank sheet to list our project terms and what each one means", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Stories keep mixing up add-on, overlay, preset and bundle while we fit the catalog to a project, what is what?", "expect": "not", "style": "near-miss", "competitor": "adapt-glossary"},
+  {"id": "f2", "q": "Give me a glossary template", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "Writers on our team use three different words for the same thing and readers get confused, where do we pin the terms down?", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "This email sounds stiff and corporate, what shorter everyday words can I swap in?", "expect": "not", "style": "near-miss", "competitor": "plain-english-swaps"},
+  {"id": "f4", "q": "term glossary sheet", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "I mix two languages when I type, give me a sheet for my shorthand and yes or no phrases so they are read correctly", "expect": "not", "style": "near-miss", "competitor": "locale-pack"},
+  {"id": "f5", "q": "okay so I want like a little table where we write each term, its meaning and which wording to avoid", "expect": "find", "style": "dictated"},
+  {"id": "f6", "q": "I want everyone who writes for us to use the same vocabulary, can you set up somewhere to record it?", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "Fill in a once-only guide so every ad and video uses the same colours, tone and product claims", "expect": "not", "style": "near-miss", "competitor": "brand-rules-file"}
+]}

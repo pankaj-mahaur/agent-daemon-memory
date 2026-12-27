@@ -1,0 +1,22 @@
+{"schema": 1, "item": "build-gotchas", "cases": [
+  {"id": "f1", "q": "fine on branch, broken after merge", "expect": "find", "style": "terse"},
+  {"id": "n1", "q": "set up a github actions pipeline with caching", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "f2", "q": "um so the bundler like can't resolve an import from our new workspace package although the file exists", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "how should I divide this work across parallel agents", "expect": "not", "style": "near-miss", "competitor": "wave-dispatch"},
+  {"id": "f3", "q": "production build crashes on a missing env var that's only needed at runtime", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "the deploy job fails on our self hosted runner with a permission error", "expect": "not", "style": "near-miss", "competitor": "ci-deploy-debug"},
+  {"id": "f4", "q": "git merged cleanly but the registry list is now in the wrong order", "expect": "find", "style": "symptom"},
+  {"id": "n4", "q": "my test suite takes forty minutes, speed it up", "expect": "not", "style": "near-miss", "competitor": "perf-loop"},
+  {"id": "f5", "q": "the e2e check finds the element in dev but not on the real build", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "node_modules is corrupted on windows and npm install fails", "expect": "not", "style": "near-miss", "competitor": "windows-node-dev-gotchas"},
+  {"id": "f6", "q": "each PR was green on its own, combined they're broken", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "walk me through resolving this merge conflict in the auth file", "expect": "not", "style": "near-miss", "competitor": "safe-scripted-edits"},
+  {"id": "f7", "q": "CI behaves differently from the last run and nothing obvious changed in my code", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "users see old CSS after we shipped the new build", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f8", "q": "I want my app to import the new monorepo package without things acting weird", "expect": "find", "style": "goal"},
+  {"id": "n8", "q": "the page is blank in production and the console shows an API 500", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "f9", "q": "two parallel branches both edited the shared index and now things misbehave", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "write onboarding docs for new developers", "expect": "not", "style": "direct", "competitor": "onboarding-guide"},
+  {"id": "f10", "q": "after the merge the build broke, everything was green before", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "choose a font pairing for the dashboard", "expect": "not", "style": "direct", "competitor": "font-pairings"}
+]}

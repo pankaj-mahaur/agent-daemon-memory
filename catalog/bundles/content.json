@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "id": "content",
+  "title": "Content operations",
+  "summary": "Keep published content right: edit pages, post entries, build newsletters, translate, refresh and publish with approval.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "writing",
+      "marketing"
+    ]
+  },
+  "members": [
+    {
+      "id": "tool-contract",
+      "why": "note what a publishing connector can do",
+      "on_demand": true
+    },
+    {
+      "id": "glossary-sheet",
+      "why": "keep terms spelled one way",
+      "on_demand": true
+    },
+    {
+      "id": "content-calendar",
+      "why": "keep what goes out when, and by whom",
+      "on_demand": true
+    },
+    {
+      "id": "content-edit",
+      "why": "correct text, prices, hours or photos"
+    },
+    {
+      "id": "collection-entry",
+      "why": "add, change or remove a post"
+    },
+    {
+      "id": "localization-pass",
+      "why": "make a page read naturally when translated"
+    },
+    {
+      "id": "alt-text-guide",
+      "why": "describe pictures for people who cannot see",
+      "on_demand": true
+    },
+    {
+      "id": "publish-checklist",
+      "why": "tick off checks before and after posting",
+      "on_demand": true
+    },
+    {
+      "id": "publish-gated",
+      "why": "publish with a yes at each step"
+    },
+    {
+      "id": "content-refresh",
+      "why": "keep, refresh, merge or retire old pages"
+    },
+    {
+      "id": "newsletter-issue",
+      "why": "build an issue from links and notes"
+    },
+    {
+      "id": "crosspost-adapt",
+      "why": "rework a piece for other platforms",
+      "on_demand": true
+    },
+    {
+      "id": "case-study-brief",
+      "why": "draft a customer story with proof",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

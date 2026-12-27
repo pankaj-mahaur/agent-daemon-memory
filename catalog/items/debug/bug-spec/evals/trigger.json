@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "bug-spec",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a template for writing up a bug fix before I change any code.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "The same crash was patched twice and nobody wrote down how to trigger it or what actually caused it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want whoever picks this defect up to know exactly how to reproduce it and how to prove it is fixed.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "A one page document for a defect: steps to see it, why it happens, what will change, and how we confirm it.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Before the agent starts repairing the broken export, set down the cause and the evidence in a fixed layout.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "Fixes here keep landing with no proof and no look for the same mistake elsewhere.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f7",
+   "q": "The totals are wrong on invoices and I need the repair described properly before someone implements it.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f8",
+   "q": "bug fix spec",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f9",
+   "q": "can you draft me the sheet for this fix with the repro the root cause and the test that shows it works",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f10",
+   "q": "Fill in a fix plan for this error: symptom, cause, change and verification.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "File a ticket telling the maintainers that the upload button does nothing.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "bug-report"
+  },
+  {
+   "id": "n2",
+   "q": "Production is down and I do not know why yet; help me track the cause down.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "n3",
+   "q": "Sort these forty open tickets by priority and label them.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "n4",
+   "q": "Write up what happened during last night's outage, with the timeline and follow-ups.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "incident-postmortem"
+  },
+  {
+   "id": "n5",
+   "q": "Add a test that fails on this defect so it never comes back.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "regression-test-for-bug"
+  },
+  {
+   "id": "n6",
+   "q": "Write the requirements document for a new export feature.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-from-brief"
+  },
+  {
+   "id": "n7",
+   "q": "The build is red on the main branch; work out which step broke.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "build-failure-triage"
+  },
+  {
+   "id": "n8",
+   "q": "The page got slower after the last release; find the regression.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "perf-regression-diagnosis"
+  },
+  {
+   "id": "n9",
+   "q": "The user says the fix did not work again; what should happen now?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "n10",
+   "q": "Break this large feature into tracked issues.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "prd-to-issues"
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "tool-guide-web-search",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "how should I use the web search tools available in this session",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I need to look something up online and I am not sure which of my lookup tools fits the job",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "my online queries keep returning junk pages and the fetch of one result just failed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "I want to gather sources from the internet and report only what I actually read",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n1",
+   "q": "check the current official documentation for this library before you write the call",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "current-docs-lookup"
+  },
+  {
+   "id": "f5",
+   "q": "web search tips",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f6",
+   "q": "okay so um what is the best way to search the internet and then read the pages you find",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "go over the dated facts in this file and confirm each one is still true",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "facts-recheck"
+  },
+  {
+   "id": "n3",
+   "q": "find the function that parses config files somewhere in my local checkout",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tool-guide-local-search"
+  },
+  {
+   "id": "n4",
+   "q": "set up git hooks that run the linter before each commit",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "git-hooks-starter"
+  }
+ ]
+}

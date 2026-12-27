@@ -1,0 +1,22 @@
+{"schema": 1, "item": "brand-profile", "cases": [
+  {"id": "f1", "q": "we're launching a new skincare line, help me write down the decisions before any content", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "help me work out the positioning and core message against competitors", "expect": "not", "style": "near-miss", "competitor": "positioning-first"},
+  {"id": "f2", "q": "I copied our main brand's guidelines for the sister shop, check what isn't true for it", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "learn how I write from my old emails and draft in my voice", "expect": "not", "style": "near-miss", "competitor": "voice-profile"},
+  {"id": "f3", "q": "new shop, no voice or audience settled yet, set up a one page sheet", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "fix the failing unit test in the auth module", "expect": "not", "style": "direct", "competitor": "test-first-loop"},
+  {"id": "f4", "q": "what do we need to decide about claims and channels for this new product line", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "copy this whole content workspace over to start the second brand", "expect": "not", "style": "near-miss", "competitor": "fork-workspace-checklist"},
+  {"id": "f5", "q": "some rules from the old brand contradict what the new one sells, find them", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "pull the colours and fonts from our existing site into design tokens", "expect": "not", "style": "near-miss", "competitor": "ui-context-card"},
+  {"id": "f6", "q": "standing facts file, second brand", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "write five instagram captions for the launch", "expect": "not", "style": "near-miss", "competitor": "social-week"},
+  {"id": "f7", "q": "before the team makes posts for the new label, fix its tone and what we can claim", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "set the tone and claim rules so generated skincare pictures stay true to our look", "expect": "not", "style": "near-miss", "competitor": "brand-rules-file"},
+  {"id": "f8", "q": "okay so fill in a profile for the new tea brand, like who it's for, where it sells, how it talks", "expect": "find", "style": "dictated"},
+  {"id": "n8", "q": "convert this csv to json", "expect": "not", "style": "direct", "competitor": "edit-sweeps"},
+  {"id": "f9", "q": "the kids range inherited the adult brand's rules, which of them still apply", "expect": "find", "style": "symptom"},
+  {"id": "n9", "q": "build a content calendar for next month", "expect": "not", "style": "near-miss", "competitor": "content-brief"},
+  {"id": "f10", "q": "I keep answering the same basic questions about our new brand, put them in one document", "expect": "find", "style": "goal"},
+  {"id": "n10", "q": "check this ad copy for spelling mistakes", "expect": "not", "style": "near-miss", "competitor": "copy-editor"}
+]}

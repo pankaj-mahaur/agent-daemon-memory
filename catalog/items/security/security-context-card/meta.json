@@ -1,0 +1,80 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when each security review starts by rediscovering the system: write stack, trust boundaries, access rules, secret names and accepted risks once.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "security-context-card",
+  "keywords": [
+    "security context",
+    "trust boundaries",
+    "accepted risk",
+    "threat model",
+    "auth model"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "security-pass"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "finding and ranking threats in a change",
+      "use": "security-pass"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "06a279ee"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "threat-and-testing",
+  "summary": "Project card of stack, trust boundaries, sign-in model and accepted risks. Use when a review starts.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Security context card",
+  "use_when": [
+    "reviewers or new chats keep asking how sign-in works and which risks are already accepted",
+    "a project needs a short security fact sheet before a review or threat model"
+  ],
+  "version": 1
+}

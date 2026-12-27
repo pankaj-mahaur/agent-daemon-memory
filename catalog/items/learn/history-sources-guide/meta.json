@@ -1,0 +1,108 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when you need the raw data of past coding-agent sessions: which files and folders hold transcripts and logs, how long they are kept and what cannot be read.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "transcript location and retention",
+        "url": "https://code.claude.com/docs/en/data-usage"
+      },
+      {
+        "facts": "subagent transcripts and cleanup",
+        "url": "https://code.claude.com/docs/en/claude-directory"
+      },
+      {
+        "facts": "web chat export",
+        "url": "https://support.claude.com/en/articles/9450526-export-your-claude-data"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "as read on 2026-12-25",
+        "what": "Claude history documentation"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "history-sources-guide",
+  "keywords": [
+    "transcripts",
+    "session logs",
+    "chat history location",
+    "raw data",
+    "which files",
+    "stored on disk",
+    "past sessions",
+    "retention",
+    "how far back",
+    "tool usage records"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "extracting patterns from transcripts",
+      "use": null
+    },
+    {
+      "text": "recovering deleted conversations",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "66fad6e3"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "session-study",
+  "summary": "Where chat transcripts and session logs are kept, and for how long. Use when you analyse them.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Where agent session history is stored",
+  "use_when": [
+    "you want to analyse or count past work with an agent and need to find the files that record it",
+    "you want to know how far back old conversations go, and which are deleted or unreadable",
+    "a history study must say what it covered and what it left out"
+  ],
+  "version": 1
+}

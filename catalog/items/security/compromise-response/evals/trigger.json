@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "compromise-response",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "i think our server has been hacked, help me handle it step by step",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "i pasted a token into a public issue but nothing odd has happened, rotate it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f2",
+   "q": "there is someone else using my laptop remotely it seems, what do i do first and what evidence do i keep",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "a security notice says our web framework has a flaw, nothing looks exploited yet",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "security-advisory-triage"
+  },
+  {
+   "id": "f3",
+   "q": "my mail has a forwarding rule i never created and a sign in from a country i have not visited",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "the site is returning errors since the last deploy, find the cause",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "debug-triage"
+  },
+  {
+   "id": "f4",
+   "q": "our hosting provider says our box is sending spam and attacking other sites",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "the break in is fully cleaned up, write the blameless review of what happened",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "incident-postmortem"
+  },
+  {
+   "id": "f5",
+   "q": "i need to get an attacker out, keep the proof and bring the site back clean",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n5",
+   "q": "test our own application for weaknesses under an agreed scope",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "pentest-engagement"
+  },
+  {
+   "id": "f6",
+   "q": "uh the antivirus just flagged malware on the office machine and i do not know if i should switch it off",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n6",
+   "q": "scan the project packages for known vulnerable versions",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "dependency-audit"
+  },
+  {
+   "id": "f7",
+   "q": "account takeover, help",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "strip names and addresses from these logs before i share them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "redact-before-share"
+  },
+  {
+   "id": "f8",
+   "q": "strange new charges and an unknown device showed up on our cloud account overnight",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n8",
+   "q": "add protections to the login form so passwords cannot be guessed",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "web-app-security-patterns"
+  },
+  {
+   "id": "f9",
+   "q": "a visitor reports our website redirects them to a scam page, investigate and clean it up",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "practise restoring the database from last night's backup",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "backup-restore-drill"
+  },
+  {
+   "id": "f10",
+   "q": "walk me through containing an intrusion on a machine i administer and recovering safely",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n10",
+   "q": "why is the background job queue growing since this morning",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "debug-triage"
+  }
+ ]
+}

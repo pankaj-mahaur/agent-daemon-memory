@@ -1,0 +1,89 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a security fix, access check or token rule looks done and you are about to trust it. Seven ways it passes while the hole stays open, each with the request that exposes it.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "traps-security-verification",
+  "keywords": [
+    "verify security fix",
+    "access check still open",
+    "authorization bypass",
+    "refused but data returned",
+    "csrf",
+    "token not enforced",
+    "bad signature accepted",
+    "key in front-end code",
+    "input validation",
+    "false pass",
+    "close security finding",
+    "permission check"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "designing or building the protection itself",
+      "use": null
+    },
+    {
+      "text": "triaging a published advisory against your dependencies",
+      "use": "security-advisory-triage"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "07a58888"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "traps",
+  "summary": "Seven ways a security check passes while the hole stays open. Use when verifying a security fix.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Security verification traps",
+  "use_when": [
+    "a login, role, token or ownership check was added or changed and you are about to call it working",
+    "a security fix passes its test and you want to know what that test did not send before closing the finding",
+    "a key or credential shows up in client-side source and you have to decide whether it matters",
+    "a request is refused by its status code and you have not yet read what the response carried"
+  ],
+  "version": 1
+}

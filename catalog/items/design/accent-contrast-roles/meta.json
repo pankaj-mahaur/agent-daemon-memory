@@ -1,0 +1,86 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a brand or accent colour will colour text, icons, borders, a focus ring or a filled button: roles per hue, contrast targets, a ratio formula and the pairs that usually fail.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop what no longer holds"
+  },
+  "id": "accent-contrast-roles",
+  "keywords": [
+    "accent colour",
+    "contrast ratio",
+    "wcag",
+    "focus ring",
+    "button label",
+    "palette roles",
+    "dark theme"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "text over photos, video or gradients, where the rendered ground must be measured",
+      "use": null
+    },
+    {
+      "text": "token utilities that build clean but do nothing",
+      "use": "design-token-silent-failures"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "31e8d197"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Roles and contrast targets for each accent hue. Use when a brand colour carries text or UI.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Accent colour roles and contrast",
+  "use_when": [
+    "a brand or accent colour is about to be used for text, a button label or a focus ring",
+    "a light or dark palette is being defined or changed",
+    "someone says a bright accent is fine for body text"
+  ],
+  "version": 1
+}

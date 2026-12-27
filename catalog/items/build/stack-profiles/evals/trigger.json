@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "item": "stack-profiles",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What are the usual constraints and approvers for an internal tool before we choose a stack?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Show me a typical baseline for a small team shipping something to customers, ahead of picking technology.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f3",
+   "q": "We keep arguing about frameworks and nobody has written down what a content site normally has to meet.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Which targets should a marketing website set?",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n1",
+   "q": "Question me one point at a time until we settle which language and database to use.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-decision-grill"
+  },
+  {
+   "id": "f5",
+   "q": "okay so we are a big regulated company, what floor and who signs off before we decide on the tech",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Write down which framework, test runner and package manager this repository already uses.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "project-profile"
+  },
+  {
+   "id": "n3",
+   "q": "Score these three hosting options against weighted criteria and show me the matrix.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "option-matrix"
+  },
+  {
+   "id": "f6",
+   "q": "I want a card I can copy and edit for our kind of project before the technology decision.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Which libraries should I reach for by default when I start a new service and have no preference?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stack-defaults"
+  }
+ ]
+}

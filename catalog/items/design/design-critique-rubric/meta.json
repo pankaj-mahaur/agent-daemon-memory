@@ -1,0 +1,92 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a design needs scoring or options need comparing. An evidence rule, a ten-part interface audit and ten critique criteria with ship thresholds.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "design-critique-rubric",
+  "keywords": [
+    "design rubric",
+    "scoring",
+    "design review criteria",
+    "ship threshold",
+    "ui audit",
+    "compare options"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the review as a separate read-only agent",
+      "use": "design-critic"
+    },
+    {
+      "text": "checking code against written design rules",
+      "use": "design-audit"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "963221b2"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "design-critic",
+      "note": "use when a separate read-only agent should do the critique for you"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "Scores and ship thresholds for judging a design. Use when a page needs a verdict. Not for a separate reviewer, use design-critic.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Design critique rubric",
+  "use_when": [
+    "you need criteria to score a page or screen",
+    "several design options have to be compared fairly",
+    "you must decide whether a design is good enough to ship"
+  ],
+  "version": 1
+}

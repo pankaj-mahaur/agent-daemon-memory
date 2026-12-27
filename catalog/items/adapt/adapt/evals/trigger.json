@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "adapt",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "make this whole library suit my project, I do not know which step comes first",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "I already know I just need the right items for this stack, pick them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f2",
+   "q": "everything feels off since we switched frameworks and I am not sure what to redo",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "choose a short list of skills for a Django and React repo to install",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f3",
+   "q": "we just began a brand new project, help me get the agent setup shaped around it",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "drop the items for languages we do not use and give me a set that matches this stack",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f4",
+   "q": "I want the assistant's skills and rules to match how this project works today, you choose the route",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "the only job left is choosing which entries to install for this stack",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f5",
+   "q": "the work has moved into video production, what should change in our setup now",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "a mobile app was added to the repo, pick the extra skills it calls for",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f6",
+   "q": "the setup has drifted over months and nothing seems to match the repo any more",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "the study is finished, now give me a short set of items worth installing",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f7",
+   "q": "fit the catalog here",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "give us a handful of skills for this stack, not the whole library",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f8",
+   "q": "hey so I installed the catalog and honestly I am lost can you figure out what to do next to make it fit us",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "our project keeps drifting into items for a language we do not use, choose a better set",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "kit"
+  },
+  {
+   "id": "f9",
+   "q": "shape the catalog around this repository and start with whatever comes first",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "recommend which catalog entries this service should install",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "kit"
+  },
+  {
+   "id": "f10",
+   "q": "tailor the catalog to this new codebase and tell me the first move",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "select items for a python backend",
+   "expect": "not",
+   "style": "terse",
+   "competitor": "kit"
+  }
+ ]
+}

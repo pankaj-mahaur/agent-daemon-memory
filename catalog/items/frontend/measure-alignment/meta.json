@@ -1,0 +1,91 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when something on a web page looks crooked or not lined up: uneven edges of headings, text, buttons or cards, or a few pixels off. A read-only console snippet measures it.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read the steps against a recent real use and drop what no longer matches"
+  },
+  "gate": [],
+  "id": "measure-alignment",
+  "keywords": [
+    "alignment",
+    "misaligned",
+    "not lined up",
+    "crooked layout",
+    "left edge",
+    "pixel offset",
+    "off by a few pixels",
+    "css layout check"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a full design review of a page",
+      "use": null
+    },
+    {
+      "text": "comparing a build with a design file",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "96444426"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Read-only console snippet that measures text edges. Use when things on a page do not line up.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Alignment probe",
+  "use_when": [
+    "someone says headings, text or buttons on a page do not line up or look a few pixels off",
+    "you need to find which elements break the left or right edge of a web layout",
+    "you want to check with numbers that a section is aligned, not by looking at a screenshot"
+  ],
+  "version": 1
+}

@@ -19,13 +19,14 @@ const vocab = { stack: ["react", "nextjs", "web"], field: ["web", "writing"] };
 const bundle = (id, weights, min, over = {}) => ({ id, fit: { stack: [], field: [] }, detect: { weights, min }, members: [{ id: `${id}-one`, why: "one" }], status: "accepted", ...over });
 const ids = (ranked) => ranked.map((r) => r.bundle.id);
 
-test("the catalog holds the default bundle and two stack bundles, each within the bundle rules", () => {
-  assert.deepEqual(catalog.bundles.map((b) => b.id), ["backend", DEFAULT_BUNDLE, "frontend"]);
+test("the catalog holds the default bundle and the stack bundles, each within the bundle rules", () => {
+  const byId = new Map(catalog.bundles.map((b) => [b.id, b]));
+  for (const id of [DEFAULT_BUNDLE, "backend", "frontend"]) assert.ok(byId.has(id), id);
   for (const b of catalog.bundles) for (const m of b.members) assert.ok(catalog.items.has(m.id), `${b.id}: ${m.id} is in catalog/items`);
   const own = new Set(catalog.bundles.map((b) => b.id));
   assert.deepEqual(check(CATALOG_DIR).filter((f) => own.has(f.id) && f.severity !== "warn"), []);
-  // The two stack bundles share nothing with each other.
-  const [back, , front] = catalog.bundles.map((b) => b.members.map((m) => m.id));
+  // The two first stack bundles share nothing with each other.
+  const [back, front] = ["backend", "frontend"].map((id) => byId.get(id).members.map((m) => m.id));
   assert.deepEqual(back.filter((id) => front.includes(id)), []);
 });
 
@@ -104,7 +105,7 @@ test("a recommendation lists members, up to 12 items grouped by category, and th
   const out = recommend(facts([stack("nextjs"), stack("react"), stack("rest")], [field("web")]), catalog);
   assert.deepEqual(Object.keys(out), ["schema", "catalogVersion", "treeSha", "facts", "bundles", "items", "listingCost"]);
   assert.match(out.treeSha, /^[0-9a-f]{64}$/);
-  assert.deepEqual(out.bundles.map((b) => b.id), [DEFAULT_BUNDLE, "frontend", "backend"]);
+  assert.deepEqual(out.bundles.map((b) => b.id), [DEFAULT_BUNDLE, "frontend", "web-nextjs-react"]);
   const figma = out.bundles[1].members.find((m) => m.id === "figma-page");
   assert.deepEqual(figma, { id: "figma-page", kind: "preset", delivery: "typed", why: "turn a design file into a page", optional: true });
   assert.equal(out.items.length, 12);

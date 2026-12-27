@@ -1,0 +1,12 @@
+{"schema": 1, "item": "channel-router", "cases": [
+  {"id": "f1", "q": "I want one entry file for our email work that sends each kind of request to the right playbook.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Every time someone asks for help with paid social the assistant picks the wrong guide, we need a single front door.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Put together the whole bundle of ready material we need to start posting on a new platform.", "expect": "not", "style": "near-miss", "competitor": "channel-pack"},
+  {"id": "f3", "q": "Set up a dispatcher for a marketing medium that reads the ask and points to the matching procedure.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Put the pieces we already chose for next quarter into one table with dates and owners, in order.", "expect": "not", "style": "near-miss", "competitor": "content-calendar"},
+  {"id": "f4", "q": "Help me organise the several SEO helpers we have so any request lands on exactly one of them.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Which animation library or video toolkit should handle this motion graphics request?", "expect": "not", "style": "near-miss", "competitor": "toolkit-routing"},
+  {"id": "f5", "q": "marketing medium dispatcher template", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay so for the newsletter side can you make me a little map that says if they ask this go there", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Schedule and write this week's posts for our social accounts.", "expect": "not", "style": "near-miss", "competitor": "social-week"}
+]}

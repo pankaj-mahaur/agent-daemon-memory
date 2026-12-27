@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "branch-policy-card",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Give me a one page card stating the branch policy for this repo.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Which branching model should we pick, trunk based or git flow, and how should commits be shaped?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "git-branching-and-commits"
+  },
+  {
+   "id": "f2",
+   "q": "I want every contributor and agent to know which branch to start from and where changes may land.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n2",
+   "q": "Set local git hooks that stop mistakes before a commit goes in.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "git-hooks-starter"
+  },
+  {
+   "id": "f3",
+   "q": "Write down our rules for which branches are protected and how work reaches the main line, as a fill-in sheet.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "My feature branch has fallen far behind the shared one, bring it up to date safely.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "merge-branch-safely"
+  },
+  {
+   "id": "f4",
+   "q": "A short form we can complete once that records base branch, naming pattern and merge method for this project.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Take this change from a fresh branch all the way to a merged pull request, others push to this repo.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "shared-repo-change"
+  },
+  {
+   "id": "f5",
+   "q": "Nobody here agrees on where feature work forks from or who may merge it, capture that in one filled-in note.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Make sure any commit, merge or history rewrite waits for my yes.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "git-write-gates"
+  },
+  {
+   "id": "f6",
+   "q": "New people keep opening pull requests against the wrong branch because nothing in the repo says which one to use.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "Several pull requests are ready, land them one after another and stop if one goes red.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "merge-train"
+  },
+  {
+   "id": "f7",
+   "q": "Hotfixes land in odd places since we never recorded what each long-lived branch is for.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n7",
+   "q": "Make a card listing where each kind of project record lives, like notes and handoffs.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "record-layout-card"
+  },
+  {
+   "id": "f8",
+   "q": "branch policy template",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n8",
+   "q": "Clean up merged worktrees and check how many are still open.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "worktree-lifecycle"
+  },
+  {
+   "id": "f9",
+   "q": "uh can you make me that little card thing where we fill in which branch is for what in our repository",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n9",
+   "q": "Sort the open issues and pull requests into clear states, the queue is a mess.",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "issue-triage"
+  },
+  {
+   "id": "f10",
+   "q": "Fill in a branch rules card for a project with dev, staging and main.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Tell users what is new in the version we are about to ship.",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "write-release-notes"
+  }
+ ]
+}

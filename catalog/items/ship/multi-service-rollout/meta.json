@@ -1,0 +1,81 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a job payload on a queue changes or an API and its worker deploy together. Which side ships first, how long to keep the old message version, rollback, and when a replay is unsafe.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "multi-service-rollout",
+  "keywords": [
+    "job queue",
+    "job payload",
+    "worker",
+    "deploy order",
+    "producer",
+    "consumer",
+    "message version",
+    "rename field",
+    "backward compatibility",
+    "rollback"
+  ],
+  "kind": "learning",
+  "not_for": [
+    {
+      "text": "a plain single-service deploy",
+      "use": "ship-it"
+    }
+  ],
+  "parent": "deploy-safely",
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "84443e3e"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "deploy",
+  "summary": "Lessons on changing job payloads between an app and its queue worker. Use when both ship.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Multi-service rollout",
+  "use_when": [
+    "a job payload field on a queue is added, renamed or removed",
+    "an API and its queue worker are deployed together",
+    "a queue worker has to be rolled back while jobs wait",
+    "support for an old message version is about to be removed"
+  ],
+  "version": 1
+}

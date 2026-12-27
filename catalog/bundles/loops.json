@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "loops",
+  "title": "Loops",
+  "summary": "Repeat until done: plan critique, review and fix rounds, work split across agents, saved state and stops for unattended runs.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "software"
+    ]
+  },
+  "members": [
+    {
+      "id": "plan-loop",
+      "why": "have fresh reviewers attack the plan"
+    },
+    {
+      "id": "delegation-brief",
+      "why": "the brief each worker gets",
+      "on_demand": true
+    },
+    {
+      "id": "wave-dispatch",
+      "why": "who does what before launch",
+      "on_demand": true
+    },
+    {
+      "id": "lanes",
+      "why": "one branch per agent, then merge"
+    },
+    {
+      "id": "loop-state",
+      "why": "contract, queue, log and end rule of a run",
+      "on_demand": true
+    },
+    {
+      "id": "nudge-loop",
+      "why": "fix a visual problem one note at a time",
+      "on_demand": true
+    },
+    {
+      "id": "cleanup-pass",
+      "why": "tidy fresh code after a round",
+      "on_demand": true
+    },
+    {
+      "id": "review-verify-fix",
+      "why": "audit files and fix only what holds up"
+    },
+    {
+      "id": "claim-breaker",
+      "why": "try to disprove a claim first",
+      "on_demand": true
+    },
+    {
+      "id": "review-until-dry",
+      "why": "review and fix until nothing is found"
+    },
+    {
+      "id": "unattended-run-checklist",
+      "why": "checks before an unwatched run",
+      "on_demand": true
+    },
+    {
+      "id": "long-run-continuity",
+      "why": "resume after a break",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

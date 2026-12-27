@@ -1,0 +1,82 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when AI would clone a voice, swap or animate a face, or invent a presenter, reviewer or realistic scene. Says if it is allowed, whose permission is needed and how to tell viewers it is AI.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "synthetic-media-disclosure-and-consent",
+  "keywords": [
+    "consent to clone a voice",
+    "use someone's face",
+    "say it is ai",
+    "label ai content",
+    "deepfake",
+    "ai disclosure",
+    "fake testimonial",
+    "likeness permission",
+    "ai presenter",
+    "dubbing a real speaker"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b3e6c822"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-safety",
+  "summary": "Permission and AI labels for cloned voices and faces. Use when AI media looks real.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Synthetic media: disclosure and consent",
+  "use_when": [
+    "you want to clone someone's voice or put a real person's face or photo into an AI video and need to know if that is okay",
+    "an advert or promo uses an AI presenter, actor or testimonial that viewers could take for a real customer",
+    "someone asks whether to tell people that a posted picture, voice or video was made by AI",
+    "you want to make a real person say or do something they never did, and ask whether it is legal or fair"
+  ],
+  "version": 1
+}

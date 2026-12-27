@@ -1,0 +1,97 @@
+{
+  "also": [],
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a diff or change must be reviewed and fixed again and again until it is clean, or each fix brings a new problem that the next look catches. Fresh reviewers, proven findings, fixes at the cause, capped rounds.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "review-until-dry",
+  "keywords": [
+    "review loop",
+    "review until clean",
+    "fix and re-review",
+    "review rounds",
+    "new findings after each fix",
+    "fix introduces another bug",
+    "fresh reviewer",
+    "keep reviewing",
+    "converge",
+    "fix findings"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "subagents",
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "attacking a written plan",
+      "use": "plan-loop"
+    },
+    {
+      "text": "auditing a wide surface for parity or hardening",
+      "use": "review-verify-fix"
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "cdd3fc8c"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "loops",
+  "summary": "Review, fix and review again until a change is clean. Use when one pass is not enough.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Review until dry",
+  "use_when": [
+    "you want a change reviewed and fixed repeatedly until nothing serious is left before commit",
+    "each fix after review introduces another problem that the next look finds",
+    "review comments keep coming back round after round on the same diff"
+  ],
+  "version": 1
+}

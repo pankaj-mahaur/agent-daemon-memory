@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "panel-review",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Have several reviewers with different angles look at this change and score it",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Go through the checkout page properly, find the bugs and fix the ones I approve",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f2",
+   "q": "I want to hear how a support person, a security lead and a brand new customer would each react to this pricing page",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "A reviewer says this function leaks a connection, check whether that claim is actually true",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "refuter"
+  },
+  {
+   "id": "f3",
+   "q": "Put together a small team of specialist roles and have each one say what worries them about our launch plan",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Dig into the new export feature for bugs and then patch them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f4",
+   "q": "The last review buried me in tiny nitpicks and false alarms, I need something more trustworthy",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "I have one finding about a race condition, try to knock it down",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "refuter"
+  },
+  {
+   "id": "f5",
+   "q": "One reader keeps missing things because they only ever look at it one way",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "Check this section of the app for defects grouped by cause, then repair them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f6",
+   "q": "I want a scored verdict on this research write-up covering accuracy, risk and readability",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n6",
+   "q": "Is this single security finding real or a false positive",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "refuter"
+  },
+  {
+   "id": "f7",
+   "q": "multi-lens scoring of this proposal",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "My teammate added a settings screen, hunt it for bugs and fix what I pick",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f8",
+   "q": "okay so can you like get a handful of reviewers each with their own focus to go over this runbook",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "Someone claims the retry logic double charges customers, verify just that point",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "refuter"
+  },
+  {
+   "id": "f9",
+   "q": "Run a jury of specialists over the marketing copy and tell me where they agree",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n9",
+   "q": "Do a thorough bug hunt on the login flow and fix the problems",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "deep-review"
+  },
+  {
+   "id": "f10",
+   "q": "Ask my architect, code reviewer and tester agents for their take on this migration proposal and merge the answers",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "Test this one claim before I act on it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "refuter"
+  }
+ ]
+}

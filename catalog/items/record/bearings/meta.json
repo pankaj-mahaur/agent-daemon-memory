@@ -1,14 +1,43 @@
 {
-  "schema": 1,
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[trigger] Clearer search words; section headings renamed and some sentences reworded; same steps and stops.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-22",
+  "delivery": "typed",
+  "description": "Use for a repo memory refresh: what was done, the plan when you stopped and what is next, a mid-session status table, or a clean close, read from the tree and notes; it starts nothing. Typed only.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "bearings",
+  "keywords": [
+    "summarise current state",
+    "plan when we stopped",
+    "refresh my memory",
+    "picking this up again",
+    "where did we leave off",
+    "what is next today",
+    "where are we",
+    "session status table",
+    "accurate picture first",
+    "pack up for today",
+    "write the handoff"
+  ],
   "kind": "preset",
-  "title": "Bearings",
-  "summary": "Recap where the work stands and name the next step. Use when a session starts or resumes.",
-  "description": "Get your bearings in a session: a short recap at the start, a where-are-we table in the middle, a clean close at the end. Reads the tree and the notes, starts nothing. Typed only.",
-  "use_when": [
-    "a session starts or resumes after a gap",
-    "you want a where-are-we table in the middle of a session",
-    "you are picking work up again and need an accurate picture of its current state before going on"
+  "needs": [
+    "git"
   ],
   "not_for": [
     {
@@ -18,54 +47,53 @@
     {
       "text": "closing the work",
       "use": "wrap-up"
+    },
+    {
+      "text": "a return after weeks to commits you do not recognise",
+      "use": "catch-up"
+    },
+    {
+      "text": "a state file for one task that runs over days",
+      "use": "long-run-continuity"
     }
   ],
-  "keywords": ["where were we", "resume", "catch up", "recap", "orient", "session start", "lost track", "back after a break", "where are we", "remind me", "overview table"],
-  "category": "record",
-  "sub": "sessions",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "define"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "git"
-  ],
-  "delivery": "typed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
+    "ideas_only": "unverified",
     "license": "MIT",
     "lineage": [
       "6879d866"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "sessions",
+  "summary": "Summarise the current state and last plan of your work. Use when you start or stop a session.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Session bearings",
+  "use_when": [
+    "you are picking the work up again and want the current state summarised before going on",
+    "you ask what the plan was when you stopped last time and what comes next",
+    "mid-session you ask where are we, what is left or what was used",
+    "you are done for today and want the tree, running processes and handoff checked"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

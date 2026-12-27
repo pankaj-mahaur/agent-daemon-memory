@@ -1,0 +1,103 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a project needs a short list of catalog items picked to match its real stack. Proposes at most 12 with evidence, lists what was left out, and installs nothing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "kit",
+  "keywords": [
+    "which items",
+    "starter set",
+    "recommend skills",
+    "stack fit",
+    "select catalog items",
+    "trim the set",
+    "unused items"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "capability-audit"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "auditing tool servers, connectors and hooks",
+      "use": "capability-audit"
+    },
+    {
+      "text": "installing or looking up items already named",
+      "use": null
+    },
+    {
+      "text": "writing project-specific artefacts",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "771a3d94"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "capability-audit",
+      "note": "use when the question is what the host, tools and connectors can do"
+    },
+    {
+      "id": "adapt",
+      "note": "use when you do not yet know which way to adapt a project"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "find",
+  "summary": "Choose a small starter set of catalog items for a project. Use when the stack is new or changed. Not for tool audits, use capability-audit.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Kit",
+  "use_when": [
+    "a project study is done and you want to know which items to use",
+    "you want a short list or starter set for one project instead of the whole library",
+    "installed items or suggestions belong to unused languages or the wrong stack",
+    "the stack or field changed and the current selection no longer fits"
+  ],
+  "version": 1
+}

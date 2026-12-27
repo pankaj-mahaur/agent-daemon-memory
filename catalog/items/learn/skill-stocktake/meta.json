@@ -1,0 +1,94 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want to audit installed skills and decide which are worth keeping, and which to improve, update, merge or retire. Judges each one and gives a verdict with its reason.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "skill-stocktake",
+  "keywords": [
+    "audit skills",
+    "review my skills",
+    "judge skills",
+    "worth keeping",
+    "deserve to stay",
+    "smaller collection",
+    "unused skills",
+    "outdated skills",
+    "retire skill",
+    "keep or remove",
+    "clean up skills",
+    "verdict"
+  ],
+  "kind": "skill",
+  "links": {},
+  "not_for": [
+    {
+      "text": "fixing one broken skill",
+      "use": null
+    },
+    {
+      "text": "only finding colliding descriptions",
+      "use": null
+    },
+    {
+      "text": "measuring context cost",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9c1de761"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-health",
+  "summary": "Audit installed skills: what to keep or remove. Use when clearing out your skills.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill stocktake",
+  "use_when": [
+    "you added a batch or pack of skills and want to know which deserve to stay",
+    "you no longer know what each installed skill is for or whether it is still useful",
+    "you want a smaller collection where every entry has a reason to be there",
+    "a monthly clean-up or review of installed skills is due"
+  ],
+  "version": 1
+}

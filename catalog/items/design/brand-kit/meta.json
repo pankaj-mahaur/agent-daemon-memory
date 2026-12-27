@@ -1,0 +1,95 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a new product needs a brand identity from a brief: directions to pick from, a tested palette, type, voice, a guidelines document, tokens and an asset list, with stops for your choices.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "brand-kit",
+  "keywords": [
+    "brand identity",
+    "brand kit",
+    "visual identity",
+    "brand from a brief",
+    "palette and fonts",
+    "new product branding"
+  ],
+  "kind": "preset",
+  "links": {
+    "pairs_with": [
+      "brand-guidelines",
+      "logo-direction",
+      "voice-profile"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "one logo concept only",
+      "use": "logo-direction"
+    },
+    {
+      "text": "token or theme code only",
+      "use": null
+    },
+    {
+      "text": "working out how someone already writes",
+      "use": "voice-profile"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "a30b476e"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "brand-and-identity",
+  "summary": "Brief to brand identity, guidelines and tokens. Use when a new product needs a brand.",
+  "tags": {
+    "field": [
+      "design",
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Brand kit",
+  "use_when": [
+    "a new product needs a brand identity built from a brief",
+    "guidelines, colours, fonts and voice are needed together",
+    "scattered colours and fonts need one written source"
+  ],
+  "version": 1
+}

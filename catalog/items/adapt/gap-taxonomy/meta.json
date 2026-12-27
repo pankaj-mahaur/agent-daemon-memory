@@ -1,0 +1,90 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when you have found something missing or broken in a project's agent setup and need to name its class, the artifact that closes it and how severe it is.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "gap-taxonomy",
+  "keywords": [
+    "gap classes",
+    "gap types",
+    "severity",
+    "missing rule",
+    "stale docs",
+    "missing check",
+    "skill budget",
+    "how to close a gap",
+    "classify a finding",
+    "detection hints"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "searching a setup for missing skills, hooks and tools",
+      "use": "capability-audit"
+    },
+    {
+      "text": "recording gaps and their decisions",
+      "use": "gap-register"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "0a994e76"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "Fourteen kinds of gap in a project's agent setup, with how to spot, close and rank each. Use when naming a gap.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Gap classes",
+  "use_when": [
+    "a review found a weakness in the setup and you cannot say what kind it is",
+    "you need to choose between a rule, a skill, a check and a doc for one gap",
+    "a gap list needs consistent severity across rows"
+  ],
+  "version": 1
+}

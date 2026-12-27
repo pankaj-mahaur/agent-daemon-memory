@@ -4,10 +4,11 @@ A library of skills, workflows, presets, templates, rules and lessons that you s
 one at a time. Nothing in it is run for you: an item is text you read, or a file that you install.
 
 Status: in development, beta from 3.6.0 with no promises. The catalog needs 3.6.0 or later. `catalog/`
-holds the 36 content pack items. None is reviewed yet, so a release built today lists and finds nothing.
+holds 689 items and 66 bundles; 36 of the items have the ids of the content pack items and a newer text.
+While an item or a bundle is `proposed`, a release lists and finds nothing of it.
 
 The first part of this page is for using the catalog, the part from [Source and build](#source-and-build)
-on for maintaining it.
+on for maintaining it. [Thanks](#thanks) names public work whose ideas some items share.
 
 ## Find and read
 
@@ -482,3 +483,13 @@ the text splits it with such a joiner.
 `test/fixtures/catalog/bad.mjs` holds a bad fixture per rule and per further condition of a rule, and
 `node scripts/catalog-rules-mutation.mjs` breaks each in a copy to see its fixture notice. Canary renders of an invented item of each kind are
 under `test/golden/catalog/` (`AD_UPDATE_GOLDEN=1` rewrites them).
+
+## Thanks
+
+Some items of the catalog share ideas with public work, and we thank the people behind it:
+[coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills),
+[mattpocock/skills](https://github.com/mattpocock/skills) and
+[affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code), all three under the MIT licence, and
+Anthropic's engineering article
+[Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents).
+This paragraph is kept by hand; the [catalog credits](catalog-credits.md) are generated from the items.

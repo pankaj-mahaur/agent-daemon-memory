@@ -1,0 +1,96 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a UI change needs clicking through in a real browser before release: does it work on screen, on phone widths and by keyboard, ending in evidence and a ship verdict.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "LCP, INP and CLS good thresholds",
+        "url": "https://web.dev/articles/vitals"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "browser-qa-pass",
+  "keywords": [
+    "browser qa",
+    "smoke test",
+    "click through the change",
+    "does it work on screen",
+    "responsive check",
+    "keyboard pass",
+    "ship verdict"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "wandering through the product to find unexpected problems",
+      "use": "explore-qa"
+    },
+    {
+      "text": "one console check on a single page",
+      "use": "browser-probe-snippets"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "837352ac"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "browser-and-real-user",
+  "summary": "Try a UI change in a real browser before release, ending in a verdict. Use when untested.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Browser QA pass",
+  "use_when": [
+    "tests are green but nobody has opened the page and clicked the new modal, button or form",
+    "someone should click through a front-end change in a real browser",
+    "someone asks whether a change really works on screen, including on a narrow phone width",
+    "a permissions or data write change must be checked on screen, such as whether a viewer account is blocked"
+  ],
+  "version": 1
+}

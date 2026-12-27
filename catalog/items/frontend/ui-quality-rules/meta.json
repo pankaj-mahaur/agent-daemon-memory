@@ -1,0 +1,100 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want a minimum bar for UI changes written into a project: consistent design tokens, screen sizes, empty, loading and error states, real copy, demo data and safe text.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "ui-quality-rules",
+  "keywords": [
+    "ui rules",
+    "ui standards",
+    "baseline",
+    "minimum bar",
+    "front end consistency",
+    "design tokens",
+    "empty states",
+    "loading states",
+    "demo data",
+    "placeholder text",
+    "accessibility",
+    "keyboard focus"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "animation and reduced-motion implementation",
+      "use": "motion-rules"
+    },
+    {
+      "text": "reviewing one finished screen or building a new one",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "89460eca"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "motion-rules",
+      "note": "use for animation code, hydration and reduced-motion detail when building movement"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "Baseline interface rules every web change must meet. Use when setting UI standards. Not for animation code, use motion-rules.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "UI quality rules",
+  "use_when": [
+    "you want a baseline for interface work, so the front end stays consistent as more people add pages",
+    "screens built by a person or an assistant keep leaving out empty, loading or error states",
+    "you need the rule on one-off style values, tokens, demo data, placeholder copy or translated strings"
+  ],
+  "version": 1
+}

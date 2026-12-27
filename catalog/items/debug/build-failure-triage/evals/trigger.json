@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "item": "build-failure-triage",
+ "cases": [
+  {"id": "f1", "q": "npm run build is failing on my laptop, here's the output", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "it built fine yesterday, after git pull it doesn't compile anymore", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "pip install blows up with a wheel error", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "tsc is throwing 40 type errors since I upgraded", "expect": "find", "style": "direct"},
+  {"id": "f5", "q": "new machine and the project won't install", "expect": "find", "style": "goal"},
+  {"id": "f6", "q": "cargo build: linker 'cc' not found", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "Module not found: Error: Can't resolve './config'  -- help", "expect": "find", "style": "paraphrase"},
+  {"id": "f8", "q": "gradle sync failed after the OS update, pasting the log", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "okay so um why is this build failing, I've pasted the error below", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "typecheck broke after bumping the framework version", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "the build passes locally but the CI job is red", "expect": "not", "style": "near-miss", "competitor": "green-pr"},
+  {"id": "n2", "q": "this test fails randomly, same code", "expect": "not", "style": "near-miss", "competitor": "flake-hunt"},
+  {"id": "n3", "q": "the app starts but the page is blank and the console shows an error", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n4", "q": "set up a CI pipeline that builds and caches dependencies", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n5", "q": "the API returns 500 on login in the running server", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n6", "q": "a unit test assertion fails every time after my logic change", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n7", "q": "make the production bundle smaller, the build takes too long", "expect": "not", "style": "near-miss", "competitor": "bundle-size-budget"},
+  {"id": "n8", "q": "the docker container on the server keeps restarting", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+  {"id": "n9", "q": "write a README for this project", "expect": "not", "style": "direct", "competitor": "write-doc"},
+  {"id": "n10", "q": "what is the difference between rebase and merge", "expect": "not", "style": "direct", "competitor": "git-branching-and-commits"}
+ ]
+}

@@ -1,0 +1,85 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when marketing and sales disagree on lead stages: entry and exit rules, owners, MQL to SQL hand-off time limits, rejection reason codes and recycling.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop anything that no longer holds"
+  },
+  "id": "lifecycle-definitions",
+  "keywords": [
+    "lifecycle stages",
+    "mql",
+    "sql",
+    "lead scoring",
+    "sales hand-off",
+    "sla",
+    "lead recycling",
+    "pipeline"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "cleaning CRM records, routing or automation",
+      "use": "revops-hygiene"
+    },
+    {
+      "text": "writing the nurture emails",
+      "use": "email-lifecycle"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "3454dbf0"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "lifecycle-and-retention",
+  "summary": "Lead stages with entry, exit, owner and hand-off time limits. Use when marketing and sales define a qualified lead.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Lead lifecycle stage definitions",
+  "use_when": [
+    "marketing and sales disagree on what a qualified lead is",
+    "setting up pipeline stages in a CRM",
+    "writing a hand-off agreement with response times and rejection reasons"
+  ],
+  "version": 1
+}

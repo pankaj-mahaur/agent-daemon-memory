@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "item": "ad-campaign",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Help me plan a paid campaign for our new booking app with a monthly budget of two thousand.",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Our signups from ads cost three times what they did in spring, here is the exported spreadsheet.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "split ad budget across channels",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f4",
+   "q": "I want to get more trial users by paying for traffic without burning money on the wrong setup.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "People see our promoted posts again and again and hardly anyone clicks now.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "We have no customers yet, which marketing approaches should we even try first?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tactic-picker"
+  },
+  {
+   "id": "f6",
+   "q": "um so we're running these google ads and like I need a fresh batch of text to test against the old ones",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n2",
+   "q": "Give me a short list of ways to grow a tiny newsletter that fit a founder with five hours a week.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tactic-picker"
+  },
+  {
+   "id": "f7",
+   "q": "Is it even worth putting money into ads for a product like ours, and how would we structure it?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Not sure whether to do content, partnerships or events this quarter, help me choose.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tactic-picker"
+  }
+ ]
+}

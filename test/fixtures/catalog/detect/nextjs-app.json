@@ -13,6 +13,6 @@
     "unconfirmed": [],
     "monorepo": false,
     "host": [],
-    "bundles": ["core-discipline","frontend"]
+    "bundles": ["core-discipline", "frontend", "web-nextjs-react"]
   }
 }

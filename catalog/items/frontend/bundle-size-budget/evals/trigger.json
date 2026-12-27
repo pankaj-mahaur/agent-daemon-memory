@@ -1,0 +1,14 @@
+{"schema": 1, "item": "bundle-size-budget", "cases": [
+  {"id": "f1", "q": "Our landing route downloads nearly a megabyte of script and phones take ages to become usable.", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "I want a fixed ceiling on how much JavaScript each page may send, with a pass or fail rule for reviews.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Set a bundle budget for this frontend and tell me how to measure it.", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "Before I add this charting package to the client, help me decide whether its weight is acceptable.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Do a full performance pass on the site: images, fonts, layout shifts and load metrics.", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f5", "q": "client JS too heavy", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Check our dependencies for known vulnerabilities, stale versions and licence problems.", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+  {"id": "f6", "q": "so the build output says the first load chunk grew again and I want a limit that stops it creeping up", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "The API endpoint takes two seconds; show me how to find where that time is spent.", "expect": "not", "style": "near-miss", "competitor": "perf-profiling-method"},
+  {"id": "f7", "q": "Which parts should be loaded lazily so the initial download stays under the limit we agreed?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "My scroll animations stutter on a mid range phone, what rules keep them smooth?", "expect": "not", "style": "near-miss", "competitor": "web-animation-perf-rules"},
+  {"id": "n5", "q": "Record the current build time and memory use so we can compare after the upgrade.", "expect": "not", "style": "goal", "competitor": "perf-baseline"}
+]}

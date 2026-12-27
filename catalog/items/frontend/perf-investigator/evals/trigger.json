@@ -1,0 +1,14 @@
+{"schema": 1, "item": "perf-investigator", "cases": [
+  {"id": "f1", "q": "Find out why clicking the filter button freezes the page for half a second", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Our list endpoint gets slower as the table grows, check the database query", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"},
+  {"id": "f2", "q": "Typing in the search box lags and I have long animation frame entries to show you.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "The whole test suite takes twice as long since last week's upgrade, find what changed", "expect": "not", "style": "near-miss", "competitor": "perf-regression-diagnosis"},
+  {"id": "f3", "q": "I want one concrete change that makes this slow dropdown open feel instant, without you editing anything", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Keep measuring and fixing until the home page load hits our target number", "expect": "not", "style": "near-miss", "competitor": "perf-loop"},
+  {"id": "f4", "q": "Trace which script made that single frame stall after I press save", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Before I touch anything, capture current timings so we can compare afterwards", "expect": "not", "style": "near-miss", "competitor": "perf-baseline"},
+  {"id": "f5", "q": "why is this click janky", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "The canvas effect drops frames while scrolling, go through the whole page and fix it", "expect": "not", "style": "near-miss", "competitor": "web-perf-pass"},
+  {"id": "f6", "q": "um when I open the side panel it kind of hangs can you look at what is blocking it", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "Set a limit on how big our JavaScript download may get and fail the build above it", "expect": "not", "style": "near-miss", "competitor": "bundle-size-budget"}
+]}

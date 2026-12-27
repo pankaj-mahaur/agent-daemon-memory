@@ -1,0 +1,14 @@
+{"schema": 1, "item": "adr", "cases": [
+  {"id": "f1", "q": "Create an architecture decision record for our choice of message queue.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Help me work out which stack to use by grilling me with questions first.", "expect": "not", "style": "near-miss", "competitor": "stack-decision-grill"},
+  {"id": "f2", "q": "Six months from now someone should be able to see why we chose this and when to revisit it.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Give me a numbered file layout for noting a technical choice, its alternatives and the consequences.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Compare these four hosting options in a weighted table so I can pick one.", "expect": "not", "style": "near-miss", "competitor": "option-matrix"},
+  {"id": "f4", "q": "We keep arguing the same database question again because nobody remembers why it was settled.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Prepare a bundle of open questions with recommendations for the leadership to sign off.", "expect": "not", "style": "near-miss", "competitor": "decision-pack"},
+  {"id": "f5", "q": "technical choice write-up file", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "okay we just decided to go with server rendering can you write that down properly with the other options we looked at", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Review the overall structure of this codebase and point out the weak spots.", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+  {"id": "f7", "q": "I need to put on file the context, what we picked, and what would make us reopen it.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Leave notes so the next session can continue this half-finished migration.", "expect": "not", "style": "direct", "competitor": "handoff-notes"}
+]}

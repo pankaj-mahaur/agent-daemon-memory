@@ -1,0 +1,14 @@
+{"schema": 1, "item": "pricing-models", "cases": [
+  {"id": "f1", "q": "Should we charge per seat, per usage or a flat fee for our new tool?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I have not picked any numbers yet. What are the ways a software product can bill people?", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "We already have three paid plans and conversion is weak. Audit what each holds, the unit and the amounts against evidence.", "expect": "not", "style": "near-miss", "competitor": "pricing-review"},
+  {"id": "f3", "q": "Small teams love us but big customers pay the same as they do although they use far more.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "A customer clicked cancel. What offers and questions should the exit screen show before they leave?", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "f4", "q": "I want to choose what unit we bill so that revenue grows as customers get more value.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "freemium or free trial", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Design a way for existing users to bring friends, with rewards, a budget and abuse limits set before launch.", "expect": "not", "style": "near-miss", "competitor": "community-referral"},
+  {"id": "f6", "q": "so for the marketplace thing do we take a cut of each sale or like a monthly subscription how do i even decide", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "How do I separate what goes into each tier from what gets metered and from the actual amount?", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "What order should the sections of our pricing page go in, and what headline should sit on top?", "expect": "not", "style": "near-miss", "competitor": "cro-surface-page-types"},
+  {"id": "f8", "q": "Options for charging for an API product.", "expect": "find", "style": "direct"}
+]}

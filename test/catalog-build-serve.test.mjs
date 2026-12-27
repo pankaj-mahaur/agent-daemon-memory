@@ -120,7 +120,7 @@ test("a few of the repo's own items, once reviewed, are found by the command and
     ["bulk replace across files with a script", "safe-scripted-edits"],
     ["commit message and branch conventions before a push", "git-etiquette"],
     ["final review before commit or merge", "final-review"],
-    ["the change is done and the project documents are behind it", "docs-update"],
+    ["a setting changed and the written reference still says the old thing", "docs-update"],
     ["clear leftover worktrees branches and caches", "tidy"],
   ]) {
     const found = await run(["find", ...query.split(" ")]);

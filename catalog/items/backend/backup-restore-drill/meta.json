@@ -1,0 +1,85 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a backup has to be proven usable: before trusting it, on a regular drill, or after the backup job changed. A checklist that restores into a scratch target and compares the data.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "backup-restore-drill",
+  "keywords": [
+    "restore test",
+    "backup verification",
+    "recovery drill",
+    "pg_restore",
+    "scratch database",
+    "data loss window"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "taking a backup just before a risky change",
+      "use": "backup-before-change"
+    },
+    {
+      "text": "changing a database schema",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "cebeaf1d"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Checklist that proves a backup by restoring it into scratch. Use when a backup is untested.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Backup restore drill",
+  "use_when": [
+    "you have scheduled backups and nobody has restored one",
+    "a periodic recovery drill is due, or the backup job, engine version or storage changed",
+    "you need to know how long a restore takes and how much data would be lost"
+  ],
+  "version": 1
+}

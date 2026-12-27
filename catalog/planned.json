@@ -1,4 +1,233 @@
 {
   "schema": 1,
-  "items": []
+  "items": [
+    {
+      "id": "a11y-pass",
+      "title": "Accessibility pass"
+    },
+    {
+      "id": "api-design",
+      "title": "API design"
+    },
+    {
+      "id": "behaviour-preservation-proof",
+      "title": "Behaviour preservation proof"
+    },
+    {
+      "id": "bounded-loop",
+      "title": "Bounded loop"
+    },
+    {
+      "id": "catch-up",
+      "title": "Catch up after a gap"
+    },
+    {
+      "id": "claims-hygiene",
+      "title": "Honest public claims"
+    },
+    {
+      "id": "clone-pattern",
+      "title": "Copy the existing pattern"
+    },
+    {
+      "id": "compact-nudge-hook",
+      "title": "Compact nudge hook"
+    },
+    {
+      "id": "copy-first-pass",
+      "title": "First-pass marketing copy"
+    },
+    {
+      "id": "data-analysis",
+      "title": "Data analysis"
+    },
+    {
+      "id": "debug-triage",
+      "title": "Debug triage"
+    },
+    {
+      "id": "decision-pack",
+      "title": "Decision pack"
+    },
+    {
+      "id": "definition-of-done",
+      "title": "Definition of done"
+    },
+    {
+      "id": "deploy-facts",
+      "title": "Write down where a project runs and how to release it"
+    },
+    {
+      "id": "deploy-safely",
+      "title": "Deploy to production without breaking the site"
+    },
+    {
+      "id": "docs-audit",
+      "title": "Full documentation audit"
+    },
+    {
+      "id": "evidence-status-words",
+      "title": "Status words for done, tested or assumed"
+    },
+    {
+      "id": "fanout-rules",
+      "title": "Running agents in parallel"
+    },
+    {
+      "id": "field-retro",
+      "title": "Creative work retro"
+    },
+    {
+      "id": "findings-ledger",
+      "title": "Findings ledger"
+    },
+    {
+      "id": "guard-recipes",
+      "title": "Guard recipes"
+    },
+    {
+      "id": "image-campaign",
+      "title": "Matching campaign images"
+    },
+    {
+      "id": "image-prompt-director",
+      "title": "Image prompt writer"
+    },
+    {
+      "id": "implement-feature",
+      "title": "Implement a feature"
+    },
+    {
+      "id": "incident-log",
+      "title": "Incident log"
+    },
+    {
+      "id": "lane-fence-hook",
+      "title": "Lane fence hook"
+    },
+    {
+      "id": "localize-and-release",
+      "title": "Localize and release a video"
+    },
+    {
+      "id": "media-batch",
+      "title": "Generate several versions or a matching set"
+    },
+    {
+      "id": "mock-audit",
+      "title": "Mock audit"
+    },
+    {
+      "id": "motion-rules",
+      "title": "Web animation rules"
+    },
+    {
+      "id": "no-invented-facts",
+      "title": "No invented facts"
+    },
+    {
+      "id": "perf-profiling-method",
+      "title": "Performance profiling method"
+    },
+    {
+      "id": "perf-regression-diagnosis",
+      "title": "Performance regression diagnosis"
+    },
+    {
+      "id": "phase-handoff",
+      "title": "Phase handoff"
+    },
+    {
+      "id": "pre-push-sync",
+      "title": "Check what a push would send out"
+    },
+    {
+      "id": "prioritization-methods",
+      "title": "Which prioritization method to use"
+    },
+    {
+      "id": "product-shot-series",
+      "title": "Product shot series"
+    },
+    {
+      "id": "programmatic-seo",
+      "title": "Programmatic SEO pages from data"
+    },
+    {
+      "id": "quality-floor-languages",
+      "title": "Coding standards by language"
+    },
+    {
+      "id": "repo-recon-checklist",
+      "title": "Repository recon checklist"
+    },
+    {
+      "id": "route-lesson",
+      "title": "Where to put a lesson"
+    },
+    {
+      "id": "shared-repo-change",
+      "title": "Change in a shared repository"
+    },
+    {
+      "id": "skill-author",
+      "title": "Create or extend a skill from repeated steps"
+    },
+    {
+      "id": "skill-evals",
+      "title": "Test whether a skill works"
+    },
+    {
+      "id": "skill-proposal",
+      "title": "One skill proposal from evidence"
+    },
+    {
+      "id": "study",
+      "title": "Study"
+    },
+    {
+      "id": "study-integrity-checklist",
+      "title": "Check a report's numbers and findings before you share it"
+    },
+    {
+      "id": "traps-data-and-migrations",
+      "title": "Did the migration or database write really work"
+    },
+    {
+      "id": "traps-probing-and-measuring",
+      "title": "Probing and measuring traps"
+    },
+    {
+      "id": "tts-voiceover-craft",
+      "title": "TTS voiceover craft"
+    },
+    {
+      "id": "ugc-ad-from-brief",
+      "title": "UGC-style ad from a brief"
+    },
+    {
+      "id": "ugc-hook-skeletons",
+      "title": "Hooks and script templates for short video ads"
+    },
+    {
+      "id": "ugc-video-director",
+      "title": "UGC video director"
+    },
+    {
+      "id": "ui-context-card",
+      "title": "How the screens of this app are run and reviewed"
+    },
+    {
+      "id": "verification-evidence-rules",
+      "title": "Verification evidence rules"
+    },
+    {
+      "id": "verification-safety-rules",
+      "title": "Verification safety rules"
+    },
+    {
+      "id": "write-doc",
+      "title": "Write a README, how-to or runbook"
+    }
+  ]
 }

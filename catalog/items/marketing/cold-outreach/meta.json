@@ -1,0 +1,92 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when writing a first email or message to a potential customer or other stranger, to introduce yourself, pitch or ask for a call, or when they never replied. Drafts only; sends nothing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "cold-outreach",
+  "keywords": [
+    "cold email",
+    "cold outreach",
+    "potential customer",
+    "introduce my product",
+    "never heard of us",
+    "ask for a short call",
+    "they never replied",
+    "how often to follow up",
+    "first-time message",
+    "prospecting email",
+    "subject line"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "outreach-frameworks"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "emails to your own users",
+      "use": null
+    },
+    {
+      "text": "sales documents and proposals",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "3536be8e"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "paid-and-outbound",
+  "summary": "Write a cold email to someone who does not know you, with follow-ups. Use when reaching out.",
+  "tags": {
+    "field": [
+      "marketing",
+      "sales"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Cold email and first contact",
+  "use_when": [
+    "you want to write a cold email to a potential customer or prospect who has never heard of you",
+    "you want to approach someone you have no connection with and ask for a short call, a meeting or a guest spot",
+    "you need to introduce your product or service to a company that does not know you",
+    "they never replied and you wonder how often to follow up, or your outreach gets no answers"
+  ],
+  "version": 1
+}

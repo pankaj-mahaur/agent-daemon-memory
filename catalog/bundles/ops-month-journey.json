@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "id": "ops-month-journey",
+  "title": "Operations month",
+  "summary": "A monthly pass over tools and routines: what runs, what to keep, weekly recaps, decisions and a monthly pack.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "ops"
+    ]
+  },
+  "members": [
+    {
+      "id": "sop-from-process",
+      "why": "write down a routine for others",
+      "optional": true
+    },
+    {
+      "id": "decision-record",
+      "why": "record what was decided and why"
+    },
+    {
+      "id": "vendor-review",
+      "why": "decide which doubtful tools to keep",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "report-build",
+      "why": "assemble the monthly pack"
+    },
+    {
+      "id": "estate-audit",
+      "why": "list tools and check what runs"
+    },
+    {
+      "id": "periodic-review",
+      "why": "recap each week"
+    },
+    {
+      "id": "spend-guard",
+      "why": "price and cap anything billed by use",
+      "on_demand": true
+    },
+    {
+      "id": "billable-resources-by-provider",
+      "why": "check that dropped tools stop billing",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "estate-audit",
+      "in": "the tools you list",
+      "out": "inventory with proof of what works",
+      "stop": "read-only"
+    },
+    {
+      "n": 2,
+      "member": "vendor-review",
+      "in": "inventory and usage evidence",
+      "out": "keep, replace or drop advice",
+      "stop": "every cut cites usage evidence",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "sop-from-process",
+      "in": "one routine as it is done",
+      "out": "step-by-step procedure",
+      "stop": "someone who does it confirms it",
+      "optional": true
+    },
+    {
+      "n": 4,
+      "member": "periodic-review",
+      "in": "notes and work done",
+      "out": "weekly recaps",
+      "stop": "four weeks are covered"
+    },
+    {
+      "n": 5,
+      "member": "decision-record",
+      "in": "choices made",
+      "out": "decision entries",
+      "stop": "you own the decisions"
+    },
+    {
+      "n": 6,
+      "member": "report-build",
+      "in": "recaps and decisions",
+      "out": "monthly report",
+      "stop": "no live system was changed"
+    }
+  ],
+  "budget": {
+    "listed_chars": 200
+  },
+  "tier": "experimental",
+  "status": "accepted",
+  "version": 1
+}

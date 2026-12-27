@@ -1,0 +1,12 @@
+{"schema": 1, "item": "regex-extractor-hygiene", "cases": [
+  {"id": "f1", "q": "My pattern that pulls preferences out of chat text keeps returning half a sentence.", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "Before I ship this regex that mines phrases from free text, what should I check?", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Should I pull these fields from the repeating lines with a regular expression or a language model?", "expect": "not", "style": "near-miss", "competitor": "extraction-method-pick"},
+  {"id": "f3", "q": "The phrase matcher grabs fragments from the middle of sentences and stores junk.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Our code reads JSON out of model replies and results silently vanish when the format drifts.", "expect": "not", "style": "near-miss", "competitor": "lenient-llm-output-parsing"},
+  {"id": "f4", "q": "I want captured phrases from prose to be whole, meaningful statements and not noise.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "regex capturing garbage fragments", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "This validation pattern hangs the server on a long input string; is it backtracking badly?", "expect": "not", "style": "near-miss", "competitor": "regex-redos-checks"},
+  {"id": "f6", "q": "um the extractor is matching stuff like the word always in the middle of a line and saving it", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Users report a blank screen after login and I have no idea where to start.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"}
+]}

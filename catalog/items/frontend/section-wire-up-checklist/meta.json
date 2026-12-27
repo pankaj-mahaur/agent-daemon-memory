@@ -1,0 +1,93 @@
+{
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you just built a page section, such as FAQ or testimonials, and ask what you forgot before calling it done: menu, anchors, routes, sitemap, tracking, security policy, browser checks.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "section-wire-up-checklist",
+  "keywords": [
+    "new page",
+    "new section",
+    "forgotten steps",
+    "properly connected",
+    "wire up",
+    "menu link",
+    "sitemap",
+    "tracking",
+    "faq section",
+    "testimonials",
+    "done checklist",
+    "content security policy"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "tracking-plan"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "building the section itself",
+      "use": null
+    },
+    {
+      "text": "naming analytics events",
+      "use": "tracking-plan"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9927670b"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-quality",
+  "summary": "What to connect after building a page or section. Use when asking what you forgot.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "New section wire-up checklist",
+  "use_when": [
+    "you just built a section and ask what you are probably forgetting",
+    "an area of a page should be properly connected before it is called done",
+    "a new page or section needs menu, sitemap and tracking updates",
+    "before calling a new section done"
+  ],
+  "version": 1
+}

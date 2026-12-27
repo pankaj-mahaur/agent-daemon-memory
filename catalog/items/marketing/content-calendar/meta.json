@@ -1,0 +1,85 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want to plan which posts and articles go out on which day or week, and who is writing each, in one rolling table kept within the hours you really have.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "content-calendar",
+  "keywords": [
+    "editorial calendar",
+    "posting schedule",
+    "publishing plan",
+    "what to post when",
+    "articles by date",
+    "who is writing each post",
+    "newsletter schedule"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "writing a week of social posts",
+      "use": "social-week"
+    },
+    {
+      "text": "adapting one piece to another platform",
+      "use": "crosspost-adapt"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "4c502082"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "content-and-social",
+  "summary": "One table of which post goes out on which date, and who writes it. Use when planning posts.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "plan",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Content calendar",
+  "use_when": [
+    "you want one sheet that shows which post goes out on which day and who is writing it",
+    "the articles and posts for the coming month or quarter need to be laid out by date",
+    "a publishing schedule must survive between sessions, with an owner and state per piece"
+  ],
+  "version": 1
+}

@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "item": "architecture-review",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "Review how this codebase is structured and tell me where change is hardest.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "n1",
+      "q": "Look over my diff for style problems and bugs before I merge it.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "code-reviewer"
+    },
+    {
+      "id": "f2",
+      "q": "Every small feature forces me to touch eight files and I keep breaking something elsewhere.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n2",
+      "q": "Go ahead and split that two thousand line service into smaller modules, keeping behaviour the same.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "refactor"
+    },
+    {
+      "id": "f3",
+      "q": "Give me a shortlist of structural cleanups ordered by which would pay off the most.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n3",
+      "q": "We settled on event sourcing yesterday, write that choice and its reasons down.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "adr"
+    },
+    {
+      "id": "f4",
+      "q": "I want to know which part of the project to restructure first before we plan next quarter.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n4",
+      "q": "What exactly do we mean by a deep module versus a shallow one?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "architecture-vocabulary"
+    },
+    {
+      "id": "f5",
+      "q": "find refactor candidates",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n5",
+      "q": "Plan how to replace the legacy billing system piece by piece while it stays live.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "strangler-migration"
+    },
+    {
+      "id": "f6",
+      "q": "so um half of this code I cannot even write a test for, can you look around and tell me why and what to change",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n6",
+      "q": "Put the payment provider behind an interface so we can swap it for a fake in tests.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "ports-and-adapters"
+    },
+    {
+      "id": "f7",
+      "q": "The logic is smeared across many tiny wrappers and nothing can be tested on its own.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n7",
+      "q": "I just joined this repo, give me a tour of what lives where.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "recon"
+    },
+    {
+      "id": "f8",
+      "q": "Where are the modules tangled together so badly that they deserve a redesign? Report only, change nothing.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n8",
+      "q": "Our database queries are slow on the dashboard, find out which ones and why.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "query-performance-review"
+    },
+    {
+      "id": "f9",
+      "q": "Assess the design of this project and propose which seams to deepen.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n9",
+      "q": "Check our third-party packages for abandoned or risky ones.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "dependency-audit"
+    },
+    {
+      "id": "f10",
+      "q": "Help me make this application easier to test and to change, starting with a ranked diagnosis.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n10",
+      "q": "I want the whole user interface to pass keyboard and screen reader checks.",
+      "expect": "not",
+      "style": "goal",
+      "competitor": "a11y-pass"
+    },
+    {
+      "id": "f11",
+      "q": "Every small change makes me edit six files and something unrelated still breaks.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f12",
+      "q": "Look over how this project is put together and tell me which parts are worth reshaping first.",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n11",
+      "q": "Go ahead and split this thousand line service into smaller modules while keeping behaviour the same.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "refactor"
+    },
+    {
+      "id": "f13",
+      "q": "Do an architecture review of this repository.",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f14",
+      "q": "worst coupling hotspots",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n12",
+      "q": "We chose a queue over direct calls yesterday, write that decision down with the reasons.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "adr"
+    },
+    {
+      "id": "f15",
+      "q": "Before planning next quarter I want a ranked list of structural cleanups with what each one would buy us.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f16",
+      "q": "I cannot write a test for the billing module without booting half the application.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n13",
+      "q": "Read the diff on my branch and point out bugs and style problems.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "code-reviewer"
+    },
+    {
+      "id": "f17",
+      "q": "so this codebase has gotten really tangled can you figure out where it hurts the most and what we should untangle",
+      "expect": "find",
+      "style": "dictated"
+    }
+  ]
+}

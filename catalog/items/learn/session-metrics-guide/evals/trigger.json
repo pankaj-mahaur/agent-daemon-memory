@@ -1,0 +1,22 @@
+{"schema": 1, "item": "session-metrics-guide", "cases": [
+  {"id": "f1", "q": "What exactly counts as a turn or a session when we measure how I work with the assistant", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "Study my past sessions and tell me what I keep correcting", "expect": "not", "style": "near-miss", "competitor": "session-study"},
+  {"id": "f2", "q": "Show me the definitions for session metrics", "expect": "find", "style": "direct"},
+  {"id": "n2", "q": "Add a dated entry to the project log for what we did today", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f3", "q": "My two usage summaries disagree because each one seems to count sessions differently", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Work out the total revenue from this orders table", "expect": "not", "style": "near-miss", "competitor": "data-analysis"},
+  {"id": "f4", "q": "Which figures about my coding assistant usage are worth tracking and how is each one defined", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "My setup feels bloated, check how much room the skills and tool servers take", "expect": "not", "style": "near-miss", "competitor": "context-budget-audit"},
+  {"id": "f5", "q": "I want to read my own activity numbers without drawing wrong conclusions from them", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "Plan a dashboard of latency and error metrics for our web service", "expect": "not", "style": "near-miss", "competitor": "ops-dashboard-plan"},
+  {"id": "f6", "q": "session stats definitions", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "Decide whether this one skill is still worth keeping", "expect": "not", "style": "near-miss", "competitor": "skill-doctor"},
+  {"id": "f7", "q": "um that report says my friction went up this week what does that number even mean and how much can I trust it", "expect": "find", "style": "dictated"},
+  {"id": "n7", "q": "Turn my usage dataset into a report with charts to share", "expect": "not", "style": "near-miss", "competitor": "report-build"},
+  {"id": "f8", "q": "The tool failure count looks alarming but I suspect some of the logs are simply missing", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Make this correction from today stick for future sessions", "expect": "not", "style": "near-miss", "competitor": "route-lesson"},
+  {"id": "f9", "q": "How should coverage and confidence be stated next to statistics taken from transcripts", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Which chart suits showing drop-off between the steps of a signup funnel", "expect": "not", "style": "near-miss", "competitor": "chart-picker"},
+  {"id": "f10", "q": "Reference for measuring task mix and working rhythm across sessions", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "Find out why people drop off during our signup funnel", "expect": "not", "style": "near-miss", "competitor": "funnel-diagnosis"}
+]}

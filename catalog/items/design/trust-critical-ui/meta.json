@@ -1,0 +1,123 @@
+{
+  "also": [],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] Written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a screen asks people for money, personal details, an ID or consent, or shows health results: design or review it for clear price, honest claims and no pressure.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "criteria 3.3.4, 3.3.7, 3.3.8 and contrast ratios",
+        "url": "https://www.w3.org/TR/WCAG22/"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "2.2",
+        "what": "WCAG"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "trust-critical-ui",
+  "keywords": [
+    "checkout page",
+    "payment screen",
+    "pricing page",
+    "paywall",
+    "cancel subscription",
+    "id upload",
+    "personal details",
+    "asking for consent",
+    "health results",
+    "why we ask",
+    "dark patterns",
+    "users trust the page"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "dark-pattern-guard"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "tricks that push or trap people, like buried cancel or fake countdowns",
+      "use": "dark-pattern-guard"
+    },
+    {
+      "text": "general done checks on a UI change",
+      "use": "ui-delivery-checklist"
+    },
+    {
+      "text": "checking marketing claims",
+      "use": "claims-hygiene"
+    },
+    {
+      "text": "a legal compliance or backend security review",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "117409df"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "ui-delivery-checklist",
+      "note": "use when any UI change needs its general done checks"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "Rules for honest payment, signup, cancel, ID and health screens. Use when designing or reviewing them. Not for general done checks, use ui-delivery-checklist.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Payment, cancel, ID and health screens",
+  "use_when": [
+    "you build or review a checkout, payment, pricing or subscription page",
+    "you design the layout, states and data of a cancel or renewal screen",
+    "users do not trust a signup or upload step, or do not know why you ask for their ID or details",
+    "a screen asks for consent or health data, or shows test results, scores and claims"
+  ],
+  "version": 1
+}

@@ -1,0 +1,22 @@
+{"schema": 1, "item": "dead-code-review", "cases": [
+    {"id": "f1", "q": "Can you check which functions and files in this module are not used by anything any more?", "expect": "find", "style": "paraphrase"},
+    {"id": "f2", "q": "We dropped the coupons feature last month and I suspect bits of it are still lying around.", "expect": "find", "style": "symptom"},
+    {"id": "n1", "q": "The whole repository is full of leftovers after the migration; clear it out in several careful passes.", "expect": "not", "style": "near-miss", "competitor": "dead-code-sweep"},
+    {"id": "f3", "q": "unused styles and dependencies, find them", "expect": "find", "style": "terse"},
+    {"id": "f4", "q": "I would like to know what can safely be deleted from this folder before someone new reads it.", "expect": "find", "style": "goal"},
+    {"id": "n2", "q": "This service works but one file is doing several jobs and the logic is duplicated; reorganise it.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+    {"id": "f5", "q": "hey can you look whether there's any stuff in here nobody imports, like old helpers and stale notes", "expect": "find", "style": "dictated"},
+    {"id": "n3", "q": "The first version of the form works now, take out the debug prints and scaffolding I left in this change.", "expect": "not", "style": "near-miss", "competitor": "cleanup-pass"},
+    {"id": "f6", "q": "Are there orphaned images or documents that nothing links to?", "expect": "find", "style": "direct"},
+    {"id": "n4", "q": "The settings page throws an error when saved, find the bug.", "expect": "not", "style": "near-miss", "competitor": "debug-triage"},
+    {"id": "f7", "q": "The bundle still ships a library that I think we stopped calling ages ago.", "expect": "find", "style": "symptom"},
+    {"id": "n5", "q": "Give me a health check of every dependency: vulnerable, outdated, licence problems and bloat.", "expect": "not", "style": "near-miss", "competitor": "dependency-audit"},
+    {"id": "f8", "q": "I keep finding a component that looks important but I cannot see where it is ever rendered.", "expect": "find", "style": "symptom"},
+    {"id": "n6", "q": "Sweep the entire monorepo in several passes and delete everything orphaned.", "expect": "not", "style": "near-miss", "competitor": "dead-code-sweep"},
+    {"id": "f9", "q": "Which exports here have no callers left?", "expect": "find", "style": "paraphrase"},
+    {"id": "n7", "q": "These two modules duplicate each other but both are in use; merge and tidy them.", "expect": "not", "style": "near-miss", "competitor": "refactor"},
+    {"id": "n8", "q": "Which parts of the codebase are hardest to test and should be restructured first?", "expect": "not", "style": "near-miss", "competitor": "architecture-review"},
+    {"id": "f10", "q": "Please identify leftover pieces of the old export screen that no code path reaches.", "expect": "find", "style": "paraphrase"},
+    {"id": "n9", "q": "Do the docs still describe how the product behaves after we moved things around?", "expect": "not", "style": "paraphrase", "competitor": "docs-audit"},
+    {"id": "n10", "q": "Review my teammate's pull request before it merges.", "expect": "not", "style": "direct", "competitor": "pr-review-craft"}
+]}

@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an outage or a bad release needs a written account, also if the same failure came back. Template for timeline, cause, what rollback left behind, follow-ups and status updates.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "incident-postmortem",
+  "keywords": [
+    "postmortem",
+    "post incident review",
+    "rollback aftermath",
+    "outage write-up",
+    "incident report",
+    "recurring outage",
+    "status update",
+    "root cause",
+    "follow-up actions"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "carrying out the rollback or watching a deploy",
+      "use": null
+    },
+    {
+      "text": "a general ask or report to a manager or client",
+      "use": "stakeholder-message"
+    },
+    {
+      "text": "choosing the order of parts in an awkward work message",
+      "use": "message-shapes"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "7c9ac4e9"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "incident-and-watch",
+  "summary": "Postmortem and status update skeletons. Use when an outage or a bad release needs a write-up.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Incident postmortem",
+  "use_when": [
+    "an outage happened, possibly not for the first time, and it needs a written account",
+    "a release was rolled back and someone needs to know what happened and what is still wrong",
+    "a watch after deploy failed and the timeline, cause and follow-ups must be written down",
+    "an incident is open and you need a short update saying what is known, unknown and when the next one comes"
+  ],
+  "version": 1
+}

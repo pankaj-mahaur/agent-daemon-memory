@@ -1,0 +1,86 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a name needs a logo and no direction exists. Makes three concepts from different ideas, tests them small and in one colour, and briefs your pick, with no trademark clearance.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "logo-direction",
+  "keywords": [
+    "logo",
+    "logo concepts",
+    "wordmark",
+    "monogram",
+    "brand mark",
+    "logo brief"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "wording prompts for an image model",
+      "use": "image-prompt-director"
+    },
+    {
+      "text": "a whole identity or usage rules for an existing mark",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e0241c45"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "brand-and-identity",
+  "summary": "Three logo concepts that differ in idea, tested small and in one colour. Use when a product needs a mark and nobody knows what it should say.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Logo direction",
+  "use_when": [
+    "a new product or project needs a logo and the idea behind it is undecided",
+    "logo rounds keep giving variations of one idea"
+  ],
+  "version": 1
+}

@@ -227,9 +227,17 @@ test("a consumer installs the packed package and uses only its exports", { timeo
   assert.ok(out.init.result?.serverInfo, JSON.stringify(out.init));
   assert.ok(out.tools.result.tools.some((x) => x.name === "memory_search"));
   assert.equal(out.stopped, 0);
-  // The catalog's data ships in the package; nothing in it is reviewed yet, so it offers nothing.
+  // The catalog's data ships in the package: a host app reads the same items and bundles the repo holds.
   assert.ok(Array.isArray(out.catalog.facts.stack), JSON.stringify(out.catalog));
-  assert.deepEqual([out.catalog.recommend.bundles, out.catalog.bundles, out.catalog.rows], [[], [], []]);
+  const catalogDir = path.join(RUNTIME, "catalog");
+  // Experimental items are listed only when asked for.
+  const itemIds = fs.readdirSync(path.join(catalogDir, "items")).flatMap((c) => fs.readdirSync(path.join(catalogDir, "items", c))
+    .filter((id) => JSON.parse(fs.readFileSync(path.join(catalogDir, "items", c, id, "meta.json"), "utf8")).tier !== "experimental"));
+  const bundleIds = fs.readdirSync(path.join(catalogDir, "bundles")).map((f) => path.basename(f, ".json"));
+  assert.ok(itemIds.length > 0 && bundleIds.length > 0);
+  assert.deepEqual(out.catalog.rows.map((r) => r.id).sort(), itemIds.sort());
+  assert.deepEqual(out.catalog.bundles.map((b) => b.id).sort(), bundleIds.sort());
+  assert.ok(Array.isArray(out.catalog.recommend.bundles));
   // The project trees a host app's contract test runs through its pinned copy.
   const trees = path.join(RUNTIME, "test", "fixtures", "catalog", "detect");
   const shippedTrees = path.join(dest, "dist", "catalog", "contract");

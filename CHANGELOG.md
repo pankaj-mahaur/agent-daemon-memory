@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 3.6.0-beta.1 (beta)
 
-For 3.6.0, a beta with no promises: the item catalog. It needs 3.6.0 or later. No item is reviewed yet,
-so it lists, finds and installs nothing until review.
+A beta with no promises: the item catalog, with 665 items (skills, presets, workflows, templates, agents, rules,
+references and learnings) and 66 bundles. More items follow in later releases.
 
 - **Install catalog items, from your own terminal.** `catalog plan` shows what would be written and
   `catalog install|uninstall|update|pin|unpin` write it: each prints its plan first, has `--dry-run`, and
@@ -92,6 +92,9 @@ so it lists, finds and installs nothing until review.
   git-accident-recovery, git-etiquette, preview-share, server-change, server-ops-safety, ship-it,
   spend-guard, worktree-lifecycle; workspace: windows-safe-commands; writing: layman-debrief,
   progress-check, stakeholder-message.
+- Catalog items added (629) and changed (the 36 above, each with a newer text than its pack; the packs keep
+  theirs), in 22 categories, and 63 bundles beside the first three. The query bank grows with them to 2,216
+  rows. The sub `marketing/conversion-and-analytics`, which no item uses, is gone.
 
 ## 3.5.1
 

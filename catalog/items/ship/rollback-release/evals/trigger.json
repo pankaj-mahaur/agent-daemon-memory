@@ -1,0 +1,22 @@
+{"schema": 1, "item": "rollback-release", "cases": [
+  {"id": "f1", "q": "The version we shipped an hour ago is broken, get the previous one back.", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "We just deployed and all looks fine, keep an eye on it for a while.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f2", "q": "Since the new build went live, login returns a 500 for everyone.", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "Monitor the logs after this dependency upgrade goes live.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f3", "q": "I want users on the last good version as fast as possible without making things worse.", "expect": "find", "style": "goal"},
+  {"id": "n3", "q": "Compare staging and production responses side by side after the release.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f4", "q": "revert production deploy", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "Watch the site for fifteen minutes and tell me if anything drifts.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f5", "q": "uh the thing we just pushed live broke payments can you undo the last deploy", "expect": "find", "style": "dictated"},
+  {"id": "n5", "q": "This merge is risky, observe the live service once it is out.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f6", "q": "Restore what was running before today's release.", "expect": "find", "style": "paraphrase"},
+  {"id": "n6", "q": "Check response times stay normal now that the new build is serving.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f7", "q": "Right after deploying, error rates jumped and the main page is blank.", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "Nothing is failing yet, just verify the fresh release stays healthy.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f8", "q": "Get us off the bad build and back to whatever customers had this morning.", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "Keep checking the error count for the next half hour after shipping.", "expect": "not", "style": "near-miss", "competitor": "post-deploy-watch"},
+  {"id": "f9", "q": "Take the new version out of service and reinstate the one from yesterday.", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "Stay with the new release for an hour and report anything odd.", "expect": "not", "style": "direct", "competitor": "post-deploy-watch"},
+  {"id": "f10", "q": "Customers cannot place orders ever since this afternoon's update went out.", "expect": "find", "style": "symptom"},
+  {"id": "n10", "q": "Set up a short observation window for tonight's dependency bump.", "expect": "not", "style": "direct", "competitor": "post-deploy-watch"}
+]}

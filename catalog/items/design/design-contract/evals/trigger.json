@@ -1,0 +1,22 @@
+{"schema": 1, "item": "design-contract", "cases": [
+  {"id": "f1", "q": "Write down the design rules for this repository so every agent session follows the same tokens, traps and protected areas.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "Set up a project design contract file for our web app.", "expect": "find", "style": "direct"},
+  {"id": "f3", "q": "Each new session restyles things we deliberately left alone and uses its own colours, we need one binding document.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want a single place that says which source wins when the mockup, the tokens and the code disagree.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "design rules file", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "ok so make me that doc where it says our stance and the hard rules and what you must check before calling ui work done", "expect": "find", "style": "dictated"},
+  {"id": "f7", "q": "Assistants keep reintroducing a layout idea we already turned down, record the standing rules and deliberate exceptions for the project.", "expect": "find", "style": "symptom"},
+  {"id": "f8", "q": "Fill in a project level agreement on how UI work is done here, with page specific overrides and pending questions.", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "Our front end has tribal knowledge about which styles break, capture it next to the governing principles so nobody relearns it.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Before any more screens are built, lock in the precedence and non negotiable visual rules of this product.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "A drawing tool needs a one page brand and intent file before it designs new screens.", "expect": "not", "style": "near-miss", "competitor": "design-md-template"},
+  {"id": "n2", "q": "Write a brand style guide with palette, licensed type and voice that the design tokens are generated from.", "expect": "not", "style": "near-miss", "competitor": "brand-guidelines"},
+  {"id": "n3", "q": "We just rejected the sidebar direction, log it so a later session does not propose it again.", "expect": "not", "style": "near-miss", "competitor": "design-decision-ledger"},
+  {"id": "n4", "q": "Add a minimum quality bar for UI changes to the project: loading and error states, screen sizes and real checks.", "expect": "not", "style": "near-miss", "competitor": "ui-quality-rules"},
+  {"id": "n5", "q": "Check the current page diff against our design rules and report what breaks them.", "expect": "not", "style": "near-miss", "competitor": "design-audit"},
+  {"id": "n6", "q": "New chats keep asking which localhost port and preview command this frontend uses.", "expect": "not", "style": "near-miss", "competitor": "ui-context-card"},
+  {"id": "n7", "q": "Specify one combobox component with its anatomy, states and announcements.", "expect": "not", "style": "near-miss", "competitor": "component-spec-template"},
+  {"id": "n8", "q": "Extract colours, sizes and spacing from the code into three token layers with a specimen page.", "expect": "not", "style": "near-miss", "competitor": "token-system"},
+  {"id": "n9", "q": "Fill in a one page brief for the next screen with its audience and goal.", "expect": "not", "style": "near-miss", "competitor": "design-brief"},
+  {"id": "n10", "q": "Before we design the pricing page, give us several alternative directions on the same copy and let me pick.", "expect": "not", "style": "direct", "competitor": "design-options"}
+]}

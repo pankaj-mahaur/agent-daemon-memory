@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "item": "icon-set",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "our little interface pictograms look like they came from five different libraries, make them consistent",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "some glyphs have thick strokes and others thin, and they blur at small sizes",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "I want one coherent family of SVG symbols for the app toolbar",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "how do I draw and prepare an icon set for a web app",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f5",
+   "q": "rules for grid, stroke width and corners when making small interface symbols",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "consistent svg icons",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "we need like a bunch of icons for the menu and they should all match each other how do we do that",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "screen readers announce nothing for our symbol-only buttons and the exported SVG files are full of editor junk",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "we need a mark for our new product and cannot agree what it should express",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "logo-direction"
+  },
+  {
+   "id": "n2",
+   "q": "choose an overall look for the interface, minimal, retro or playful",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "visual-style-catalog"
+  },
+  {
+   "id": "n3",
+   "q": "which graph type shows these survey results best",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "chart-picker"
+  },
+  {
+   "id": "n4",
+   "q": "write the prompt for an image model to generate a lifestyle banner",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "image-prompt-director"
+  },
+  {
+   "id": "n5",
+   "q": "our new event needs a symbol that stands for it, help me brief the designer",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "logo-direction"
+  },
+  {
+   "id": "n6",
+   "q": "suggest a serif and sans typeface combination with fallbacks",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "font-pairings"
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+  "also": [],
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you work in a mixed or non-English language and want your shorthand, look-alike words and yes or no phrases read correctly. A blank sheet to fill.",
+  "eval": {
+    "cases": 11,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "locale-pack",
+  "keywords": [
+    "mixed language",
+    "code switching",
+    "shorthand glossary",
+    "false friends",
+    "transliteration",
+    "reply language"
+  ],
+  "kind": "template",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "words that speech to text transcribes wrongly",
+      "use": null
+    },
+    {
+      "text": "restating one garbled dictated request",
+      "use": "dictation-restate"
+    },
+    {
+      "text": "cleaning a draft before someone else reads it",
+      "use": "dictation-edit"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "9917d9fb"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "dictated-input",
+  "summary": "Blank sheet for reading your language mix. Use when shorthand or look-alike words get misread.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "define",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Locale pack",
+  "use_when": [
+    "a word you type in one language is read as an English word",
+    "a short yes or no in your language was taken the wrong way",
+    "you want summaries under headings in your own language"
+  ],
+  "version": 1
+}

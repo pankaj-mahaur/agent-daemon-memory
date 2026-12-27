@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "item": "stale-doc-actions",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "This doc says something that is no longer true, what should I do with it?",
+      "expect": "find",
+      "style": "direct"
+    },
+    {
+      "id": "f2",
+      "q": "An old design note describes a queue we dropped; rewrite, strike through, archive or delete?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f3",
+      "q": "Someone followed an outdated setup step because the old text was still sitting there unmarked.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n1",
+      "q": "Go through every page and find which claims are false.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "docs-auditor"
+    },
+    {
+      "id": "f4",
+      "q": "I want to correct obsolete statements while keeping the history of why we once said them.",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "n2",
+      "q": "Clear out the unused worktrees and caches so the repository folder shrinks.",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "tidy"
+    },
+    {
+      "id": "f5",
+      "q": "supersede or delete outdated text",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "f6",
+      "q": "um the readme still claims we use the old database and I do not want to just wipe the record",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n3",
+      "q": "Which doc pages does my current diff make wrong?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "cochange-check"
+    },
+    {
+      "id": "f7",
+      "q": "A decision has been reversed; how do I retire the earlier write-up and fix everything that links to it?",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n4",
+      "q": "Why do saved agent notes go out of date and how do I spot it?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "memory-staleness-patterns"
+    },
+    {
+      "id": "f8",
+      "q": "Two pages now contradict each other and the older one still gets quoted.",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n5",
+      "q": "How should a new decision record be written?",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "decision-record"
+    },
+    {
+      "id": "n6",
+      "q": "Make the agent forget a remembered preference.",
+      "expect": "not",
+      "style": "direct",
+      "competitor": "memory-edit-and-forget-semantics"
+    }
+  ]
+}

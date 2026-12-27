@@ -1,0 +1,12 @@
+{"schema": 1, "item": "audit-prep", "cases": [
+    {"id": "n1", "q": "run a practice audit on us with interviews and grade whatever you find", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+    {"id": "f2", "q": "we are halfway through the observation window for the assurance report and I am not sure our evidence is piling up", "expect": "find", "style": "symptom"},
+    {"id": "f3", "q": "a big customer wants to know where we stand on compliance before signing, I need to answer them well", "expect": "find", "style": "goal"},
+    {"id": "f1", "q": "help me get ready for our certification audit next month", "expect": "find", "style": "direct"},
+    {"id": "n2", "q": "play the auditor, question each team, then re-test the fixes before closing them", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+    {"id": "f4", "q": "a regulator sent an enquiry and we have to pull together what they will ask to see", "expect": "find", "style": "paraphrase"},
+    {"id": "f5", "q": "surveillance visit preparation", "expect": "find", "style": "terse"},
+    {"id": "f6", "q": "we switched cloud suppliers and changed the model, what must be refreshed before the inspector arrives", "expect": "find", "style": "paraphrase"},
+    {"id": "n3", "q": "I want a full dress rehearsal before the certification body shows up, findings rated by severity", "expect": "not", "style": "near-miss", "competitor": "mock-audit"},
+    {"id": "n4", "q": "our last findings are marked closed, re-test them through a simulated assessment", "expect": "not", "style": "near-miss", "competitor": "mock-audit"}
+]}

@@ -1,0 +1,94 @@
+{
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when nothing may be committed, pushed, merged, rebased, reset, discarded or deleted in git without your permission. Each action needs its own yes, and one yes never covers the next.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "git-write-gates",
+  "keywords": [
+    "without my permission",
+    "ask me before pushing",
+    "commit only when i say",
+    "never asked you to commit",
+    "pushed to main",
+    "delete my branch",
+    "discard my changes",
+    "overwrite remote history",
+    "one yes per action"
+  ],
+  "kind": "rule",
+  "needs": [
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "approvals outside git",
+      "use": "autonomy-contract"
+    },
+    {
+      "text": "undoing a git mistake",
+      "use": "git-accident-recovery"
+    },
+    {
+      "text": "commit message and branch style",
+      "use": "git-etiquette"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3b5614ad"
+    ],
+    "origin": "merged",
+    "parents": 7,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "guardrails",
+  "summary": "No commit, push or other git write without my permission. Use when each needs its own yes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Ask before git writes",
+  "use_when": [
+    "never commit or push my changes without my permission; ask me first and wait for a yes",
+    "you committed or pushed something I never asked for, and that has to stop",
+    "ask me before you reset, rebase, overwrite remote history, delete a branch or discard my uncommitted changes",
+    "a yes to commit is not a yes to push, merge or deploy"
+  ],
+  "version": 1
+}

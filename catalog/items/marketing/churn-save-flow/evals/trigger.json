@@ -1,0 +1,17 @@
+{"schema": 1, "item": "churn-save-flow", "cases": [
+  {"id": "f1", "q": "Design a cancellation flow with an exit survey and a fair save offer for our subscription.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Customers just hit cancel and vanish. We never ask why and we offer them nothing.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "A chunk of our subscribers drop off every month because their card gets declined at renewal.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want to notice which accounts are about to leave while there is still time to help them.", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "Which screens should a leaver see, and in what order, on the way to cancelling?", "expect": "not", "style": "near-miss", "competitor": "cancel-flow-patterns"},
+  {"id": "f5", "q": "The discount we show people who try to quit barely keeps anyone. Rework that step.", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "um our exit questionnaire is kind of useless, everyone picks other and leaves, can we fix the whole leaving experience", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "Match one save offer to each exit reason on our cancellation screen.", "expect": "not", "style": "near-miss", "competitor": "cancel-flow-patterns"},
+  {"id": "n3", "q": "Just show me common examples of save offers matched to each leaving reason, as a lookup.", "expect": "not", "style": "direct", "competitor": "cancel-flow-patterns"},
+  {"id": "n4", "q": "Write the exit survey choices shown when someone clicks cancel subscription.", "expect": "not", "style": "near-miss", "competitor": "cancel-flow-patterns"},
+  {"id": "f7", "q": "how can we hang on to people who are about to unsubscribe without trapping them", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Lay out the cancellation screens so that not every leaver sees the same discount.", "expect": "not", "style": "near-miss", "competitor": "cancel-flow-patterns"},
+  {"id": "f8", "q": "failed payment recovery", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "Plan our whole retention work, from honest cancelling and capped save spend to failed card renewals and counting real saves.", "expect": "find", "style": "direct"},
+  {"id": "f10", "q": "Too many paying members leave each month and I want to keep the ones we honestly can", "expect": "find", "style": "goal"}
+]}

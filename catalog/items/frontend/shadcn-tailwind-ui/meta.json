@@ -1,0 +1,110 @@
+{
+  "also": [],
+  "category": "frontend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when building UI with shadcn components and Tailwind v4: set up, add a component, change the theme, add a validated form, or fix a component that fails to import or style.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120,
+    "sources": [
+      {
+        "facts": "init, add, dry-run, diff, overwrite",
+        "url": "https://ui.shadcn.com/docs/cli"
+      },
+      {
+        "facts": "config path blank on v4",
+        "url": "https://ui.shadcn.com/docs/components-json"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "4.x",
+        "what": "Tailwind CSS"
+      }
+    ],
+    "verify_hint": "run the CLI help and re-check component names"
+  },
+  "gate": [],
+  "id": "shadcn-tailwind-ui",
+  "keywords": [
+    "shadcn",
+    "shadcn/ui",
+    "tailwind v4",
+    "components.json",
+    "add component",
+    "theme variables",
+    "react hook form",
+    "zod"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell",
+    "web",
+    "browser"
+  ],
+  "not_for": [
+    {
+      "text": "choosing a visual direction for a product",
+      "use": "anti-generic-ui-checklist"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "4335134f"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "ui-engineering",
+  "summary": "Set up and extend shadcn UI on Tailwind v4. Use when adding components, themes or forms.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "react",
+      "tailwind"
+    ]
+  },
+  "tier": "curated",
+  "title": "shadcn and Tailwind v4 UI",
+  "use_when": [
+    "shadcn is being set up in a project on Tailwind v4",
+    "a dialog, table, command menu or form is to be added with shadcn",
+    "the component theme must be customised",
+    "an added shadcn component fails to import or looks unstyled"
+  ],
+  "version": 1
+}

@@ -1,0 +1,14 @@
+{"schema": 1, "item": "pixel-fidelity-pass", "cases": [
+  {"id": "f1", "q": "match this page to the mockup within 1px and show me the proof", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "the values read from the design file look empty and do not match the rendered frame", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f2", "q": "the reviewer keeps finding tiny offsets even though the page looks right to me", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "the connector gives me a stale layer with text the frame no longer has", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f3", "q": "I need measured evidence that the built screen and the reference agree, not an eyeball judgement", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "what does a design tool read leave out, such as masks or hidden layers", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f4", "q": "sign off the header only when every box and font size is inside the agreed tolerance", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "an export link returned by the design connector gives a blank picture", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f5", "q": "script the browser, read the real dimensions and tabulate each gap against the design", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "the line height reported for this frame is a weird fraction, can I trust it", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f6", "q": "pixel exact check", "expect": "find", "style": "terse"},
+  {"id": "n6", "q": "I have no connector to the design tool, how do I read the mockup safely", "expect": "not", "style": "direct", "competitor": "figma-extraction-traps"}
+]}

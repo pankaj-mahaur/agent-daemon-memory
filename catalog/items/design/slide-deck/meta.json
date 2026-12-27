@@ -1,0 +1,88 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a pitch, update or talk needs slides, an outline or .pptx must become a web deck, or an HTML deck needs work. Previews styles, builds, and checks five screen sizes.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "slide-deck",
+  "keywords": [
+    "slide deck",
+    "pitch deck",
+    "presentation",
+    "html slides",
+    "convert pptx",
+    "talk slides",
+    "speaker notes"
+  ],
+  "kind": "preset",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "designing a landing page or website",
+      "use": null
+    },
+    {
+      "text": "choosing one chart for existing data",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "9bedbac1"
+    ],
+    "origin": "adapted",
+    "parents": 5,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "documents-and-decks",
+  "summary": "Build a deck that fits every screen, as one HTML file. Use when a talk or pitch is due.",
+  "tags": {
+    "field": [
+      "design",
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Slide deck",
+  "use_when": [
+    "a pitch, team update, talk or workshop needs slides",
+    "an outline, notes or an existing slide file has to become a web deck",
+    "an HTML deck overflows, looks like a template or needs improving"
+  ],
+  "version": 1
+}

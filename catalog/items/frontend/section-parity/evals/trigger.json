@@ -1,0 +1,22 @@
+{"schema": 1, "item": "section-parity", "cases": [
+  {"id": "f1", "q": "make the rebuilt page look exactly like the old one, section by section", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "our mobile client is missing features the web one has, make them behave the same across many sessions", "expect": "not", "style": "near-miss", "competitor": "parity-run"},
+  {"id": "f2", "q": "the new version looks almost right but spacing and type are off compared with the design and I keep missing things", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "list old versus new behaviours in a table so we see which functions got lost in the rewrite", "expect": "not", "style": "near-miss", "competitor": "parity-table"},
+  {"id": "f3", "q": "compare my implementation against the approved mockup at phone, tablet and desktop and close every gap", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "I changed a business rule on the web, make sure the app client gets it too", "expect": "not", "style": "near-miss", "competitor": "multiplatform-parity"},
+  {"id": "f4", "q": "I want all the other product pages to follow the one we already finished", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "show before and after screenshots proving my copy edit did not disturb other themes or languages", "expect": "not", "style": "near-miss", "competitor": "before-after-visual-check"},
+  {"id": "f5", "q": "match the reference design", "expect": "find", "style": "terse"},
+  {"id": "n5", "q": "check this brand new page against our design rules for contrast and raw colours", "expect": "not", "style": "near-miss", "competitor": "design-audit"},
+  {"id": "f6", "q": "so the redesign is in but it does not look like the design file can you go through it block by block", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "there is no approved mockup, just tell me what is weak about this screen", "expect": "not", "style": "near-miss", "competitor": "design-critic"},
+  {"id": "f7", "q": "verify each block of the migrated site is faithful to the source site", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "the signed off desktop page needs a phone layout added without moving anything on large screens", "expect": "not", "style": "near-miss", "competitor": "responsive-fit"},
+  {"id": "f8", "q": "the rebuilt homepage does not feel like the original", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "what does the design connector get wrong when it reads a frame", "expect": "not", "style": "near-miss", "competitor": "figma-extraction-traps"},
+  {"id": "f9", "q": "bring this redesign in line with the written layout rules across breakpoints", "expect": "find", "style": "paraphrase"},
+  {"id": "n9", "q": "write the project's design guidelines down in one checkable file", "expect": "not", "style": "goal", "competitor": "design-contract"},
+  {"id": "f10", "q": "pixel match the hero and footer to the figma frames", "expect": "find", "style": "direct"},
+  {"id": "n10", "q": "plan the test cases and risks for this checkout change", "expect": "not", "style": "direct", "competitor": "test-plan"}
+]}

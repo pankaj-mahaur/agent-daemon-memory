@@ -1,0 +1,105 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when adding or swapping a variable font, or headings look narrow, text thin or bold fake: read its axes, declare ranges, pin what is needed and verify in the browser.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "ttx table selection and output to stdout",
+        "url": "https://fonttools.readthedocs.io/en/latest/ttx.html"
+      },
+      {
+        "facts": "local font weight range and declarations",
+        "url": "https://nextjs.org/docs/app/api-reference/components/font"
+      },
+      {
+        "facts": "percentage ranges map to the width axis",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-stretch"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "App Router docs",
+        "what": "Next.js next/font"
+      }
+    ],
+    "verify_hint": "re-check the loader options and the ttx flags"
+  },
+  "id": "variable-font-audit",
+  "keywords": [
+    "variable font",
+    "fvar",
+    "font axes",
+    "font-variation-settings",
+    "font weight range",
+    "font stretch",
+    "synthetic bold",
+    "fonttools",
+    "font not loading"
+  ],
+  "kind": "reference",
+  "links": {},
+  "not_for": [
+    {
+      "text": "choosing which typefaces go together",
+      "use": "font-pairings"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "3cddf7db"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "visual-reference",
+  "summary": "Checklist for a variable font file. Use when text renders thin, narrow or falsely bold.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Variable font audit",
+  "use_when": [
+    "a variable font file is being added or swapped",
+    "headings look narrow or squashed, or text is unexpectedly thin",
+    "bold looks fake or a width setting does nothing"
+  ],
+  "version": 1
+}

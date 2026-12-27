@@ -1,0 +1,95 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a page with a max-width frame looks right at the design width but drifts elsewhere: edge maths, full-window objects, one-screen sections, sticky, anchor landing and a width test list.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [],
+    "verify_hint": "re-read against current standards and drop what no longer holds"
+  },
+  "id": "layout-recipes-boxed-canvas",
+  "keywords": [
+    "layout",
+    "max width",
+    "container",
+    "full bleed",
+    "sticky not working",
+    "scroll margin",
+    "one screen section",
+    "anchor link",
+    "wide screen"
+  ],
+  "kind": "reference",
+  "links": {},
+  "not_for": [
+    {
+      "text": "motion, timing and easing",
+      "use": null
+    },
+    {
+      "text": "defining colour, spacing or type tokens",
+      "use": "token-system"
+    },
+    {
+      "text": "form fields, focus rings and stacking order",
+      "use": "ui-control-recipes"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "451aa95f"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Layout recipes for a capped page frame. Use when sections break away from the design width.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Layout recipes for a capped, centred canvas",
+  "use_when": [
+    "a section looks right at the artboard width and breaks on wider or narrower screens",
+    "offsets or objects placed against the window drift from the framed content",
+    "a sticky block does not stick or an anchor link lands in the wrong place",
+    "a growing card set breaks a grid or a floating object covers text"
+  ],
+  "version": 1
+}

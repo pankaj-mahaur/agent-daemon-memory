@@ -1,0 +1,86 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when a raw screen recording needs to be watchable: cuts waiting time, zooms on the point of action, calms the cursor and adds readable captions.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "screen-recording-polish",
+  "keywords": [
+    "screencast editing",
+    "zoom on click",
+    "zoompan",
+    "trim dead time",
+    "screen recording"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "demo-recording",
+      "caption-pass",
+      "loudness-check"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "capturing a scripted browser flow",
+      "use": "demo-recording"
+    },
+    {
+      "text": "only subtitling a voice track",
+      "use": "caption-pass"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e45bcc30"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-production",
+  "summary": "Tighten a screen recording with cuts, zooms and captions. Use when a raw take is hard to follow.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Screen recording polish",
+  "use_when": [
+    "a screencast or screen capture is too long, too small to read or hard to follow",
+    "clicks and text in a recorded walkthrough need zoom and captions before sharing"
+  ],
+  "version": 1
+}

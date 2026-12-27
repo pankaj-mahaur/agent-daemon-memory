@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "analysis-to-decision-journey",
+  "title": "Analysis to decision",
+  "summary": "A question becomes a defined metric, a test or a comparison of choices, and a recorded decision.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "data-ml",
+      "research",
+      "ops"
+    ]
+  },
+  "members": [
+    {
+      "id": "option-matrix",
+      "why": "compare the choices side by side"
+    },
+    {
+      "id": "decision-record",
+      "why": "record the choice and what would reopen it"
+    },
+    {
+      "id": "tracking-plan",
+      "why": "define the metric in question"
+    },
+    {
+      "id": "experiment-plan",
+      "why": "size an A/B test or read its result",
+      "optional": true
+    },
+    {
+      "id": "layman-debrief",
+      "why": "give the result in plain words"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "tracking-plan",
+      "in": "the question",
+      "out": "metric definition and events",
+      "stop": "you approve the definition"
+    },
+    {
+      "n": 2,
+      "member": "experiment-plan",
+      "in": "one change to test",
+      "out": "hypothesis, sample estimate, stop rule",
+      "stop": "you approve the test",
+      "optional": true
+    },
+    {
+      "n": 3,
+      "member": "option-matrix",
+      "in": "options and evidence so far",
+      "out": "comparison with a pick",
+      "stop": "you choose"
+    },
+    {
+      "n": 4,
+      "member": "decision-record",
+      "in": "the choice",
+      "out": "decision record",
+      "stop": "you own the decision"
+    },
+    {
+      "n": 5,
+      "member": "layman-debrief",
+      "in": "decision record",
+      "out": "four plain lines",
+      "stop": "the lines match the record"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

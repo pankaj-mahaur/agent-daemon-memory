@@ -1,0 +1,22 @@
+{"schema": 1, "item": "ai-music-for-video", "cases": [
+  {"id": "f1", "q": "Generate a background music bed for my product video.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I need a short catchy signature tune for the brand intro of my clips.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Every take the generator gives me sounds basically identical.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "I want the soundtrack to follow the mood of each scene without fighting the narrator.", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "Make an opening sting for the title card and a closing piece for the end.", "expect": "find", "style": "paraphrase"},
+  {"id": "f6", "q": "outro jingle for reel", "expect": "find", "style": "terse"},
+  {"id": "f7", "q": "um can you make some music to go under this explainer something calm that changes a bit when the demo starts", "expect": "find", "style": "dictated"},
+  {"id": "f8", "q": "Compose an instrumental underscore for a one minute promo using a generator model.", "expect": "find", "style": "paraphrase"},
+  {"id": "f9", "q": "My regenerated tracks all come back with the same feel no matter how I reword the prompt.", "expect": "find", "style": "symptom"},
+  {"id": "f10", "q": "Write music prompts for the intro, middle and ending of this launch video.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Duck the soundtrack under the voice and hit the delivery loudness.", "expect": "not", "style": "near-miss", "competitor": "audio-mix-for-video"},
+  {"id": "n2", "q": "Measure the LUFS and true peak of this exported file.", "expect": "not", "style": "near-miss", "competitor": "loudness-check"},
+  {"id": "n3", "q": "Script and check the synthetic narration for this video.", "expect": "not", "style": "near-miss", "competitor": "tts-voiceover-craft"},
+  {"id": "n4", "q": "Clean up my raw voice recording by cutting the mistakes.", "expect": "not", "style": "near-miss", "competitor": "voice-cleanup"},
+  {"id": "n5", "q": "Add readable subtitles to the video.", "expect": "not", "style": "near-miss", "competitor": "caption-pass"},
+  {"id": "n6", "q": "Log every paid generation call we make for this project.", "expect": "not", "style": "near-miss", "competitor": "generation-log"},
+  {"id": "n7", "q": "Estimate the price and run a smoke test before we generate a big batch of clips.", "expect": "not", "style": "near-miss", "competitor": "media-spend-plan"},
+  {"id": "n8", "q": "Plan the scenes with framing, sound and length for each shot.", "expect": "not", "style": "near-miss", "competitor": "shot-list"},
+  {"id": "n9", "q": "Take my podcast episode from outline to the release checklist.", "expect": "not", "style": "direct", "competitor": "podcast-episode"},
+  {"id": "n10", "q": "video upload limits per platform", "expect": "not", "style": "terse", "competitor": "platform-specs"}
+]}

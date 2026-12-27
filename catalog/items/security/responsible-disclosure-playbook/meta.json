@@ -1,0 +1,112 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you found a security bug in someone's system, or someone reported one to you. Gives stop rules, the contact order, the dates to record and common disclosure windows.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365,
+    "sources": [
+      {
+        "facts": "security.txt location and fields",
+        "url": "https://www.rfc-editor.org/rfc/rfc9116.html"
+      },
+      {
+        "facts": "90 day deadline and 7 days when actively exploited",
+        "url": "https://projectzero.google/vulnerability-disclosure-policy.html"
+      },
+      {
+        "facts": "120 day vendor window and handling of silent vendors",
+        "url": "https://www.zerodayinitiative.com/advisories/disclosure_policy/"
+      }
+    ],
+    "verify_hint": "check the rules of the programme and of any neutral body that apply"
+  },
+  "gate": [],
+  "id": "responsible-disclosure-playbook",
+  "keywords": [
+    "responsible disclosure",
+    "coordinated disclosure",
+    "security.txt",
+    "cve",
+    "bug report to vendor",
+    "embargo"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "shaping the write-up",
+      "use": "vulnerability-report-template"
+    },
+    {
+      "text": "deciding whether a finding is real",
+      "use": "vulnerability-triage-filter"
+    },
+    {
+      "text": "writing a privacy policy",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "2b2c4794"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "vulnerability-report-template",
+      "note": "use when you need the shape of the report itself"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "secrets-and-incidents",
+  "summary": "Report a vulnerability or handle one sent to you. Use when disclosure starts. Not for the write-up, use vulnerability-report-template.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "operate",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Responsible disclosure playbook",
+  "use_when": [
+    "you found a bug and want to report it properly",
+    "someone emailed you a security bug",
+    "you are deciding how long to wait before publishing"
+  ],
+  "version": 1
+}

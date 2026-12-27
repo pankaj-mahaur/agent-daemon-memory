@@ -1,0 +1,97 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when handling API keys, tokens, passwords or private keys, or one just leaked. Where they must never go, how to scan and trust the scan, and the first decision after an exposure.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "secrets-handling-playbook",
+  "keywords": [
+    "api key",
+    "token leak",
+    "secrets",
+    "env file",
+    "secret scanning",
+    "rotate key"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "secret-leak-response"
+    ]
+  },
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the full response after a leak",
+      "use": "secret-leak-response"
+    },
+    {
+      "text": "a machine that may be hacked",
+      "use": "compromise-response"
+    },
+    {
+      "text": "reviewing a change for other security problems",
+      "use": "appsec-review-checklist"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "f8c640a6"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "appsec-review-checklist",
+      "note": "use when reviewing a change for wider security problems"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "secrets-and-incidents",
+  "summary": "Keep keys and tokens out of code and chat. Use when handling secrets. Not for reviewing a change, use appsec-review-checklist.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Secrets handling playbook",
+  "use_when": [
+    "a key or token was committed, logged or pasted into chat",
+    "you want to stop secrets reaching git",
+    "you are unsure whether a key may go in frontend code"
+  ],
+  "version": 1
+}

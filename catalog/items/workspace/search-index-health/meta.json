@@ -1,0 +1,101 @@
+{
+  "category": "workspace",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a local search over markdown notes or docs finds nothing, returns old or foreign hits, or must be reindexed with its link graph after files were added or moved.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 90,
+    "verified_against": [
+      {
+        "range": "2.9",
+        "what": "qmd"
+      },
+      {
+        "range": "0.9",
+        "what": "graphify"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "search-index-health",
+  "keywords": [
+    "reindex",
+    "search index",
+    "stale results",
+    "search finds nothing",
+    "knowledge graph",
+    "embeddings",
+    "markdown notes",
+    "qmd",
+    "graphify"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "writing or reorganising the notes",
+      "use": null
+    },
+    {
+      "text": "searching source code",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "5918348a"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "dev-environment",
+  "summary": "Refresh and check a local markdown search index and link graph. Use when search looks stale.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "experimental",
+  "title": "Search index health",
+  "use_when": [
+    "you are asked to reindex notes or docs, or to refresh a knowledge graph",
+    "search finds nothing for a note you know exists, or shows old text or another project's files",
+    "many files were added or edited, or folders moved, before you rely on search"
+  ],
+  "version": 1
+}

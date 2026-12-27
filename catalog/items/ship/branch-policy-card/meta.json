@@ -1,0 +1,87 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when a project has no written branch policy. A one-screen card for default branch, merge and deploy rules, naming and how far commits may go.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "branch-policy-card",
+  "keywords": [
+    "branch policy",
+    "branch naming",
+    "protected branch",
+    "commit rules",
+    "default branch"
+  ],
+  "kind": "template",
+  "links": {
+    "pairs_with": [
+      "git-etiquette",
+      "commit-ship",
+      "ship-it",
+      "deploy-facts"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "writing a changelog or cutting a release",
+      "use": "release-cut"
+    },
+    {
+      "text": "performing a merge",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "f810a645"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "One-screen card recording how branches work in a project. Use when no policy is written.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Branch policy card",
+  "use_when": [
+    "a project has no written branch or merge rules",
+    "a repository is being set up for agent work"
+  ],
+  "version": 1
+}

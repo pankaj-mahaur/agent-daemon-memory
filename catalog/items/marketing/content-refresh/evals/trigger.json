@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "content-refresh",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Update our old blog posts that have gone out of date",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "I want to win back the search visits we used to get from existing articles",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f3",
+   "q": "Traffic to a guide that ranked well has been sliding for months",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f4",
+   "q": "Go over the stale pages and decide which to rewrite, merge or drop",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f5",
+   "q": "Our published articles still quote last year numbers and show the old screens",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f6",
+   "q": "refresh decaying posts",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "so um some of our posts are kind of thin and old can we fix them up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f8",
+   "q": "Two of our articles keep swapping places for the same search term and both do badly",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f9",
+   "q": "Here is a list of weak pages, work out what to do with each one",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f10",
+   "q": "The docs on our site describe the product as it was two versions ago, bring the marketing pages in line",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "Map every search query we care about to the page that should answer it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n2",
+   "q": "Which page ought to target which search term across the whole site",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n3",
+   "q": "Group our keyword list by intent and assign each group a page",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n4",
+   "q": "Before writing anything, lay out what searchers want and where each need lands",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n5",
+   "q": "Find the queries that no page of ours currently covers",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n6",
+   "q": "Build a table of search phrases, their intent and the owning URL",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n7",
+   "q": "Sort these search terms into informational and buying intent for our pages",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n8",
+   "q": "Plan which URL gets each query before we restructure",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n9",
+   "q": "Make a full query to page map for the website",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "keyword-map"
+  },
+  {
+   "id": "n10",
+   "q": "I want one clear home for every search intent we go after",
+   "expect": "not",
+   "style": "goal",
+   "competitor": "keyword-map"
+  }
+ ]
+}

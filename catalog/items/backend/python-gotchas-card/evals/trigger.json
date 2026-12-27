@@ -1,0 +1,10 @@
+{"schema": 1, "item": "python-gotchas-card", "cases": [
+  {"id": "f1", "q": "Show me a quick card of common Python pitfalls", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Set up pytest fixtures and mocking for my package", "expect": "not", "style": "near-miss", "competitor": "python-testing-kit"},
+  {"id": "f2", "q": "What are the surprising language behaviours that trip people up when writing Python?", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "What conventions should my Django REST serializers and views follow", "expect": "not", "style": "near-miss", "competitor": "django-stack-card"},
+  {"id": "f3", "q": "My default list argument keeps remembering items from earlier calls, what other traps like this exist", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Which differences between Node and Bun should I watch for", "expect": "not", "style": "direct", "competitor": "node-bun-runtime-card"},
+  {"id": "f4", "q": "I want to avoid the classic Python mistakes while reviewing this module", "expect": "find", "style": "goal"},
+  {"id": "f5", "q": "python traps cheatsheet", "expect": "find", "style": "terse"}
+]}

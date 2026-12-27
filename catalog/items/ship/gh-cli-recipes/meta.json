@@ -1,0 +1,90 @@
+{
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when you need GitHub CLI commands for issues, pull request checks, failed run logs, releases or security alerts, with the traps that cost time.",
+  "eval": {
+    "cases": 14,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 120
+  },
+  "id": "gh-cli-recipes",
+  "keywords": [
+    "gh",
+    "github cli",
+    "pull request checks",
+    "run logs",
+    "release create",
+    "dependabot"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "repo-triage",
+      "release-cut",
+      "ci-deploy-debug",
+      "green-pr"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "sorting and deciding on open issues",
+      "use": "repo-triage"
+    },
+    {
+      "text": "cutting a release with a go or no-go",
+      "use": "release-cut"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0f71ef11"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "gh commands for issues, checks, run logs, releases and alerts. Use when working from a shell.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "stack",
+    "stack": [
+      "github"
+    ]
+  },
+  "tier": "curated",
+  "title": "GitHub CLI recipes",
+  "use_when": [
+    "you want the failing checks or the failed run log of a pull request",
+    "you need to create a release for a tag from the command line",
+    "you need to list dependency or secret alerts safely"
+  ],
+  "version": 1
+}

@@ -12,6 +12,6 @@
     "unconfirmed": ["education"],
     "monorepo": false,
     "host": [],
-    "bundles": ["core-discipline"]
+    "bundles": ["core-discipline", "education"]
   }
 }

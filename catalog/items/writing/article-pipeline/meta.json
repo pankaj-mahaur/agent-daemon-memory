@@ -1,0 +1,110 @@
+{
+  "category": "writing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you want help writing or fixing a blog post, article, tutorial, how-to guide, essay or announcement, from an idea, notes, a transcript or a messy draft. Outlines, drafts and checks claims.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "article-pipeline",
+  "keywords": [
+    "article",
+    "blog post",
+    "essay",
+    "tutorial",
+    "how-to guide",
+    "write-up",
+    "launch announcement",
+    "outline",
+    "rough draft",
+    "proofread",
+    "fact check",
+    "long form"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a short message or post in your own voice",
+      "use": "draft-in-voice"
+    },
+    {
+      "text": "one newsletter issue built from links",
+      "use": "newsletter-issue"
+    },
+    {
+      "text": "a customer case study or a documentation page",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b1bf0d6f"
+    ],
+    "origin": "adapted",
+    "parents": 4,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "draft-in-voice",
+      "note": "use for a short text in your own voice"
+    },
+    {
+      "id": "newsletter-issue",
+      "note": "use for one issue built from collected links"
+    },
+    {
+      "id": "article-short-run",
+      "note": "use for a short piece where a wrong number does no harm"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "long-form-and-reports",
+  "summary": "Write or rework a blog post, article or tutorial from notes or a rough draft. Use when a long piece must be planned, written and fact-checked. Not for one issue of links, use newsletter-issue.",
+  "tags": {
+    "field": [
+      "writing"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Article pipeline",
+  "use_when": [
+    "you ask to write a blog post, article, tutorial, how-to guide, essay, write-up or announcement explaining a topic or idea to readers",
+    "you want rough notes, bullet points, research, a recorded talk or a voice ramble turned into something readable and publishable",
+    "your long draft is messy, rambling or too long and needs a better structure, a stronger opening, an edit or proofread",
+    "you want the facts, numbers, quotes and sources in a piece checked before you publish it"
+  ],
+  "version": 1
+}

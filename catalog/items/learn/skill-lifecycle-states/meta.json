@@ -1,0 +1,98 @@
+{
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a skill is experimental, unfinished, obsolete, replaced or unused: mark it draft, active or deprecated, switch it off without losing it, and decide whether to delete or keep it.",
+  "eval": {
+    "cases": 19,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "skill-lifecycle-states",
+  "keywords": [
+    "mark it as old",
+    "stop relying on it",
+    "phase out a skill",
+    "retire a skill",
+    "delete an old skill",
+    "draft to active",
+    "ready to release",
+    "skill stages",
+    "disable without deleting",
+    "deprecated skill",
+    "unused skills"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "merging several skills into one",
+      "use": "skill-estate-consolidation"
+    },
+    {
+      "text": "finding which skills are unused",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "8bb995fa"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "skill-estate-consolidation",
+      "note": "use for merging several skills, with verdicts and a parity ledger"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "catalog-curation",
+  "summary": "Draft, active and deprecated stages for skills. Use when releasing or retiring one. Not for merging, use skill-estate-consolidation.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Skill lifecycle stages: draft to retired",
+  "use_when": [
+    "a new skill is not ready or still on trial and should not trigger yet",
+    "you need to know which states a skill or instruction file moves through over its life",
+    "you want to mark a skill as old or replaced so people stop using it",
+    "you wonder whether to delete an old skill, archive it or keep it"
+  ],
+  "version": 1
+}

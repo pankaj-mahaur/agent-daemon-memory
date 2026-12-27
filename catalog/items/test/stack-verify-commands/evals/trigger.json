@@ -1,0 +1,22 @@
+{"schema": 1, "item": "stack-verify-commands", "cases": [
+  {"id": "f1", "q": "What commands should I run to check a TypeScript project before calling the work done?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "Before I touch this codebase I have never seen, how do I learn which build and test tooling it declares for itself?", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I am in an unfamiliar Django repo. How do people normally validate changes there from the terminal?", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Work out what this inherited project is built with so I run its real checks instead of assumed ones.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "I keep guessing the script name to check this Rust crate and running the wrong one.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "The agent ran a JavaScript test runner inside a Python repo because it did not know what to call.", "expect": "find", "style": "symptom"},
+  {"id": "f7", "q": "I want one lookup of how to validate code in each language we use.", "expect": "find", "style": "goal"},
+  {"id": "f8", "q": "lint test build commands per language", "expect": "find", "style": "terse"},
+  {"id": "f9", "q": "um what do I type to make sure my php changes are all good you know tests and static checks", "expect": "find", "style": "dictated"},
+  {"id": "f10", "q": "Where does a repository I just cloned say how its linting and tests are meant to be run?", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "I changed only a stylesheet, yet nothing checks our pull requests; add a basic workflow.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n2", "q": "Our Django project has no pipeline; give me a starting workflow that tests every pull request.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n3", "q": "Add a starter workflow so our TypeScript package gets tested automatically on each pull request.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n4", "q": "Set up a first automated check for our Python repository whenever a change is opened.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n5", "q": "Nothing stops a broken merge here; I want a bare workflow that lints and tests each request.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n6", "q": "Create a workflow file that runs our checks automatically on every push.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n7", "q": "We have no CI at all, so failures show up only after merging; create the pipeline file.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n8", "q": "Give the team repository an automated job that runs on every pull request before merge.", "expect": "not", "style": "near-miss", "competitor": "ci-pipeline-starter"},
+  {"id": "n9", "q": "I want every proposed change checked by a hosted runner before anyone reads it.", "expect": "not", "style": "goal", "competitor": "ci-pipeline-starter"},
+  {"id": "n10", "q": "Add a CI workflow file for this new repository.", "expect": "not", "style": "direct", "competitor": "ci-pipeline-starter"}
+  ]}

@@ -1,12 +1,45 @@
 {
-  "schema": 1,
+  "category": "ship",
+  "changes": [
+    {
+      "date": "2026-12-22",
+      "note": "[content] Moved in from the flows pack, text unchanged.",
+      "v": 1
+    },
+    {
+      "date": "2026-12-26",
+      "note": "[content] Words it is found by rewritten; steps unchanged.",
+      "v": 2
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "listed",
+  "description": "Use for git worktrees and branch housekeeping: create one for a task, merge new main into it, remove it and its branch once the PR is merged, or list what is open.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
   "id": "worktree-lifecycle",
+  "keywords": [
+    "create a worktree",
+    "remove worktree",
+    "clean up worktrees",
+    "list worktrees",
+    "delete merged branch",
+    "pr is merged",
+    "pull main",
+    "second checkout",
+    "two branches at once",
+    "sync with main",
+    "git worktree"
+  ],
   "kind": "skill",
-  "title": "Worktree lifecycle",
-  "summary": "Create, update and safely remove git worktrees. Use when doing worktree housekeeping.",
-  "description": "Use for worktree and branch housekeeping: create a worktree for a task, bring in new main, clean up after a merged PR, or audit which worktrees exist. Create, keep current, remove safely.",
-  "use_when": [
-    "a worktree has to be created, brought up to date, audited or removed"
+  "needs": [
+    "git",
+    "shell",
+    "worktrees"
   ],
   "not_for": [
     {
@@ -16,56 +49,48 @@
     {
       "text": "undoing a git mistake",
       "use": "git-accident-recovery"
+    },
+    {
+      "text": "splitting one job among several agents on separate branches",
+      "use": "lanes"
     }
   ],
-  "keywords": ["worktree", "parallel checkout", "second checkout", "two branches at once", "linked checkout", "retire worktree", "sync with main", "without stashing", "branch checked out elsewhere", "review in parallel", "long lived checkout", "another branch"],
-  "category": "ship",
-  "sub": "git-and-worktrees",
-  "tier": "curated",
-  "status": "proposed",
-  "version": 1,
-  "since": "3.5.1",
-  "checked": "2026-12-22",
-  "tags": {
-    "phase": [
-      "build"
-    ],
-    "stack": [
-      "any"
-    ],
-    "field": [
-      "software"
-    ],
-    "scope": "generic",
-    "form": []
-  },
   "params": [],
-  "needs": [
-    "git",
-    "shell",
-    "worktrees"
-  ],
-  "delivery": "listed",
   "provenance": {
-    "origin": "own",
-    "written": "fresh",
     "license": "MIT",
     "lineage": [
       "1a476dae"
     ],
-    "note": "The project's own writing, moved in from the flows packs."
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
   },
-  "changes": [
-    {
-      "v": 1,
-      "date": "2026-12-22",
-      "note": "[content] Moved in from the flows pack, text unchanged."
-    }
+  "schema": 1,
+  "since": "3.5.1",
+  "status": "accepted",
+  "sub": "git-and-worktrees",
+  "summary": "Create, update, list and remove git worktrees without losing work. Use when branches run side by side.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Git worktree setup and cleanup",
+  "use_when": [
+    "create a new worktree so this task does not disturb your current checkout or another agent",
+    "the pull request is merged: pull main, remove the old worktree and delete its local branch",
+    "list the open worktrees and say which ones are safe to delete",
+    "bring the latest main into a feature branch that lives in its own worktree"
   ],
-  "eval": {
-    "trigger": "evals/trigger.json",
-    "cases": 20,
-    "last": null,
-    "tier_reached": 0
-  }
+  "version": 2
 }

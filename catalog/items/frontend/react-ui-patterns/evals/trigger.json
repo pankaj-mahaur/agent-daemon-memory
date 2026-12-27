@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "item": "react-ui-patterns",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What are good rules for choosing React component patterns and where state should live?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f2",
+   "q": "Typing in one input makes the whole React screen lag because everything renders again.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n1",
+   "q": "Add shadcn to this Tailwind 4 project and install the dialog component.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "shadcn-tailwind-ui"
+  },
+  {
+   "id": "f3",
+   "q": "Help me decide between lifting data up, context and a store for this interface.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "Design how autosave should work for this long form without sending emails on unfinished input.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "form-autosave-contract"
+  },
+  {
+   "id": "f4",
+   "q": "I want my components to stay composable instead of piling up boolean props.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f5",
+   "q": "react state placement",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n3",
+   "q": "List every loading, empty and error state this data panel needs.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ui-states-checklist"
+  },
+  {
+   "id": "f6",
+   "q": "okay so when should I actually use an effect and when is it the wrong tool",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Rows in my list keep each other's typed values after sorting, probably something about how I identify them.",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f8",
+   "q": "Guide my choices for dropdown menus, dialogs and search filtering in a React frontend.",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n4",
+   "q": "Which breaking changes should I check for in my Next.js version?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "nextjs-version-notes"
+  }
+ ]
+}

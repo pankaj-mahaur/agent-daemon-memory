@@ -1,0 +1,125 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when drafting a skill, checking your own before you submit it, or when yours is long, unclear or does not trigger. Rules and a self-check for shape, description, body, testing and containers.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "front matter limits and loading levels",
+        "url": "https://agentskills.io/specification"
+      },
+      {
+        "facts": "listing cut, listing budget, compaction, unknown fields",
+        "url": "https://code.claude.com/docs/en/skills"
+      },
+      {
+        "facts": "CLAUDE.md size target and when AGENTS.md loads",
+        "url": "https://code.claude.com/docs/en/memory"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "documentation read 2026-12-24",
+        "what": "host"
+      }
+    ],
+    "verify_hint": "re-check listing, compaction and front matter limits in each host's documentation"
+  },
+  "gate": [],
+  "id": "skill-writing-guide",
+  "keywords": [
+    "skill.md",
+    "skill limits",
+    "skill writing",
+    "skill format",
+    "description limit",
+    "check my skill",
+    "review my own skill",
+    "is my skill good",
+    "skill not triggering",
+    "skill too long",
+    "test before submitting a skill"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the step by step authoring procedure",
+      "use": null
+    },
+    {
+      "text": "tuning trigger wording against history",
+      "use": null
+    },
+    {
+      "text": "reviewing a proposed skill",
+      "use": "skill-proposal-review-checklist"
+    }
+  ],
+  "params": [],
+  "parent": "skill-author",
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "ac5ee363"
+    ],
+    "origin": "adapted",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "skill-proposal-review-checklist",
+      "note": "use when you review a skill that someone else proposes"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "skill-authoring",
+  "summary": "Rules and a self-check for agent skills. Use when writing or checking your own. Not for others' skills, use skill-proposal-review-checklist.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Skill writing guide",
+  "use_when": [
+    "you are about to draft or restructure a skill, or wonder whether it should be one at all",
+    "is my own skill good enough before I submit it",
+    "my skill does not trigger or load when I expect it to",
+    "my own skill is long, unclear or rarely loaded"
+  ],
+  "version": 1
+}

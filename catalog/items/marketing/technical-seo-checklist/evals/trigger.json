@@ -1,0 +1,12 @@
+{"schema": 1, "item": "technical-seo-checklist", "cases": [
+  {"id": "f1", "q": "Google isn't indexing half our pages, what should I check", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "our pages disappeared from search after the redesign, give me the list of things to look at for crawl and indexing", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "what are the current thresholds for page speed and sitemap limits for a technical audit", "expect": "find", "style": "direct"},
+  {"id": "f4", "q": "how should canonicals and redirects be set up after moving to a new domain", "expect": "find", "style": "paraphrase"},
+  {"id": "n1", "q": "fix every search problem across the whole site, in batches, with my approval", "expect": "not", "style": "near-miss", "competitor": "seo-sweep"},
+  {"id": "n2", "q": "test changes on our pricing page to get more signups", "expect": "not", "style": "near-miss", "competitor": "cro-loop"},
+  {"id": "n3", "q": "why is our business missing from map results nearby", "expect": "not", "style": "near-miss", "competitor": "seo-reviewer"},
+  {"id": "n4", "q": "set up the CI pipeline for this repo", "expect": "not", "style": "direct", "competitor": "ci-pipeline-starter"},
+  {"id": "f5", "q": "Search Console says duplicate without a user selected canonical on lots of our product URLs.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "crawl and index audit", "expect": "find", "style": "terse"}
+]}

@@ -1,6 +1,6 @@
 ---
 name: layman-debrief
-description: "A short plain-language digest of what was just done, four lines you can read in ten seconds: what it was, what changed, how to check, what is left for you. Typed only."
+description: "Use for putting what you just did into ordinary everyday words so you can understand the result: what it was, what changed, how to check, what is left for you. Four lines, typed only."
 argument-hint: "[the work to summarise, or leave empty for this session]"
 ---
 
@@ -8,46 +8,63 @@ argument-hint: "[the work to summarise, or leave empty for this session]"
 
 Work: $ARGUMENTS
 
-After a multi-step fix, the useful closing reply is the simple version. Make it the *whole* closing reply, not an appendix to a long one.
+When a fix has taken many steps, what helps at the end is the easy version. Let that be the entire last reply, not something tacked under a long one.
 
-**Use when**
+## When to use
 
-- You ask for a simple, short or layman explanation.
-- Work just finished that touched several files: an infrastructure fix, a refactor step, a deploy.
-- You were away while it ran and need to catch up.
+- A plain, brief or non-expert account is what you asked for.
+- A job that reached into several files has just ended, such as a deploy, one refactor stage or an infrastructure repair.
+- The work ran while you were elsewhere and you need to get up to speed.
 
-**Not when** the change was one line. Two lines are enough there.
+## Not for
+
+A change of one line. Two lines are enough there.
 
 ## Steps
 
-1. **Write in the language you are chatting in.** Plain words, no jargon without a gloss.
-2. **Four lines, in this order:**
-   - **What it was:** what was broken or missing, in everyday words
-   - **What changed:** what you changed, with at most two file pointers
-   - **How to check:** the one command or click that shows it works
-   - **Your part:** a decision, a manual step, or "nothing"
-3. **Analogy first for infrastructure.** One comparison from ordinary life, then the real names in brackets. Drop the analogy if it needs explaining.
-4. **Name what was not done or not verified** in one line. Never leave this out to make the summary look clean.
-5. **Add a status table only when steps accumulated:** step, state, note.
-6. **Stop.** No recap of the conversation, no list of every file, no closing offer unless one thing is genuinely worth doing next.
+### Parameters
+
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | one reply: four lines, or two for a tiny change, plus one for anything left undone or unchecked |
+| scope | the work you name, or this session when left empty |
+| roles | none |
+| gate | hands-off: it only replies |
+| isolation | none |
+
+1. **Reply in the language the chat is in**, with everyday words; any technical term gets a short meaning beside it.
+2. **Keep to four lines in this order:**
+   - **What it was:** the thing that was broken or absent, said simply
+   - **What changed:** your change, pointing to two files at the most
+   - **How to check:** a single command or click that proves it
+   - **Your part:** something to decide, something to do by hand, or "nothing"
+3. **For infrastructure, lead with a comparison** drawn from daily life and put the actual names in brackets after it. A comparison that has to be explained is cut.
+4. **Add one line for anything left undone or unchecked.** It stays in even when it spoils a tidy summary.
+5. **A status table belongs only to work with a pile of steps:** columns for step, state and note.
+6. **Then end.** Leave out the history of the chat, the full file list and any parting offer, apart from a single next action that is truly worth it.
 
 ## Examples
 
-- **After a deploy-key fix.**
-  - What it was: the code host still remembered the server's old lock (an SSH key), so every deploy failed at the handshake.
-  - What changed: the new key went into the deploy secret. No code changed.
-  - How to check: the last deploy run in the Actions tab is green.
-  - Your part: nothing. The staging remote still uses HTTPS and needs a separate fix.
-- **A mid-task "what did you do, simply?"** The same four lines for what is done so far, then one line: "Left: 2 of 5 parts."
+- **After repairing a deploy key.**
+  - What it was: the code host was still holding the old lock of the server (its SSH key), so the handshake failed on each deploy.
+  - What changed: the deploy secret now holds the new key; the code is untouched.
+  - How to check: the newest deploy run shows green under Actions.
+  - Your part: nothing.
+- **Asked halfway through for the simple version of the work so far.** Give those four lines for the finished part and add: "Left: 2 of 5 parts."
+
+## Stops
+
+- Once the last of those lines is written, the reply is over; step 6 names what stays out.
 
 ## Done means
 
-The reply is four lines (or two for a tiny change), says what was not verified, and answers a yes-or-no question with yes or no first. Hand any lesson worth keeping to wrap-up.
+You have four lines, or two when the change was tiny, the unchecked part is named, and a yes-or-no question got its yes or no at the start. Lessons worth saving go to wrap-up.
 
 ## Failure modes
 
-- A wall of text with headers.
-- Jargon without a gloss: "idempotent migration replay" tells you nothing.
-- Hiding an unverified step inside a confident summary.
-- Casual wording in anything that leaves the chat. A digest for a colleague is plain, formal text.
-- Explaining again when you asked a yes-or-no question.
+- Headings and paragraphs where a few lines were wanted.
+- A technical phrase left bare, so "idempotent migration replay" means nothing to the reader.
+- A confident summary that buries a step nobody checked.
+- Chatty wording in text that will be sent outside the chat; what a colleague reads is plain and formal.
+- A fresh explanation given where only yes or no was asked.

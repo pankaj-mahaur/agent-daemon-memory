@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "django",
+  "title": "Django",
+  "summary": "Build a Django service: conventions, database changes, tests, query speed and hardening.",
+  "form": [],
+  "fit": {
+    "stack": [
+      "django",
+      "drf"
+    ],
+    "field": [
+      "software"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "django": 0.8,
+      "drf": 0.6
+    },
+    "min": 0.6
+  },
+  "members": [
+    {
+      "id": "contract-change",
+      "why": "change an API without breaking callers",
+      "on_demand": true
+    },
+    {
+      "id": "stack-implementation-cards",
+      "why": "find where code goes and what to reuse"
+    },
+    {
+      "id": "django-stack-card",
+      "why": "follow model, query and view habits"
+    },
+    {
+      "id": "stack-defaults",
+      "why": "apply the quality defaults",
+      "on_demand": true
+    },
+    {
+      "id": "postgres-cheatsheet",
+      "why": "choose column types, indexes and locking"
+    },
+    {
+      "id": "migration-engine-cards",
+      "why": "check what a migration locks or rewrites"
+    },
+    {
+      "id": "django-testing-kit",
+      "why": "set up fixtures, factories, request tests"
+    },
+    {
+      "id": "schema-change",
+      "why": "change tables while old and new code both run"
+    },
+    {
+      "id": "data-backfill",
+      "why": "fill or fix rows in resumable batches",
+      "on_demand": true
+    },
+    {
+      "id": "background-job-recipe",
+      "why": "move slow work to a job safe to retry",
+      "on_demand": true
+    },
+    {
+      "id": "stack-security-overlays",
+      "why": "harden settings, views and row access"
+    },
+    {
+      "id": "query-performance-review",
+      "why": "find and fix slow or repeated queries",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

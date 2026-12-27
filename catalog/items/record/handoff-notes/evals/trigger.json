@@ -1,0 +1,14 @@
+{"schema": 1, "item": "handoff-notes", "cases": [
+  {"id": "f1", "q": "Write a handoff file for this task so someone else can pick it up.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Show me some worked examples of good and bad handoffs so I can learn the difference.", "expect": "not", "style": "near-miss", "competitor": "handoff-examples"},
+  {"id": "f2", "q": "I want a fresh session tomorrow to continue exactly where we are and not need me to explain it all again.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Capture goal, progress, next steps and dead ends in one document for whoever takes over this work.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Add an entry to the running log of what happened in this working session.", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f4", "q": "Each time I start a new chat the assistant repeats things that already failed and loses the next step.", "expect": "find", "style": "symptom"},
+  {"id": "n3", "q": "Write the plan for this feature before anyone starts building it.", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f5", "q": "handoff template", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "right I am stopping for today can you put together notes so another agent can carry on from here", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Tell the client in a brief message where the project stands.", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+  {"id": "f7", "q": "Give me a fill-in layout for passing unfinished work to a colleague.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Record why we chose this library as a permanent decision file.", "expect": "not", "style": "direct", "competitor": "adr"}
+]}

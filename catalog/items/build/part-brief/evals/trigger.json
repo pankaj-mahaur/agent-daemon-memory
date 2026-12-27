@@ -1,0 +1,22 @@
+{"schema": 1, "item": "part-brief", "cases": [
+  {"id": "f1", "q": "I want to hand part 3 of the plan to a builder in a new session, what should I tell it", "expect": "find", "style": "goal"},
+  {"id": "n1", "q": "break this feature into a plan with parts", "expect": "not", "style": "near-miss", "competitor": "plan-file"},
+  {"id": "f2", "q": "um, I need like a template for briefing a subagent to implement one slice of the plan", "expect": "find", "style": "dictated"},
+  {"id": "n2", "q": "set up a state file for a loop that runs until the queue is empty", "expect": "not", "style": "near-miss", "competitor": "loop-state"},
+  {"id": "f3", "q": "what does a fresh session need to know to build this module without my chat history", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "review the diff the builder just produced", "expect": "not", "style": "near-miss", "competitor": "code-reviewer"},
+  {"id": "f4", "q": "write a brief with the base branch, which files it may touch and what checks to run", "expect": "find", "style": "direct"},
+  {"id": "n4", "q": "which model should the subagent use for this job", "expect": "not", "style": "near-miss", "competitor": "model-tier-routing"},
+  {"id": "f5", "q": "delegate this piece of the plan to another agent with clear file boundaries", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "write safety rules every subagent has to follow", "expect": "not", "style": "near-miss", "competitor": "subagent-safety-rules"},
+  {"id": "f6", "q": "fields for a task brief to a builder, including what to report back", "expect": "find", "style": "direct"},
+  {"id": "n6", "q": "write a status update for the client about part 3", "expect": "not", "style": "near-miss", "competitor": "stakeholder-message"},
+  {"id": "f7", "q": "the worker keeps editing files outside its area, give me a better handover for its part", "expect": "find", "style": "symptom"},
+  {"id": "n7", "q": "write a bug report for the crash in the upload module", "expect": "not", "style": "near-miss", "competitor": "bug-report"},
+  {"id": "f8", "q": "prepare the handover for whoever implements the next part", "expect": "find", "style": "paraphrase"},
+  {"id": "n8", "q": "write a session log before I close for today", "expect": "not", "style": "near-miss", "competitor": "session-log"},
+  {"id": "f9", "q": "brief format for a parallel builder lane", "expect": "find", "style": "terse"},
+  {"id": "n9", "q": "sketch a logo idea for my small bakery shop", "expect": "not", "style": "direct", "competitor": "logo-direction"},
+  {"id": "f10", "q": "I'm splitting the plan among builders, what goes in each one's assignment", "expect": "find", "style": "symptom"},
+  {"id": "n10", "q": "how do I centre a div in CSS", "expect": "not", "style": "direct", "competitor": "ui-context-card"}
+]}

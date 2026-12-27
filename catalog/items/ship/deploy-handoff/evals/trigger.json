@@ -1,0 +1,22 @@
+{"schema": 1, "item": "deploy-handoff", "cases": [
+  {"id": "f1", "q": "Our ops person will release this, prepare the commands for them with what each should print.", "expect": "find", "style": "paraphrase"},
+  {"id": "f2", "q": "I have no server access and the teammate who does keeps asking what exactly to type.", "expect": "find", "style": "symptom"},
+  {"id": "f3", "q": "deploy instructions for client", "expect": "find", "style": "terse"},
+  {"id": "f4", "q": "so the client runs the deploy on their side can you give me the commands to send them", "expect": "find", "style": "dictated"},
+  {"id": "n1", "q": "Go ahead and run the deploy yourself once I say yes.", "expect": "not", "style": "near-miss", "competitor": "deploy-safely"},
+  {"id": "f5", "q": "Package the release steps so whoever holds the production login can run them unaided.", "expect": "find", "style": "paraphrase"},
+  {"id": "n2", "q": "Write a short status note for my manager about the release, no commands.", "expect": "not", "style": "direct", "competitor": "handoff-notes"},
+  {"id": "n3", "q": "Make a blank record of our hosts, ports and release command for the repo.", "expect": "not", "style": "near-miss", "competitor": "deploy-facts"},
+  {"id": "f6", "q": "I want someone else to ship this correctly even though I will not be online.", "expect": "find", "style": "goal"},
+  {"id": "n4", "q": "The research phase is done, pass the work on to another assistant for building.", "expect": "not", "style": "near-miss", "competitor": "phase-handoff"},
+  {"id": "f7", "q": "Write down every step with the command to type and what to do if the output differs.", "expect": "find", "style": "paraphrase"},
+  {"id": "n5", "q": "Run the release yourself now, I will approve each step.", "expect": "not", "style": "near-miss", "competitor": "deploy-safely"},
+  {"id": "f8", "q": "Last time the person running our release skipped a step because my message was vague.", "expect": "find", "style": "symptom"},
+  {"id": "n6", "q": "Save our progress so another session can carry on tomorrow.", "expect": "not", "style": "near-miss", "competitor": "handoff-notes"},
+  {"id": "f9", "q": "Prepare something the person who holds the keys can follow to put this build live.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "A teammate will push this to production tonight, make them a copy and paste sheet.", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "Summarise what changed in this version for the release notes.", "expect": "not", "style": "direct", "competitor": "write-release-notes"},
+  {"id": "f11", "q": "The admin ran my instructions and got stuck because nothing said what success looks like.", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "Is everything committed and pushed, and is it live?", "expect": "not", "style": "near-miss", "competitor": "commit-ship"},
+  {"id": "f12", "q": "release steps for ops", "expect": "find", "style": "terse"}
+]}

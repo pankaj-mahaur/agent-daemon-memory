@@ -1,0 +1,92 @@
+{
+  "category": "test",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when picking how to verify a change before calling it done: the proof fits the kind of thing you modified, such as logic, API, UI, data, config, dependency or release.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "proof-by-change-type",
+  "keywords": [
+    "definition of done",
+    "how to verify",
+    "proof it works",
+    "before saying done",
+    "kind of change",
+    "evidence",
+    "config not applied",
+    "no effect in running service",
+    "bug fix proof",
+    "refactor proof"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "the exact commands for a language or framework",
+      "use": null
+    },
+    {
+      "text": "running the planned checks on the current diff; the verify-change skill does that",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "4c48a5af"
+    ],
+    "origin": "merged",
+    "parents": 3,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "verification",
+  "summary": "The check that proves each kind of change. Use when about to call an edit finished.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Proof by change type",
+  "use_when": [
+    "the evidence needed differs between a fix, a screen, a data move and a release, and the right one has to be chosen",
+    "how do I prove or test that a bug fix, refactor, new endpoint, screen tweak, version bump or migration really works",
+    "it compiles and tests pass, but is that enough: the changed behaviour was never seen running in the app or service",
+    "an environment value was edited and nobody has read it back from the running program"
+  ],
+  "version": 1
+}

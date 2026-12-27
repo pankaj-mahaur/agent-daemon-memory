@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "item": "layered-failure-table",
+  "cases": [
+    {
+      "id": "f1",
+      "q": "my local setup gives connection refused and I have no idea which part of it is actually broken",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f2",
+      "q": "in what order should I check network, database, worker and settings when the development environment is not working",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "n1",
+      "q": "a page in the app shows zero for every total and nobody knows the cause",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f3",
+      "q": "jobs get accepted but nothing ever happens and I cannot tell if it is the queue or something underneath",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "f4",
+      "q": "I want to fix the lowest broken level first instead of chasing errors that are only side effects",
+      "expect": "find",
+      "style": "goal"
+    },
+    {
+      "id": "f5",
+      "q": "dev environment fault lookup",
+      "expect": "find",
+      "style": "terse"
+    },
+    {
+      "id": "n2",
+      "q": "the install fails on my machine since I upgraded, here is the raw build output",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "build-failure-triage"
+    },
+    {
+      "id": "f6",
+      "q": "give me a cheat sheet that maps what I see to the first thing to look at, level by level, for a broken local stack",
+      "expect": "find",
+      "style": "paraphrase"
+    },
+    {
+      "id": "f7",
+      "q": "uh it says the table is missing and also some variable is not set where do I even start looking",
+      "expect": "find",
+      "style": "dictated"
+    },
+    {
+      "id": "n3",
+      "q": "A cross-origin policy message shows in the browser console, what is the usual reason for that wording",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "debug-triage"
+    },
+    {
+      "id": "f8",
+      "q": "the variable is right there in my env file but the running process says it is not set",
+      "expect": "find",
+      "style": "symptom"
+    },
+    {
+      "id": "n4",
+      "q": "every agent command and file edit started failing at once after an upgrade",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "agent-harness-triage"
+    },
+    {
+      "id": "n5",
+      "q": "users are hitting errors on the live site right now, help me stabilise it",
+      "expect": "not",
+      "style": "near-miss",
+      "competitor": "incident"
+    },
+    {
+      "id": "f9",
+      "q": "table of common development setup failures with the check and repair for each",
+      "expect": "find",
+      "style": "direct"
+    }
+  ]
+}

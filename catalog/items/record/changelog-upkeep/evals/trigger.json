@@ -1,0 +1,22 @@
+{"schema": 1, "item": "changelog-upkeep", "cases": [
+  {"id": "f1", "q": "add the merged work to the Unreleased section", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "write the release notes for 2.0, it goes out today", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f2", "q": "several fixes landed this week and the change list mentions none of them", "expect": "find", "style": "symptom"},
+  {"id": "n2", "q": "turn the Unreleased items into the announcement for version 4.1", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f3", "q": "what have we merged that is not recorded yet", "expect": "find", "style": "paraphrase"},
+  {"id": "n3", "q": "who do we credit in this release", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f4", "q": "update unreleased", "expect": "find", "style": "terse"},
+  {"id": "n4", "q": "draft the notes users will read for the version we are publishing", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f5", "q": "I want the pending changes list to stay accurate so release day is painless", "expect": "find", "style": "goal"},
+  {"id": "n5", "q": "we are releasing 1.3 now, give me its changelog section", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f6", "q": "so um I just merged the export feature can you put a line for it in the changelog", "expect": "find", "style": "dictated"},
+  {"id": "n6", "q": "write up what is new in 6.0 for people upgrading", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f7", "q": "compare the main branch with our changelog and fill the gaps, we are not shipping yet", "expect": "find", "style": "paraphrase"},
+  {"id": "n7", "q": "we publish version 2.2 today, produce its notes", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f8", "q": "people keep finding behaviour changes that our changelog never listed", "expect": "find", "style": "symptom"},
+  {"id": "n8", "q": "compose the announcement text for the release going out now", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f9", "q": "log these three pull requests as upcoming changes", "expect": "find", "style": "direct"},
+  {"id": "n9", "q": "give me the notes for the tag v0.9.0", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"},
+  {"id": "f10", "q": "bring the running list of user-visible changes up to date with what has landed", "expect": "find", "style": "paraphrase"},
+  {"id": "n10", "q": "summarise the breaking changes in the version we are shipping", "expect": "not", "style": "near-miss", "competitor": "write-release-notes"}
+]}

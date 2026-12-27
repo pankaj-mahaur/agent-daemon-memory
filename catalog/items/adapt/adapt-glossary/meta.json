@@ -1,0 +1,90 @@
+{
+  "also": [],
+  "category": "adapt",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when add-on, overlay, preset, bundle, kit, profile, rule, learning, map or ledger get mixed up while fitting the catalog to a project. Says what each is and where it lives.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "adapt-glossary",
+  "keywords": [
+    "glossary",
+    "vocabulary",
+    "add-on vs overlay",
+    "preset vs bundle",
+    "bundle vs kit",
+    "learning vs rule",
+    "profile meaning",
+    "what is a ledger",
+    "catalog terms",
+    "definitions"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "choosing which items a project should use",
+      "use": "kit"
+    },
+    {
+      "text": "finding which skills or tools a setup still lacks",
+      "use": "capability-audit"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "c63318a0"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "study",
+  "summary": "Catalog setup terms and the look-alikes people mix up. Use when two words seem to mean one thing.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Adaptation words",
+  "use_when": [
+    "you are unsure whether something should be an add-on, a rule or a learning",
+    "two people use the word overlay or profile for different things",
+    "a plan mentions preset, bundle and kit and you need to tell them apart"
+  ],
+  "version": 1
+}

@@ -1,0 +1,99 @@
+{
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when you must prove where each clip, image, track or font came from, check if it may be published, or see if you already have it before generating again. Catalogues files with licence and cost.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "media-asset-ledger",
+  "keywords": [
+    "where a file came from",
+    "already have this clip",
+    "catalogue unlabelled downloads",
+    "asset ledger",
+    "media licence record",
+    "credits list",
+    "stock footage licence",
+    "reuse generated media"
+  ],
+  "kind": "skill",
+  "links": {
+    "pairs_with": [
+      "episode-pack-layout",
+      "media-spend-plan"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "only arranging folders for a video",
+      "use": "episode-pack-layout"
+    },
+    {
+      "text": "logging every generation attempt",
+      "use": null
+    },
+    {
+      "text": "backing up footage",
+      "use": null
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "4181a774"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "media-assets",
+  "summary": "Track where each media file came from and its licence. Use when assets pile up.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [
+      "ledger"
+    ],
+    "phase": [
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Media asset ledger",
+  "use_when": [
+    "before release you need to prove where each file in the video came from and that you may use it",
+    "you wonder if you already have a clip or image, or need to generate or buy it again",
+    "a pile of unlabelled downloads and captures needs to be catalogued after the fact",
+    "stock footage, music or fonts need their licence and credits on record"
+  ],
+  "version": 1
+}

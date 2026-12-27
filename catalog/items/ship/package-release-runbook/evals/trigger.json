@@ -1,0 +1,16 @@
+{"schema": 1, "item": "package-release-runbook", "cases": [
+  {"id": "f1", "q": "What order should I follow to publish a new version of my library?", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I am about to push a fresh build of our module to the registry that other teams install from.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Last time the new version went straight to everyone and broke the apps that depend on it.", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "Cut a release of our web application and write up what went into it.", "expect": "not", "style": "near-miss", "competitor": "release-cut"},
+  {"id": "f4", "q": "I want to ship this package so early adopters try it before it becomes the default install.", "expect": "find", "style": "goal"},
+  {"id": "n2", "q": "Write a script that bumps, builds and publishes so a failure leaves nothing half done.", "expect": "not", "style": "near-miss", "competitor": "atomic-release-script"},
+  {"id": "f5", "q": "npm publish, beta then latest", "expect": "find", "style": "terse"},
+  {"id": "f6", "q": "alright so um we need to get the new package version out and then update the apps that pin it", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Add this fix to the unreleased section of the changelog.", "expect": "not", "style": "near-miss", "competitor": "changelog-upkeep"},
+  {"id": "f7", "q": "Walk me through dry run, prerelease channel, promotion and tagging for this distributable.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "Should the schema migration run before or after the new code goes live?", "expect": "not", "style": "near-miss", "competitor": "migration-order-in-deploy"},
+  {"id": "f8", "q": "The registry shows a version but there is no matching git tag and consumers still point at the old one.", "expect": "find", "style": "symptom"},
+  {"id": "n5", "q": "Remove secrets and private names from this project before we open source it.", "expect": "not", "style": "near-miss", "competitor": "public-release-sanitize"},
+  {"id": "n6", "q": "Who should be responsible for which part of launch day on our team?", "expect": "not", "style": "direct", "competitor": "release-role-cards"}
+]}

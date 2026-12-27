@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "learn",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when your agent does not know a framework or tool, or before you copy or install from an outside repository or skill pack. Gives adopt, adapt or skip rules, licence checks and a register.",
+  "eval": {
+    "cases": 9,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "source-adoption-rubric",
+  "keywords": [
+    "adopt adapt skip",
+    "evaluate a repository",
+    "awesome list",
+    "borrow ideas",
+    "find a ready-made skill pack",
+    "existing skills for a framework",
+    "install a vendor plugin",
+    "third-party skills",
+    "check a pack licence",
+    "write our own skill or install",
+    "bloated setup"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "merging or deduplicating skills you already have",
+      "use": "skill-estate-consolidation"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "00ac85cd"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "skill-estate-consolidation",
+      "note": "use when you already have the skills and copies have piled up"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "catalog-curation",
+  "summary": "Find and judge outside skill packs and repositories. Use when choosing what to install. Not for copies you already have, use skill-estate-consolidation.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "learn"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Judge outside skill packs before you install",
+  "use_when": [
+    "the agent does not know your framework, database or tool well and you want an existing skill pack or vendor plugin instead of writing that guidance",
+    "judging an outside repository or awesome list before you copy or install anything from it into your setup",
+    "installing from curated lists has left a bloated setup you do not trust",
+    "you want a register of recommended packs and sources with licence, verdict and check date"
+  ],
+  "version": 1
+}

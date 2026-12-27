@@ -1,0 +1,92 @@
+{
+  "category": "discover",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when an idea is declined for good, or one you turned down before is asked for again. Writes one file per idea holding the reason, so the debate is not reopened.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "out-of-scope-log",
+  "keywords": [
+    "rejected feature",
+    "wontfix reason",
+    "out of scope",
+    "declined request",
+    "why we said no",
+    "decided not to build",
+    "record a no",
+    "keeps coming back"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "bugs that will not be fixed",
+      "use": null
+    },
+    {
+      "text": "work that is only postponed",
+      "use": null
+    },
+    {
+      "text": "tracking tasks that are still planned",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b61ad984"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "backlog",
+  "summary": "Record why a feature was turned down. Use when the same request keeps returning.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Out-of-scope log",
+  "use_when": [
+    "you decide not to build something for a reason that will still hold next year and want it recorded",
+    "a new request looks like something turned down before and keeps coming back"
+  ],
+  "version": 1
+}

@@ -1,0 +1,103 @@
+{
+  "also": [
+    "conduct"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when about to write code, copy or a design in a project that says what to read first, or work keeps ignoring its rules. A pre-work checklist: open the required files and corrections, then produce.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "task-preflight",
+  "keywords": [
+    "preflight",
+    "read first",
+    "before you start",
+    "pre-work checklist",
+    "required reading",
+    "project guidelines",
+    "instruction file",
+    "check the docs first",
+    "follow the rules",
+    "ignored conventions",
+    "past corrections",
+    "task routing"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "setting up the assistant for a project over several sessions",
+      "use": "onboard"
+    },
+    {
+      "text": "a recap of where work stands",
+      "use": "bearings"
+    },
+    {
+      "text": "writing the instruction file",
+      "use": "instruction-file"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "32a1ef6d"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "onboarding",
+  "summary": "Check project rules and required docs before doing a task. Use when starting one.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "define",
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Task preflight",
+  "use_when": [
+    "you are about to write code, draft copy or design a screen and the project says what to read first",
+    "a new session opens with a real task and the project rules should be loaded before doing it",
+    "you want the pre-work checklist run for this repository before the change is made",
+    "output ignored a written rule or was done from memory without opening the project files"
+  ],
+  "version": 1
+}

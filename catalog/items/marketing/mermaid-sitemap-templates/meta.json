@@ -1,0 +1,79 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when drawing a sitemap diagram in Mermaid: skeletons for software, blog, shop, docs and local business sites, plus hub pages, before and after views and status colours.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180,
+    "sources": [],
+    "verify_hint": "re-read against current practice and drop anything that no longer holds"
+  },
+  "id": "mermaid-sitemap-templates",
+  "keywords": [
+    "sitemap",
+    "mermaid",
+    "flowchart",
+    "site structure",
+    "page tree",
+    "diagram",
+    "information architecture"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "deciding the structure and navigation itself",
+      "use": "site-architecture"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "ac384bea"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Mermaid skeletons for common site types, with page paths and change marks. Use when you draw a sitemap.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Mermaid sitemap templates",
+  "use_when": [
+    "drawing a sitemap for a new or restructured site",
+    "showing a site structure before and after"
+  ],
+  "version": 1
+}

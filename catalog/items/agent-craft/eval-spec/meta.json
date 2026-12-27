@@ -1,0 +1,87 @@
+{
+  "category": "agent-craft",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when pass and fail criteria must be written before an AI feature, prompt, agent or model change. A fill-in eval set: cases, graders, baseline and report.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "eval-spec",
+  "keywords": [
+    "eval spec",
+    "eval cases",
+    "grader",
+    "pass criteria",
+    "regression cases",
+    "rubric"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "running the before-and-after comparison",
+      "use": "bake-off"
+    },
+    {
+      "text": "unit tests of deterministic code",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e851fe52"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "evals",
+  "summary": "Fill-in eval set for one AI change. Use when pass criteria must be written before the work starts.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Eval spec",
+  "use_when": [
+    "you are about to build or change something a model or agent produces and want pass criteria first",
+    "a prompt, agent or model version will change and old behaviour must not break",
+    "unit tests alone cannot judge the quality"
+  ],
+  "version": 1
+}

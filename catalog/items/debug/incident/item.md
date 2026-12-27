@@ -1,6 +1,6 @@
 ---
 name: incident
-description: "Production is broken for users now: stabilise first, keep evidence, fix the cause, prove it from outside, then write down what happened so it cannot repeat quietly. Typed only."
+description: "Use when production is down or broken for real users right now: stabilise the live system, keep the evidence, fix the root cause, prove health from outside, then write it down. Typed only."
 argument-hint: "<what is failing, and where>"
 ---
 
@@ -8,32 +8,49 @@ argument-hint: "<what is failing, and where>"
 
 Incident: $ARGUMENTS
 
-**Use when** a live system is down, erroring or degraded for real users, or money or data is at risk.
-**Not when** the problem exists only in development. Use the `fix` preset.
-Read-only first. You decide who drives; every write on production waits for your yes.
+## When to use
 
-## Phases
+**Use when** real users are hit by a live system that is down, erroring or degraded, or when data or money is at risk.
+
+## Not for
+
+**Not when** the problem exists only in development. Use the `fix` preset.
+
+## Steps
+
+### Parameters
+
+| Field | Value |
+|---|---|
+| shape | pipeline |
+| size | one incident |
+| scope | the live system that is down, erroring or degraded, as you name it |
+| roles | none |
+| gate | decision on who drives; per-action: each write on production, a restart beyond the single failing service, and a stabilising step that would lose data or drop in-flight work |
+| isolation | none |
+
+Read-only first. You decide who drives; every write on production waits for your yes.
 
 | # | Phase | Do | Gate to pass |
 |---|---|---|---|
-| 1 | Confirm and scope | Probe it yourself from outside: what is failing, since when, for whom. Is a deploy or CI job running right now? | One line: what is down, what still works |
+| 1 | Confirm and scope | Probe it yourself from outside: what breaks, who is hit and since when. Check for a deploy or CI job still in flight | A single line naming what is down and what still works |
 | 2 | Decide who drives | You type the commands, or you hand over access. If you hand it over: read-only first, and the next touch is named before it happens | Explicit |
-| 3 | Preserve evidence | Logs, the failing response, recent deploys and config changes, resource state. Copy before anything is restarted | Evidence saved |
-| 4 | Stabilise | The least invasive action that restores service: roll back the last deploy, restart the one service, restore the env file. **Back up before any write** | Users are served again, observed from outside |
+| 3 | Preserve evidence | Save logs, the failing response, what was deployed or reconfigured lately and the state of resources, all before any restart | Saved copies exist |
+| 4 | Stabilise | The least invasive action that restores service: roll back the last deploy, restart only the failing service, put the env file back. **Back up before any write** | Real users get served again, seen from outside |
 | 5 | Find the cause | Reproduce, narrow, one hypothesis at a time, now without the time pressure | Root cause in one sentence, with evidence |
 | 6 | Fix properly | Failing test first, smallest change, then your usual ship step | The cause is removed, not just the symptom |
-| 7 | Prove and watch | Check from outside, then again after a few minutes | Stable on re-check |
-| 8 | Write it down | Timeline, cause, fix, and the guard that would have caught it. Propose the lesson for review; save nothing yourself | A future session would recognise this failure |
+| 7 | Prove and watch | Check from outside, and once more some minutes later | Stable on re-check |
+| 8 | Write it down | Timeline, cause, fix, and the guard that would have caught it. Propose the lesson for review; save nothing yourself | A later session could spot this failure again |
 
 ## Rules
 
-- "Don't break anything else" is the brief. One change at a time, each reversible, each stated before it is made.
-- Never widen access or disable a check to bring a service back.
+- "Don't break anything else" is the brief. Make changes singly, each one reversible and announced before you make it.
+- Bringing a service back never justifies wider access or a disabled check.
 - A new guard is trusted only after it has been broken once on purpose.
 - Money still burning (a rented machine, a paid API loop) counts as an incident: stop the spend first.
-- Short updates while it is open, one line each: what you checked, what you found, what is next.
+- While it stays open, report in one-line updates: what you checked, what you found, what is next.
 
-## Stop and ask
+## Stops
 
 - Before any write on production, and before any restart beyond the single failing service.
 - When stabilising would lose data or drop in-flight work.

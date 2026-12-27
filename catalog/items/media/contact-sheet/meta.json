@@ -1,0 +1,91 @@
+{
+  "also": [],
+  "category": "media",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "reference",
+  "description": "Use when a rendered video or a visual treatment must be checked by eye: builds one grid image of early, middle and late frames with FFmpeg, ready to copy.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 365,
+    "verified_against": [
+      {
+        "range": "checked on a 2026 build",
+        "what": "FFmpeg select and tile filters"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "contact-sheet",
+  "keywords": [
+    "contact sheet",
+    "ffmpeg tile",
+    "frame grid",
+    "video frames",
+    "storyboard",
+    "select filter"
+  ],
+  "kind": "reference",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "checking duration, loudness and encoding of an export",
+      "use": null
+    },
+    {
+      "text": "designing a cover image",
+      "use": "thumbnail-pack"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "dc68e4e7"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "media-delivery",
+  "summary": "FFmpeg commands that put sampled video frames in one image. Use when checking a video by eye.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "verify"
+    ],
+    "scope": "stack",
+    "stack": [
+      "ffmpeg"
+    ]
+  },
+  "tier": "curated",
+  "title": "Contact sheet with FFmpeg",
+  "use_when": [
+    "you want to see a whole video at a glance before calling it done",
+    "two renders or colour treatments need to be compared frame by frame"
+  ],
+  "version": 1
+}

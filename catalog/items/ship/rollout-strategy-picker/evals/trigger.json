@@ -1,0 +1,97 @@
+{
+ "schema": 1,
+ "item": "rollout-strategy-picker",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "Should we go blue-green or canary for the new payment service release?",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Walk me through the safe order for this deploy, from environment check to rollback, the method is settled.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deploy-safely"
+  },
+  {
+   "id": "f2",
+   "q": "What is the safest way to switch users over to the new version with zero downtime?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "The release we just shipped broke checkout on the live site, undo it and list what stays changed.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "rollback-release"
+  },
+  {
+   "id": "f3",
+   "q": "Every release we have gives visitors errors for a minute, how should we be shipping instead?",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n3",
+   "q": "We go live on Friday, give me a go or no-go audit with the blockers first.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "readiness-audit"
+  },
+  {
+   "id": "f4",
+   "q": "Help me choose how to roll out a risky database column change next week.",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "This deploy adds a migration, does the schema go first or the code?",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "migration-order-in-deploy"
+  },
+  {
+   "id": "f5",
+   "q": "We are moving to a new runtime and want to expose only a few users first, is that worth it?",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "Keep watching the live URLs after the release and compare them against how they behaved before.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "post-deploy-watch"
+  },
+  {
+   "id": "f6",
+   "q": "canary vs blue green",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Our queue producer and consumer need releasing together because the message shape changed.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "multi-service-rollout"
+  },
+  {
+   "id": "f7",
+   "q": "um so we have this big change going out and i dont know whether to do it gradually or flip it all at once",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "I cannot reach the box myself, write up the deploy so the person with server access can run it.",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "deploy-handoff"
+  }
+ ]
+}

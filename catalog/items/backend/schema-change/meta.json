@@ -1,0 +1,131 @@
+{
+  "also": [],
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when you need to write a migration that adds, renames or drops a database column or table, or fix one that failed part way. Fresh, upgraded and half-applied databases end up the same.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "NOT VALID and VALIDATE; constant default needs no rewrite",
+        "url": "https://www.postgresql.org/docs/current/sql-altertable.html"
+      },
+      {
+        "facts": "CONCURRENTLY not in a transaction; failed build leaves an invalid index",
+        "url": "https://www.postgresql.org/docs/current/sql-createindex.html"
+      },
+      {
+        "facts": "limited ALTER; no IF NOT EXISTS on ADD COLUMN",
+        "url": "https://www.sqlite.org/lang_altertable.html"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "current, read 2026-12-26",
+        "what": "PostgreSQL manual"
+      },
+      {
+        "range": "read 2026-12-26",
+        "what": "SQLite ALTER TABLE page"
+      }
+    ]
+  },
+  "gate": [],
+  "id": "schema-change",
+  "keywords": [
+    "write a migration",
+    "database migration",
+    "add a column to a table",
+    "rename a database column",
+    "delete a column or table",
+    "change the database schema",
+    "migration failed halfway",
+    "migration rollback",
+    "without downtime",
+    "change a column type"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "rewriting many existing rows",
+      "use": "data-backfill"
+    },
+    {
+      "text": "a service in a restart loop on one migration",
+      "use": "migration-rerun-loop-recovery"
+    },
+    {
+      "text": "seeding sample rows",
+      "use": "seed-script"
+    },
+    {
+      "text": "a migration ran without errors and you doubt the data is right",
+      "use": "traps-data-and-migrations"
+    }
+  ],
+  "params": [
+    "test command",
+    "deploy target"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "da4b3b04"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "data",
+  "summary": "Write, edit or repair a database migration safely. Use when a table or column changes.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Schema change: database migrations",
+  "use_when": [
+    "write a migration to add a new column or field to a database table",
+    "rename, delete or change the type of a database column without downtime or losing data",
+    "a migration failed part way and left the database broken or half-applied",
+    "add a table or change the database because the code now stores something new"
+  ],
+  "version": 1
+}

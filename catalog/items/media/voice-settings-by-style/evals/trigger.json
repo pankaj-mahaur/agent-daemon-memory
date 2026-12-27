@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "item": "voice-settings-by-style",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "What stability and similarity values should I start with for an audiobook read",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n1",
+   "q": "Rewrite my narration script so the model stops rushing and mangling the product names",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "tts-voiceover-craft"
+  },
+  {
+   "id": "f2",
+   "q": "My generated advert voice sounds flat and I do not know which slider to move first",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "Capture how I phrase things so written drafts read like my own",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "voice-profile"
+  },
+  {
+   "id": "f3",
+   "q": "Starting knob positions for a calm tutorial narration from a speech model",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "Do I need to label the video if the speaker is a cloned voice of a real person",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "synthetic-media-disclosure-and-consent"
+  },
+  {
+   "id": "f4",
+   "q": "I want the synthetic narrator to sound energetic for a promo and stay consistent for a course",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "Which video format should I choose for a talking presenter unboxing our product",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "ugc-video-director"
+  },
+  {
+   "id": "f5",
+   "q": "TTS slider presets",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n5",
+   "q": "Pick the colours and fonts that all thumbnails on my channel should share",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "thumbnail-theme"
+  },
+  {
+   "id": "f6",
+   "q": "okay I am making a documentary style voiceover and I have no idea where to set the speed and the style exaggeration",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "f7",
+   "q": "Which order should I tune the text to speech controls in for a chatty conversational delivery",
+   "expect": "find",
+   "style": "paraphrase"
+  }
+ ]
+}

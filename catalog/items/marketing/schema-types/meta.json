@@ -1,0 +1,91 @@
+{
+  "category": "marketing",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when choosing structured data for a page or asking if a type still gets a rich result. Table by page type with minimum properties and a dated status.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "host",
+    "review_every_days": 90,
+    "sources": [
+      {
+        "facts": "Lists the structured data features that can still earn an enhanced result.",
+        "url": "https://developers.google.com/search/docs/appearance/structured-data/search-gallery"
+      },
+      {
+        "facts": "Dated log of added, changed and removed search features.",
+        "url": "https://developers.google.com/search/updates"
+      }
+    ],
+    "verify_hint": "re-check the search feature gallery and documentation updates log for removed or changed types"
+  },
+  "id": "schema-types",
+  "keywords": [
+    "structured data",
+    "schema types",
+    "rich results",
+    "json-ld types",
+    "faq rich result",
+    "rich snippet eligibility"
+  ],
+  "kind": "reference",
+  "not_for": [
+    {
+      "text": "writing the JSON-LD block or validating it",
+      "use": "schema-markup"
+    },
+    {
+      "text": "a general search audit of a site",
+      "use": "seo-audit"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unknown-origin",
+    "license": "MIT",
+    "lineage": [
+      "30d9b3dc"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "status": "accepted",
+  "sub": "seo-and-search",
+  "summary": "Which structured data type fits a page and whether it still earns a rich result. Use when marking up.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "define"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Structured data types",
+  "use_when": [
+    "picking which structured data type fits a page",
+    "checking whether FAQ, how-to or another type still produces a rich result"
+  ],
+  "version": 1
+}

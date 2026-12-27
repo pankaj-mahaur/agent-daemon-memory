@@ -1,0 +1,94 @@
+{
+  "also": [],
+  "category": "conduct",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when you want to agree how the assistant talks to you: answer first, short bullets, no preamble, clear options and progress updates, and plainly what it needs from you.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "communication-contract",
+  "keywords": [
+    "reply style",
+    "how to talk to me",
+    "answer first",
+    "bottom line first",
+    "no preamble",
+    "wall of text",
+    "hard to follow replies",
+    "working agreement",
+    "what you need from me",
+    "numbered options",
+    "progress update format",
+    "message to forward"
+  ],
+  "kind": "rule",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "deciding whether to ask or carry on",
+      "use": "autonomy-contract"
+    },
+    {
+      "text": "only making replies shorter",
+      "use": "answer-depth"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "c2447424"
+    ],
+    "origin": "merged",
+    "parents": 7,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "agreements",
+  "summary": "A standing reply style rule. Use when setting how the assistant talks to you.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Communication contract",
+  "use_when": [
+    "you want to set how the assistant writes to you for the whole project",
+    "replies are long walls of text and you have to dig for the answer or for what you must do",
+    "you want progress updates, bug explanations or a message to forward in a fixed, plain shape",
+    "questions and choices come in a form that is hard to answer in one line"
+  ],
+  "version": 1
+}

@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "mobile-kit",
+  "title": "Mobile app launch kit",
+  "summary": "Take a phone app to the store: screens and states, alerts, uploads, API changes old builds survive, security, testing, listing and release.",
+  "form": [],
+  "fit": {
+    "stack": [
+      "react-native",
+      "expo",
+      "ios",
+      "android"
+    ],
+    "field": [
+      "mobile"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "react-native": 0.6,
+      "expo": 0.6,
+      "ios": 0.6,
+      "android": 0.6
+    },
+    "min": 0.6
+  },
+  "members": [
+    {
+      "id": "store-specs-apple",
+      "why": "store field limits and media rules",
+      "on_demand": true
+    },
+    {
+      "id": "contract-change",
+      "why": "change the API without breaking installed builds",
+      "on_demand": true
+    },
+    {
+      "id": "ui-states-checklist",
+      "why": "offline, denied, loading and error states",
+      "on_demand": true
+    },
+    {
+      "id": "form-ux-checklist",
+      "why": "labels, errors and submit behaviour",
+      "on_demand": true
+    },
+    {
+      "id": "notification-system",
+      "why": "rules for alerts and push messages",
+      "on_demand": true
+    },
+    {
+      "id": "multiplatform-parity",
+      "why": "keep two front ends the same",
+      "on_demand": true
+    },
+    {
+      "id": "presigned-upload-recipe",
+      "why": "upload files straight to storage",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "mobile-testing-kit",
+      "why": "test rules for React Native and Expo",
+      "optional": true,
+      "on_demand": true
+    },
+    {
+      "id": "mobile-app-security-checklist",
+      "why": "security checks before release",
+      "on_demand": true
+    },
+    {
+      "id": "aso-audit",
+      "why": "score the store listing and fix it",
+      "on_demand": true
+    },
+    {
+      "id": "write-release-notes",
+      "why": "the what is new text"
+    },
+    {
+      "id": "release-cut",
+      "why": "verify and give go or no go"
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

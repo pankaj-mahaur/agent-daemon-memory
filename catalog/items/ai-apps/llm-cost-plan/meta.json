@@ -1,0 +1,87 @@
+{
+  "category": "ai-apps",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a product feature calls a language model and the bill matters: send easy requests to a cheaper model, cap inference spend per user or account, and set retry and caching rules.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "id": "llm-cost-plan",
+  "keywords": [
+    "llm cost",
+    "model bill",
+    "inference charges",
+    "expensive model",
+    "cheaper model",
+    "per user limit",
+    "model routing",
+    "token budget",
+    "prompt caching",
+    "retry policy",
+    "overpaying for ai"
+  ],
+  "kind": "workflow",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "approving one billed run",
+      "use": "spend-guard"
+    },
+    {
+      "text": "changing model code that already exists",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "e6c05298"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "rag-and-llm",
+  "summary": "Plan how a model feature keeps its bill down: routing, caps, caching. Use when designing one.",
+  "tags": {
+    "field": [
+      "ai-apps",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "LLM cost plan",
+  "use_when": [
+    "model spend grows each month and simple requests still hit your priciest model",
+    "a large batch mixes easy and hard documents or requests and you do not want to overpay for the easy ones",
+    "a handful of users or accounts run up most of the inference cost with no limit in place",
+    "you are about to build a feature that calls a language model and need to estimate what it costs"
+  ],
+  "version": 1
+}

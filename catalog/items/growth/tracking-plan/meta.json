@@ -1,0 +1,93 @@
+{
+  "category": "growth",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when a site or product needs measurement: what to track, event names, properties, campaign tags and QA, or when analytics numbers have duplicates or gaps.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "id": "tracking-plan",
+  "keywords": [
+    "tracking plan",
+    "event naming",
+    "analytics events",
+    "utm tags",
+    "conversions",
+    "instrumentation"
+  ],
+  "kind": "workflow",
+  "links": {
+    "pairs_with": [
+      "funnel-diagnosis",
+      "attribution-audit",
+      "experiment-plan"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "finding where a funnel loses people",
+      "use": "funnel-diagnosis"
+    },
+    {
+      "text": "auditing why attribution numbers disagree",
+      "use": "attribution-audit"
+    },
+    {
+      "text": "designing an A/B test",
+      "use": "experiment-plan"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "0d7a2c65"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "measurement-and-tests",
+  "summary": "Write an event and campaign-tag plan tied to decisions. Use when numbers must be trusted.",
+  "tags": {
+    "field": [
+      "marketing"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Tracking plan",
+  "use_when": [
+    "a site or product is launching or being redesigned and needs measurement",
+    "event numbers cannot be trusted: duplicates, gaps or totals unlike the database",
+    "you ask what to track, how to name events or how to set up campaign tags"
+  ],
+  "version": 1
+}

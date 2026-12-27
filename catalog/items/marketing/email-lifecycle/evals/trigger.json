@@ -1,0 +1,22 @@
+{"schema": 1, "item": "email-lifecycle", "cases": [
+  {"id": "f1", "q": "Build a welcome email series for people who just signed up.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "New accounts hear nothing from us after the confirmation message, and I want a set of timed follow-ups that walk them to first value.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "Trial users poke around once, go quiet, and we never write to them again.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Draft a drip that keeps leads warm over a few weeks until they are ready to buy.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "Lots of subscribers have not opened anything in half a year and the list just sits there.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "I want former customers who already cancelled to have a reason to come back, delivered by mail over a month.", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "win-back sequence", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "so uh we need some onboarding emails, like a few of them over the first two weeks, can you write those", "expect": "find", "style": "dictated"},
+  {"id": "f9", "q": "Plan the automated messages that move a free user toward paying, with subject lines and triggers.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Set up a re-engagement series for dormant users.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Write a first-touch message to prospects who have never heard of us, plus two follow-ups.", "expect": "not", "style": "near-miss", "competitor": "cold-outreach"},
+  {"id": "n2", "q": "Draft this month's single issue for our subscribers with one main story and a few links.", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "n3", "q": "Design the screens and offers someone sees after clicking cancel.", "expect": "not", "style": "near-miss", "competitor": "cancel-flow-patterns"},
+  {"id": "n4", "q": "Card charges keep failing at renewal and the dunning notices are weak; fix the recovery.", "expect": "not", "style": "near-miss", "competitor": "churn-save-flow"},
+  {"id": "n5", "q": "Which messages count as transactional and which count as marketing, and what must each one include?", "expect": "not", "style": "near-miss", "competitor": "email-types"},
+  {"id": "n6", "q": "Score this launch email as a few different readers would and tell me what to fix.", "expect": "not", "style": "near-miss", "competitor": "marketing-critic"},
+  {"id": "n7", "q": "Nobody leaves us an address at all; what free thing could we offer to get one?", "expect": "not", "style": "near-miss", "competitor": "lead-magnet-formats"},
+  {"id": "n8", "q": "Sign-ups drop between account creation and first project; work out where the biggest leak is.", "expect": "not", "style": "near-miss", "competitor": "funnel-diagnosis"},
+  {"id": "n9", "q": "Turn our finished guide into a thread, a short post and a video outline.", "expect": "not", "style": "goal", "competitor": "crosspost-adapt"},
+  {"id": "n10", "q": "Plan a week of social posts to announce the new feature.", "expect": "not", "style": "direct", "competitor": "social-week"}
+]}

@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "item": "fresh-clone-smoke-test",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "prove that someone starting from an empty folder can get the project running by following our instructions",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "after upgrading the hooks and tool server, confirm that the rules really load and fire",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "wiring-smoke-probe"
+  },
+  {
+   "id": "f2",
+   "q": "a new teammate says setup fails for them although it works fine on my laptop",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n2",
+   "q": "my build started failing after I pulled this morning, here is the error",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "build-failure-triage"
+  },
+  {
+   "id": "f3",
+   "q": "before we make the repo public, check it installs and starts from a clean checkout",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n3",
+   "q": "tests are green but it still broke in production, make the gate stronger",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "test-harden"
+  },
+  {
+   "id": "f4",
+   "q": "I want to hand this project to a client and be sure they can get a working local copy",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "n4",
+   "q": "plant some mistakes in the docs and see whether our audit script notices them",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "docs-reality-test"
+  },
+  {
+   "id": "f5",
+   "q": "we changed the required environment settings, verify a brand new copy still builds and launches",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n5",
+   "q": "write an onboarding guide explaining what a newcomer cannot work out from the code",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "onboarding-guide"
+  },
+  {
+   "id": "f6",
+   "q": "it only works on my machine, probably because of files I never committed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n6",
+   "q": "after deploying, watch the live feature actually behave before calling it finished",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "done-means-observed"
+  },
+  {
+   "id": "f7",
+   "q": "clean clone test",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n7",
+   "q": "capture screenshots before and after this style change at phone and desktop widths",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "before-after-visual-check"
+  },
+  {
+   "id": "f8",
+   "q": "um we are releasing tomorrow can you clone it somewhere fresh and follow the readme to see if it actually comes up",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n8",
+   "q": "set up the ladder of checks for this repo from cheapest to most costly and a line to report it",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "quality-gates-setup"
+  },
+  {
+   "id": "f9",
+   "q": "run a fresh clone smoke test",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n9",
+   "q": "the pipeline on my pull request is red, get it passing",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "green-pr"
+  },
+  {
+   "id": "f10",
+   "q": "after swapping the build tool, try the install steps from zero",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "n10",
+   "q": "set up continuous integration for this project from nothing",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "ci-bootstrap"
+  }
+ ]
+}

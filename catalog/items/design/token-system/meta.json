@@ -1,0 +1,124 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when colours, sizes and spacing are inconsistent, or a brand guide must become code: measure or derive, three token layers, a specimen page and an add-a-token checklist.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "theme variables and the inline option",
+        "url": "https://tailwindcss.com/docs/theme"
+      },
+      {
+        "facts": "breakpoints should use one unit",
+        "url": "https://tailwindcss.com/docs/responsive-design"
+      },
+      {
+        "facts": "component styles are scoped by default",
+        "url": "https://docs.astro.build/en/guides/styling/"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "4.x",
+        "what": "Tailwind CSS"
+      }
+    ],
+    "verify_hint": "re-check the stack notes against the three pages"
+  },
+  "gate": [],
+  "id": "token-system",
+  "keywords": [
+    "design tokens",
+    "token audit",
+    "colour palette cleanup",
+    "spacing scale",
+    "type scale",
+    "semantic tokens",
+    "hardcoded values",
+    "specimen page",
+    "brand to code"
+  ],
+  "kind": "workflow",
+  "links": {
+    "next": [
+      "ui-build"
+    ]
+  },
+  "needs": [
+    "shell"
+  ],
+  "not_for": [
+    {
+      "text": "adding one class or fixing one colour",
+      "use": "ui-build"
+    },
+    {
+      "text": "choosing brand colours or typefaces",
+      "use": null
+    },
+    {
+      "text": "switching between themes at runtime",
+      "use": "multi-theme-via-data-attribute"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "050d1955"
+    ],
+    "origin": "adapted",
+    "parents": 10,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Create or repair design tokens in layers. Use when colours, sizes and spacing have drifted.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "plan",
+      "build"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Design token system",
+  "use_when": [
+    "a project needs design tokens or its existing ones have drifted",
+    "near-duplicate colours, sizes or spacing values have piled up",
+    "a brand guide or design-file variables must become code",
+    "a redesign is about to start and the current values are unknown"
+  ],
+  "version": 1
+}

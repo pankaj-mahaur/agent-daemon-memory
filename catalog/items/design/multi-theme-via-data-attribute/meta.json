@@ -1,0 +1,107 @@
+{
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "reference",
+  "description": "Use when brand or section themes must share one set of components: semantic tokens redefined under a data attribute, on the root or one area, with a saved choice and checks per theme.",
+  "eval": {
+    "cases": 12,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "stack",
+    "review_every_days": 180,
+    "sources": [
+      {
+        "facts": "inline option for theme variables that reference other variables",
+        "url": "https://tailwindcss.com/docs/theme"
+      }
+    ],
+    "verified_against": [
+      {
+        "range": "4.x",
+        "what": "Tailwind CSS"
+      }
+    ],
+    "verify_hint": "re-check the Tailwind inline theme syntax"
+  },
+  "id": "multi-theme-via-data-attribute",
+  "keywords": [
+    "theming",
+    "data-theme",
+    "theme switcher",
+    "css variables",
+    "brand themes",
+    "section themes",
+    "multiple themes"
+  ],
+  "kind": "reference",
+  "links": {
+    "pairs_with": [
+      "dark-mode-theming"
+    ]
+  },
+  "not_for": [
+    {
+      "text": "adding or repairing dark mode",
+      "use": "dark-mode-theming"
+    },
+    {
+      "text": "creating the token layers or adding a token",
+      "use": "token-system"
+    },
+    {
+      "text": "accent hue roles and contrast pairs",
+      "use": "accent-contrast-roles"
+    }
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "aa3730d1"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-system",
+  "summary": "Themes switched by a data attribute. Use when a product needs brand or section themes.",
+  "tags": {
+    "field": [
+      "design",
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Several themes through one data attribute",
+  "use_when": [
+    "a product needs several brand or section themes on one set of components",
+    "one area of a page needs a different theme from the rest",
+    "components contain theme conditions that should not be there"
+  ],
+  "version": 1
+}

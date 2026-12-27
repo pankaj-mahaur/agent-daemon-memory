@@ -1,0 +1,92 @@
+{
+  "category": "video",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a video is about to be built, or its scenes look unrelated or generic. Writes down the palette, typefaces, pixel size, movement and order of shots before any scene, then checks frames.",
+  "eval": {
+    "cases": 25,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "video-design-spec",
+  "keywords": [
+    "video style guide",
+    "video design",
+    "colours and fonts",
+    "consistent look",
+    "scenes don't match",
+    "frame size",
+    "aspect ratio",
+    "shot order",
+    "storyboard",
+    "art direction"
+  ],
+  "kind": "template",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a user interface design contract",
+      "use": null
+    },
+    {
+      "text": "choosing between several concepts",
+      "use": null
+    },
+    {
+      "text": "editing captions or footage that already has a look",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "13849acb"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "video-craft",
+  "summary": "Decide a video's colours, fonts, frame size and shot order first. Use when scenes must match.",
+  "tags": {
+    "field": [
+      "media"
+    ],
+    "form": [],
+    "phase": [
+      "plan"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Video design spec",
+  "use_when": [
+    "you are about to make a video and want to pin down on paper how it should look: colours, fonts, frame size and order of shots",
+    "the scenes of a video do not match and look like they belong to different projects",
+    "a video looks generic, or style words are read differently each time",
+    "set the art direction, animation timing, sound and on-screen text rules before rendering, so every scene and worker shares one look"
+  ],
+  "version": 1
+}

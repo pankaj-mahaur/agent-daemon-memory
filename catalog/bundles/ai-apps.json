@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "id": "ai-apps",
+  "title": "AI application building",
+  "summary": "Change model features behind tests, answer from your own documents, keep cost in bounds, build tool servers and check app threats.",
+  "form": [],
+  "fit": {
+    "stack": [],
+    "field": [
+      "ai-apps"
+    ]
+  },
+  "detect": {
+    "weights": {
+      "ai-apps": 1
+    },
+    "min": 0.3
+  },
+  "members": [
+    {
+      "id": "grounded-answer-design",
+      "why": "set source, citation and refusal rules"
+    },
+    {
+      "id": "eval-spec",
+      "why": "write pass criteria first",
+      "on_demand": true
+    },
+    {
+      "id": "llm-cost-plan",
+      "why": "plan routing, caps and caching"
+    },
+    {
+      "id": "ai-layer-facts",
+      "why": "note the model calls and settings in use",
+      "on_demand": true
+    },
+    {
+      "id": "eval-set-build",
+      "why": "build examples and graders",
+      "on_demand": true
+    },
+    {
+      "id": "model-tier-routing",
+      "why": "pick a model per step, with a fallback",
+      "on_demand": true
+    },
+    {
+      "id": "extraction-method-pick",
+      "why": "decide between a model and plain rules",
+      "on_demand": true
+    },
+    {
+      "id": "llm-feature-change",
+      "why": "change a prompt or model safely"
+    },
+    {
+      "id": "rag-chat-pipeline",
+      "why": "build or repair a chat with citations"
+    },
+    {
+      "id": "mcp-server-build",
+      "why": "build a tool server, safe and tested"
+    },
+    {
+      "id": "lenient-llm-output-parsing",
+      "why": "parse structured replies and fail visibly",
+      "on_demand": true
+    },
+    {
+      "id": "regex-extractor-hygiene",
+      "why": "keep text patterns anchored and bounded",
+      "on_demand": true
+    },
+    {
+      "id": "mcp-server-skeleton",
+      "why": "start from a tested minimal server",
+      "on_demand": true
+    },
+    {
+      "id": "agent-tool-design",
+      "why": "design tools a model can call well",
+      "on_demand": true
+    },
+    {
+      "id": "rag-retrieval-diagnosis",
+      "why": "find why search returns wrong passages",
+      "on_demand": true
+    },
+    {
+      "id": "rag-smoke-conversations",
+      "why": "run scripted chats after a change",
+      "on_demand": true
+    },
+    {
+      "id": "llm-app-threat-checklist",
+      "why": "review a model feature for threats",
+      "on_demand": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "curated",
+  "status": "accepted",
+  "version": 1
+}

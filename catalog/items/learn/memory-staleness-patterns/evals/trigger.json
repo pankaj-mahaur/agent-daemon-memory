@@ -1,0 +1,64 @@
+{
+ "schema": 1,
+ "item": "memory-staleness-patterns",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "I am about to act on a note saved months ago, what are the ways it could have gone out of date",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f2",
+   "q": "The assistant keeps pointing at a file that was renamed long ago because an old memory says so",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "Go through our lesson store and decide which entries to keep, fix or drop as outdated",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f4",
+   "q": "outdated memory notes",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f5",
+   "q": "hey can you help me figure out which of these old remembered things are probably not true anymore",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n1",
+   "q": "A README paragraph is now wrong, what should I do with that stale statement",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "stale-doc-actions"
+  },
+  {
+   "id": "n2",
+   "q": "Re-verify the version numbers and prices stated in this guide against their sources",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "facts-recheck"
+  },
+  {
+   "id": "n3",
+   "q": "Screen these imported memory files for secrets and command-like text",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "lesson-safety-screen"
+  },
+  {
+   "id": "n4",
+   "q": "What must deleting a remembered entry do in the tool we are building",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "memory-edit-and-forget-semantics"
+  }
+ ]
+}

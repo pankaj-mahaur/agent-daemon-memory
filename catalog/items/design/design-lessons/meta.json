@@ -1,0 +1,94 @@
+{
+  "also": [
+    "frontend"
+  ],
+  "category": "design",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when a page or screen looks or moves wrong: anchor links land in the wrong place, blank without scripts, motion despite reduced motion, weak phone or dark layouts.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "design-lessons",
+  "keywords": [
+    "animation mistakes",
+    "anchor links land wrong",
+    "reduced motion",
+    "hydration error",
+    "content-visibility",
+    "off-screen sections",
+    "scroll pinning",
+    "dark theme",
+    "empty states"
+  ],
+  "kind": "learning",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a build or merge that fails",
+      "use": "build-gotchas"
+    },
+    {
+      "text": "a full accessibility audit",
+      "use": null
+    },
+    {
+      "text": "adding or reviewing animation code by rules",
+      "use": "motion-rules"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "d9a94cb5"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "design-review",
+  "summary": "UI and animation mistakes others already hit, with cause and fix. Use when a page looks or moves wrong.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Design and motion traps",
+  "use_when": [
+    "you want to avoid known UI and animation mistakes while building a landing page",
+    "anchor links land in the wrong place after skipping off-screen rendering",
+    "animations still run with reduced motion, or the page is blank without JavaScript",
+    "a screen design is about to be shown and phone, dark theme and empty states need a check"
+  ],
+  "version": 1
+}

@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "id": "course-to-class",
+  "title": "Course to class",
+  "summary": "A teaching idea becomes a lesson pack with checkable goals, exercises, visuals and accessible material.",
+  "form": [
+    "journey"
+  ],
+  "fit": {
+    "stack": [],
+    "field": [
+      "education",
+      "writing"
+    ]
+  },
+  "members": [
+    {
+      "id": "field-intake",
+      "why": "note who learns and what material exists"
+    },
+    {
+      "id": "grill",
+      "why": "settle scope and level by questions"
+    },
+    {
+      "id": "checklist-harness",
+      "why": "track many lessons over several sessions",
+      "on_demand": true
+    },
+    {
+      "id": "curriculum-build",
+      "why": "write the pack with checkable goals"
+    },
+    {
+      "id": "exercise-scaffold",
+      "why": "create exercise folders from the plan",
+      "optional": true
+    },
+    {
+      "id": "explainer-animation",
+      "why": "animate the idea that needs motion",
+      "optional": true
+    },
+    {
+      "id": "alt-text-guide",
+      "why": "describe pictures for screen readers"
+    },
+    {
+      "id": "caption-pass",
+      "why": "caption lesson video and narration",
+      "optional": true
+    },
+    {
+      "id": "slide-deck",
+      "why": "build the deck for a session",
+      "on_demand": true
+    },
+    {
+      "id": "article-pipeline",
+      "why": "turn lesson notes into reading text"
+    },
+    {
+      "id": "plain-language-rewrite",
+      "why": "put hard text in plain words, facts kept",
+      "on_demand": true
+    },
+    {
+      "id": "doc-by-audience",
+      "why": "pick form and length for the reader",
+      "on_demand": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "member": "field-intake",
+      "in": "your folder and goals",
+      "out": "course setup and notes",
+      "stop": "you confirm who the learners are"
+    },
+    {
+      "n": 2,
+      "member": "grill",
+      "in": "rough course idea",
+      "out": "audience, goals and scope",
+      "stop": "no open choice would change the outline"
+    },
+    {
+      "n": 3,
+      "member": "curriculum-build",
+      "in": "decided goals and source material",
+      "out": "outline and lesson pack",
+      "stop": "you approve the outline before lessons are written"
+    },
+    {
+      "n": 4,
+      "member": "exercise-scaffold",
+      "in": "lesson plan",
+      "out": "exercise folder stubs",
+      "stop": "every exercise has one stub",
+      "optional": true
+    },
+    {
+      "n": 5,
+      "member": "explainer-animation",
+      "in": "one hard concept",
+      "out": "short code-drawn animation",
+      "stop": "you accept the frames; skip if a still is enough",
+      "optional": true
+    },
+    {
+      "n": 6,
+      "member": "article-pipeline",
+      "in": "lesson notes",
+      "out": "fact-checked handout or article",
+      "stop": "you approve the outline before the draft"
+    },
+    {
+      "n": 7,
+      "member": "alt-text-guide",
+      "in": "lesson images",
+      "out": "alt text per image",
+      "stop": "every image has alt text or is marked decorative"
+    },
+    {
+      "n": 8,
+      "member": "caption-pass",
+      "in": "lesson video or narration",
+      "out": "caption file",
+      "stop": "every spoken word can be read",
+      "optional": true
+    }
+  ],
+  "budget": {
+    "listed_chars": 0
+  },
+  "tier": "experimental",
+  "status": "accepted",
+  "version": 1
+}

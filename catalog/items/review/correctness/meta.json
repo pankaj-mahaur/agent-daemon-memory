@@ -1,0 +1,89 @@
+{
+  "category": "review",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "reference",
+  "description": "Use when reviewing code to see whether it computes the right thing: off-by-one mistakes, empty inputs, failure paths. A lens card with what to trace, what counts as evidence and how to rank.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "correctness",
+  "keywords": [
+    "correctness",
+    "logic errors",
+    "edge cases",
+    "off-by-one",
+    "empty input",
+    "wrong result",
+    "reviewer questions"
+  ],
+  "kind": "reference",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "security, performance, style or test-quality passes",
+      "use": null
+    },
+    {
+      "text": "diagnosing a failure that is already known",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "d3d8e452"
+    ],
+    "origin": "adapted",
+    "parents": 2,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "lenses",
+  "summary": "Find where code gives wrong results. Use when reviewing a change for logic bugs before merge.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "lens",
+      "checklist"
+    ],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Correctness lens",
+  "use_when": [
+    "a reviewer needs to check whether changed code computes the right thing",
+    "off-by-one mistakes, missed empty inputs or other edge cases should be caught before merge",
+    "a review keeps returning style notes instead of real defects"
+  ],
+  "version": 1
+}

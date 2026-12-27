@@ -1,0 +1,145 @@
+{
+ "schema": 1,
+ "item": "credential-expiry-preflight",
+ "cases": [
+  {
+   "id": "f1",
+   "q": "before the overnight batch starts make sure none of the API tokens will run out halfway",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f2",
+   "q": "the upload job died at item forty because the access token lapsed and left things half done",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "f3",
+   "q": "check expiry dates of every key this run needs and give me go or no go",
+   "expect": "find",
+   "style": "direct"
+  },
+  {
+   "id": "f4",
+   "q": "will my logins still be valid for the whole length of this long job",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n1",
+   "q": "I pushed an API key to a public repo, what do I do now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f5",
+   "q": "list which secrets the next batch depends on and how long each one still lasts",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "n2",
+   "q": "I am leaving the agent running all night, what should be in place before I go",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "unattended-run-checklist"
+  },
+  {
+   "id": "f6",
+   "q": "tokens expiring soon?",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "f7",
+   "q": "hey can you verify the keys are good for the next six hours before we kick off the renders",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n3",
+   "q": "send one tiny request through the new integration to see that it is connected",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "wiring-smoke-probe"
+  },
+  {
+   "id": "f8",
+   "q": "half of yesterday's generation run failed with unauthorized errors partway through, stop that happening today",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n4",
+   "q": "estimate what this batch will cost before we launch it",
+   "expect": "not",
+   "style": "direct",
+   "competitor": "spend-guard"
+  },
+  {
+   "id": "f9",
+   "q": "Before the overnight job starts, check that none of its tokens will run out halfway",
+   "expect": "find",
+   "style": "goal"
+  },
+  {
+   "id": "f10",
+   "q": "The nightly sync died at three in the morning because the login had lapsed",
+   "expect": "find",
+   "style": "symptom"
+  },
+  {
+   "id": "n5",
+   "q": "I pasted our access token into a public chat, what do I do now",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "secret-leak-response"
+  },
+  {
+   "id": "f11",
+   "q": "will my API key still work by the time this finishes",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f12",
+   "q": "check credential expiry",
+   "expect": "find",
+   "style": "terse"
+  },
+  {
+   "id": "n6",
+   "q": "Stop this long job from running up a huge bill on the paid service",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "spend-guard"
+  },
+  {
+   "id": "f13",
+   "q": "I am about to kick off a six hour migration, make sure the access we rely on lasts that long",
+   "expect": "find",
+   "style": "paraphrase"
+  },
+  {
+   "id": "f14",
+   "q": "um before we leave it running can you see if any of the logins are about to time out",
+   "expect": "find",
+   "style": "dictated"
+  },
+  {
+   "id": "n7",
+   "q": "Give me a checklist for leaving an agent working alone while I sleep",
+   "expect": "not",
+   "style": "near-miss",
+   "competitor": "unattended-run-checklist"
+  },
+  {
+   "id": "f15",
+   "q": "Run a preflight that lists which secrets and certificates expire soon",
+   "expect": "find",
+   "style": "direct"
+  }
+ ]
+}

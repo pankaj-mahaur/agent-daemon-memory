@@ -1,0 +1,90 @@
+{
+  "category": "security",
+  "changes": [
+    {
+      "date": "2026-12-25",
+      "note": "[content] First release.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-25",
+  "delivery": "typed",
+  "description": "Use when auditing who can do and see what in a web app: map the layers, compare intended with enforced roles, rank findings by how they can be exploited, and report before fixing.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 180
+  },
+  "gate": [],
+  "id": "security-audit",
+  "keywords": [
+    "security audit",
+    "permissions",
+    "access control",
+    "roles",
+    "trust boundary",
+    "authorization"
+  ],
+  "kind": "skill",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "a multi-reviewer pass over one change",
+      "use": null
+    },
+    {
+      "text": "checking whether a published advisory affects the project",
+      "use": null
+    },
+    {
+      "text": "a design-time threat model of a new feature",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "e068f73e"
+    ],
+    "origin": "merged",
+    "parents": 2,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "appsec",
+  "summary": "Audit roles, access and trust boundaries of a web app. Use when permissions are in doubt.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "review"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Security audit",
+  "use_when": [
+    "you want to audit who can do and see what in a web app",
+    "you ask whether an endpoint is safe for a low-privilege or anonymous user",
+    "client and server role checks may not agree"
+  ],
+  "version": 1
+}

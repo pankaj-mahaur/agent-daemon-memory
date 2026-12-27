@@ -1,0 +1,100 @@
+{
+  "also": [],
+  "category": "build",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when implementing the next step, stage, phase or milestone of a plan or roadmap: build only that piece, run tests, open a pull request and get it reviewed. It never merges on its own.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "part-build",
+  "keywords": [
+    "implement next step",
+    "next phase",
+    "milestone",
+    "roadmap item",
+    "one part at a time",
+    "continue the plan",
+    "multi phase job",
+    "planned rewrite",
+    "verify before next",
+    "worktree",
+    "mutation test",
+    "pull request"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git",
+    "worktrees"
+  ],
+  "not_for": [
+    {
+      "text": "writing or changing the plan itself",
+      "use": null
+    },
+    {
+      "text": "a small fix that belongs to no plan",
+      "use": null
+    },
+    {
+      "text": "reviewing a change someone else built",
+      "use": "fresh-eyes-review"
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "b130106e"
+    ],
+    "origin": "adapted",
+    "parents": 6,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "part-delivery",
+  "summary": "Implement the next step of a plan alone, tested and reviewed. Use when that step is due.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "verify"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "core",
+  "title": "Part build",
+  "use_when": [
+    "the plan is approved and you want only the next step, stage or milestone implemented and tested",
+    "you want to continue a multi step migration, refactor or rewrite, one slice per pull request",
+    "too much of a plan gets built in one go and none of it is verified",
+    "before moving on in a half done job, the previous step has to be checked"
+  ],
+  "version": 1
+}

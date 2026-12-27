@@ -1,0 +1,14 @@
+{"schema": 1, "item": "perf-loop", "cases": [
+  {"id": "f1", "q": "The dashboard takes six seconds to open and I have a list of guesses but no idea which would help.", "expect": "find", "style": "symptom"},
+  {"id": "f2", "q": "Get the nightly job under ten minutes, trying one change at a time and keeping only what measurably pays.", "expect": "find", "style": "goal"},
+  {"id": "f3", "q": "Keep measuring, fixing and measuring again until the endpoint meets our latency target.", "expect": "find", "style": "paraphrase"},
+  {"id": "f4", "q": "Run an optimisation loop on the build until it is faster than ninety seconds.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Just record the response times now so we have something to compare after my refactor.", "expect": "not", "style": "near-miss", "competitor": "perf-baseline"},
+  {"id": "f5", "q": "hit p95 target, iterate", "expect": "find", "style": "terse"},
+  {"id": "n2", "q": "Only tell me where this request spends its time, I do not want any changes yet.", "expect": "not", "style": "near-miss", "competitor": "perf-profiling-method"},
+  {"id": "f6", "q": "so checkout is way slower than the number we promised and I want you to keep at it until it gets there", "expect": "find", "style": "dictated"},
+  {"id": "n3", "q": "Since last week's release the same query is three times slower; what caused that?", "expect": "not", "style": "near-miss", "competitor": "perf-regression-diagnosis"},
+  {"id": "f7", "q": "There are several possible speedups here; prove which ones matter before we keep any of them.", "expect": "find", "style": "paraphrase"},
+  {"id": "n4", "q": "What limit should we put on the JavaScript each route ships to the browser?", "expect": "not", "style": "near-miss", "competitor": "bundle-size-budget"},
+  {"id": "n5", "q": "Review these database queries for missing indexes and repeated calls inside loops.", "expect": "not", "style": "near-miss", "competitor": "query-performance-review"}
+]}

@@ -1,0 +1,12 @@
+{"schema": 1, "item": "security-policy-template", "cases": [
+  {"id": "f1", "q": "Give me a SECURITY.md template for my open source repository", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "People who spot a hole in our library have nowhere private to tell us, so write the page that explains how", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "I want researchers to know which versions get fixes, how to reach us and when to expect a reply", "expect": "find", "style": "goal"},
+  {"id": "f4", "q": "Someone opened a public issue describing an exploit in our project because we never said where else to send it", "expect": "find", "style": "symptom"},
+  {"id": "n1", "q": "An access key got committed to our public repository, what do I do right now", "expect": "not", "style": "near-miss", "competitor": "secret-leak-response"},
+  {"id": "n2", "q": "Write down our trust boundaries and accepted risks so each security review stops rediscovering them", "expect": "not", "style": "near-miss", "competitor": "security-context-card"},
+  {"id": "f5", "q": "vulnerability disclosure policy", "expect": "find", "style": "terse"},
+  {"id": "n3", "q": "Add secret and dependency scanning to our pipeline and decide which severity blocks a merge", "expect": "not", "style": "near-miss", "competitor": "ci-security-gates"},
+  {"id": "f6", "q": "um can you draft the thing that tells people how to report a security bug to us and whether they are safe to test", "expect": "find", "style": "dictated"},
+  {"id": "n4", "q": "Do a security check of this branch before we release it, looking at auth, input and config", "expect": "not", "style": "near-miss", "competitor": "security-pass"}
+]}

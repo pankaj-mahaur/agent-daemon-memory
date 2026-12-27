@@ -1,0 +1,22 @@
+{"schema": 1, "item": "social-week", "cases": [
+  {"id": "f1", "q": "Write this week's social posts for our product account.", "expect": "find", "style": "direct"},
+  {"id": "f2", "q": "I need seven days of things to publish on my feeds, built around what we are working on.", "expect": "find", "style": "paraphrase"},
+  {"id": "f3", "q": "My profile has been silent for ages because I sit down and cannot think how to open a post.", "expect": "find", "style": "symptom"},
+  {"id": "f4", "q": "Give me a thread about lessons from running a small bakery, with several opening lines to choose from.", "expect": "find", "style": "paraphrase"},
+  {"id": "f5", "q": "I spend hours posting and replying with no rhythm, and it eats the whole morning.", "expect": "find", "style": "symptom"},
+  {"id": "f6", "q": "I want to stay visible online with only two hours to spare every week.", "expect": "find", "style": "goal"},
+  {"id": "f7", "q": "hooks for posts", "expect": "find", "style": "terse"},
+  {"id": "f8", "q": "so um can you batch up posts for Monday through Friday, mostly about the new release, nothing too salesy", "expect": "find", "style": "dictated"},
+  {"id": "f9", "q": "Draft a few short updates and a plan for when to reply to comments over the coming days.", "expect": "find", "style": "paraphrase"},
+  {"id": "f10", "q": "Create a weekly posting batch for LinkedIn.", "expect": "find", "style": "direct"},
+  {"id": "n1", "q": "Turn this finished blog article into a thread, a carousel outline and a short video script.", "expect": "not", "style": "near-miss", "competitor": "crosspost-adapt"},
+  {"id": "n2", "q": "Lay the next three months of agreed content ideas into one table with dates and state.", "expect": "not", "style": "near-miss", "competitor": "content-calendar"},
+  {"id": "n3", "q": "Put dates and owners against every article and video for the month.", "expect": "not", "style": "near-miss", "competitor": "content-calendar"},
+  {"id": "n4", "q": "Write the next edition of our email newsletter.", "expect": "not", "style": "near-miss", "competitor": "newsletter-issue"},
+  {"id": "n5", "q": "Make paid ad variations for a feed campaign with headlines under the character limit.", "expect": "not", "style": "near-miss", "competitor": "ad-copy-templates"},
+  {"id": "n6", "q": "Score this draft post as three kinds of readers and suggest fixes.", "expect": "not", "style": "near-miss", "competitor": "marketing-critic"},
+  {"id": "n7", "q": "Produce a thirty second vertical clip with captions from my talking points.", "expect": "not", "style": "near-miss", "competitor": "video-pipeline"},
+  {"id": "n8", "q": "Write direct messages to people who might want to try our tool.", "expect": "not", "style": "near-miss", "competitor": "cold-outreach"},
+  {"id": "n9", "q": "Make this one caption sound like my usual writing.", "expect": "not", "style": "direct", "competitor": "draft-in-voice"},
+  {"id": "n10", "q": "Set up a welcome series for new subscribers.", "expect": "not", "style": "terse", "competitor": "email-lifecycle"}
+]}

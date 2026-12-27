@@ -1,0 +1,85 @@
+{
+  "category": "backend",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a scheduled job, hook, watcher or pipeline runs with nobody looking, or an empty log cannot say whether it fired. Records each run on every exit path, skips too.",
+  "eval": {
+    "cases": 10,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "gate": [],
+  "id": "audit-every-attempt",
+  "keywords": [
+    "audit log",
+    "record each run",
+    "scheduled job",
+    "silent failure",
+    "did it run",
+    "did it fire",
+    "background watcher",
+    "exit path",
+    "ran empty"
+  ],
+  "kind": "skill",
+  "needs": [],
+  "not_for": [
+    {
+      "text": "free-form debug logging for one incident",
+      "use": null
+    },
+    {
+      "text": "judging whether a test or gate can fail",
+      "use": null
+    }
+  ],
+  "params": [
+    "test command"
+  ],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "2ae355f1"
+    ],
+    "origin": "own",
+    "reviewed_on": "2026-12-26",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "services",
+  "summary": "A record of each run, skips and failures too. Use when a job or hook runs unattended.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "build",
+      "operate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Audit every attempt",
+  "use_when": [
+    "a hook, cron or scheduled sync job, worker or daemon runs unattended and must record each run, including the ones that skip",
+    "you are writing a background watcher and need to know later that it fired and what it did",
+    "an empty log cannot say whether the code never ran, found nothing or failed"
+  ],
+  "version": 1
+}

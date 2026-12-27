@@ -1,0 +1,99 @@
+{
+  "also": [
+    "ship"
+  ],
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-26",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-26",
+  "delivery": "typed",
+  "description": "Use when asking if everything is really finished and wrapped up, pushed and switched off, or whether it is safe to shut the laptop and walk away. Read-only check for unpushed or uncommitted work, pull requests, leftover tasks and running servers.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "closure-audit",
+  "keywords": [
+    "is it all complete",
+    "nothing left hanging",
+    "before closing the laptop",
+    "everything wrapped up",
+    "is it pushed",
+    "unpushed commits",
+    "still running in background",
+    "forgotten worktree"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [],
+  "not_for": [
+    {
+      "text": "committing, pushing or deploying",
+      "use": "commit-ship"
+    },
+    {
+      "text": "closing work with docs and lessons",
+      "use": "wrap-up"
+    },
+    {
+      "text": "reviewing the change itself",
+      "use": null
+    }
+  ],
+  "params": [],
+  "parent": null,
+  "provenance": {
+    "license": "MIT",
+    "lineage": [
+      "ac561e71"
+    ],
+    "origin": "merged",
+    "parents": 4,
+    "reviewed_on": "2026-12-27",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "handoffs",
+  "summary": "Check nothing is left unpushed or running. Use when you want to close up and walk away.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [
+      "checklist"
+    ],
+    "phase": [
+      "verify",
+      "communicate"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Closure audit",
+  "use_when": [
+    "you are about to shut the laptop or leave for the night and want to be sure nothing is left hanging",
+    "you ask again whether it is all complete, because something turned up after the last yes",
+    "you want to make sure no work is stranded only on this computer, uncommitted or not pushed",
+    "a server or process may still be running in the background after the work was called done"
+  ],
+  "version": 1
+}

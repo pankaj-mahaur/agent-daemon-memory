@@ -1,0 +1,102 @@
+{
+  "category": "record",
+  "changes": [
+    {
+      "date": "2026-12-24",
+      "note": "[content] First version, written fresh.",
+      "v": 1
+    }
+  ],
+  "checked": "2026-12-24",
+  "delivery": "typed",
+  "description": "Use when a new release needs notes: what is new in one version, written for users instead of a raw commit dump. Pins the commit range, credits verified people and never publishes.",
+  "eval": {
+    "cases": 20,
+    "last": null,
+    "tier_reached": 1,
+    "trigger": "evals/trigger.json"
+  },
+  "freshness": {
+    "class": "method",
+    "review_every_days": 365
+  },
+  "gate": [],
+  "id": "write-release-notes",
+  "keywords": [
+    "release notes",
+    "whats new",
+    "notes for version",
+    "new release",
+    "raw commit dump",
+    "credit contributors",
+    "upgrade notes"
+  ],
+  "kind": "workflow",
+  "links": {},
+  "needs": [
+    "shell",
+    "git"
+  ],
+  "not_for": [
+    {
+      "text": "keeping a running Unreleased list between releases",
+      "use": "changelog-upkeep"
+    },
+    {
+      "text": "tagging or publishing the release",
+      "use": null
+    },
+    {
+      "text": "making a release video",
+      "use": null
+    }
+  ],
+  "params": [
+    "default branch"
+  ],
+  "parent": null,
+  "provenance": {
+    "ideas_only": "unverified",
+    "license": "MIT",
+    "lineage": [
+      "1d351504"
+    ],
+    "origin": "adapted",
+    "parents": 1,
+    "reviewed_on": "2026-12-25",
+    "written": "fresh"
+  },
+  "schema": 1,
+  "siblings": [
+    {
+      "id": "changelog-upkeep",
+      "note": "use when the Unreleased section needs updating between releases"
+    }
+  ],
+  "since": "3.6.0",
+  "snippets": [],
+  "status": "accepted",
+  "sub": "docs",
+  "summary": "Tell users what is new in a version. Use when shipping a release. Not for Unreleased upkeep, use changelog-upkeep.",
+  "tags": {
+    "field": [
+      "software"
+    ],
+    "form": [],
+    "phase": [
+      "ship"
+    ],
+    "scope": "generic",
+    "stack": [
+      "any"
+    ]
+  },
+  "tier": "curated",
+  "title": "Write release notes",
+  "use_when": [
+    "you are shipping a version and need to tell users what is new in it",
+    "release notes or a changelog section for one version are needed",
+    "a release went out as a raw list of commits and needs proper notes"
+  ],
+  "version": 1
+}
