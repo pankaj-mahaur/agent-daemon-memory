@@ -17,7 +17,7 @@ import { recordBash, isTestRun } from "../src/verify/recorder.mjs";
 import { verifyStatus } from "../src/verify/status.mjs";
 import { HOOK_PATH, routesFor, ALWAYS_STEPS } from "../src/hooks/routes.mjs";
 import { verifyCommand } from "../src/memory-install/command-skills.mjs";
-import { fixture, touch, tempHomeEnv, trustRepo } from "../testkit/verify-fixtures.mjs";
+import { fixture, touch, tempHomeEnv } from "../testkit/verify-fixtures.mjs";
 import { userProof } from "../testkit/sealed-settings.mjs";
 
 // The other hook host (no asks; a patch tool), by its key in the route table.
@@ -414,7 +414,6 @@ test("end to end: the rendered verify-run command carries the session; a hook ca
   const dir = fixture("js-node-test");
   touch(dir, "src/math.mjs");
   const { env } = tempHomeEnv();
-  trustRepo(dir, env);
   for (const k of ["AD_TOOL_SHELL", "AD_SESSION_ID", "CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "AD_VERIFY_GUARD", "AD_VERIFY_MODE"]) delete env[k];
   const VERIFY_BIN = path.join(path.dirname(HOOK_PATH), "verify.mjs");
   const testRel = fs.readdirSync(path.join(dir, "test"))[0];

@@ -10,7 +10,7 @@ import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/
 import { lastRunPath } from "../src/verify/status.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { cleanup, git, tmpDir } from "../testkit/verify-fixtures.mjs";
-import { ARGS, PLAIN, PRESETS, RUN_ID, TAP, TAP_FAIL, faithfulTester, gated, other, reportOf, reviewInputs, runFlow, runRepo, setRunState, snaps, verified } from "../testkit/flows-verify-fixtures.mjs";
+import { ARGS, PLAIN, PRESETS, RUN_ID, TAP, TAP_FAIL, faithfulTester, gated, other, reportOf, reviewInputs, runFlow, runRepo, setRunState, snaps, verified, shellVerify } from "../testkit/flows-verify-fixtures.mjs";
 
 after(cleanup);
 
@@ -73,7 +73,7 @@ test("a refused call: a flows tester that omits cwd or passes the project's fold
       r.other = fs.realpathSync.native(r.other);
       const extra = typeof spec === "function" ? spec(r) : spec;
       const tester = async (prompt) => {
-        const ran = await verifyRunTool({ budget: "agent", run: RUN_ID, ...extra }, { projectDir: r.project, env: r.env });
+        const ran = await shellVerify({ budget: "agent", run: RUN_ID, ...extra }, { projectDir: r.project, env: r.env });
         const trust = await verifyTrustTool({ base: r.base, run: RUN_ID, ...extra }, { projectDir: r.project, env: r.env });
         assert.match(ran, /^cwd refused: /, `${name}/${label}`);
         assert.match(ran, reason, `${name}/${label}`);
@@ -112,7 +112,7 @@ test("the flows gate: a call that names its run works in that run's workspace on
   const o = { projectDir: r.project, env: r.env };
   const other3 = path.join(tmpDir("ad-flows-vxwt3-"), "other");
   git(r.project, ["worktree", "add", "-q", "-b", "other-3", other3, "HEAD"]);
-  const tools = { run: (a) => verifyRunTool({ budget: "agent", run: RUN_ID, ...a }, o), trust: (a) => verifyTrustTool({ base: r.base, run: RUN_ID, ...a }, o), status: async (a) => verifyStatusTool({ run: RUN_ID, ...a }, o) };
+  const tools = { run: (a) => shellVerify({ budget: "agent", run: RUN_ID, ...a }, o), trust: (a) => verifyTrustTool({ base: r.base, run: RUN_ID, ...a }, o), status: async (a) => verifyStatusTool({ run: RUN_ID, ...a }, o) };
   for (const [tool, fn] of Object.entries(tools)) {
     for (const [label, a, re] of [
       ["omitted cwd", {}, /gave no cwd/], ["empty cwd", { cwd: "" }, /gave no cwd/], ["the project's folder", { cwd: r.project }, /is not flows run r00001's workspace/],
@@ -146,7 +146,7 @@ test("the flows gate: a call that names its run works in that run's workspace on
   setRunState(r, "dropped");
   assert.match(await tools.status({ cwd: r.wt }), /^cwd refused: .*dropped/);
   // the ordinary rule is unchanged for a call that names no run: the project's folder is its default, and its record is the project's own
-  assert.match(await verifyRunTool({ budget: "agent" }, o), /^verdict: pass$/m);
+  assert.match(await shellVerify({ budget: "agent" }, o), /^verdict: pass$/m);
   assert.ok(fs.existsSync(lastRunPath(r.project, { env: r.env })));
 });
 

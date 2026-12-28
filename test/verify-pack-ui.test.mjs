@@ -47,7 +47,7 @@ test("SKILL.md keeps its hard rules", () => {
   assert.match(skill, /No `sleep`\/fixed waits/);
   assert.match(skill, /Select by role, label or test id, never by CSS class/);
   assert.match(skill, /not run: tool absent/);
-  assert.match(skill, /needs the user's OK/);
+  assert.match(skill, /is skipped and reported, unless the user already asked for it/);
 });
 
 test("references: exactly the five technique files (shared core lives in verify-tests)", () => {

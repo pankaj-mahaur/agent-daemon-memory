@@ -8,7 +8,7 @@ when_to_use: "Code changed this session and nothing has verified it since; about
 
 The entry point for verification, and the only model-invocable skill of the pack (so the skill list stays short). Plan first, then route each technique to the technique skill that carries it. The technique skills hold the how; this skill holds the order and the honesty rules.
 
-Run it BEFORE the final "done". Running the project's own `npm test` is not the same as this: the engine records the run against the tree, and a Stop hook asks for it once when a reply says done on changed code with no verify run on that tree.
+Run it BEFORE the final "done". Running the project's own `npm test` is not the same as this: the engine's plan covers what the change touches, and its run is recorded against the tree.
 
 ## 1. Plan (runs nothing)
 
@@ -28,9 +28,8 @@ The plan names the session's work mode. It decides what may run:
 
 | Mode | What verification does |
 |---|---|
-| `read-only` | Plan only. Never run repo scripts, tests or builds. Report the plan and stop. |
-| `plan-only` | The plan, as `verify-plan`. Ask before running anything. |
-| `auto` (default) | Cheap checks within the agent budget (60 s): `verify.mjs run`. Offer the full plan. |
+| `read-only` | Plan only. Never run repo scripts, tests or builds. Report the plan. |
+| `auto` (default) | Cheap checks within the agent budget (60 s): `verify.mjs run`. Name what the full plan would add. |
 | `nonstop` | The full plan without pausing: `verify.mjs run --budget full`. |
 | others | As `auto`. |
 
@@ -38,9 +37,9 @@ No mode grants permission to deploy, publish, spend, or touch a shared environme
 
 ## 3. Run and route
 
-- Run the planned checks with the engine (`verify.mjs run`, one call: it runs techniques in parallel child processes, time-boxed) or let the user type `verify-run`.
+- Run the planned checks with the engine (`verify.mjs run` in your own shell, one call: it runs techniques in parallel child processes, time-boxed). The `verify_run` tool starts no repo code: when the plan has any, it answers `not-run` with the exact commands, and you run those in your shell. If your shell may not run one, report it as not run and go on.
 - For each technique in the plan, open its reference below and follow it: what to check, the commands, the evidence to report.
-- Tests changed in this diff? Run the trust gate: `verify.mjs trust` (or the `verify-trust` command). It flags weakened, skipped or deleted tests and mutation-tests changed lines when a mutation tool is already installed. A trust flag blocks a "done" until explained.
+- Tests changed in this diff? Run the trust gate: `verify.mjs trust` (or the `verify-trust` command). It flags weakened, skipped or deleted tests and mutation-tests changed lines when a mutation tool is already installed. Explain every trust flag in the report.
 - The last summary: `verify.mjs report` (or `verify-report`).
 
 Which technique skill (the model does not list these; open the file next to this skill's folder, `../<name>/SKILL.md`, then the reference it names):
@@ -60,8 +59,9 @@ When several techniques produced results, you may hand each technique's results 
 - No completion claim without fresh evidence from this session: the command, its exit code, the pass/fail/skip counts. Old runs don't count after a new edit.
 - Never fake a pass. A skipped, timed-out, not-set-up or "no tests" technique is not a pass: name it.
 - A failing check: fix the code, not the test. Never loosen, skip or delete a test to go green.
-- Shared environments (staging, a shared database, a cloud account, production): ask the user's OK for each run.
-- Downloads (installing a tool, a browser, a scanner, a mutation tool): ask the user's OK first; the engine never downloads.
+- Shared environments (staging, a shared database, a cloud account, production): skip the check and report it as not run, unless the user's request already names that target. Never production.
+- Downloads (installing a tool, a browser, a scanner, a mutation tool): skip and report, unless the user already asked for it; the engine never downloads.
+- Nothing here is a reason to stop and ask: skip it, say it was not run, and go on.
 - `human-infra` techniques: hand over the checklist from the reference; never claim them.
 
 ## Technique table (all 41)

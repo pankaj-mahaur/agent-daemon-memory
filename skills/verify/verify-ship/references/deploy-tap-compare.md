@@ -31,7 +31,7 @@ Tools:
    explicit list. Everything else must match exactly.
 4. Print every difference with the input that caused it, plus a total.
 5. Exit non-zero on any difference and on an empty input set.
-6. Triage each difference: bug, intended change (needs user OK), or a field
+6. Triage each difference: bug, intended change (list it for the user), or a field
    to normalize (list it in the report).
 
 ## Trust check
@@ -44,7 +44,7 @@ Tools:
 ## Exit criteria
 
 - Zero unexplained differences over the agreed input set.
-- Every normalized field and every accepted difference listed and approved.
+- Every normalized field and every accepted difference listed.
 
 ## Evidence to report
 

@@ -51,10 +51,10 @@ Shared rules (trust checks, exit codes, evidence format), single source in verif
 - No `sleep`/fixed waits. Wait for a role, text or network state.
 - Select by role, label or test id, never by CSS class.
 - Test at least one failure path (bad input, empty state, error from the server).
-- Never add a tool, dependency or config on your own. If a tool is absent, report "not run: tool absent" and ask. Only tools pinned in the repo or images already local; any download (first `npx` fetch, `npx playwright install`, browsers, `docker pull`) needs the user's OK. See [_core.md](../verify-tests/references/_core.md).
-- Any new suppression, ignore rule, disabled axe rule or baseline update in the diff is listed in the report and needs the user's approval.
+- Never add a tool, dependency or config on your own. If a tool is absent, report "not run: tool absent" and go on. Only tools pinned in the repo or images already local; any download (first `npx` fetch, `npx playwright install`, browsers, `docker pull`) is skipped and reported, unless the user already asked for it. See [_core.md](../verify-tests/references/_core.md).
+- Any new suppression, ignore rule, disabled axe rule or baseline update in the diff is listed in the report for the user to see.
 - A tool you cannot run is reported as "not run: <reason>", never as a pass.
 
 ## Report
 
-Close with one block: criteria table (pass/fail per row), axe violation counts by impact, visual diff count and paths, smoke paths run, new suppressions or baseline updates (awaiting approval), items left for a human.
+Close with one block: criteria table (pass/fail per row), axe violation counts by impact, visual diff count and paths, smoke paths run, new suppressions or baseline updates (left for a human to accept), items left for a human.

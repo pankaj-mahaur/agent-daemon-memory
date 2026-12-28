@@ -18,7 +18,7 @@ import { validateTree } from "../src/flows/validate.mjs";
 import { ROLES, VERIFY_ROLES, VERIFY_ROLE_TOOLS, VERIFY_TOOLS, verifyToolNames } from "../src/flows/catalog.mjs";
 import { PRODUCT } from "../src/product.mjs";
 import { TOOLS } from "../src/mcp/tools.mjs";
-import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
+import { verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import { lastRunPath, lastTrustPath } from "../src/verify/status.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
@@ -26,7 +26,7 @@ import * as guard from "../src/flows/guard.mjs";
 import { writeMode } from "../src/hooks/work-mode.mjs";
 import { adRoot } from "../src/ad-root.mjs";
 import { cleanup } from "../testkit/verify-fixtures.mjs";
-import { ARGS, AsyncFunction, PLAIN, PRESETS, RUN_ID, SRC, TAP, TAP_FAIL, TREE, fwd, gateCalls, gated, other, reviewInputs, runFlow, runRepo, snaps, snapshot, verified } from "../testkit/flows-verify-fixtures.mjs";
+import { ARGS, AsyncFunction, PLAIN, PRESETS, RUN_ID, SRC, TAP, TAP_FAIL, TREE, fwd, gateCalls, gated, other, reviewInputs, runFlow, runRepo, snaps, snapshot, verified, shellVerify } from "../testkit/flows-verify-fixtures.mjs";
 
 after(cleanup);
 
@@ -183,7 +183,7 @@ test("a pass: verify_run runs in the run's worktree naming the run, the read-onl
 test("the engine's record: last-run.json carries the folder, session and the tree fingerprint, and verify_status judges it against a snapshot of the run", async () => {
   const r = runRepo(TAP);
   const o = { projectDir: r.project, env: r.env };
-  assert.match(await verifyRunTool({ cwd: r.wt, budget: "agent", run: RUN_ID }, o), /^verdict: pass$/m);
+  assert.match(await shellVerify({ cwd: r.wt, budget: "agent", run: RUN_ID }, o), /^verdict: pass$/m);
   const rec = JSON.parse(fs.readFileSync(lastRunPath(r.wt, { env: r.env }), "utf8"));
   assert.equal(rec.tree, treeOf(r.wt, { env: r.env }), "the record names the tree the checks left");
   assert.match(rec.tree, /^[0-9a-f]{40}$/);
@@ -252,7 +252,7 @@ test("never a pass: counts-unknown from the real engine reaches the review input
     const r = runRepo(PLAIN);
     const { calls, result, error, tester } = await verified(name, r);
     assert.equal(error, undefined, `${name}: ${error?.message}`);
-    assert.match(tester.seen[0].ran, /^verdict: counts-unknown /m, `${name}: the engine says counts unknown`);
+    assert.match(tester.seen[0].ran, /^verdict: counts-unknown$/m, `${name}: the engine says counts unknown`);
     assert.equal(result.verification.verdict, "counts-unknown", name);
     assert.equal(result.verification.passed, false, name);
     for (const p of reviewInputs(calls)) {
@@ -339,7 +339,7 @@ test("fallback: without the memory server flows says verification was not run an
   }
   // a tester that says `unavailable` while the engine has a record for the workspace is a mismatch, not an excuse
   const r = runRepo(TAP);
-  assert.match(await verifyRunTool({ cwd: r.wt, budget: "agent", run: RUN_ID }, { projectDir: r.project, env: r.env }), /^verdict: pass$/m);
+  assert.match(await shellVerify({ cwd: r.wt, budget: "agent", run: RUN_ID }, { projectDir: r.project, env: r.env }), /^verdict: pass$/m);
   const liar = async (prompt) => ["PROVED: yes", "VERIFY-RUN: unavailable", ...snaps(r, prompt)].join("\n");
   const { result } = await runFlow("build-run", ARGS["build-run"](r), { tester: liar, other: gated(r) });
   assert.equal(result.verification.verdict, "mismatch");

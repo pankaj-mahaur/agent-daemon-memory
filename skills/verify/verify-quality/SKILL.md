@@ -44,15 +44,15 @@ contract, then benchmark or performance, then formal.
 
 - Use the repo's own config and scripts first (`package.json` scripts,
   `Makefile`, CI workflow). If the repo has none, report "not run: tool
-  absent" and ask before adding any tool, dependency or config.
+  absent" and go on; add no tool, dependency or config on your own.
 - Run `npx`/`uvx`/`docker` only for tools already pinned in the repo's
   lockfile or config, or images already present locally. Any download
-  (first-time `npx`/`uvx` fetch, `docker pull`, browser install) needs the
-  user's OK first.
+  (first-time `npx`/`uvx` fetch, `docker pull`, browser install) is
+  skipped and reported, unless the user already asked for it.
 - Compare against a baseline from the base branch. A finding that existed
   before the change is not a new failure; a new one is.
 - Never edit the config, raise a threshold or add an ignore to make a check
-  pass. If a rule is wrong, say so and ask.
+  pass. If a rule is wrong, say so in the report and go on.
 - If a tool's flags are not marked VERIFIED in the reference, read its
   `--help` before running it.
 - If a tool is absent, report "not run: tool absent" — never claim a pass.

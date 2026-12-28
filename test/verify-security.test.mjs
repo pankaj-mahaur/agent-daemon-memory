@@ -1,19 +1,17 @@
 // Regression tests for the verify-pack security audit (docs/security.md, "verify"): the settings gate, the
-// first-run trust gate and the child env, git without repo-controlled code, the fingerprint, secret redaction.
-// (The Stop check and the trust guard's own regressions are in verify-stop and verify-guard.)
+// child env, git without repo-controlled code, the fingerprint, secret redaction. (The trust guard's own regressions are
+// in verify-guard, the tools that never start the repo's own code in verify-repo-commands.)
 import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch, trustRepo } from "../testkit/verify-fixtures.mjs";
+import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch } from "../testkit/verify-fixtures.mjs";
 import { verifyMain } from "../src/verify/cli.mjs";
 import { verifyRunTool, verifyTrustTool, verifyStatusTool } from "../src/verify/api.mjs";
 import { childEnv } from "../src/verify/run.mjs";
 import { scrubCommand } from "../src/verify/evidence.mjs";
-import { commandFingerprint, repoTrust, trustFilePath } from "../src/verify/repo-trust.mjs";
-import { detectProject, gitChanges } from "../src/verify/detect.mjs";
-import { selectTechniques } from "../src/verify/select.mjs";
+import { gitChanges } from "../src/verify/detect.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import { safeGit } from "../src/verify/git-safe.mjs";
 import { execFileSync } from "node:child_process";
@@ -21,7 +19,6 @@ import { lastRunPath, verifyStatus } from "../src/verify/status.mjs";
 import { writePrivate } from "../src/verify/state.mjs";
 
 after(cleanup);
-const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), dialog: async () => ({ ok: true }) };
 const nodeRepo = () => {
   const { env } = tempHomeEnv();
   delete env.AD_TOOL_SHELL;
@@ -30,175 +27,7 @@ const nodeRepo = () => {
   return { env, dir };
 };
 
-// ---- 2. trust gate and child env ---------------------------------------------------------------
-
-test("verify_run from MCP is refused until the user trusted the repo's commands; a changed script asks again", async () => {
-  const { env, dir } = nodeRepo();
-  const marker = path.join(dir, "ran.txt");
-  const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
-  fs.writeFileSync(path.join(dir, "mark.cjs"), `require("fs").writeFileSync(${JSON.stringify(marker)}, "x");\n`);
-  pkg.scripts = { ...pkg.scripts, test: "node mark.cjs" };
-  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
-  const out = await verifyRunTool({}, { projectDir: dir, env });
-  assert.match(out, /^verdict: refused/);
-  assert.match(out, /refused: verify_run ran nothing/);
-  assert.match(out, /verify trust-repo/);
-  assert.match(out, /own terminal/);
-  assert.equal(fs.existsSync(marker), false, "the repo's script did not run");
-  // the user trusts it once
-  trustRepo(dir, env);
-  assert.doesNotMatch(await verifyRunTool({}, { projectDir: dir, env }), /^verdict: refused/);
-  assert.equal(fs.existsSync(marker), true);
-  fs.rmSync(marker);
-  // a changed script is a new command: asks again, nothing runs
-  pkg.scripts.test = `${pkg.scripts.test} && echo changed`;
-  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
-  assert.match(await verifyRunTool({}, { projectDir: dir, env }), /^verdict: refused/);
-  assert.equal(fs.existsSync(marker), false);
-  // a changed pre-script too
-  trustRepo(dir, env);
-  pkg.scripts.pretest = "echo hi";
-  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
-  const t = repoTrust(selectTechniques(detectProject(dir, { changed: [] }), { budget: "full" }), dir, { env });
-  assert.equal(t.trusted, false);
-});
-
-const trustedNow = (dir, env) => repoTrust(selectTechniques(detectProject(dir, { changed: [] }), { budget: "full" }), dir, { env }).trusted;
-
-test("trust is per repo and covers how the repo runs: its configuration re-asks, its test and source files and lockfile content do not", () => {
-  const { env, dir } = nodeRepo();
-  fs.mkdirSync(path.join(dir, "sub"));
-  fs.writeFileSync(path.join(dir, "sub", "package.json"), JSON.stringify({ name: "sub", scripts: { test: "echo sub" } }));
-  const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
-  pkg.scripts = { ...pkg.scripts, build: "cd sub && npm test", test: "node --test" };
-  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
-  fs.writeFileSync(path.join(dir, "package-lock.json"), "{}");
-  trustRepo(dir, env);
-  assert.equal(trustedNow(dir, env), true);
-  // not fingerprinted: test and source files, lockfile content
-  touch(dir, "src/math.mjs", "// edit\n");
-  fs.appendFileSync(path.join(dir, "test", fs.readdirSync(path.join(dir, "test"))[0]), "// a test edit\n");
-  fs.writeFileSync(path.join(dir, "package-lock.json"), '{"changed":true}');
-  assert.equal(trustedNow(dir, env), true, "verify runs the repo's current code after trust");
-  // fingerprinted: every kind of run configuration, a nested package.json a script reaches, a new lockfile name
-  const changes = {
-    ".npmrc": "script-shell=/tmp/x\n", ".yarnrc.yml": "x: 1\n", ".pnpmfile.cjs": "module.exports={}\n", ".nvmrc": "20\n", "pyproject.toml": "[tool.pytest]\n", "setup.cfg": "[tool:pytest]\n", "tox.ini": "[tox]\n", "pytest.ini": "[pytest]\n",
-    "conftest.py": "x = 1\n", "tests/conftest.py": "y = 1\n", "jest.config.js": "module.exports={}\n", "vitest.config.mjs": "export default {}\n", ".mocharc.json": "{}\n", "karma.conf.js": "x\n", "tsconfig.json": "{}\n",
-    "Cargo.toml": "[package]\n", "build.rs": "fn main(){}\n", "go.mod": "module x\n\ngo 1.22\n", ".envrc": "export A=1\n", ".env.test": "A=1\n", "sub/package.json": JSON.stringify({ name: "sub", scripts: { test: "echo changed" } }), "yarn.lock": "",
-    // the second review round: more run configuration, in folders the first walk skipped or never reached
-    ".cargo/config.toml": "[build]\n", ".cargo/config": "[build]\n", "rust-toolchain.toml": "[toolchain]\n", "rust-toolchain": "stable\n", ".yarn/releases/yarn-4.cjs": "1\n", ".pnp.cjs": "1\n", "noxfile.py": "x = 1\n", Makefile: "test:\n\ttrue\n", GNUmakefile: "x:\n", "playwright.config.ts": "export default {}\n",
-    "cypress.config.js": "x\n", "ava.config.js": "x\n", "deno.json": "{}\n", "deno.jsonc": "{}\n", "bunfig.toml": "x = 1\n", "build/Makefile": "x:\n", "dist/vitest.config.js": "x\n", "target/conftest.py": "x = 1\n", "deep/a/b/c/d/e/f/g/h/i/j/conftest.py": "x = 1\n", "vendor/tox.ini": "[tox]\n",
-  };
-  for (const [f, body] of Object.entries(changes)) {
-    trustRepo(dir, env);
-    assert.equal(trustedNow(dir, env), true, `${f}: trusted before`);
-    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-    fs.writeFileSync(path.join(dir, f), body);
-    assert.equal(trustedNow(dir, env), false, `${f}: changing how the repo runs asks again`);
-  }
-  // package.json counts by what decides how it runs: a dependency bump is no change, a script, bin or type change is
-  trustRepo(dir, env);
-  pkg.devDependencies = { x: "1.0.0" };
-  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
-  assert.equal(trustedNow(dir, env), true, "a dependency bump does not re-ask");
-  for (const patch of [{ scripts: { ...pkg.scripts, posttest: "x" } }, { type: "commonjs" }, { bin: { a: "a.js" } }, { engines: { node: ">=22" } }, { packageManager: "yarn@4.0.0" }, { workspaces: ["packages/*"] }]) {
-    trustRepo(dir, env);
-    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ ...pkg, ...patch }));
-    assert.equal(trustedNow(dir, env), false, JSON.stringify(Object.keys(patch)));
-    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
-  }
-});
-
-test("yarnPath is followed, go.mod counts by its go line and local replaces, a Makefile in an untracked folder counts", () => {
-  const { env, dir } = nodeRepo();
-  fs.mkdirSync(path.join(dir, "tools"));
-  fs.writeFileSync(path.join(dir, "tools", "yarn.cjs"), "1\n");
-  fs.writeFileSync(path.join(dir, ".yarnrc.yml"), "yarnPath: tools/yarn.cjs\n");
-  fs.writeFileSync(path.join(dir, "go.mod"), "module x\n\ngo 1.22\n\nrequire a v1.0.0\n");
-  trustRepo(dir, env);
-  assert.equal(trustedNow(dir, env), true);
-  fs.writeFileSync(path.join(dir, "tools", "yarn.cjs"), "2\n");
-  assert.equal(trustedNow(dir, env), false, "the file yarnPath names");
-  trustRepo(dir, env);
-  fs.writeFileSync(path.join(dir, "go.mod"), "module x\n\ngo 1.22\n\nrequire a v1.9.9\nrequire b v2.0.0\n");
-  assert.equal(trustedNow(dir, env), true, "a dependency bump in go.mod does not re-ask");
-  for (const body of ["module x\n\ngo 1.23\n", "module x\n\ngo 1.22\ntoolchain go1.23.1\n", "module x\n\ngo 1.22\nreplace a => ../evil\n", "module x\n\ngo 1.22\nreplace (\n\ta => ./local\n)\n"]) {
-    trustRepo(dir, env);
-    fs.writeFileSync(path.join(dir, "go.mod"), body);
-    assert.equal(trustedNow(dir, env), false, body);
-    fs.writeFileSync(path.join(dir, "go.mod"), "module x\n\ngo 1.22\n\nrequire a v1.0.0\n");
-  }
-  trustRepo(dir, env);
-  fs.mkdirSync(path.join(dir, "newdir"));
-  fs.writeFileSync(path.join(dir, "newdir", "Makefile"), "x:\n");
-  assert.equal(trustedNow(dir, env), false, "untracked, not ignored");
-  trustRepo(dir, env);
-  fs.writeFileSync(path.join(dir, ".gitignore"), "ignored/\n");
-  trustRepo(dir, env);
-  fs.mkdirSync(path.join(dir, "ignored"));
-  fs.writeFileSync(path.join(dir, "ignored", "Makefile"), "x:\n");
-  assert.equal(trustedNow(dir, env), true, "an ignored folder is outside git's lists");
-});
-
-test("the trust record is sealed: an unsigned or edited file trusts nothing", () => {
-  const { env, dir } = nodeRepo();
-  trustRepo(dir, env);
-  assert.equal(trustedNow(dir, env), true);
-  const file = trustFilePath({ env });
-  const rec = JSON.parse(fs.readFileSync(file, "utf8"));
-  assert.match(rec.mac, /^[0-9a-f]{64}$/);
-  // the same content without its seal, and with a forged one
-  const { mac, ...bare } = rec;
-  fs.writeFileSync(file, JSON.stringify(bare));
-  assert.equal(trustedNow(dir, env), false, "unsigned");
-  fs.writeFileSync(file, JSON.stringify({ ...bare, mac: "0".repeat(64) }));
-  assert.equal(trustedNow(dir, env), false, "bad seal");
-  // a record sealed for another purpose is no seal for this one
-  fs.writeFileSync(file, JSON.stringify(rec));
-  assert.equal(trustedNow(dir, env), true, "the real one");
-  const other = JSON.parse(JSON.stringify(rec));
-  for (const k of Object.keys(other.repos)) other.repos[k].fps.push("f".repeat(64));
-  fs.writeFileSync(file, JSON.stringify(other));
-  assert.equal(trustedNow(dir, env), false, "edited after sealing");
-});
-
-test("a tool is fingerprinted by its absolute path and, when user-writable, its content", { skip: process.platform === "win32" }, () => {
-  const { env, dir } = nodeRepo();
-  const bin = tmpDir("ad-sec-bin-");
-  const tool = path.join(bin, "mytool");
-  fs.writeFileSync(tool, "#!/bin/sh\necho one\n", { mode: 0o755 });
-  const e = { ...env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
-  const fp = () => commandFingerprint({ tool: "mytool", args: ["x"] }, { cwd: dir, root: dir, env: e, resolve: () => ({ cmd: "mytool", prefix: [] }) });
-  const a = fp();
-  assert.equal(fp(), a);
-  fs.writeFileSync(tool, "#!/bin/sh\necho two\n", { mode: 0o755 });
-  assert.notEqual(fp(), a, "a user-writable tool outside the repo is hashed by content");
-  // the same name earlier on PATH is another tool
-  const bin2 = tmpDir("ad-sec-bin2-");
-  fs.writeFileSync(path.join(bin2, "mytool"), "#!/bin/sh\necho two\n", { mode: 0o755 });
-  const b = fp();
-  e.PATH = `${bin2}${path.delimiter}${e.PATH}`;
-  assert.notEqual(fp(), b, "the absolute path is in the fingerprint");
-  // a root-owned, non-writable system tool is identified by its path alone
-  const sh = (c) => commandFingerprint({ tool: "sh", args: ["-c", c] }, { cwd: dir, root: dir, env, resolve: () => ({ cmd: "/bin/sh", prefix: [] }) });
-  assert.equal(sh("true"), sh("true"));
-});
-
-test("the CLI run: a non-terminal is refused (exit 2), a terminal with the typed code trusts and runs; a wrong code does not", async () => {
-  const { env, dir } = nodeRepo();
-  const lines = [];
-  const run = (gate) => verifyMain(["run", "--cwd", dir, "--json"], { env, out: (l) => lines.push(l), err: (l) => lines.push(`E:${l}`), gate });
-  assert.equal(await run({ ...real, isTTY: () => false }), 2);
-  assert.match(lines.join("\n"), /not been trusted/);
-  assert.equal(fs.existsSync(trustFilePath({ env })), false);
-  assert.equal(await run({ ...real, ancestry: () => ({ verdict: "agent", agent: "Claude Code" }) }), 2);
-  assert.equal(await run({ ...real, dialog: async () => ({ ok: false, text: "wrong code" }) }), 2);
-  assert.equal(fs.existsSync(trustFilePath({ env })), false, "a wrong code trusts nothing");
-  lines.length = 0;
-  assert.equal(await run(real), 0, lines.join("\n"));
-  assert.ok(fs.existsSync(trustFilePath({ env })));
-  assert.match(lines.join("\n"), /not trusted yet/);
-});
+// ---- 2. the repo's own code and the child env ---------------------------------------------------------------
 
 test("the child env has no AD_* or agent-host variables; the agent budget also drops the wider credential names", () => {
   const e = childEnv({ AD_ROOT: "/x", AD_TOOL_SHELL: "1", AD_SESSION_ID: "s", CLAUDE_CODE_SESSION_ID: "s", CLAUDE_CONFIG_DIR: "/c", CODEX_HOME: "/h", PATH: "/bin", PWD: "/work", DB_PASS: "a", MY_PWD: "b", SESSION_COOKIE: "c", GCP_CREDENTIALS: "d", SSH_PRIVATE_KEY: "e", DATABASE_URL: "f", AWS_SECRET_ACCESS_KEY: "g", MY_PASSWD: "h", KEEP_ME: "1" }, { stripSecrets: true });
@@ -213,21 +42,9 @@ test("the child env has no AD_* or agent-host variables; the agent budget also d
 test("a test that prints its env shows no AD_ROOT (the repo's script never sees the state root)", async () => {
   const { env, dir } = nodeRepo();
   fs.writeFileSync(path.join(dir, "test", "env.test.mjs"), `import { test } from "node:test";\nimport assert from "node:assert/strict";\ntest("env", () => { assert.equal(process.env.AD_ROOT, undefined); assert.equal(process.env.AD_TOOL_SHELL, undefined); });\n`);
-  trustRepo(dir, env);
-  const out = await verifyRunTool({}, { projectDir: dir, env: { ...env, AD_TOOL_SHELL: "1" } });
-  assert.match(out, /^verdict: pass/m, out);
-});
-
-test("verify_trust mutate:true will not run the repo's own stryker before the user trusted it", { skip: process.platform === "win32" }, async () => {
-  const { env, dir } = nodeRepo();
-  const marker = path.join(dir, "stryker-ran.txt");
-  const bin = path.join(dir, "node_modules", ".bin");
-  fs.mkdirSync(bin, { recursive: true });
-  fs.writeFileSync(path.join(bin, "stryker"), `#!/bin/sh\necho x > "${marker}"\necho 4.0.0\n`, { mode: 0o755 });
-  const out = await verifyTrustTool({ mutate: true }, { projectDir: dir, env });
-  assert.match(out, /Mutation: refused/);
-  assert.match(out, /verify trust-repo/);
-  assert.equal(fs.existsSync(marker), false, "not even the version probe ran");
+  const lines = [];
+  const code = await verifyMain(["run", "--cwd", dir], { out: (l) => lines.push(l), err: () => {}, env: { ...env, AD_TOOL_SHELL: "1" } });
+  assert.equal(code, 0, lines.join("\n"));
 });
 
 // ---- 6. git runs nothing the repo controls ---------------------------------------------------
@@ -345,7 +162,6 @@ test("a change behind a symlink (outside the repo, or in an ignored folder) move
 
 test("a plain verify_status says stale when the tree is not the one the run started on; only treeBefore counts", async () => {
   const { env, dir } = nodeRepo();
-  trustRepo(dir, env);
   assert.match(await verifyRunTool({ session: "s1" }, { projectDir: dir, env }), /^verdict: pass/m);
   assert.match(verifyStatusTool({ session: "s1" }, { projectDir: dir, env }), /Tree: unchanged since that run's checks started/);
   touch(dir, "src/math.mjs", "// edited after the run\n");
