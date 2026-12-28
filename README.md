@@ -13,8 +13,8 @@ Local memory for your coding agents.
 - **Memory.** Lessons and corrections from earlier sessions come back in the same project, and what
   was sent is always visible. Everything stays on your computer. [Recall](docs/recall.md),
   [review](docs/review.md).
-- **Work modes.** Say how the agent should work on a task: plan first, read-only, one part at a time,
-  non-stop. Read-only is enforced; the rest guide the agent. [Work modes](#work-modes).
+- **Work modes.** Say how the agent should work on a task: read-only, one part at a time, non-stop. A mode is
+  guidance; none makes the agent wait for you. [Work modes](#work-modes).
 - **Verify.** The agent picks the checks that fit a change, runs the project's own tests, and reports the
   command, the exit code and the counts before it says "done". It flags tests that were skipped or
   loosened, and it never deploys or touches production. [Verification](docs/verification.md).
@@ -42,7 +42,7 @@ Then, in Claude Code:
 /plugin marketplace add pankaj-mahaur/agent-daemon-memory
 /plugin install agent-daemon-memory@agent-daemon
 /plugin install flow@agent-daemon
-/agent-daemon-memory:mode plan-only         # plan first, no code until you approve
+/agent-daemon-memory:mode part-by-part      # one part at a time: build, test, review, go on
 /agent-daemon-memory:verify-run             # run the checks that fit your change
 /flow:build <task>                          # plan, build and review in its own workspace
 ```
@@ -140,11 +140,8 @@ say "continue".
 | Mode | The agent |
 |---|---|
 | `auto` | picks per task, keeps going between parts (default) |
-| `plan-only` | plans first; no product code until you approve the plan |
 | `read-only` | reads and reports; no file edits, no git writes |
-| `guided` | gives one step at a time for you to run, waits for your output |
 | `part-by-part` | one part at a time (build, test, review), reports N of M, moves on by itself |
-| `step-through` | one part at a time, waits for your "next" after each |
 | `nonstop` | keeps going to the end, takes its own pick on matters of taste and notes it |
 | `loop` | repeats the work under a stated stop condition and budget |
 | `parallel` | after the plan, splits independent parts across subagents and checks each |
@@ -153,34 +150,30 @@ say "continue".
 
 - **Choose one:** `/agent-daemon-memory:mode <name>` (or `/mode <name>` when nothing else
   owns that name) in Claude Code, `$agent-daemon-memory-mode <name>` in Codex. The
-  `memory_mode` tool (an agent's call) can only tighten: it adds `plan-only`, `read-only`, `guided`,
-  `part-by-part` or `step-through`, and never replaces or clears a mode you set. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
+  `memory_mode` tool (an agent's call) can only narrow the work: it adds `read-only`
+  or `part-by-part`, and never replaces or clears a mode you set. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
   No name shows the current mode; `off` goes back to `auto`.
-- **Or just say it:** the prompt hook notices phrases in your own typed words ("plan first",
-  "just check", "one by one", "keep going", "use sub agents", "commit after each") and sets
-  the mode for this session. The built-in phrases are plain English. Your own phrasings
+- **Or just say it:** the prompt hook notices phrases in your own typed words ("one by one",
+  "keep going", "use sub agents", "commit after each") and sets the mode for this session.
+  No phrase ever sets `read-only`: "just check this" is about one task, so you type that mode. The built-in phrases are plain English. Your own phrasings
   (another language, a shorthand) go in `~/.agent-daemon/work-mode-phrases.json`, which you
   edit: `{ "part-by-part": ["bit by bit"] }` (mode names as keys, a list of phrases each).
   Generated and injected prompts never set one. A mode you chose wins over one it noticed,
   and a noticed mode is only a suggestion to presets: they act on a mode you set. The
   agent says in one line when the mode changes.
-- **Combining:** `read-only` can't combine with a mode that writes (read-only is kept);
-  `guided` and `read-only` override `nonstop`.
+- **Combining:** `read-only` can't combine with a mode that writes (read-only is kept).
 - **Per session:** a mode lasts for the session (a small file under `~/.agent-daemon/state/`);
   a new session starts at `auto`.
-- **Only `read-only` is enforced:** while it is on, the check before tool calls (`setup`'s
-  `tool.before`) asks before a file write or edit and before a git write. The other modes
-  are guidance in the agent's context.
-- **Together:** `plan-only` + `loop` revises the plan until no critical or high finding is
-  left, then stops for your approval; `part-by-part` + `commit-each` is the big-build
-  rhythm: build, test and review one part, then name one commit for it (files staged by
-  name, never pushed).
-- **Presets read it.** Each flows preset has a default mode (`/flow:critique` and
-  `tidy` start `read-only`, `/flow:iterate` is a `loop`, `/flow:project` is `plan-only`
-  until you approve the plan and then `part-by-part`, and so on) and runs in the stricter
+- **Guidance, not a gate:** a mode is one line in the agent's context. No mode asks, blocks a tool call
+  or waits for you, `read-only` included. A saved mode this version doesn't know (`plan-only`, `guided`
+  and `step-through` of older versions) and a record it can't read count as `auto`.
+- **Together:** `part-by-part` + `commit-each` is the big-build rhythm: build, test and review one
+  part, then name one commit for it (files staged by name, never pushed).
+- **Presets read it.** Each flows preset has a default mode (`/flow:critique` is `read-only`,
+  `/flow:iterate` is a `loop`, `/flow:project` is `part-by-part`, and so on) and runs in the stricter
   of that default and the mode you set. It acts only on a mode you set with your own
   command; a mode the agent set through the `memory_mode` tool counts only when it holds
-  the agent back more (a gate or a pace, never `commit-each`, `ship` or `nonstop`), and a
+  the agent back more (`read-only` or `part-by-part`, never `commit-each`, `ship` or `nonstop`), and a
   mode noticed in your prompt is shown as a suggestion and not applied. The first line of
   every run says the active mode and where it came from. A one-word override,
   `mode:<name>` as the first word of the arguments, applies to that run only: it is never

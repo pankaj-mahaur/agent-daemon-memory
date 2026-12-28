@@ -30,7 +30,7 @@ text, code and questions are no end signal.
 
 The Stop block's reason names the session (`Call wrapup_brief with session "<id>"`), and `/wrap-up` passes the host's session id, so a brief is always the session you mean. Without a name, `wrapup_brief` works only when exactly one session is active in the project (touched in the last 20 minutes and not yet wrapped up); with two it refuses rather than guess. Cost line: about 4-8k tokens.
 
-The plan pack adds a Stop step after verification's (`plan-stop`, with 800 ms of the shared deadline): in plan-only mode it blocks once per session when the session crossed a plan threshold with no approved plan, never inside `stop_hook_active`; in every other mode it only records the changed-line count for the next write-time nudge and prints nothing ([plan](plan.md#the-gate)). The handoff pack adds one more Stop step, last: it writes the facts-only handoff draft even when an earlier step blocked the turn, and never blocks ([handoff](handoff.md)). The Stop step is one entry in a shared list (`src/hooks/stop-steps.mjs`). The first step that
+The handoff pack adds one more Stop step, last: it writes the facts-only handoff draft even when an earlier step blocked the turn, and never blocks ([handoff](handoff.md)). The Stop step is one entry in a shared list (`src/hooks/stop-steps.mjs`). The first step that
 blocks wins the turn: verification's Stop step goes first ([the Stop check](verification.md#the-stop-check)), so a block from it beats this one,
 and the wrap-up waits for the next Stop without spending its once-per-session block. A Stop step running in another process (verification on its own) writes its block to a shared state file (`<ad root>/state/stop-blocks/`, `src/hooks/stop-state.mjs`); the wrap-up skips its turn while another step's block is pending there (stale after ten minutes). The
 block's reason is short, names no command, and is registered as a generated prompt, so it is
@@ -45,7 +45,7 @@ never captured as something you said.
 | `doc-update` | The named edits applied to an existing doc: a README, a CHANGELOG, a file under `docs/` | B |
 | `doc-new` | A new file under an existing docs folder | B |
 | `learning` | A note, accepted into this project's memory | A |
-| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff draft and sealed as approved by you ([handoff](handoff.md)). The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
+| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff at once, marked as written by the agent and not reviewed ([handoff](handoff.md)); it waits for the review only when its text was flagged or there is no git repository. The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
 | `test-gap` | One line in `handoffs/test-gaps.md`. Never test code. | A |
 | `memory-file` | One note in the project's memory file, in the digest's own format and dedup. It steers future agents like a rule: tier C, never batch. | C |
 | `recurring-mistake` | A note naming a mistake that came back, with the count the store holds for the note it points at; it links to the mistakes report. | A |
@@ -133,8 +133,7 @@ A `doc-new` or `doc-update` for `docs/architecture.md` is the [project map](proj
   is refused too. Only what the proposal touches is judged: a stale anchor in a section it leaves alone, and a line that was already in
   the doc, do not block an edit elsewhere. A new `docs/architecture.md` must have markers, and an edit cannot remove all of them. When
   git does not answer, the proposal is refused (the anchors cannot be checked).
-- **At apply**, in your own review, the version you applied is sealed as accepted and the index is rebuilt; the line the review prints
-  says so. An undo puts the old text back and the acceptance goes with it. Review shows a map proposal like any doc: a diff.
+- **At apply** the index is rebuilt; the line the review prints says so. Review shows a map proposal like any doc: a diff.
 - When files a map section covers have changed, the brief carries a "project map: stale sections" block (at most 1,500 characters, stale sections only,
   computed from file contents; none when nothing anchored changed). The agent patches those sections with `doc-update` edits, at most 3 map proposals in
   a session, inside the 3 proposals of other kinds. See [project-map.md](project-map.md#when-the-map-goes-stale).
@@ -219,8 +218,8 @@ review-gated). Turning it up needs your own terminal; turning it down needs noth
 
 | Work mode | Behaviour |
 |---|---|
-| auto, part-by-part, parallel, plan-only, commit-each, ship | normal |
-| guided, step-through, read-only | offer only; no Stop block |
+| auto, part-by-part, parallel, commit-each, ship | normal |
+| read-only | offer only; no Stop block |
 | nonstop, loop | no block mid-run; an unattended end leaves the SessionEnd marker |
 
 `config wrapup backlog <path>|off` chooses or clears the backlog file for the project you are in (choosing needs your own terminal; `off` needs nothing). A damaged or deleted settings file chooses none.

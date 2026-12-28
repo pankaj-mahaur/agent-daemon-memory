@@ -225,8 +225,7 @@ npx -y agent-daemon-memory@<version> packs project-apply --expect <hash>   # pri
 Options of both: `--host claude-code|codex|other`, `--file <name>` (`CLAUDE.md`, `.claude/CLAUDE.md`,
 `CLAUDE.local.md`, `AGENTS.md`; with `--host codex` also `AGENTS.override.md`), `--here` (this folder,
 not the repository's top), `--fresh`, `--remove`, `--replace` (overwrite a block edited by hand). The
-write refuses when the file or what is installed changed since the plan, and in a read-only or plan-only
-work mode.
+write refuses when the file or what is installed changed since the plan.
 
 - **Codex** has no plain-sentence trigger yet: ask it to run `packs project-setup --host codex` and follow
   what it prints. The target is `AGENTS.md`, or `AGENTS.override.md` when there is one.
