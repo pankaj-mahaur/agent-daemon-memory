@@ -58,6 +58,18 @@ export function unreviewedSql(alias = "") {
 }
 
 /**
+ * SQL: a user fact nobody reviewed that its own project may use at once: unreviewedSql for user_facts, which names its
+ * projects in lists (the caller adds the project scope: episodic.mjs factVisibility) and has no applied_to mark.
+ */
+export function unreviewedFactSql(alias = "") {
+  const a = prefix(alias);
+  return `(${pendingSql(alias)} AND ${a}accepted_by IS NULL AND ${a}quarantine_reason IS NULL)`;
+}
+
+/** The tag a user fact carries, or null: an accepted one, or the user's own typed words (origin 'user'), carries none. */
+export const factTagOf = (row) => (row?.status === "pending" && row.origin !== "user" ? "unreviewed" : null);
+
+/**
  * SQL: what recall may serve (L6): accepted (forget-requested included, tagged), plus this
  * project's unreviewed notes. The caller adds the project scope, and passes strict when the
  * user chose review-first (`config review strict`): then accepted notes only.

@@ -93,7 +93,7 @@ No arguments.
 
 ### `user_facts_list` — User facts
 
-The user facts recorded for this project (preferences and conventions).
+The user facts recorded for this project (preferences and conventions). One marked unreviewed was not written by the user.
 
 Annotations: read-only, idempotent, local only.
 
