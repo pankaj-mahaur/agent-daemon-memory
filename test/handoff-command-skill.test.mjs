@@ -1,5 +1,5 @@
 // H2: the typed `handoff` command's skill: typed only on both hosts, one more typed command (at most 15 in all), the Claude skill may run only the
-// packs handoff verbs and the propose tool, and the body names the four forms and says a proposal applies nothing.
+// packs handoff verbs and the propose tool, and the body names the four forms and says the notes are saved at once.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { COMMANDS, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
@@ -20,7 +20,7 @@ test("the Claude Code skill: typed only, the packs handoff verbs and the propose
   assert.equal(/handoff rm|handoff config|handoff:\*/.test(front), false);
   assert.equal(/handoff_get/.test(front), false);
   for (const form of ["save", "propose", "pin", "unpin"]) assert.match(skill.text, new RegExp(form));
-  assert.match(skill.text, /PENDING proposal and applies nothing/);
+  assert.match(skill.text, /saved at once for the next session, marked as written by the agent and not reviewed/);
 });
 
 test("the Codex skill: $<package>-handoff, typed only (no implicit invocation)", () => {

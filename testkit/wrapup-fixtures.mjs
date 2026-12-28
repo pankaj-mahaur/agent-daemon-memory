@@ -110,7 +110,8 @@ export async function realToken() {
  *
  * One submit as the model would make it: a fresh session, a brief, the answer. At most 3 non-learning proposals are kept per session
  * (D6), so a list with more is sent in several sessions of three, and the records and the lines of all of them come back together
- * (a test that names its `session`, or passes `chunk: false`, gets exactly one session: the cap's own tests).
+ * (a test that names its `session`, or passes `chunk: false`, gets exactly one session: the cap's own tests). A handoff stays in the queue
+ * here, so the queue and the apply engine can be tested with one; how it reaches the next session by itself is handoff-propose's test.
  */
 export async function submitVia(world, proposals, { session = null, entries = null, chunk = true, status = "blocked" } = {}) {
   const other = (p) => !["learning", "recurring-mistake"].includes(p?.kind);
@@ -147,7 +148,14 @@ async function submitOne(world, proposals, { session, entries = null, status = "
   const text = await briefTool({ cwd: world.project, session });
   const id = /^brief_id: (\S+)/m.exec(text)?.[1];
   const before = new Set(listProposals(world.project).map((p) => p.id));
-  const line = await submitTool({ cwd: world.project, args: { brief_id: id, proposals } });
+  const { submitHooks } = await import("../src/wrapup/submit.mjs");
+  submitHooks.queueHandoffs = true;
+  let line;
+  try {
+    line = await submitTool({ cwd: world.project, args: { brief_id: id, proposals } });
+  } finally {
+    submitHooks.queueHandoffs = false;
+  }
   return { line, records: listProposals(world.project).filter((p) => !before.has(p.id)) };
 }
 

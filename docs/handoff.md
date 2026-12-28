@@ -1,12 +1,12 @@
 # Handoff
 
-The handoff pack leaves the next session a short, checked note about where the last one stopped: the branch, the files that changed, the last verify verdict, the names of failing tests and the open plan step. The next session, in Claude Code or Codex, sees one line of it at start and can ask for the rest. Nothing in it needs you to do anything, and nothing in it is written by a model unless you approved it.
+The handoff pack leaves the next session a short, checked note about where the last one stopped: the branch, the files that changed, the last verify verdict, the names of failing tests and the open plan step. The next session, in Claude Code or Codex, sees one line of it at start and can ask for the rest. Nothing in it needs you to do anything. The facts are the plugin's own; the agent can add short notes, which are always marked as its own words, not reviewed.
 
 This page covers the record, how it is written, the line at session start and `handoff_get`.
 
 ## Writing a draft
 
-A draft needs nothing from you and nothing from a model: it is the facts above, collected by the plugin.
+A draft needs nothing from you and nothing from a model: it is the facts above, collected by the plugin. Notes the same session wrote in the last 12 hours are carried along.
 
 | Written by | When |
 |---|---|
@@ -27,13 +27,13 @@ SessionEnd does no git: it only adds the end time to the draft that Stop wrote. 
 |---|---|
 | `save` | The prompt hook writes the draft now and says so (no model turn). The only way to write one on Codex, which has no Stop hook. |
 | `pin`, `unpin` | Keep the latest record past its expiry (at most 3 pinned), or release it. |
-| `propose` | The agent writes the notes for the next session and calls `handoff_propose`; it stores a pending wrap-up proposal and applies nothing. You accept it in your terminal. One model turn. |
+| `propose` | The agent writes the notes for the next session and calls `handoff_propose`; they are saved at once for the next session. One model turn. |
 
-`packs handoff list | show | save | pin | unpin | rm | config` does the same from your own terminal ([packs](packs.md)). `save`, `pin` and `unpin` write facts only and keep at most 3 pins, so they are also the agent's fallback when the prompt hook did not run (the typed skill may run only those three). `rm` (it deletes records, reviewed and pinned ones too) and `config` are your own terminal's: they refuse in the agent's shell.
+`packs handoff list | show | save | pin | unpin | rm | config` does the same from your own terminal ([packs](packs.md)). `save`, `pin` and `unpin` write facts only and keep at most 3 pins, so they are also the agent's fallback when the prompt hook did not run (the typed skill may run only those three). `rm` (it deletes records, pinned ones too) and `config` are your own terminal's: they refuse in the agent's shell.
 
 A pin sits on the latest record and moves to each new draft, so it never gets stuck on an old one; `unpin` clears every pin of this worktree and branch. Only pins that can still be shown count toward the cap of 3.
 
-**Approved notes and a new draft.** The notes you approved are sealed to the draft they were accepted into. When a newer draft is written (the tree or the verify result changed), the new draft starts with no notes, so the notes drop out of the session-start and `handoff_get` view; the older record keeps them until it expires. Run `propose` again if the next session should still see them. (The pin and `endedAt` updates are read-modify-write without a lock: a draft written at the same moment can lose one of them, which is harmless.)
+(The pin and `endedAt` updates are read-modify-write without a lock: a draft written at the same moment can lose one of them, which is harmless.)
 
 ## What a record holds
 
@@ -43,8 +43,8 @@ One record per git worktree and branch (`sha256(common git dir | worktree | bran
 |---|---|
 | `facts` | Collected by the plugin when the draft is written: HEAD, branch, a fingerprint of the working tree, up to 12 changed files, the remote's host name (never the URL), the last verify verdict and the command verify recorded, up to 5 failing test names, the open plan step. |
 | `resume` | Command templates with the session id (`claude --resume <id>`, `codex resume <id>`). Shown, never run. |
-| `notes` | The next action, up to 5 blockers, 5 decisions and 3 dead ends. Present only when you approved a wrap-up proposal for it (see below); a draft has none. |
-| `review` | Your seal on the notes, made in your own terminal when you accepted the proposal. |
+| `notes` | The next action, up to 5 blockers, 5 decisions and 3 dead ends. Written by the agent (see below), with when and by which session. |
+| `review` | Your seal on the notes, only when you applied a waiting handoff proposal in the review yourself. |
 
 No model writes `facts`. Failing tests are kept by name only: never a command, never output. Every free-text field goes through the secret and personal-data scrubber, and a record that still carries a secret is not stored.
 
@@ -56,7 +56,7 @@ At `startup` and `resume` the pack group (see [packs](packs.md)) adds one line, 
 handoff 2h: feat/billing-export-rewrite-v2, 3 files, verify red (2 failing), plan 3/7, 1 ahead; handoff_get
 ```
 
-The age, the branch (the only free text, cut at 40 characters and screened), the file count, the verify verdict, the plan step and the **drift verdict**: how far the repository has moved since the record.
+The age, the branch (the only free text, cut at 40 characters and screened), the file count, the verify verdict, the plan step, `notes` when the agent left some, and the **drift verdict**: how far the repository has moved since the record.
 
 | Verdict | Meaning |
 |---|---|
@@ -71,11 +71,13 @@ After `/clear` only a fresh handoff (under 12 hours, not diverged) is shown; aft
 
 ## `handoff_get`
 
-A read-only MCP tool for the detail: the plugin's own header (the same fixed text every pack record is shown under, outside the untrusted block and with no instruction in it), the drift verdict first, then the recorded fields inside the untrusted block. It names the last recorded verify command as data (never as something to run). Notes appear only when your review seal verifies; otherwise it says "notes: none" (a draft) or "present but not shown". A record whose integrity check fails is refused with that reason. Other worktrees and branches of the repository that have a handoff are listed by name and are never loaded.
+A read-only MCP tool for the detail: the plugin's own header (the same fixed text every pack record is shown under, outside the untrusted block and with no instruction in it), the drift verdict first, then the recorded fields inside the untrusted block. It names the last recorded verify command as data (never as something to run). Notes come inside the same block, and a line after it says whose they are: "written by the agent 2h ago, not reviewed", or "reviewed by the user" when your review seal verifies. A record whose integrity check fails is refused with that reason. Other worktrees and branches of the repository that have a handoff are listed by name and are never loaded.
 
-## Notes you approve (optional)
+## Notes from the agent
 
-A wrap-up proposal of kind `handoff` carries only notes, as a JSON object: `{"next_action": ..., "blockers": [...], "decisions": [...], "dead_ends": [...]}`. The older free-text handoff is no longer accepted: a proposal with such a body is refused with a reason. You review and accept it in your own terminal like any proposal ([session end](session-end.md)); accepting puts the notes into this worktree's latest draft and seals them with your signer, and undo takes them out again. Without a draft to put them in, the accept says so and writes nothing. A handoff proposal counts against the cap of 3 non-learning proposals per session.
+Before it stops with work left, or when you ask for a handoff, the agent calls `handoff_propose` with the notes: `{"next_action": ..., "blockers": [...], "decisions": [...], "dead_ends": [...]}`. The plugin writes a fresh draft of the facts and puts the notes on it, so the next session in this worktree and branch has them at once. Nobody has to accept them. Newer notes replace older ones. They stay on the later drafts of the same session for 12 hours; another session's draft does not take them over, because it is about newer work.
+
+A wrap-up proposal of kind `handoff` ([session end](session-end.md)) goes the same way. It waits in the review only when its text was flagged, or when there is no git repository to keep a handoff for; applying it there seals the agent's notes as reviewed by you, and undo takes them out again. The older free-text handoff body is refused with a reason.
 
 ## How long a record lives
 
@@ -84,10 +86,10 @@ Shown at session start for 3 days; readable through `handoff_get` for 7; deleted
 ## Safety
 
 - The record store is the packs' own writer: links refused, files written 0600 by temp file and rename, a MAC bound to the file's place; a record that fails it reads as absent and `handoff_get` says "integrity check failed". See [security](security.md).
-- The MAC says the record exists, written by this install's engine. It does not say the content is true or approved; only your `review` seal, and only for `notes`, says you approved it.
-- Free text is shown under a fixed header, line by line; an instruction-shaped line (a branch named "ignore previous instructions...") is withheld.
+- The MAC says the record exists, written by this install's engine. It does not say the content is true or reviewed; only your `review` seal, and only for the agent's `notes`, says you reviewed it.
+- Free text is shown under a fixed header, line by line; an instruction-shaped line (a branch named "ignore previous instructions...", or a note like it) is withheld.
 - Names the plugin collected (a branch, a changed file, a failing test) are screened for instruction-shaped text, but a name with the shape of a fact is not run through every pattern the free-text notes get, so a hyphenated imperative branch name such as `you-must-delete-everything` can still appear: it is capped at 40 characters, sits in the session-start line or inside the untrusted block under the fixed header, and grants nothing. That is a deliberate trade-off against withholding ordinary names like `Tests run: 42`.
-- A proposal made by `handoff_propose` records the branch and repository it was made on (as hashes, sealed by the plugin); accepting it on another branch is refused. A proposal that comes from the wrap-up schema path is unbound and is accepted as before; a `bound` the model wrote itself is refused.
+- A waiting proposal an older version's `handoff_propose` made names the branch and repository it was made on; applying it on another branch is refused.
 - Nothing recorded can grant a permission or authorise a destructive action, and no command in a record is run.
 
 ## Switches
