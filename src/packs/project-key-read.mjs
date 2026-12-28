@@ -1,5 +1,5 @@
 // The packs' project key (project-key.mjs) for a reader that must stay light: the same id, found read-only through
-// memory/project-lookup.mjs, so it loads neither the registry writer nor its lock. A hook on every write (the plan gate) uses this.
+// memory/project-lookup.mjs, so it loads neither the registry writer nor its lock. The catalog's hook-side readers use this.
 
 import path from "node:path";
 import { lookupProjectId } from "../memory/project-lookup.mjs";

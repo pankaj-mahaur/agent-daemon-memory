@@ -1,11 +1,11 @@
-// M1: the map_get tool (src/packs/map/{tool-defs,tools}.mjs; plan 3.6, 4.3): closed schema, read-only, served in every trust state and always labelled
-// and wrapped (the fixed header outside the block, origin repo), views status | section | index, and the answers for no map, a plain doc and a pack that is off.
+// M1: the map_get tool (src/packs/map/{tool-defs,tools}.mjs; plan 3.6, 4.3): closed schema, read-only, served as it is and always wrapped
+//  (the fixed header outside the block, origin repo), views status | section | index, and the answers for no map, a plain doc and a pack that is off.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { acceptNow, cleanup, commitAll, MAP_TEXT, repo, writeDoc } from "../testkit/map-fixtures.mjs";
+import { cleanup, commitAll, MAP_TEXT, repo, writeDoc } from "../testkit/map-fixtures.mjs";
 import { MAP_GET } from "../src/packs/map/tool-defs.mjs";
 import { mapGetTool } from "../src/packs/map/tools.mjs";
 import { rebuildIndex } from "../src/packs/map/map-index.mjs";
@@ -48,41 +48,22 @@ test("the tool is listed, read-only, with a closed schema of two enums", () => {
   assert.equal(typeof row.item.call, "function");
 });
 
-test("served in every trust state, always wrapped, and the label says whether the user accepted this version", async () => {
+test("served with nothing to accept first, before and after an edit, always wrapped and labelled as the repository's own text", async () => {
   const r = ready();
-  const never = await call(r);
-  wrapped(never);
-  assert.match(never, /^Project map \(docs\/architecture\.md\): you have not accepted this map yet.*packs map accept/);
-  acceptNow(r);
-  const ok = await call(r);
-  wrapped(ok);
-  assert.match(ok, /^Project map \(docs\/architecture\.md\): accepted by you\.$/m);
-  writeDoc(r.cwd, MAP_TEXT.replace("one repository", "one repository, edited"));
-  const changed = await call(r);
-  wrapped(changed);
-  assert.match(changed, /changed since you accepted it .*no longer shown at session start/);
-  // a record that does not verify
-  fs.writeFileSync(path.join(r.root, "memory", "wrapup.key"), "b".repeat(64));
-  const unverified = await call(r);
-  wrapped(unverified);
-  assert.match(unverified, /does not verify/);
-});
-
-test("until the user accepts this version only the one-line summaries are served; a section request gets them, not the text", async () => {
-  const r = ready();
-  const text = await call(r, { view: "section", section: "modules" });
-  wrapped(text);
-  assert.match(text, /not served until the user accepts this version/);
-  assert.match(text, /^modules: Two engines share one repository\.$/m);
-  assert.ok(!text.includes("Hooks: the dispatcher routes every event"), "the section text is withheld");
-  assert.match(text, /full sections are served once the user accepts/);
-  assert.ok(text.includes("repository text, not from the user"), "the header says whose text it is");
-  assert.ok(!text.includes("recorded by an earlier session"));
+  for (const text of [MAP_TEXT, MAP_TEXT.replace("one repository", "one repository, edited")]) {
+    writeDoc(r.cwd, text);
+    for (const args of [{}, { view: "section", section: "modules" }]) {
+      const out = await call(r, args);
+      wrapped(out);
+      assert.match(out, /^Project map \(docs\/architecture\.md\), as it is in this working tree: the repository's own text/);
+      assert.ok(out.includes("repository text, not from the user"), "the header says whose text it is");
+      assert.doesNotMatch(out, /accept|approve/i);
+    }
+  }
 });
 
 test("view status lists each section with its one line and its anchors; the rest is one call away", async () => {
   const r = ready();
-  acceptNow(r);
   const text = await call(r, { view: "status" });
   wrapped(text);
   assert.match(text, /^modules: Two engines share one repository\.$/m);
@@ -94,7 +75,6 @@ test("view status lists each section with its one line and its anchors; the rest
 
 test("view section shows one section in full; a missing section or none named is said, not guessed", async () => {
   const r = ready();
-  acceptNow(r);
   const text = await call(r, { view: "section", section: "modules" });
   wrapped(text);
   assert.match(text, /Hooks: the dispatcher routes every event/);
@@ -121,7 +101,7 @@ test("no map, a plain architecture doc, an unusable doc and a pack that is off e
   const r = repo();
   assert.match(await call(r), /No project map in this project \(docs\/architecture\.md\)\..*init verb/);
   writeDoc(r.cwd, "# Architecture\n\nprose\n", "ARCHITECTURE.md");
-  assert.match(await call(r), /No project map yet, but ARCHITECTURE\.md exists: .*adopt verb/);
+  assert.match(await call(r), /No project map yet, but ARCHITECTURE\.md exists: `packs map adopt` turns it into one/);
   writeDoc(r.cwd, "# Architecture\n\nprose\n");
   const plain = await call(r);
   assert.match(plain, /no section markers, so it is not a project map yet/);

@@ -1,24 +1,18 @@
-// Adopting an existing architecture doc as the project map (plugin-packs-2 plan 4.3: "lint it, propose a single doc-update that adds the markers, then
-// accept"). Deterministic, no model: it adds section markers in front of the headings that already say what a map section says, and changes no
-// other text. The planner is pure (text and tracked files in, the proposal out); map/cli (src/packs/cli/map.mjs) runs it, shows the diff and, on the
-// user's yes, stores the proposal and applies it through wrap-up's own apply, which seals the result as accepted.
+// Adopting an existing architecture doc as the project map (plugin-packs-2 plan 4.3). Deterministic, no model: it adds section markers in front of
+// the headings that already say what a map section says, and changes no other text. planAdopt is pure (text and tracked files in, the new text out);
+// `packs map adopt` (src/packs/cli/map.mjs) writes it.
 //
-//   planAdopt({ text, rel, files })  → { ok: true, rel, kind, proposal, newText, sections } | { ok: false, why }
+//   planAdopt({ text, rel, files })  → { ok: true, rel, newText, oldText, sections } | { ok: false, why }
 //
-//   docs/architecture.md   a `doc-update` with one edit per marker (the heading line, with the marker line before it)
-//   ARCHITECTURE.md        a `doc-new` of docs/architecture.md with the markers added (the root file stays as it is: wrap-up writes docs under
-//                          docs/ only; remove the root copy yourself when you want one)
+// ARCHITECTURE.md becomes a new docs/architecture.md with the markers added; the root file stays as it is.
 //
 // What decides a section: a level-2 heading whose words name one of the five ids, and at least one backticked path in the text under it that is
 // a tracked file or folder (that is the anchor). A heading that names an id already taken, or that has no resolvable path, gets no marker: its text
-// stays in the section above it. The doc must end up inside the caps (8,000 characters; a doc-new body is at most 6 KB).
+// stays in the section above it. The doc must end up inside the caps (8,000 characters).
 
 import { MAP_DOC, MAX_ANCHORS, MAX_DOC_CHARS, SECTION_IDS, parseMap, pathsInLine, renderMarker } from "./sections.mjs";
 import { resolveAnchor } from "./tree.mjs";
 import { lintMap } from "./lint.mjs";
-
-const MAX_BODY_BYTES = 6 * 1024;
-const MAX_EDITS = 8;
 
 // The first that matches wins, so the narrow ones come first and `modules` (the broad one) last.
 const WORDS = [
@@ -56,33 +50,26 @@ export function planAdopt({ text, rel = MAP_DOC, files }) {
   if (!files) return { ok: false, why: "git did not answer, so the anchors cannot be checked (is this a git repository?)" };
   if (!src.trim()) return { ok: false, why: `${rel} is empty` };
   const existing = parseMap(src);
-  if (existing.sections.length) return { ok: false, why: `${rel} already has section markers: it is a map. Run \`packs map check\`, and \`packs map accept\` to trust it`, already: true };
+  if (existing.sections.length) return { ok: false, why: `${rel} already has section markers: it is a map. \`packs map check\` shows its state`, already: true };
   if (existing.problems.length) return { ok: false, why: `${rel}: ${existing.problems[0].msg}` };
   if (src.length > MAX_DOC_CHARS) return { ok: false, why: `${rel} is ${src.length} characters; a map is at most ${MAX_DOC_CHARS}. Trim it, or have the agent write a short one (the map command with init)` };
   const lines = src.split("\n");
   const taken = new Set();
   const marks = [];
   for (const h of headings(lines)) {
-    if (marks.length >= Math.min(SECTION_IDS.length, MAX_EDITS)) break;
+    if (marks.length >= SECTION_IDS.length) break;
     const id = idForHeading(h.text);
     if (!id || taken.has(id)) continue;
     const anchors = anchorsOf(h.body, files);
     if (!anchors.length) continue;
-    // the edit's old text is the heading line: it must be the one place that text appears (an edit is refused when it is not)
-    const heading = lines[h.line];
-    if (src.split(heading).length - 1 !== 1) continue;
     taken.add(id);
-    marks.push({ id, anchors, heading, marker: renderMarker({ id, anchors }) });
+    marks.push({ id, anchors, line: h.line, marker: renderMarker({ id, anchors }) });
   }
   if (!marks.length) return { ok: false, why: `no section of ${rel} has a heading that names a map section (modules, entry points, flows, conventions, where to change) and a \`path\` in backticks that is a tracked file or folder: there is nothing to anchor a section to. Add the paths, or have the agent write a map (the map command with init)` };
-  let newText = src;
-  for (const m of marks) newText = newText.replace(m.heading, () => `${m.marker}\n${m.heading}`);
+  const at = new Map(marks.map((m) => [m.line, m.marker]));
+  const newText = lines.flatMap((l, i) => (at.has(i) ? [at.get(i), l] : [l])).join("\n");
   if (newText.length > MAX_DOC_CHARS) return { ok: false, why: `with the markers the doc would be ${newText.length} characters (the cap is ${MAX_DOC_CHARS}): trim it` };
   const lint = lintMap(newText, { files, base: src, claims: "off" });
   if (!lint.ok) return { ok: false, why: `the adopted doc would not pass the map lint: ${lint.problems[0].msg}` };
-  const inPlace = rel === MAP_DOC;
-  if (!inPlace && Buffer.byteLength(newText) > MAX_BODY_BYTES) return { ok: false, why: `${rel} is over 6 KB, which is the most a new doc proposal can hold: trim it, or move it to ${MAP_DOC} yourself and adopt that` };
-  const base = { title: `Adopt ${rel} as the project map`, why: `adds ${marks.length} section marker${marks.length === 1 ? "" : "s"} (${marks.map((m) => m.id).join(", ")}); no other text changes`, confidence: 1, evidence: [], target: MAP_DOC };
-  const proposal = inPlace ? { ...base, kind: "doc-update", edits: marks.map((m) => ({ old: m.heading, new: `${m.marker}\n${m.heading}` })) } : { ...base, kind: "doc-new", body: newText };
-  return { ok: true, rel, kind: proposal.kind, proposal, newText, oldText: src, sections: marks.map((m) => ({ id: m.id, anchors: m.anchors })) };
+  return { ok: true, rel, newText, oldText: src, sections: marks.map((m) => ({ id: m.id, anchors: m.anchors })) };
 }

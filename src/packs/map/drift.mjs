@@ -152,7 +152,7 @@ export function checkDrift(o = {}) {
     for (const s of parsed.sections) {
       if (!SECTION_IDS.includes(s.id) || seen.has(s.id)) continue;
       seen.add(s.id);
-      // a section the index has no record of (added by hand since): stale until `packs map index` or an accept records it
+      // a section the index has no record of (added by hand since): stale until `packs map index` records it
       if (!indexed.has(s.id)) {
         sections.push({ id: s.id, status: "stale", changes: [{ kind: "unindexed", path: null }], more: 0 });
         continue;
