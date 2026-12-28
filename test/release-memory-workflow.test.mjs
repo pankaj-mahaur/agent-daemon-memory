@@ -362,6 +362,19 @@ test("test.yml: one quick job on PRs and main, the full matrix nightly and on di
   assert.doesNotMatch(y, /catalog-eval\.mjs[^\n]*--record/, "the record is the owner's to write");
 });
 
+test("test.yml: the memory suites run in three parts, and the serial latency steps run after a failed suite too", () => {
+  const y = fs.readFileSync(path.join(RUNTIME, ".github", "workflows", "test.yml"), "utf8").replace(/\r\n/g, "\n");
+  const job = y.slice(y.indexOf("\n  test:\n"), y.indexOf("\n  flows:\n"));
+  const shards = JSON.parse(job.match(/^ {8}shard: (\[.*\])$/m)[1]);
+  assert.deepEqual(shards, ["1/3", "2/3", "3/3"]);
+  for (const [, s] of job.matchAll(/matrix\.shard == '([^']+)'/g)) assert.ok(shards.includes(s), `${s} is one of the parts`);
+  assert.match(job, /- name: Run test suite \(memory\)\n {8}id: suite\n/);
+  for (const name of ["Hook latency (serial)", "Hook budgets (serial)"]) {
+    const step = job.split("\n      - name: ").find((x) => x.startsWith(name));
+    assert.match(step, /\n {8}if: \$\{\{ !cancelled\(\) && steps\.suite\.outcome != 'skipped' && matrix\.shard == '\d\/3' \}\}\n/, name);
+  }
+});
+
 test("a real run publishes from main only", () => {
   const s = steps("publish");
   assert.match(s[0].body, /REF: \$\{\{ github\.ref \}\}/, "the ref reaches the script through env");
