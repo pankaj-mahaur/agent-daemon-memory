@@ -9,7 +9,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { listJson, readJson, sessionKey, sub, writeJson, DAY_MS } from "./util.mjs";
+import { listJson, readJson, sessionKey, sub, writeJson } from "./util.mjs";
 
 const sessionFile = (cwd, sid) => path.join(sub(cwd, "sessions"), `${sessionKey(sid)}.json`);
 const pendingFile = (cwd, sid) => path.join(sub(cwd, "pending"), `${sessionKey(sid)}.json`);
@@ -87,12 +87,4 @@ export function recordAccepted(cwd, session, n = 1) {
   if (!row) return;
   row.accepted = (row.accepted ?? 0) + n;
   writeJson(ledgerFile(cwd), l);
-}
-
-export const autoPassesToday = (cwd, now = Date.now()) => readLedger(cwd).passes.filter((p) => p.kind === "auto" && now - p.at < DAY_MS).length;
-
-/** The last three passes each proposed something and nothing was accepted: the user isn't using it. */
-export function lastThreeIgnored(cwd) {
-  const last = readLedger(cwd).passes.filter((p) => p.proposed > 0).slice(-3);
-  return last.length === 3 && last.every((p) => !p.accepted);
 }

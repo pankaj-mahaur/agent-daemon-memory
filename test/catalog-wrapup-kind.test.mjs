@@ -242,7 +242,7 @@ test("a terminal install leaves the session's wrap-up state alone, and the insta
   assert.match(text, /read-only mode/);
 });
 
-test("a whole session with a terminal install, a plan and a proposed adoption still ends with one normal wrap-up", async () => {
+test("a whole session with a terminal install, a plan and a proposed adoption still take one typed wrap-up", async () => {
   for (const k of SCRUB_ENV) delete process.env[k];
   const sid = "adopt-session";
   const transcript_path = writeTranscript(world, sid, [user("rename parse to parseText in src/parser.js and update the docs"), assistant([toolUse("Edit", { file_path: path.join(P, "src/parser.js") }, "e1"), { type: "text", text: "done" }])]);
@@ -258,20 +258,16 @@ test("a whole session with a terminal install, a plan and a proposed adoption st
   assert.deepEqual(await stop(), {}, "neither is an end of session");
 
   await prompt("thanks, bye");
-  const block = await stop();
-  assert.equal(block.decision, "block", "the normal wrap-up still runs");
+  assert.deepEqual(await stop(), {}, "a goodbye starts nothing");
+  await prompt("/agent-daemon-memory:wrap-up");
   const brief = await briefTool({ cwd: P, session: sid });
   const brief_id = /^brief_id: (\S+)/m.exec(brief)?.[1];
   assert.ok(brief_id, brief);
   const line = await submitTool({ cwd: P, args: { brief_id, proposals: [adopt()] } });
   assert.deepEqual(listProposals(P).map((p) => [p.kind, p.flagged, p.status]), [["catalog-adopt", false, "pending"]], line);
 
-  const after = await stop({ stop_hook_active: true });
-  assert.equal(after.decision, undefined);
-  assert.match(after.systemMessage ?? "", /^wrap-up: 1 proposal saved/);
-  assert.equal(readSession(P, sid).status, "done");
-  await prompt("ok really, bye");
-  assert.equal((await stop()).decision, undefined, "once a session");
+  assert.deepEqual(await stop(), {}, "nothing is said about the draft");
+  assert.equal(readSession(P, sid).status, "typed");
   assert.equal(listProposals(P).length, 1);
   assert.equal(fs.existsSync(SKILL), false, "proposing installs nothing");
   fs.rmSync(path.join(P, "docs", "templates"), { recursive: true, force: true });

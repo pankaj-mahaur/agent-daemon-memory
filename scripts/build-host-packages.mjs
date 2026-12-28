@@ -423,7 +423,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
       SubagentStop: [{ hooks: [claudeHook_("subagent.stop", 5)] }],
       // A typed /skill (the skill usage log; no PreToolUse Skill fires on that path).
       ...(withFlows ? { UserPromptExpansion: [{ hooks: [claudeHook_("skill.use", 5)] }] } : {}),
-      // The session-end learning loop (docs/session-end.md): an end phrase then at most one Stop block per session,
+      // Quiet session records (docs/session-end.md, docs/handoff.md): the handoff draft on Stop (it never blocks the turn),
       // a SessionEnd marker (session.mark: the memory product's own event, apart from ad's session.end digest), a PreCompact snapshot.
       Stop: [{ hooks: [claudeHook_("stop", 5)] }],
       SessionEnd: [{ hooks: [claudeHook_("session.mark", 3)] }],

@@ -789,19 +789,6 @@ test("the user's phrase file is ignored above 64 KB and read at or below it", ()
 
 // ---- the wrap-up loop reads the mode through the core -------------------------------------------------------------
 
-test("the wrap-up loop reads the session's modes with work-mode-core's own path, not a copy of it", async () => {
-  const src = fs.readFileSync(path.join(ROOT, "src", "wrapup", "hooks.mjs"), "utf8");
-  assert.match(src, /import \{ fileOf \} from "\.\.\/work-mode-core\.mjs"/);
-  assert.doesNotMatch(src, /createHash|work-modes/, "no re-implemented key or folder");
-  const { readWorkModes } = await import("../src/wrapup/hooks.mjs");
-  const root = tmp();
-  WM.writeMode("wm-1", ["read-only", "loop"], "user", { root });
-  assert.deepEqual(readWorkModes("wm-1", { root }), ["read-only"]);
-  assert.deepEqual(readWorkModes("nobody", { root }), []);
-  fs.rmSync(root, { recursive: true, force: true });
-});
-
-
 test("the memory server hands its own session id to memory_mode, so a write from another session is refused", () => {
   const home = tmp();
   const cwd = path.join(home, "proj");

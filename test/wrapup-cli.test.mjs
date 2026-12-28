@@ -33,7 +33,7 @@ test("wrapup status, skip, brief and submit from the command line (an agent's sh
   assert.ok(id);
   const file = path.join(world.base, "answer.json");
   fs.writeFileSync(file, JSON.stringify({ brief_id: id, proposals: [{ kind: "handoff", title: "h", body: hoBody("state") }] }));
-  assert.match((await run(["wrapup", "submit", "--file", file])).text, /saved 1 for the user's review/);
+  assert.match((await run(["wrapup", "submit", "--file", file])).text, /saved 1 \(/);
   assert.match((await run(["wrapup", "status"])).text, /1 waiting/);
   assert.match((await run(["wrapup", "skip"])).text, /skipped for this session/);
   assert.equal((await run(["wrapup", "submit", "--file", path.join(world.base, "missing.json")])).code, 1);
