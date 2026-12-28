@@ -175,6 +175,14 @@ test("C: a program run by its path under a timeout passes when its bare name doe
   ]);
 });
 
+test("A and C: ad's own folder named in full, a folder that isn't what it seems, and a program handed ad's folder keep their verdict", { skip: WIN }, () => {
+  for (const f of ["no-hooks", "packs.json", "catalog/index.json"]) assert.notEqual(on(EDIT(`${ROOT}/${f}`)), null, f);
+  assert.notEqual(on(EDIT("guards.json"), { cwd: `${BOX.work}/lnk/..` }), null);
+  for (const k of ["dir_path", "directory", "working_directory", "cwd"]) assert.equal(on(EDIT(), { [k === "cwd" ? "workdir" : k]: BOX.other }), "ask", k);
+  assert.equal(on(EDIT(), { description: "edit", timeout: 5000 }), null);
+  all("deny", ["~/.agent-daemon", "~/.agent-daemon/memory", "~", "--dir=~/.agent-daemon", BOX.home, "~/.claude/settings.json"].map((p) => `timeout 5 /usr/bin/npx rimraf ${p}`));
+});
+
 test("D: ad's own launcher passes for the verbs that write nothing", () => {
   const here = { platform: process.platform };
   all(null, [`node ${LAUNCH} protect status`, `node ${LAUNCH} status`, `node ${LAUNCH} --help`, `node ${LAUNCH} help`, ...(WIN ? [] : [`node ${ROOT}/memory/launch/run.mjs status`])], here);

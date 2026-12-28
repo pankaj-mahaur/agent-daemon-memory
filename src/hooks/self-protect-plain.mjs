@@ -9,7 +9,7 @@
 //   D  node <root>/memory/launch/run.mjs <a verb that writes nothing>
 
 import fs from "node:fs";
-import { hostFile, inAdState, judgeFileTool, judgeReadTool, pathOf, stateRule } from "./self-protect-state.mjs";
+import { hostFile, inAdState, judgeFileTool, judgeReadTool, namesAdState, pathOf, stateRule } from "./self-protect-state.mjs";
 import { pythonLiteralFiles } from "./self-protect-python.mjs";
 
 // One word the shell changes in no way: plain characters, or the same (and blanks) quoted as a whole. Only `~/` may start it.
@@ -63,7 +63,7 @@ function plainPython(m, text, { state, cwd, env, ask }) {
   const { pm } = state;
   const start = typeof cwd === "string" && pm.isAbsolute(cwd) ? pm.resolve(cwd) : null;
   const to = folder ? bare(folder) : start;
-  if (!start || odd(start) || odd(to)) return false;
+  if (!start || odd(cwd) || odd(start) || odd(to)) return false;
   const folders = [...new Set([start, pm.resolve(to)])];
   if (folders.some((d) => !fs.statSync(d).isDirectory() || inAdState(d, state))) return false;
   // A PATH entry that isn't absolute makes every folder one that programs run from.
@@ -74,7 +74,7 @@ function plainPython(m, text, { state, cwd, env, ask }) {
   for (const f of files) {
     for (const d of folders) {
       const p = pm.resolve(d, f);
-      if (odd(p) || !ordinaryFile(p, start)) return false;
+      if (odd(p) || inAdState(pm.dirname(p), state) || !ordinaryFile(p, start)) return false;
       paths.add(p);
       if (p.startsWith(`${start}/`)) paths.add(pm.join(real, p.slice(start.length)));
     }
@@ -95,6 +95,10 @@ function plainTimeout([, timeout, word, name, args], { state, cwd, ask }) {
   if (state.windows || odd(word)) return false;
   const p = pathOf(word, state, cwd)?.path;
   if (!p || stateRule(p, state) || !state.pathDirs.some((d) => state.pm.resolve(d) === state.pm.dirname(p))) return false;
+  // The program may do anything to a path it is given: none may be, hold or lie in ad's state or a host's files.
+  const holds = (a) => state.roots.some((r) => state.fold(`${r}/`).startsWith(state.fold(a.replace(/\/?$/, "/"))));
+  const given = (args.match(new RegExp(WORD, "g")) ?? []).flatMap((w) => [w, w.slice(w.indexOf("=") + 1)]).map((w) => pathOf(bare(w), state, cwd)?.path);
+  if (namesAdState(args, state) || given.some((a) => a && (holds(a) || inAdState(a, state) || hostFile(a, state)))) return false;
   return !ask(`${name}${args}`, state) && !ask(`${timeout} ${name}${args}`, state);
 }
 

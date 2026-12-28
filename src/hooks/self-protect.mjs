@@ -2162,6 +2162,8 @@ function selfProtectOne(input, { host = "claude", platform = process.platform, h
   // A whole line known to be harmless (self-protect-plain.mjs) passes; the rules judge every other one. Only for a command the shell gets as written,
   // in the call's own folder.
   const plain = (line, shell = "sh") => {
+    // (A key that may name another folder, and that this doesn't know: no.)
+    if (Object.keys(call.input ?? {}).some((k) => /dir|path|folder|root/i.test(k) && k !== "workdir")) return false;
     if (!onPlain || ctx.dialect !== "bash" || !PLAIN_SHELL.test(shell) || ["workdir", "cwd"].some((k) => (call.input?.[k] ?? call.cwd) !== call.cwd)) return false;
     const ask = (other, state) => judgeText(other, { ...ctx, scripts: new Map(), state: { ...state, callText: other, lineCache: new Map(), links: new Map() } }, [], 0);
     if (!plainLine(line, { state: ctx.state, cwd: call.cwd, env, ask })) return false;
