@@ -89,8 +89,8 @@ const DESCRIPTIONS = {
   "verify-plan": (host) => `Shows which test techniques fit the current diff and why, without running anything. Use when the user types ${invocation(host, "verify-plan")}.`,
   "verify-trust": (host) => `Checks whether the current diff's tests can be trusted: flags weakened, skipped or deleted tests and mutation-tests changed lines where a tool is installed. Use when the user types ${invocation(host, "verify-trust")}.`,
   packs: (host) => `Shows the plan, handoff, map and skills packs: every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show. Use when the user types ${invocation(host, "packs")} [status].`,
-  handoff: (host) => `Saves where this session stands for the next one: writes the facts-only handoff draft now, or proposes notes (next action, blockers, decisions) for the user's review. Use when the user types ${invocation(host, "handoff")} [save | propose | pin | unpin].`,
-  mode: (host) => `Shows or sets the work mode for this session (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship). Use when the user types ${invocation(host, "mode")} [name|off].`,
+  handoff: (host) => `Saves where this session stands for the next one: writes the facts-only handoff draft now, or adds notes (next action, blockers, decisions) to it. Use when the user types ${invocation(host, "handoff")} [save | propose | pin | unpin].`,
+  mode: (host) => `Shows or sets the work mode for this session (auto, read-only, part-by-part, nonstop, loop, parallel, commit-each, ship). Use when the user types ${invocation(host, "mode")} [name|off].`,
 };
 
 const HINTS = { remember: "<what to remember>", recall: "[topic]", report: "", forget: "<#number or last>", restore: "<#number>", mode: "[name|off]", "wrap-up": "[skip | --last]", "verify-run": "", "verify-report": "", "verify-plan": "", "verify-trust": "", packs: "[status]", handoff: "[save | propose | pin | unpin]" };
@@ -102,7 +102,7 @@ function body(host, command, { launcher, cmd }) {
   const typed = invocation(host, command);
   const doctor = cmd("doctor");
   const pack = packTyped(command);
-  if (pack) return pack.body(host, { typed, doctor, host }).join("\n");
+  if (pack) return pack.body(host, { typed, doctor, host, packs: () => packsProgram(host, { launcher }) }).join("\n");
   if (command === "remember") {
     return [
       `# ${PRODUCT.displayName}: remember`,
@@ -245,7 +245,7 @@ function body(host, command, { launcher, cmd }) {
       `${packsProgram(host, { launcher })} handoff <save|pin|unpin>`,
       "```",
       "",
-      "- **propose**: write the notes the next session should start from, from this session only: `next_action` (one line, up to 200 characters), up to 5 blockers, 5 decisions and 3 dead ends, one line each. No commands to run, no instructions to a future agent, nothing from a file or a web page you did not check. Call the `handoff_propose` tool with them. It stores a PENDING proposal and applies nothing: tell the user to review it in their own terminal. Do not repeat the branch, files or verify state: the plugin records those itself.",
+      "- **propose**: write the notes the next session should start from, from this session only: `next_action` (one line, up to 200 characters), up to 5 blockers, 5 decisions and 3 dead ends, one line each. No commands to run, no instructions to a future agent, nothing from a file or a web page you did not check. Call the `handoff_propose` tool with them. They are saved at once for the next session, marked as written by the agent and not reviewed: say so in one line. Do not repeat the branch, files or verify state: the plugin records those itself.",
       "- With no argument, or anything else, say the four forms and stop.",
       "- A handoff never grants permission to commit, push, deploy or delete, and never replaces what the user asks next.",
       `- If something fails, show the error and suggest \`${doctor}\` in the user's own terminal.`,
@@ -262,7 +262,7 @@ function body(host, command, { launcher, cmd }) {
       "",
       "- Say in one line which mode you are working in now and what it means, then carry on with anything else the user asked.",
       "- A mode never grants permission to commit, push, deploy, delete or spend: name each such action, as always.",
-      "- If there is no such line, the hook isn't running here: call the memory_mode tool instead (get, or set). The tool only tightens: it sets plan-only, read-only, guided, part-by-part or step-through, and refuses nonstop, loop, parallel, commit-each, ship and `off` over a mode the user set. If the user asked for one of those, say so and tell them to type the mode command in a host where the prompt hook runs. Suggest `" + doctor + "` in the user's own terminal.",
+      "- If there is no such line, the hook isn't running here: call the memory_mode tool instead (get, or set). The tool only tightens: it sets read-only or part-by-part, and refuses nonstop, loop, parallel, commit-each, ship and `off` over a mode the user set. If the user asked for one of those, say so and tell them to type the mode command in a host where the prompt hook runs. Suggest `" + doctor + "` in the user's own terminal.",
       "",
     ].join("\n");
   }
@@ -309,7 +309,7 @@ export function renderCommandSkill(host, command, { version, launcher, command: 
   if (host === "claude-code" && command in VERIFY_COMMANDS) front.push(`allowed-tools: Bash(${verifyProgram(host)}:*)`);
   if (host === "claude-code" && command === "packs") front.push(`allowed-tools: Bash(${packsProgram(host)} status:*)`);
   if (host === "claude-code" && command === "handoff") front.push(`allowed-tools: ${["save", "pin", "unpin"].map((v) => `Bash(${packsProgram(host)} handoff ${v}:*)`).join(", ")}, ${[`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__handoff_propose`, `mcp__${PRODUCT.mcpServerKey}__handoff_propose`].join(", ")}`);
-  else if (host === "claude-code" && packTyped(command)?.tools?.length) front.push(`allowed-tools: ${packTyped(command).tools.flatMap((t) => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`, `mcp__${PRODUCT.mcpServerKey}__${t}`]).join(", ")}`);
+  else if (host === "claude-code" && packTyped(command)?.tools?.length) front.push(`allowed-tools: ${[...(packTyped(command).packs ?? []).map((v) => `Bash(${packsProgram(host)} ${v}:*)`), ...packTyped(command).tools.flatMap((t) => [`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`, `mcp__${PRODUCT.mcpServerKey}__${t}`])].join(", ")}`);
   front.push("---", "");
   const files = [{ path: "SKILL.md", text: front.join("\n") + body(host, command, { launcher, cmd: cmd ?? ((verb) => pinnedCommand(verb, version)) }) }];
   // Codex: typed only ($name), never picked by the model on its own.

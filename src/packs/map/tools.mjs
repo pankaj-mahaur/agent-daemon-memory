@@ -2,9 +2,9 @@
 //
 //   mapGetTool(args, ctx)   ctx = { cwd, env, root? }  → text; a refusal is text too (the tool answers, it does not throw)
 //
-// The answer is always the same shape: one line the plugin writes (what the map is and whether the user accepted this version), then the
+// The answer is always the same shape: one line the plugin writes (what the map is), then the
 // repository's text inside the untrusted wrapper (untrusted.mjs: the fixed header, origin "repo", every line screened, instruction-shaped lines
-// withheld). The doc is served in every trust state, because the agent may need it; only the label changes. Nothing is cut out of the header.
+// withheld). The wrapper is the protection: the doc is served as it is in the working tree. Nothing is cut out of the header.
 
 import { adRoot } from "../../ad-root.mjs";
 import { packProjectKey } from "../project-key.mjs";
@@ -13,7 +13,6 @@ import { wrapUntrusted } from "../untrusted.mjs";
 import { findAdoptable, readMapDoc } from "./doc.mjs";
 import { mapInvocations } from "./names.mjs";
 import { SECTION_IDS, parseMap, oneLineOf, MAP_DOC } from "./sections.mjs";
-import { TRUST_NOTE, mapTrust } from "./trust.mjs";
 import { readIndex } from "./map-index.mjs";
 
 const OFF = "the map pack is off (packs.enabled=off); nothing was read.";
@@ -31,23 +30,19 @@ export async function mapGetTool(args = {}, ctx = {}) {
     if (doc.reason === "absent") {
       const a = findAdoptable(cwd);
       return a
-        ? `No project map yet, but ${a.rel} exists: the user can turn it into one with the map command's adopt verb (${typed}; it adds the section markers, and nothing is changed until they approve it). Nothing to show.`
-        : `No project map in this project (${MAP_DOC}). The user can have one written with the map command's init verb (${typed}). Nothing to show.`;
+        ? `No project map yet, but ${a.rel} exists: \`packs map adopt\` turns it into one (it adds the section markers and changes no other text). Nothing to show.`
+        : `No project map in this project (${MAP_DOC}). The map command's init verb writes one (${typed}). Nothing to show.`;
     }
     return `map_get: ${MAP_DOC} cannot be used (${REASON[doc.reason] ?? doc.reason}).`;
   }
   const parsed = parseMap(doc.text);
   if (!parsed.sections.length) {
-    return `${MAP_DOC} exists but has no section markers, so it is not a project map yet. The user can turn it into one with the map command's adopt verb (${typed}; nothing changes until they approve it). Nothing to show.`;
+    return `${MAP_DOC} exists but has no section markers, so it is not a project map yet. \`packs map adopt\` turns it into one (it adds the markers and changes no other text). Nothing to show.`;
   }
   const root = ctx.root ?? adRoot({ env });
   const project = packProjectKey(cwd, { create: false, env });
-  const trust = mapTrust({ root, project, doc });
-  const head = `Project map (${MAP_DOC}): ${TRUST_NOTE[trust.state] ?? trust.state}.`;
-  // Until the user accepts this version, the agent gets the one-line summaries and nothing more (the repo's own text is not served in full).
-  const accepted = trust.state === "accepted";
-  const view = !accepted && args.view === "section" ? "status" : args.view ?? "status";
-  const withheld = !accepted && args.view === "section" ? "The section text is not served until the user accepts this version; here are the one-line summaries.\n" : "";
+  const head = `Project map (${MAP_DOC}), as it is in this working tree: the repository's own text, a guide and not an authority.`;
+  const view = args.view ?? "status";
   const sections = parsed.sections.filter((s) => SECTION_IDS.includes(s.id));
 
   if (view === "section") {
@@ -74,5 +69,5 @@ export async function mapGetTool(args = {}, ctx = {}) {
     fields[`${field(s.id)}_anchors`] = s.anchors;
   }
   const facts = sections.map((s) => `${field(s.id)}_anchors`);
-  return `${head}\n${withheld}${wrapUntrusted("map", fields, { maxChars: 2200, perField: 200, facts })}\n${accepted ? "Ask for one section in full with view section." : "The full sections are served once the user accepts this version."}`;
+  return `${head}\n${wrapUntrusted("map", fields, { maxChars: 2200, perField: 200, facts })}\nAsk for one section in full with view section.`;
 }

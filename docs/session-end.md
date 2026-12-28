@@ -39,7 +39,7 @@ The plugin's one Stop step is the handoff draft ([handoff](handoff.md)): it writ
 | `doc-update` | The named edits applied to an existing doc: a README, a CHANGELOG, a file under `docs/` | B |
 | `doc-new` | A new file under an existing docs folder | B |
 | `learning` | A note in this project's memory. A clean one is saved at once, not reviewed, and is no draft; this row is for one that was flagged and edited clean, or saved by an older version | A |
-| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff draft and sealed as approved by you ([handoff](handoff.md)). The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
+| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff at once, marked as written by the agent and not reviewed ([handoff](handoff.md)); it waits for the review only when its text was flagged or there is no git repository. The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
 | `test-gap` | One line in `handoffs/test-gaps.md`. Never test code. | A |
 | `memory-file` | One note in the project's memory file, in the digest's own format and dedup. It steers future agents like a rule: tier C, never batch. | C |
 | `recurring-mistake` | A note naming a mistake that came back, with the count the store holds for the note it points at; it links to the mistakes report. | A |
@@ -127,8 +127,7 @@ A `doc-new` or `doc-update` for `docs/architecture.md` is the [project map](proj
   is refused too. Only what the proposal touches is judged: a stale anchor in a section it leaves alone, and a line that was already in
   the doc, do not block an edit elsewhere. A new `docs/architecture.md` must have markers, and an edit cannot remove all of them. When
   git does not answer, the proposal is refused (the anchors cannot be checked).
-- **At apply**, in your own review, the version you applied is sealed as accepted and the index is rebuilt; the line the review prints
-  says so. An undo puts the old text back and the acceptance goes with it. Review shows a map proposal like any doc: a diff.
+- **At apply** the index is rebuilt; the line the review prints says so. Review shows a map proposal like any doc: a diff.
 - When files a map section covers have changed, the brief carries a "project map: stale sections" block (at most 1,500 characters, stale sections only,
   computed from file contents; none when nothing anchored changed). The agent patches those sections with `doc-update` edits, at most 3 map proposals in
   a session, inside the 3 proposals of other kinds. See [project-map.md](project-map.md#when-the-map-goes-stale).

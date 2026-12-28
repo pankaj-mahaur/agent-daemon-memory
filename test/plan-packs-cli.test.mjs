@@ -9,9 +9,7 @@ import { adRoot } from "../src/ad-root.mjs";
 import { packsMain } from "../src/packs/cli.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { submitPlan } from "../src/packs/plan/store.mjs";
-import { approvePlan } from "../src/packs/plan/approve-hook.mjs";
-import { formatCode, hashOf } from "../src/packs/plan/model.mjs";
-import { planCode } from "../src/packs/plan/approval.mjs";
+import { amendPlan } from "../src/packs/plan/store.mjs";
 import { assertFakeHome } from "../testkit/real-home-guard.mjs";
 
 const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "plan-cli-")));
@@ -28,7 +26,6 @@ async function run(argv) {
   const code = await packsMain(argv, { out: (l) => out.push(l), err: (l) => err.push(l), env: process.env, cwd: project, home });
   return { code, out: out.join("\n"), err: err.join("\n") };
 }
-const code = (rec) => formatCode(planCode(adRoot(), hashOf(rec)));
 const input = (title) => ({ title, goal: "Stream it\nsecond line", files: [{ path: "src/a.mjs", mode: "edit" }, { path: "src/new.mjs", mode: "new" }], checklist: ["write", "test"], acceptance: ["the export runs"] });
 
 test("no plan: a plain sentence, exit 0", async () => {
@@ -38,30 +35,29 @@ test("no plan: a plain sentence, exit 0", async () => {
   assert.match(r.out, /No plans recorded for this project/);
 });
 
-test("plans are listed newest first with hash, state, progress, files, steps, acceptance and the line to approve", async () => {
+test("plans are listed newest first with state, progress, files, steps and acceptance, and nothing to approve", async () => {
   const key = packProjectKey(project, { create: true });
   const root = adRoot();
   const a = submitPlan({ root, project: key, session: "s-a", cwd: project, input: input("First"), now: Date.now() - 10_000 }).record;
   const b = submitPlan({ root, project: key, session: "s-b", cwd: project, input: input("Second"), now: Date.now() }).record;
-  approvePlan({ root, project: key, session: "s-a", prefix: planCode(root, a.hash) });
+  amendPlan({ root, project: key, session: "s-a", cwd: project, input: { done: [1, 2] } });
   for (const argv of [["plan"], ["plan", "list"]]) {
     const r = await run(argv);
     assert.equal(r.code, 0);
-    assert.ok(r.out.indexOf(code(b)) < r.out.indexOf(code(a)), "newest first");
-    assert.match(r.out, new RegExp(`${code(b)}  not approved  0/2  Second`));
-    assert.match(r.out, new RegExp(`${code(a)}  approved  0/2  First`));
+    assert.ok(r.out.indexOf(b.id) < r.out.indexOf(a.id), "newest first");
+    assert.match(r.out, new RegExp(`${b.id}  in progress 0/2  Second`));
+    assert.match(r.out, new RegExp(`${a.id}  done 2/2  First`));
     assert.match(r.out, /edit src\/a\.mjs/);
     assert.match(r.out, /new  src\/new\.mjs/);
     assert.match(r.out, /1\. \[ \] write/);
     assert.match(r.out, /accept: the export runs/);
-    assert.match(r.out, new RegExp(`approve it: type /agent-daemon-memory:plan approve ${code(b)} `));
-    assert.doesNotMatch(r.out, new RegExp(`approve it: type [^\\n]*${code(a)}`), "an approved plan offers no approve line");
+    assert.doesNotMatch(r.out, /approve/);
     assert.match(r.out, /goal: Stream it second line\n/, "each field is one line");
   }
 });
 
 test("`packs plan` takes only list, and the usage names it", async () => {
-  const r = await run(["plan", "approve", "abcde-12345"]);
+  const r = await run(["plan", "approve"]);
   assert.equal(r.code, 2);
   assert.match(r.err, /packs plan takes list or review/);
   assert.match((await run(["help"])).out, /plan \[list\]/);

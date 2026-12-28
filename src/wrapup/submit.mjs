@@ -49,8 +49,8 @@ export function proposalKey(p) {
   return keyedHash(historyHashKey(), raw);
 }
 
-/** A test seam (node --test only): `afterSave(n)` runs after each stored record and may throw. */
-export const submitHooks = { afterSave: null };
+/** Test seams (node --test only): `afterSave(n)` runs after each stored record and may throw; `queueHandoffs` keeps a handoff in the queue, for the apply engine's tests. */
+export const submitHooks = { afterSave: null, queueHandoffs: false };
 
 /** A quote shorter than this proves nothing (a few common words appear in any session). */
 export const MIN_QUOTE = 15;
@@ -102,6 +102,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (sessionRoom(state) <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
 
   const saved = [];
+  let handedOver = 0; // handoffs that went straight into the next session's handoff
   const skipped = [];
   const skip = (why, title) => skipped.push({ why, ...(title ? { title: String(title).slice(0, 60) } : {}) });
   // The 30 count the proposals that screened clean; the flagged ones wait apart, capped at MAX_FLAGGED (junk can't block real wrap-ups).
@@ -241,6 +242,15 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
         skip(flags.length > 0 ? `${MAX_FLAGGED} flagged proposals already wait: reject some first` : "the review queue is full", p.title);
         continue;
       }
+      // A handoff is for the next session, so it does not wait in the queue: its notes join the handoff now, marked as not reviewed. A flagged
+      // one, and one with no draft to join (no git repository), waits here like any other proposal.
+      if (p.kind === "handoff" && !flags.length && !(process.env.NODE_TEST_CONTEXT && submitHooks.queueHandoffs)) {
+        const [{ attachNotes }, { notesOfProposal }] = await Promise.all([import("../packs/handoff/notes.mjs"), import("../packs/handoff/kind.mjs")]);
+        if ((await attachNotes({ cwd, notes: notesOfProposal(p).notes, session, host, env, now })).ok) {
+          handedOver++;
+          continue;
+        }
+      }
       const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });
       saved.push(rec); // counted first: whatever fails after this, the record exists and the counters below include it
       supersedeOlder(cwd, rec);
@@ -275,7 +285,8 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const line = saved.length
     ? `wrapup_submit: saved ${saved.length} (${parts.join(", ")})${flagged ? `, ${flagged} flagged` : ""}${skipped.length ? `; dropped ${skipped.length}: ${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")}` : ""}. ${noted ? "The notes are in use in this project, marked unreviewed. " : ""}${saved.length > noted ? "The drafts change nothing by themselves. " : ""}Nothing more to do.`
     : `wrapup_submit: nothing stored${skipped.length ? ` (${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")})` : ""}.`;
-  return { ok: true, saved, skipped, line: [line, ...hints].join(" "), session };
+  const handoffLine = handedOver ? "The handoff notes are saved for the next session (marked as not reviewed)." : null;
+  return { ok: true, saved, skipped, handedOver, line: [line, handoffLine, ...hints].filter(Boolean).join(" "), session };
 
   function fail(why) {
     return { ok: false, saved: [], skipped: [], line: `wrapup_submit: ${why}.` };

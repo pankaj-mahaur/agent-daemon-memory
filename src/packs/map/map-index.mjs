@@ -12,7 +12,7 @@
 //   writeIndex(root, project, index)          the store's writer (atomic, link-safe, sealed)
 //   readIndex(root, project)                  → { ok: true, record } | { ok: false, reason }
 //   rebuildIndex({ cwd, root, project, text?, files?, head?, keepStale? })   read what is missing from the project and write it → { ok, index?, why? }
-//                                             keepStale: an apply or an accept keeps the old record of an unedited stale section (see buildIndex)
+//                                             keepStale: an apply keeps the old record of an unedited stale section (see buildIndex)
 
 import { readRecordChecked, writeRecord } from "../store.mjs";
 import { createHash } from "node:crypto";
@@ -28,7 +28,7 @@ const textHash = (s) => createHash("sha256").update(String(s.text).replace(/\r\n
 
 /**
  * `keep` is a previous index. A section whose text is unchanged since then and whose files have changed (it is stale) keeps its old record, so applying
- * or accepting a patch to ONE section does not make the others look fresh. A section that was edited (patched), or whose files match, is recorded anew.
+ * a patch to ONE section does not make the others look fresh. A section that was edited (patched), or whose files match, is recorded anew.
  * `packs map index` passes none: a full refresh, the way to say "the map is current".
  */
 export function buildIndex({ text, files, head = null, now = new Date(), keep = null }) {

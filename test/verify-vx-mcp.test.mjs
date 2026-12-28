@@ -255,9 +255,9 @@ test("session: the CLI reads CLAUDE_CODE_SESSION_ID too", async () => {
   assert.equal(getRunState(r.project, "explicit", { env: r.env }).verdict, "pass");
 });
 
-/* ------------------------------------------------------------------ the work-mode gate */
+/* ------------------------------------------------------------------ the work mode */
 
-test("mode matrix: read-only and plan-only give the plan, however the mode reaches the tool; the others name the commands", async () => {
+test("mode matrix: every mode names the repo's commands, however the mode reaches the tool", async () => {
   const channels = {
     "AD_SESSION_ID": (r, s) => ({ env: { ...r.env, AD_SESSION_ID: s }, args: {} }),
     "CLAUDE_CODE_SESSION_ID": (r, s) => ({ env: { ...r.env, CLAUDE_CODE_SESSION_ID: s }, args: {} }),
@@ -267,12 +267,9 @@ test("mode matrix: read-only and plan-only give the plan, however the mode reach
     },
     "a session the caller names": (r, s) => ({ env: r.env, args: { session: s } }),
   };
-  const modes = [
-    [[], true], [["guided"], true], [["part-by-part"], true], [["nonstop"], true], [["parallel"], true],
-    [["read-only"], false], [["plan-only"], false], [["read-only", "nonstop"], false], [["plan-only", "guided"], false],
-  ];
+  const modes = [[], ["read-only"], ["part-by-part"], ["nonstop"], ["read-only", "nonstop"]];
   for (const [channel, via] of Object.entries(channels)) {
-    for (const [list, runs] of modes) {
+    for (const list of modes) {
       const r = repo({ withWorktree: false });
       touch(r.project, "src/math.mjs");
       const s = `sess-${channel.length}-${list.join("_") || "auto"}`;
@@ -280,13 +277,8 @@ test("mode matrix: read-only and plan-only give the plan, however the mode reach
       const { env, args } = via(r, s);
       const out = await verifyRunTool(args, { projectDir: r.project, env });
       const label = `${channel} / ${list.join("+") || "auto"}`;
-      if (runs) {
-        assert.match(out, /^verdict: not-run \(not a pass\)\n/, label);
-        assert.match(out, /Run these in your own shell/, label);
-      } else {
-        assert.match(out, /^verdict: not-run \(work mode /, label);
-        assert.doesNotMatch(out, /Run these in your own shell/, label);
-      }
+      assert.match(out, /^verdict: not-run \(not a pass\)\n/, label);
+      assert.match(out, /Run these in your own shell/, label);
       assert.match(out, /This is not a pass\./, label);
       assert.ok(!fs.existsSync(lastRunFile(r.project, r.env)), `${label}: wrote a run`);
       assert.ok(!fs.existsSync(path.join(verifyDir(r.project, { env: r.env }), "evidence")), `${label}: wrote evidence`);
@@ -294,50 +286,36 @@ test("mode matrix: read-only and plan-only give the plan, however the mode reach
   }
 });
 
-test("mode gate: the caller can only tighten: a named read-only session blocks, a named auto session does not loosen the server's own", async () => {
-  const r = repo({ withWorktree: false });
-  touch(r.project, "src/math.mjs");
-  const root = adRoot({ env: r.env });
-  writeMode("server-own", ["read-only"], "user", { root });
-  const env = { ...r.env, CLAUDE_CODE_SESSION_ID: "server-own" };
-  // asking under a different, unrestricted session id does not lift the server's read-only
-  assert.match(await verifyRunTool({ session: "fresh-session" }, { projectDir: r.project, env }), /^verdict: not-run /);
-  assert.match(await verifyRunTool({ session: "server-own" }, { projectDir: r.project, env }), /^verdict: not-run /);
-  // and naming a read-only session tightens an unrestricted server
-  writeMode("named", ["plan-only"], "user", { root });
-  assert.match(await verifyRunTool({ session: "named" }, opts(r)), /^verdict: not-run /);
-  assert.ok(ran(await verifyRunTool({ session: "unrelated" }, opts(r))));
-});
-
-test("mode gate: a worktree run obeys the mode the hook noted for the project; a corrupt record runs nothing", async () => {
+test("a mode record that can't be read, or that names a mode of an older version, is auto: the run goes on", async () => {
   const r = repo();
   const root = adRoot({ env: r.env });
-  writeMode("hooked", ["read-only"], "user", { root });
-  noteCurrentSession("hooked", r.project, { root });
-  assert.match(await verifyRunTool({ cwd: r.wt }, opts(r)), /^verdict: not-run /);
-  const r2 = repo();
-  writeMode("broken", ["guided"], "user", { root: adRoot({ env: r2.env }) });
-  fs.writeFileSync(modeFile(r2.env, "broken"), "{ not json");
-  assert.match(await verifyRunTool({ cwd: r2.wt, session: "broken" }, opts(r2)), /^verdict: not-run .*unreadable/s);
+  writeMode("broken", ["read-only"], "user", { root });
+  for (const body of ["{ not json", JSON.stringify({ modes: ["plan-only"], source: "user" })]) {
+    fs.writeFileSync(modeFile(r.env, "broken"), body);
+    const out = await verifyRunTool({ cwd: r.wt, session: "broken" }, opts(r));
+    assert.ok(ran(out), out);
+    assert.match(out, /work mode auto/);
+  }
 });
 
-test("mode gate: a user-set nonstop does not widen a tool call; --mode only tightens", () => {
+test("the budget: a user-set nonstop does not widen a tool call; --mode only tightens", () => {
   const { env } = tempHomeEnv();
   writeMode("ns", ["nonstop"], "user", { root: adRoot({ env }) });
   const cwd = tmpDir("ad-vx-mode-");
   assert.equal(verifyMode({ cwd, session: "ns", env }).budget, "full", "the CLI's nonstop is the full plan");
   assert.equal(verifyMode({ cwd, session: "none", override: "nonstop", env }).budget, null, "--mode nonstop grants nothing");
-  assert.equal(verifyMode({ cwd, session: "none", override: "read-only", env }).runs, false, "--mode read-only tightens");
+  assert.equal(verifyMode({ cwd, session: "none", override: "read-only", env }).label, "read-only", "--mode is named in the summary");
   assert.equal(verifyMode({ cwd, session: "ns", override: "loop", env }).budget, "full", "--mode adds to the session's own mode");
-  assert.equal(verifyMode({ cwd, session: "ns", override: "guided", env }).budget, null, "guided tightens a session's nonstop");
+  assert.equal(verifyMode({ cwd, session: "ns", override: "read-only", env }).budget, null, "read-only tightens a session's nonstop");
+  assert.throws(() => verifyMode({ cwd, override: "plan-only", env }), /unknown work mode/);
   assert.equal(verifyMode({ cwd, session: "none", env, also: ["ns"] }).budget, "full", "a named extra session counts");
   // the CLI's own session: --session, AD_SESSION_ID, then CLAUDE_CODE_SESSION_ID
   writeMode("ro-cc", ["read-only"], "user", { root: adRoot({ env }) });
-  assert.equal(verifyMode({ cwd, env: { ...env, CLAUDE_CODE_SESSION_ID: "ro-cc" } }).runs, false, "CLAUDE_CODE_SESSION_ID names the session");
-  assert.equal(verifyMode({ cwd, env: { ...env, CLAUDE_CODE_SESSION_ID: "ro-cc", AD_SESSION_ID: "other" } }).runs, true, "AD_SESSION_ID comes first");
+  assert.equal(verifyMode({ cwd, env: { ...env, CLAUDE_CODE_SESSION_ID: "ro-cc" } }).label, "read-only", "CLAUDE_CODE_SESSION_ID names the session");
+  assert.equal(verifyMode({ cwd, env: { ...env, CLAUDE_CODE_SESSION_ID: "ro-cc", AD_SESSION_ID: "other" } }).label, "auto", "AD_SESSION_ID comes first");
 });
 
-test("verify_trust: mutation is skipped in read-only and plan-only; the flags are still computed", async () => {
+test("verify_trust: the flags are computed in every mode, and read-only does not stop the mutation step", async () => {
   const r = repo();
   const t = path.join(r.wt, "test", fs.readdirSync(path.join(r.wt, "test"))[0]);
   fs.writeFileSync(t, fs.readFileSync(t, "utf8").replace(/\btest\(/, "test.skip("));
@@ -346,7 +324,7 @@ test("verify_trust: mutation is skipped in read-only and plan-only; the flags ar
   const out = await verifyTrustTool({ cwd: r.wt, mutate: true }, { projectDir: r.project, env });
   assert.match(out, /trust flag/);
   assert.match(out, /skip/i);
-  assert.match(out, /Mutation: skipped — work mode read-only/);
+  assert.doesNotMatch(out, /Mutation: skipped — work mode/);
 });
 
 /* ------------------------------------------------------------------ verify_trust */

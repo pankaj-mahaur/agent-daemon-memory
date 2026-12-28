@@ -7,8 +7,7 @@
 //   warn   an `edit` path that does not exist, a `new` path whose folder does not exist (or that already exists), a path listed twice
 //
 // Errors are rules of the record (a submit with one is refused: the engine refuses an empty file list or no acceptance, so the
-// plan's hash always means something). Warnings are facts about the tree that the plan may be about to change: they are shown, and
-// they do not stop an approval (the user decides).
+// plan always says something). Warnings are facts about the tree that the plan may be about to change: they are shown and stop nothing.
 
 import fs from "node:fs";
 import path from "node:path";

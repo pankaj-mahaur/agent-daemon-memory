@@ -3,7 +3,7 @@
 //
 // Typed handlers (step-table.mjs TYPED_HANDLERS) run first, in order; the first that claims the prompt runs, and once its run has succeeded ctx.suppress is set. Core
 // treats suppress exactly as it treats a typed /mode: the extractor gets an empty prompt and capturePrompt does not run, so a
-// pack's command ("/plan approve ...") is neither captured nor extracted as a correction.
+// pack's command ("/plan submit ...") is neither captured nor extracted as a correction.
 
 import { PHASES } from "../step-table.mjs";
 
@@ -45,13 +45,6 @@ export async function runPromptSubmit(ctx) {
       const out = await h.run(ctx);
       ctx.suppress = true;
       ctx.typedOut = out ?? null;
-      // `{ block }` is USER-ONLY output for first-party typed handlers (the plan's status shows the approve code): the prompt is blocked and `reason` is
-      // shown to the user, not given to the model (nothing of it is captured, extracted or recalled either). On Claude Code a block reason is
-      // user-only; where that is not verified (Codex) a handler must not put anything the model must not see in it (plan/approve-hook.mjs).
-      if (typeof out?.block === "string" && out.block) {
-        ctx.print({ decision: "block", reason: out.block });
-        return 0;
-      }
     } catch {
       // a failed handler leaves the prompt to the old path
     }

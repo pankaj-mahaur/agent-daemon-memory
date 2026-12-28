@@ -108,20 +108,12 @@ test("prompt-typed-handler-not-captured: a handler whose run fails holds nothing
   }
 });
 
-test("prompt-typed-handler-not-captured: a handler's {block} is user-only output: the prompt is blocked with the text as the reason, nothing is captured, nothing reaches the model", async () => {
+test("prompt-typed-handler-not-captured: no handler can block a prompt: a {block} answer of an older handler shape stops nothing", async () => {
   await buildTemplate(root);
-  const blocker = { name: "blocker", own: false, match: (p) => p.includes("never npm"), run: async () => ({ block: "for you alone" }) };
-  TYPED_HANDLERS.push(blocker);
+  TYPED_HANDLERS.push({ name: "blocker", own: false, match: (p) => p.includes("never npm"), run: async () => ({ block: "for you alone" }) });
   try {
     const r = await runCase(root, up(WORDS), STATE, { raw: true });
-    assert.deepEqual(JSON.parse(r.stdout), { decision: "block", reason: "for you alone" });
-    assert.doesNotMatch(r.stdout, /Learned #\d+ /);
-    const all = Object.values(r.files).map((v) => (typeof v === "string" ? v : JSON.stringify(v))).join("\n");
-    assert.doesNotMatch(all, /never npm/, "the prompt was neither captured nor extracted");
-    // a prompt the handler does not claim goes the old way, untouched
-    const other = await runCase(root, up("always use pnpm in this repo, not npm"), STATE, { raw: true });
-    assert.match(other.stdout, /Learned #\d+ /);
-    assert.doesNotMatch(other.stdout, /decision/);
+    assert.doesNotMatch(r.stdout, /"decision"|for you alone/);
   } finally {
     TYPED_HANDLERS.length = 0;
   }

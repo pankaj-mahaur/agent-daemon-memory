@@ -11,6 +11,8 @@ import { validateProposal } from "../src/wrapup/schema.mjs";
 import { resolveTarget } from "../src/wrapup/submit.mjs";
 import { augmentsFor } from "../src/wrapup/kinds.mjs";
 import { readConfig } from "../src/wrapup/config.mjs";
+import { readIndex } from "../src/packs/map/map-index.mjs";
+import { packProjectKey } from "../src/packs/project-key.mjs";
 
 after(cleanup);
 
@@ -122,7 +124,7 @@ test("the check cannot change the proposal: what comes back is what the doc kind
   assert.equal(out.p.body, MAP_TEXT);
 });
 
-test("apply gives a post-apply step a named seal operation, never the token", async () => {
+test("apply gives a post-apply step no review token; the map's step rebuilds the index and says so", async () => {
   const { registerKindsForTest } = await import("../src/wrapup/kinds.mjs");
   const { runAfterApply } = await import("../src/wrapup/apply.mjs");
   let seen;
@@ -130,13 +132,14 @@ test("apply gives a post-apply step a named seal operation, never the token", as
   try {
     const token = Object.freeze({ secret: true });
     await runAfterApply({ cwd: ".", p: { kind: "learning" }, token }, { ok: true, text: "x", ops: [] });
-    assert.equal(seen.token, undefined, "the row does not get the token");
-    assert.equal(seen.useToken, undefined);
-    assert.equal(typeof seen.sealMapAccepted, "function");
-    assert.ok(!Object.values(seen).includes(token));
-    // the operation runs with the token apply holds: a made-up token (here: not a review token) is refused by the sealer itself
-    await assert.rejects(() => seen.sealMapAccepted({ root: "/nonexistent", project: "p", rel: "docs/architecture.md", text: "x" }), /review token/);
+    assert.deepEqual(Object.keys(seen).sort(), ["cwd", "p"]);
   } finally {
     off();
   }
+  const r = repo();
+  writeDoc(r.cwd, MAP_TEXT);
+  commitAll(r.cwd);
+  const done = await runAfterApply({ cwd: r.cwd, env: r.env, p: { kind: "doc-new", target: "docs/architecture.md" } }, { ok: true, text: "Written.", ops: [] });
+  assert.equal(done.text, "Written. Project map index rebuilt.");
+  assert.equal(readIndex(r.root, packProjectKey(r.cwd, { env: r.env })).ok, true);
 });

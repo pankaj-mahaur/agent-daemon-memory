@@ -1,5 +1,5 @@
 // M1: adopting an existing architecture doc (src/packs/map/map-adopt.mjs; plan 4.3): the planner is deterministic and adds only markers; the
-// read-only `packs map adopt --check` shows it. The one-step apply is map-adopt-apply (a seam test).
+// read-only `packs map adopt --check` shows it. The one-step apply is map-adopt-apply.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,6 @@ import { parseMap } from "../src/packs/map/sections.mjs";
 import { lintMap } from "../src/packs/map/lint.mjs";
 import { mapMain } from "../src/packs/cli/map.mjs";
 import { trackedFiles } from "../src/packs/map/tree.mjs";
-import { validateProposal } from "../src/wrapup/schema.mjs";
 
 after(cleanup);
 
@@ -60,18 +59,12 @@ test("planAdopt adds a marker before each heading that names a section and has a
   assert.equal(plan.ok, true, JSON.stringify(plan));
   assert.deepEqual(plan.sections.map((s) => s.id), ["modules", "entry-points", "flows"], "conventions has no path, acknowledgements names no section");
   assert.deepEqual(plan.sections[0].anchors, ["src/hooks/", "src/wrapup/apply.mjs"]);
-  assert.equal(plan.kind, "doc-update");
   // removing the added marker lines gives back the original text exactly
   const back = plan.newText.split("\n").filter((l) => !l.startsWith("<!-- map:section")).join("\n");
   assert.equal(back, PLAIN);
   const doc = parseMap(plan.newText);
   assert.deepEqual(doc.sections.map((s) => s.id), ["modules", "entry-points", "flows"]);
   assert.equal(lintMap(plan.newText, { files: FILES, base: PLAIN }).ok, true);
-  // the proposal is one doc-update with one edit per marker, and wrap-up's own validator takes it
-  assert.equal(plan.proposal.edits.length, 3);
-  assert.equal(plan.proposal.target, "docs/architecture.md");
-  const v = validateProposal(plan.proposal);
-  assert.equal(v.ok, true, JSON.stringify(v));
 });
 
 test("it refuses with a reason: already a map, nothing to anchor, over the cap, no git, empty", () => {
@@ -83,48 +76,37 @@ test("it refuses with a reason: already a map, nothing to anchor, over the cap, 
   assert.match(planAdopt({ text: "# T\n\n<!-- a note -->\n## Modules\n\n`src/hooks/`\n", files: FILES }).why, /HTML comment/);
 });
 
-test("a heading that cannot be edited uniquely is skipped, and a path that is not tracked is not an anchor", () => {
+test("a heading that names a section twice gets one marker, at the first; and a path that is not tracked is not an anchor", () => {
   const twice = "# T\n\n## Modules\n\n`src/hooks/`\n\n## Modules\n\n`src/wrapup/apply.mjs`\n";
-  assert.match(planAdopt({ text: twice, files: FILES }).why, /nothing to anchor/);
+  const plan = planAdopt({ text: twice, files: FILES });
+  assert.deepEqual(plan.sections, [{ id: "modules", anchors: ["src/hooks/"] }]);
+  assert.equal(plan.newText.indexOf("<!-- map:section"), twice.indexOf("## Modules"));
   const ghost = "# T\n\n## Modules\n\nSee `src/ghost/x.mjs` and `src/hooks/dispatch.mjs`.\n";
   assert.deepEqual(planAdopt({ text: ghost, files: FILES }).sections[0].anchors, ["src/hooks/dispatch.mjs"]);
 });
 
-test("the root ARCHITECTURE.md becomes a doc-new for docs/architecture.md; the root file is left as it is", () => {
-  const plan = planAdopt({ text: PLAIN, rel: "ARCHITECTURE.md", files: FILES });
-  assert.equal(plan.ok, true);
-  assert.equal(plan.kind, "doc-new");
-  assert.equal(plan.proposal.target, "docs/architecture.md");
-  assert.equal(plan.proposal.body, plan.newText);
-  const prose = `${"plain words about the hooks. ".repeat(60)}\n`; // ~1,700 characters
-  const big = ["Modules", "Entry points", "Request flow", "Conventions"].map((h) => `## ${h}\n\n\`src/hooks/\`\n${prose}`).join("\n");
-  assert.ok(big.length > 6 * 1024 && big.length < 8000, big.length);
-  assert.match(planAdopt({ text: `# T\n\n${big}`, rel: "ARCHITECTURE.md", files: FILES }).why, /over 6 KB/);
-  assert.equal(planAdopt({ text: `# T\n\n${big}`, rel: "docs/architecture.md", files: FILES }).ok, true, "the same doc in place is a doc-update: no body cap");
-});
-
-test("packs map adopt --check on a real repo: the preview names the sections and the diff, writes nothing", async () => {
+test("packs map adopt --check on a real repo: the preview is the text it would write, and nothing is written", async () => {
   const r = repo();
   writeDoc(r.cwd, PLAIN);
   commitAll(r.cwd);
   const out = [];
-  const code = await mapMain(["adopt", "--check"], { out: (l) => out.push(l), err: (l) => out.push(l), env: r.env, cwd: r.cwd, gate: {} });
+  const code = await mapMain(["adopt", "--check"], { out: (l) => out.push(l), err: (l) => out.push(l), env: r.env, cwd: r.cwd });
   assert.equal(code, 0, out.join("\n"));
   const text = out.join("\n");
-  assert.match(text, /modules: anchors src\/hooks\/, src\/wrapup\/apply\.mjs/);
-  assert.match(text, /^\+<!-- map:section id=entry-points anchors=bin\/cli\.mjs -->$/m);
+  assert.match(text, /docs\/architecture\.md can be the project map: 3 markers, no other text changed/);
+  assert.match(text, /^<!-- map:section id=entry-points anchors=bin\/cli\.mjs -->$/m);
   assert.equal(fs.readFileSync(path.join(r.cwd, "docs", "architecture.md"), "utf8"), PLAIN);
   assert.ok(trackedFiles(r.cwd, { remainingMs: 5000 }).has("docs/architecture.md"));
   // an already-adopted doc says so
   writeDoc(r.cwd, MAP_TEXT);
   const again = [];
-  assert.equal(await mapMain(["adopt", "--check"], { out: (l) => again.push(l), err: (l) => again.push(l), env: r.env, cwd: r.cwd, gate: {} }), 0);
+  assert.equal(await mapMain(["adopt", "--check"], { out: (l) => again.push(l), err: (l) => again.push(l), env: r.env, cwd: r.cwd }), 0);
   assert.match(again.join("\n"), /already has section markers/);
 });
 
 test("no architecture doc: adopt points at init", async () => {
   const r = repo();
   const err = [];
-  assert.equal(await mapMain(["adopt", "--check"], { out: () => {}, err: (l) => err.push(l), env: r.env, cwd: r.cwd, gate: {} }), 1);
+  assert.equal(await mapMain(["adopt", "--check"], { out: () => {}, err: (l) => err.push(l), env: r.env, cwd: r.cwd }), 1);
   assert.match(err.join("\n"), /no docs\/architecture\.md or ARCHITECTURE\.md here/);
 });

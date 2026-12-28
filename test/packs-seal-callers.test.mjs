@@ -1,7 +1,7 @@
-// P0.2: who may seal with the user's signer. The pack purposes (pack-settings, plan-approve, map-accepted, handoff-reviewed) are the
+// P0.2: who may seal with the user's signer. The pack purposes (pack-settings, handoff-reviewed) are the
 // user's. Only a user-only module signs them; the agent-side code (the MCP server, the record store, the pack tools, any hook step)
 // can neither import sealRecord/ensureSealKey from user-seal.mjs nor reach the user-only pack modules. An import-graph check over src/.
-// A later part that adds a user-only sealer (the typed approve handler, `map accept`) adds its module to USER_ONLY_PACK_MODULES here,
+// A later part that adds a user-only sealer adds its module to USER_ONLY_PACK_MODULES here,
 // in review: that is the point of this list.
 
 import { test } from "node:test";
@@ -14,17 +14,9 @@ const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const rel = (f) => path.relative(SRC, f).split(path.sep).join("/");
 
 /** The user-only modules allowed to seal with a pack purpose (and to name those purposes as a signer). */
-const USER_ONLY_PACK_MODULES = ["packs/settings-write.mjs", "packs/plan/approve-hook.mjs", "packs/handoff/review.mjs"];
-/**
- * Modules that seal with the user's signer but only on proof of the user's own terminal: each checks a review token (an object only
- * memory/review-service.mjs issues, and only there) before it signs. They are reachable from agent-side code (wrap-up's apply passes its token
- * to the map's afterApply), because reaching one gives no power: no token, no seal. The test below holds each to the check.
- */
-const TOKEN_GATED_PACK_MODULES = ["packs/map/seal.mjs"];
+const USER_ONLY_PACK_MODULES = ["packs/settings-write.mjs", "packs/handoff/review.mjs"];
 /** Modules that read a pack seal (verifySealed) and may therefore name the purpose. */
-const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs", "packs/plan/approval.mjs", "packs/handoff/review-check.mjs", "packs/map/trust.mjs"];
-/** The prompt hook's own handler is the one agent-unreachable path that may be loaded by hooks/. */
-const HOOK_MAY_REACH = ["packs/plan/approve-hook.mjs"];
+const PURPOSE_READERS = ["packs/settings.mjs", "security/user-seal.mjs", "packs/handoff/review-check.mjs"];
 
 const walk = (d, out = []) => {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -75,8 +67,7 @@ const reach = (from, { skipOut = [] } = {}) => {
 };
 /**
  * hooks/step-table.mjs lists the dispatcher's rows as lazy imports and routes.mjs reads it (for OWN_ONLY_STEPS), so anything that
- * imports routes.mjs (doctor, `packs status`) lexically "reaches" every hook body, including the prompt hook that loads the approve
- * handler. That is the dispatcher's own loading, not a way to call the handler: a module counts as reaching a user-only module
+ * imports routes.mjs (doctor, `packs status`) lexically "reaches" every hook body. That is the dispatcher's own loading: a module counts as reaching a user-only module
  * here when it does so without going through the step table's rows.
  */
 const TABLE = ["hooks/step-table.mjs"];
@@ -85,7 +76,7 @@ const isAgentSide = (r) =>
   r.startsWith("mcp/") ||
   r.startsWith("hooks/") ||
   r === "wrapup/hooks.mjs" ||
-  (r.startsWith("packs/") && !USER_ONLY_PACK_MODULES.includes(r) && !TOKEN_GATED_PACK_MODULES.includes(r) && r !== "packs/cli.mjs" && !r.startsWith("packs/cli/"));
+  (r.startsWith("packs/") && !USER_ONLY_PACK_MODULES.includes(r) && r !== "packs/cli.mjs" && !r.startsWith("packs/cli/"));
 
 test("the scanner sees what it should (not vacuous)", () => {
   const im = importsOf(`import { a, sealRecord as s } from "../security/user-seal.mjs";\nconst m = await import("./x.mjs");\nexport { q } from "./y.mjs";\n// import { sealRecord } from "nope"`);
@@ -113,26 +104,17 @@ test("nothing agent-side reaches a user-only pack module", () => {
   for (const [r] of GRAPH) {
     if (!isAgentSide(r)) continue;
     const reached = reach(r, { skipOut: TABLE });
-    for (const u of USER_ONLY_PACK_MODULES) if (reached.has(u) && !(r.startsWith("hooks/") && HOOK_MAY_REACH.includes(u))) bad.push(`${r} -> ${u}`);
+    for (const u of USER_ONLY_PACK_MODULES) if (reached.has(u)) bad.push(`${r} -> ${u}`);
   }
   assert.deepEqual(bad, []);
 });
 
-test("the typed approve handler is loaded by one named hook file, and no agent-side file imports that file", () => {
-  const importers = [...GRAPH].filter(([, { deps }]) => deps.includes("packs/plan/approve-hook.mjs")).map(([r]) => r);
-  assert.deepEqual(importers, ["hooks/core/pack-typed.mjs"]);
-  const loaders = [...GRAPH].filter(([, { deps }]) => deps.includes("hooks/core/pack-typed.mjs")).map(([r]) => r);
-  assert.deepEqual(loaders, ["hooks/core/prompt-submit.mjs"]);
-  // and neither the MCP server nor a pack's own code reaches the handler, even through the dispatcher
-  for (const [r] of GRAPH) if (r.startsWith("mcp/") || (r.startsWith("packs/") && r !== "packs/plan/approve-hook.mjs")) assert.equal(reach(r, { skipOut: TABLE }).has("packs/plan/approve-hook.mjs"), false, r);
-});
-
 test("only a user-only module (or a reader of the seal) names a pack purpose of the user's signer", () => {
-  const names = /SEAL_PURPOSE\s*\.\s*(?:packSettings|packSettingsEpoch|planApprove|mapAccepted|handoffReviewed)\b|["'`](?:pack-settings|pack-settings-epoch|plan-approve|map-accepted|handoff-reviewed)["'`]/;
+  const names = /SEAL_PURPOSE\s*\.\s*(?:packSettings|packSettingsEpoch|handoffReviewed)\b|["'`](?:pack-settings|pack-settings-epoch|handoff-reviewed)["'`]/;
   const bad = [];
   for (const f of FILES) {
     const r = rel(f);
-    if (USER_ONLY_PACK_MODULES.includes(r) || TOKEN_GATED_PACK_MODULES.includes(r) || PURPOSE_READERS.includes(r)) continue;
+    if (USER_ONLY_PACK_MODULES.includes(r) || PURPOSE_READERS.includes(r)) continue;
     if (names.test(stripComments(fs.readFileSync(f, "utf8")))) bad.push(r);
   }
   assert.deepEqual(bad, []);
@@ -146,21 +128,8 @@ test("the agent signer is not a user-only module and is reachable from agent-sid
   assert.equal(reach("security/agent-seal.mjs").has("security/user-seal.mjs"), false);
 });
 
-test("a token-gated sealer checks the review token before it signs, and takes no other way in", () => {
-  for (const r of TOKEN_GATED_PACK_MODULES) {
-    const code = stripComments(fs.readFileSync(path.join(SRC, r), "utf8"));
-    const check = code.indexOf("isReviewToken(");
-    const seal = code.indexOf("sealRecord(");
-    assert.ok(check > 0 && seal > check, `${r}: isReviewToken( comes before sealRecord(`);
-    assert.match(code, /import\s*\{[^}]*\bisReviewToken\b[^}]*\}\s*from\s*["'][^"']*memory\/review-service\.mjs["']/, `${r}: the token is the review service's own`);
-    // not a way around the check: no other module in src/ imports sealRecord with a map purpose, and this module takes no env or file path of a key
-    assert.ok(!/AD_TOOL_SHELL|process\.env/.test(code), `${r}: no environment switch stands in for the token`);
-  }
-});
-
-test("wrap-up's apply gives a post-apply step a named seal operation, not the review token", () => {
+test("wrap-up's apply gives a post-apply step no review token", () => {
   const code = stripComments(fs.readFileSync(path.join(SRC, "wrapup/apply.mjs"), "utf8"));
-  assert.match(code, /const sealMapAccepted = async \(args\) =>/);
-  assert.doesNotMatch(code, /useToken/);
+  assert.doesNotMatch(code, /useToken|sealMapAccepted/);
   assert.doesNotMatch(code, /aug\(\{[^}]*\btoken\b/, "no row is given the token");
 });

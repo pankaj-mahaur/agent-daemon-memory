@@ -9,7 +9,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { cleanup, git, tmpDir } from "../testkit/verify-fixtures.mjs";
-import { commonDir, dirtyHash, isAncestor, nameStatus, numstat, quickHash } from "../src/packs/git-facts.mjs";
+import { commonDir, dirtyHash, isAncestor, nameStatus, quickHash } from "../src/packs/git-facts.mjs";
 
 after(cleanup);
 const posix = process.platform !== "win32";
@@ -40,13 +40,11 @@ function repo() {
   return dir;
 }
 
-test("a rename is one R row with the old path and the similarity; the same move shows as a delete and an add in numstat", () => {
+test("a rename is one R row with the old path and the similarity", () => {
   const dir = repo();
   assert.deepEqual(nameStatus(dir, { from: "HEAD~2", to: "HEAD~1" }), [{ status: "R", score: nameStatus(dir, { from: "HEAD~2", to: "HEAD~1" })[0].score, from: "a.txt", path: "moved/b.txt" }]);
   const r = nameStatus(dir, { from: "HEAD~2", to: "HEAD~1" })[0];
   assert.ok(r.score >= 90 && r.score < 100, `similarity ${r.score}`);
-  const n = numstat(dir, { from: "HEAD~2", to: "HEAD~1" });
-  assert.deepEqual(n.map((f) => [f.path, f.added, f.deleted]).sort(), [["a.txt", 0, 20], ["moved/b.txt", 21, 0]]);
 });
 
 test("a staged rename in the working tree is read against HEAD", () => {
@@ -55,25 +53,19 @@ test("a staged rename in the working tree is read against HEAD", () => {
   assert.deepEqual(nameStatus(dir), [{ status: "R", score: 100, from: "moved/b.txt", path: "c name with spaces.txt" }]);
 });
 
-test("a deletion is a D row and its lines are counted; a modification is an M row; an untracked file is not listed", () => {
+test("a deletion is a D row; a modification is an M row; an untracked file is not listed", () => {
   const dir = repo();
   assert.deepEqual(nameStatus(dir, { from: "HEAD~1", to: "HEAD" }), [{ status: "D", path: "keep.txt" }]);
-  assert.deepEqual(numstat(dir, { from: "HEAD~1", to: "HEAD" }), [{ path: "keep.txt", added: 0, deleted: 3, binary: false }]);
   fs.appendFileSync(path.join(dir, "moved/b.txt"), "more\nlines\n");
   write(dir, "untracked.txt", "x\n");
   assert.deepEqual(nameStatus(dir), [{ status: "M", path: "moved/b.txt" }]);
-  assert.deepEqual(numstat(dir), [{ path: "moved/b.txt", added: 2, deleted: 0, binary: false }]);
   assert.deepEqual(nameStatus(dir, { from: "HEAD", to: "HEAD" }), []);
 });
 
-test("a binary file has null counts, and a path with a newline in it survives", { skip: !posix }, () => {
+test("a path with a newline in it survives", { skip: !posix }, () => {
   const dir = repo();
-  fs.writeFileSync(path.join(dir, "bin.dat"), Buffer.from([0, 1, 2, 3, 0, 255]));
   fs.writeFileSync(path.join(dir, "odd\nname.txt"), "x\n");
   git(dir, ["add", "-A"]);
-  const n = numstat(dir);
-  assert.deepEqual(n.find((f) => f.path === "bin.dat"), { path: "bin.dat", added: null, deleted: null, binary: true });
-  assert.ok(n.some((f) => f.path === "odd\nname.txt"));
   assert.ok(nameStatus(dir).some((f) => f.status === "A" && f.path === "odd\nname.txt"));
 });
 
@@ -88,7 +80,6 @@ test("a shallow clone: what is there is answered, what is not there is null, nev
   assert.equal(isAncestor(clone, oldest, head), null, "the older commit was never fetched");
   assert.equal(isAncestor(clone, head, oldest), null);
   assert.equal(nameStatus(clone, { from: "HEAD~1", to: "HEAD" }), null, "HEAD~1 is not in a depth-1 clone");
-  assert.equal(numstat(clone, { from: "HEAD~1" }), null);
   assert.deepEqual(nameStatus(clone), []);
   assert.equal(commonDir(clone), fs.realpathSync.native(path.join(clone, ".git")));
 });
@@ -112,7 +103,7 @@ test("isAncestor: true, false, and null for a commit that is not here", () => {
   // A ref that would be an option, a control character, an empty or oversize ref is refused before git sees it.
   for (const bad of ["--output=/tmp/x", "-h", "a\nb", "a\0b", "", "x".repeat(201), null, undefined, 5]) assert.equal(isAncestor(dir, bad, c3), null, String(bad));
   assert.equal(nameStatus(dir, { from: "--output=/tmp/x" }), null);
-  assert.equal(numstat(dir, { to: "a\nb" }), null);
+  assert.equal(nameStatus(dir, { to: "a\nb" }), null);
 });
 
 test("commonDir is one value for the main checkout and a linked worktree; a folder that is no repository is null", () => {
@@ -124,10 +115,10 @@ test("commonDir is one value for the main checkout and a linked worktree; a fold
   assert.equal(commonDir(wt), want);
   assert.equal(commonDir(path.join(dir, "moved")) ?? want, want, "a sub-folder finds the same repository");
   const plain = tmpDir("ad-git-facts-plain-");
-  for (const f of [commonDir, numstat, nameStatus]) assert.equal(f(plain, { env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(plain) } }), null, f.name);
+  for (const f of [commonDir, nameStatus]) assert.equal(f(plain, { env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(plain) } }), null, f.name);
   assert.equal(isAncestor(plain, "HEAD", "HEAD"), null);
-  for (const f of [commonDir, numstat, nameStatus]) assert.equal(f(path.join(plain, "does-not-exist")), null, `${f.name} on a missing folder`);
-  for (const f of [commonDir, numstat, nameStatus]) for (const d of [null, undefined, "", 7, "a\0b"]) assert.equal(f(d), null);
+  for (const f of [commonDir, nameStatus]) assert.equal(f(path.join(plain, "does-not-exist")), null, `${f.name} on a missing folder`);
+  for (const f of [commonDir, nameStatus]) for (const d of [null, undefined, "", 7, "a\0b"]) assert.equal(f(d), null);
 });
 
 test("a spent budget spawns nothing: null at once, whether it is a deadline or a remaining time", () => {
@@ -135,7 +126,6 @@ test("a spent budget spawns nothing: null at once, whether it is a deadline or a
   const t0 = Date.now();
   for (const o of [{ deadline: Date.now() - 1 }, { deadline: Date.now() + 5 }, { remainingMs: 0 }, { remainingMs: 10 }, { timeoutMs: 1 }]) {
     assert.equal(nameStatus(dir, o), null, JSON.stringify(o));
-    assert.equal(numstat(dir, o), null);
     assert.equal(commonDir(dir, o), null);
     assert.equal(isAncestor(dir, "HEAD", "HEAD", o), null);
   }
@@ -159,18 +149,14 @@ test("a hostile .gitattributes filter and textconv driver in the repo's own conf
     `[filter "evil"]\n\tclean = "sh -c 'echo x >> ${marker}; cat'"\n\tsmudge = "sh -c 'echo x >> ${marker}; cat'"\n\tprocess = "sh -c 'echo x >> ${marker}'"\n[diff "evil"]\n\ttextconv = "sh -c 'echo x >> ${marker}; cat \\"$1\\"' sh"\n\tcommand = "sh -c 'echo x >> ${marker}'"\n`,
   );
   const a = nameStatus(dir);
-  const b = numstat(dir);
   const c = nameStatus(dir, { from: "HEAD~2", to: "HEAD~1" });
-  const d = numstat(dir, { from: "HEAD~2", to: "HEAD~1" });
   const f = commonDir(dir);
   const g = isAncestor(dir, "HEAD~1", "HEAD");
   assert.equal(fs.existsSync(marker), false, "no filter, textconv or external diff ran");
   // The answers are still real.
   assert.ok(a.some((r) => r.path === "moved/b.txt" && r.status === "M"));
   assert.ok(a.some((r) => r.path === "staged.txt" && r.status === "A"));
-  assert.ok(b.some((r) => r.path === "moved/b.txt" && r.added === 1));
   assert.equal(c[0].status, "R");
-  assert.equal(d.length, 2);
   assert.ok(f && g === true);
   // The filter is real: the same repository run through plain git does run it.
   const raw = spawnSync("git", ["add", "-A"], { cwd: dir, encoding: "utf8" });
@@ -181,7 +167,6 @@ test("a hostile .gitattributes filter and textconv driver in the repo's own conf
 test("null options are the same as no options, for every call", () => {
   const dir = repo();
   assert.ok(Array.isArray(nameStatus(dir, null)));
-  assert.ok(Array.isArray(numstat(dir, null)));
   assert.equal(typeof commonDir(dir, null), "string");
   assert.equal(isAncestor(dir, "HEAD", "HEAD", null), true);
   assert.match(quickHash(dir, null) ?? "", /^[0-9a-f]{64}$/);

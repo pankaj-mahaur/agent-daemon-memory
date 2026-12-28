@@ -10,13 +10,12 @@ import { makeWorld, realToken, submitVia } from "../testkit/wrapup-fixtures.mjs"
 import { git } from "../testkit/verify-fixtures.mjs";
 import { liveFacts } from "../testkit/handoff-fixtures.mjs";
 import { applyProposal, undoProposal } from "../src/wrapup/apply.mjs";
-import { getProposal } from "../src/wrapup/store.mjs";
+import { addProposal, getProposal } from "../src/wrapup/store.mjs";
 import { ensureSealKey } from "../src/security/user-seal.mjs";
 import { HANDOFF_STORE, buildRecord, latestFor, projectKeyFor, repoKeyOf, saveRecord } from "../src/packs/handoff/record.mjs";
 import { reviewVerified } from "../src/packs/handoff/review-check.mjs";
 import { identityOf } from "../src/packs/handoff/identity.mjs";
 import { hashOf } from "../src/packs/handoff/record.mjs";
-import { AGENT_SEAL_PURPOSE, sealAgent } from "../src/security/agent-seal.mjs";
 
 const world = makeWorld({ prefix: "ad-handoff-apply-" });
 after(async () => {
@@ -44,6 +43,9 @@ async function draft(now = Date.now()) {
   return { rec, key, projectKey };
 }
 const propose = async (notes = NOTES) => (await submitVia(world, [{ kind: "handoff", title: "where I stopped", why: "the session ends mid-change", confidence: 0.8, body: JSON.stringify(notes) }])).records[0];
+
+/** A proposal an older version left waiting: it carries the place it was made (`bound`). */
+const oldProposal = (bound) => addProposal(P, { kind: "handoff", title: "where I stopped", why: "the session ends mid-change", confidence: 0.8, evidence: [], body: JSON.stringify({ ...NOTES, bound }), key: null, session: null, brief_id: null, host: "claude", flagged: false, flags: [], redactions: { secrets: [], personal: 0 } });
 
 test("accepting a handoff proposal adds sealed notes to the latest draft; undo removes them", async () => {
   const d = await draft();
@@ -89,8 +91,7 @@ test("legacy md bodies never reach a proposal; the old handoffs folder is never 
 test("a proposal made on branch A is refused when accepted on branch B, and applies back on A", async () => {
   const d = await draft();
   const id = identityOf(P);
-  const bound = sealAgent({ branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir) }, AGENT_SEAL_PURPOSE.handoffBound, { root: world.root, bind: "bound" });
-  const p = await propose({ ...NOTES, bound });
+  const p = oldProposal({ branchHash: hashOf(id.branch), commonDirHash: hashOf(id.commonDir), mac: "0".repeat(64) });
   git(P, ["checkout", "-q", "-b", "feat/b"]);
   await draft(); // branch B has a draft of its own: the notes would have somewhere to go
   const token = await realToken();
@@ -107,14 +108,14 @@ test("a proposal made on branch A is refused when accepted on branch B, and appl
 test("a proposal made on a detached HEAD (no branch) is refused on a branch, and one made on a branch is refused detached", async () => {
   await draft();
   const id = identityOf(P);
-  const seal = (branch) => sealAgent({ branchHash: hashOf(branch), commonDirHash: hashOf(id.commonDir) }, AGENT_SEAL_PURPOSE.handoffBound, { root: world.root, bind: "bound" });
+  const place = (branch) => ({ branchHash: hashOf(branch), commonDirHash: hashOf(id.commonDir) });
   assert.equal(hashOf(null), null, "a detached HEAD has no branch hash");
-  const detached = await propose({ ...NOTES, bound: seal(null) });
+  const detached = oldProposal(place(null));
   const token = await realToken();
   const onBranch = await applyProposal(P, detached.id, { token });
   assert.equal(onBranch.ok, false);
   assert.match(onBranch.why, /another branch/);
-  const onMain = await propose({ ...NOTES, bound: seal(id.branch) });
+  const onMain = oldProposal(place(id.branch));
   git(P, ["checkout", "-q", "--detach"]);
   await draft();
   const inDetached = await applyProposal(P, onMain.id, { token });

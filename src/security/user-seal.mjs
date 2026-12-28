@@ -38,8 +38,6 @@ export const SEAL_PURPOSE = Object.freeze({
   // The packs' user-only records (packs/settings*.mjs and the user-only commands). The agent side has its own signer, security/agent-seal.mjs.
   packSettings: "pack-settings",
   packSettingsEpoch: "pack-settings-epoch",
-  planApprove: "plan-approve",
-  mapAccepted: "map-accepted",
   handoffReviewed: "handoff-reviewed",
 });
 

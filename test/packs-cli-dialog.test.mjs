@@ -57,14 +57,14 @@ test("config: a loosening takes the dialog code once for the whole call; a tight
   const c = fresh();
   let asked = 0;
   const counting = { ...USER, dialog: async () => (asked++, { ok: true }) };
-  assert.equal((await run(["config", "plan.gate=block", "handoff.draft=off"], c, AGENT)).code, 0, "tightening: free, even from an agent's terminal");
+  assert.equal((await run(["config", "evolve.log=off", "handoff.draft=off"], c, AGENT)).code, 0, "tightening: free, even from an agent's terminal");
   assert.equal(asked, 0);
-  assert.equal((await run(["config", "plan.gate=warn"], c, AGENT)).code, 2);
-  assert.equal(packSetting("plan.gate", c), "block", "refused: unchanged");
-  const r = await run(["config", "plan.gate=warn", "evolve.research=web", "map.inject=off"], c, counting);
+  assert.equal((await run(["config", "evolve.log=snippets"], c, AGENT)).code, 2);
+  assert.equal(packSetting("evolve.log", c), "off", "refused: unchanged");
+  const r = await run(["config", "evolve.log=snippets", "evolve.research=web", "map.inject=off"], c, counting);
   assert.equal(r.code, 0, r.err);
   assert.equal(asked, 1, "one code for the call");
-  assert.equal(packSetting("plan.gate", c), "warn");
+  assert.equal(packSetting("evolve.log", c), "snippets");
   assert.equal(packSetting("evolve.research", c), "web");
   assert.equal(packSetting("map.inject", c), "off");
   assert.equal(packSetting("handoff.draft", c), "off", "the earlier tightening is kept");
@@ -72,9 +72,9 @@ test("config: a loosening takes the dialog code once for the whole call; a tight
 
 test("config: the environment can only tighten, and the output says so", async () => {
   const c = fresh();
-  const env = { ...c.env, AD_PLAN_GATE: "block" };
+  const env = { ...c.env, AD_EVOLVE_LOG: "off" };
   const out = [];
-  const code = await packsMain(["config", "plan.gate=auto"], { out: (l) => out.push(l), err: () => {}, env, gate: USER, home: path.dirname(c.root), cwd: path.dirname(c.root) });
+  const code = await packsMain(["config", "evolve.log=on"], { out: (l) => out.push(l), err: () => {}, env, gate: USER, home: path.dirname(c.root), cwd: path.dirname(c.root) });
   assert.equal(code, 0);
-  assert.match(out.join("\n"), /plan\.gate=block \(the env says block: that is tighter, so it stays\)/);
+  assert.match(out.join("\n"), /evolve\.log=off \(the env says off: that is tighter, so it stays\)/);
 });

@@ -70,8 +70,9 @@ test("the new E4 modules (sources, research, retire, budget, gate, regress) writ
 
 test("the wrap-up's pack hooks can only refuse, stamp a named report, or add a sentence: none is handed the review token", () => {
   const src = strip(fs.readFileSync(path.join(REPO, "src", "wrapup", "apply.mjs"), "utf8"));
-  // the one place a token reaches a pack step is the named sealMapAccepted operation (the map's), which a row calls but never holds
-  assert.match(src, /const \{ token, \.\.\.rest \} = ctx;/);
+  // the token is taken out of what a pack's post-apply step gets
+  assert.match(src, /const \{ token: _token, \.\.\.rest \} = ctx;/);
+  assert.match(src, /await aug\(\{ \.\.\.rest, p: frozenCopy\(ctx\.p\) \}, frozenCopy\(r\)\)/);
   const before = src.slice(src.indexOf("export async function runBeforeApply"), src.indexOf("async function applyLocked"));
   assert.doesNotMatch(before, /token/, "a beforeApply check is handed no token");
 });

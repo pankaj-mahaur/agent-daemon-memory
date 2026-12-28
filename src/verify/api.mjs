@@ -12,9 +12,7 @@
 //   - A flows call names its run (`run`): then `cwd` must be that run's own workspace and nothing else, the
 //     project's folder included (flows-gate.mjs). verify_status with `run` prints the engine's own record of
 //     the folder (verdict, folder, session, tree) and, with `expect`, whether it is for that tree.
-//   - The session's work mode applies as it does to the CLI: read-only and plan-only run nothing
-//     (verify_run shows the plan; verify_trust skips mutation). The model can only tighten:
-//     `session` names more sessions whose modes combine with the server's own, never fewer.
+//   - The session's work mode is named in the answer; it stops no run.
 //   - The repo's own commands (its scripts, test runner, mutation tool) are never started here: verify_run answers
 //     `not-run` with the exact commands and verify_trust skips the mutation, so the agent runs them in its own shell
 //     and the host's permissions apply (repo-commands.mjs). Checks that only parse the changed files do run.
@@ -27,7 +25,6 @@ import { currentSession } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { detectProject } from "./detect.mjs";
 import { selectTechniques } from "./select.mjs";
-import { renderSummary } from "./summary.mjs";
 import { notRunText, repoCommands } from "./repo-commands.mjs";
 import { runChecks, trustMain, verifyMode } from "./cli.mjs";
 import { verdictLabel, verifyStatus } from "./status.mjs";
@@ -85,9 +82,6 @@ export async function verifyRunTool(args = {}, { projectDir, env = process.env }
   }
   const detection = detectProject(where.dir);
   const plan = selectTechniques(detection, { budget: "agent" });
-  if (!mode.runs) {
-    return scrub(`verdict: not-run (work mode ${mode.label}: ${mode.note})\n${renderSummary({ plan, detection, ran: false, mode })}\nRan nothing: work mode ${mode.label}. This is not a pass.`);
-  }
   const own = repoCommands(plan);
   if (own.length) {
     return scrub(`verdict: not-run (not a pass)\nfolder: ${where.dir}${where.worktree ? " (linked worktree)" : ""}\nwork mode: ${mode.label}\n\n${notRunText(own, { root: where.dir })}`);

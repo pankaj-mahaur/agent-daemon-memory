@@ -84,11 +84,11 @@ Totals: 18 workflows, of which 4 are shipped as new, 12 were already built or co
 | `security-advisory-triage`, `server-ops-safety`, `web-app-security-patterns` | already built | pack | `flow-security` |
 | `session-docs-sync` | already built | pack | `flow-release` |
 | `preview-share` | already built | pack | `flow-frontend` |
-| `guided-walkthrough` | covered by the `guided` work mode | none | no skill needed |
+| `guided-walkthrough` | never | none | handing the user one step at a time to run is not how the agent works here |
 | personal skill 1 | never | none | a resolver for one person's own assistant registry |
 | personal skill 2 | never | none | one person's own dictation habits |
 
-Totals: 21 skills, of which 7 are shipped as new, 11 were already built, 1 is covered by a work mode, and 2 are never (personal).
+Totals: 21 skills, of which 7 are shipped as new, 11 were already built, 1 is left out, and 2 are never (personal).
 
 Pack skills already built keep the item kind `skill`, which lists them while their pack plugin is installed. The budget pass (M4) decides whether to type them.
 
