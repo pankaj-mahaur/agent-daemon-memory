@@ -230,8 +230,9 @@ dialog of every loosening says plainly: "If you didn't just ask for this yoursel
 an agent may be trying to turn off a safety check." On Linux
 the dialog needs `zenity` and a display taken from the terminal's own process; without them the
 loosening refuses (it can't be done there, and nothing changes). Through `npx` on Linux, npm hides its
-command line behind a title any process can take: ad looks past it only when `/proc` shows npm started
-the command, and then always asks for the dialog code, for a review too. `env -i` strips the marker and
+command line behind a title any process can take: ad looks past it only when `/proc` shows npm's own
+variables on the command (which another program could also set), so it then always asks for the dialog
+code, for a review too. `env -i` strips the marker and
 a pseudo-terminal supplies a terminal; the chain and the dialog are what neither hides.
 While it is off, the hook log says `self-protect: off`, `doctor` shows a row and
 each session start says so.

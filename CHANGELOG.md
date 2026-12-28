@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: self-protection raises fewer false alarms. Simple Python that edits files named by plain strings may build the
+  text it writes (not Python files, and only when the rest of the line just prints); `timeout 5 /usr/bin/node …`,
+  `command -v /usr/bin/node` and `test -x /usr/bin/node` pass; ad's own launcher runs by its path.
+- Fixed: on Linux, `protect off` and the other commands that ask for a dialog code work through `npx`. They used to
+  refuse without showing the dialog.
+- Fixed: `handoff` commands and tools wait for a slow git as long as they are meant to (2 to 3 seconds, not 700 ms), and a
+  git that runs out of time is never read as a detached HEAD.
+- Fixed: on Windows, the signing-key creator could take another process's new key file for its own unfinished one and
+  remove it, when hard links are unavailable and its write failed.
+
 ## 3.6.0-beta.1 (beta)
 
 A beta with no promises: the item catalog, with 665 items (skills, presets, workflows, templates, agents, rules,
