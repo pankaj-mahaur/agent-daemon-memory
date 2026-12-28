@@ -10,7 +10,8 @@ export async function proposeNotes({ cwd, notes, session = null, host = "other",
   if (!n.ok) return `handoff_propose: ${n.why}`;
   const { attachNotes } = await import("./notes.mjs");
   const r = await attachNotes({ cwd, notes: n.notes, session, host, env });
+  const withheld = r.withheld ? ` ${r.withheld} line${r.withheld === 1 ? " reads" : "s read"} like an instruction and will be withheld from it: call again with ${r.withheld === 1 ? "that line" : "those lines"} written as facts.` : "";
   return r.ok
-    ? "Handoff notes saved: the next session in this worktree and branch gets them, marked as written by the agent and not reviewed. Carry on."
+    ? `Handoff notes saved: the next session in this worktree and branch gets them, marked as written by the agent and not reviewed.${withheld} Carry on.`
     : `handoff_propose: nothing was stored: ${r.why}. Carry on, and put the next action in your last message instead.`;
 }

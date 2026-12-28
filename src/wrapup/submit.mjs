@@ -319,7 +319,7 @@ async function saveNote({ cwd, p, now }) {
     provenance: "agent",
     captureRef: `wrapup:${now}`,
   });
-  return id == null ? { ok: false, why: "already known" } : { ok: true, id: Number(id) };
+  return id == null ? { ok: false, why: "already known, or removed by the user before" } : { ok: true, id: Number(id) };
 }
 
 const RESOLVERS = {

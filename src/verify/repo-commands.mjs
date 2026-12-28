@@ -28,12 +28,26 @@ export function repoCommands(plan) {
   return [...out.values()];
 }
 
+// Inside double quotes these mean themselves in bash, zsh, PowerShell and cmd alike: no $, backtick, quote, %, ! or backslash.
+const PLAIN_PATH = /^[\p{L}\p{N} _@+=:,./()~'-]+$/u;
+
+/**
+ * The one command that runs the plan and keeps the record: → { line, here }. The folder is in it only when its name is plain;
+ * any other name could be read by the shell that gets the line, so then the line has no path and is run in the folder (here: true).
+ */
+export function runCommand(root, { platform = process.platform } = {}) {
+  const dir = platform === "win32" ? path.win32.resolve(root).replaceAll("\\", "/") : path.resolve(root);
+  const plain = PLAIN_PATH.test(dir);
+  return { line: `${productCommand("verify run")}${plain ? ` --cwd "${dir}"` : ""}`, here: !plain };
+}
+
 export function notRunText(commands, { root }) {
+  const all = runCommand(root);
   const where = (c) => (c.dir && c.dir !== path.resolve(root) ? `   (in ${path.relative(root, c.dir).split(path.sep).join("/")})` : "");
   return [
     "Ran nothing: these commands run the repo's own code, and a tool call does not start it. Run these in your own shell and report their real result:",
     ...commands.map((c) => `  ${c.shown}${where(c)}`),
-    `Or all of them in one call, with the result recorded for verify_status: ${productCommand("verify run")} --cwd ${JSON.stringify(path.resolve(root))}`,
+    `Or all of them in one call, with the result recorded for verify_status${all.here ? " (run it in that folder)" : ""}: ${all.line}`,
     "If your shell may not run one, say it was not run and go on; there is nothing to ask the user. This is not a pass.",
   ].join("\n");
 }

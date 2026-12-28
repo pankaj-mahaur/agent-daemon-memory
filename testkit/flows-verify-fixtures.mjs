@@ -24,11 +24,11 @@ export const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
  */
 export async function shellVerify(args, { projectDir, env }) {
   const said = await verifyRunTool(args, { projectDir, env });
-  const printed = /: (npx -y \S+ verify run --cwd ("[^"]+"))$/m.exec(said);
+  const printed = /: (npx -y \S+ verify run(?: --cwd "[^"]+")?)$/m.exec(said);
   if (!/^verdict: not-run \(not a pass\)$/m.test(said) || !printed) return said; // refused, or a work mode that runs nothing
-  const dir = JSON.parse(printed[2]);
+  const dir = /^folder: (.*?)(?: \(linked worktree\))?$/m.exec(said)[1];
   const ctx = { writeRoots: [dir], readRoots: [], meta: null, tmp: null, protect: [], home: env.HOME, platform: process.platform, runId: RUN_ID, real: (p) => p, toolchain: [], agentType: "flow:tester" };
-  const why = screenBash(`cd ${printed[2]} && ${printed[1]}`, ctx);
+  const why = screenBash(`cd "${dir}" && ${printed[1]}`, ctx);
   if (why) throw new Error(`the run guard refuses the printed command: ${why}`);
   const lines = [];
   await verifyMain(["run", "--cwd", dir, ...(args.session ? ["--session", args.session] : [])], { out: (l) => lines.push(l), err: () => {}, env });

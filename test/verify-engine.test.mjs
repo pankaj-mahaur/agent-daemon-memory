@@ -183,7 +183,7 @@ test("run: no tests found is never a pass; it offers a first test", async () => 
   const r = await run(["run", "--cwd", dir], env);
   assert.equal(r.code, 0);
   assert.match(r.out, /No tests found — never a pass/);
-  assert.match(r.out, /offer to add a first test/);
+  assert.match(r.out, /add a first test if the change needs one/);
   assert.doesNotMatch(r.out, /All selected checks passed/);
   assert.match(r.out, /unit-tests — no tests found/);
 });

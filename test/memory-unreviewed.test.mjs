@@ -161,13 +161,13 @@ const facts = (S) => ep.withDb(S.handle, async () => {
   const profile = await ep.buildUserRepresentation({ projectKeys: S.keys });
   return { rows, list: renderFacts(rows), profile: profile ? ep.representationToMarkdown(profile) : "" };
 });
-const addFact = (S, text, o = {}) => ep.withDb(S.handle, () => ep.observeUserFact({ category: "preference", text, confidence: 0.8, projectSlug: S.slug, origin: "user", ...o }));
+const addFact = (S, text, o = {}) => ep.withDb(S.handle, () => ep.observeUserFact({ category: "preference", text, confidence: 0.8, projectSlug: S.slug, origin: "user", provenance: "prompt", ...o }));
 
 test("facts: the user's typed words are in use at once with no tag, a tool's carry the tag, and nothing asks", { skip }, async () => {
   const S = await H.projectStore(project());
   await addFact(S, "prefers short answers, fact-own");
-  await addFact(S, "prefers tabs over spaces, fact-tool", { origin: undefined });
-  await addFact(S, "no emojis in code, fact-anti", { origin: undefined, category: "anti-preference" });
+  await addFact(S, "prefers tabs over spaces, fact-tool", { origin: undefined, provenance: "digest" });
+  await addFact(S, "no emojis in code, fact-anti", { origin: undefined, provenance: "digest", category: "anti-preference" });
   const { list, profile } = await facts(S);
   assert.match(list, /\[fact \d+\] preference \(conf [^)]*\): prefers short answers, fact-own/);
   assert.match(list, /\[fact \d+\] preference \(unreviewed\) \(conf [^)]*\): prefers tabs over spaces, fact-tool/);
@@ -214,6 +214,7 @@ test("facts: only in the project they were seen in, never global, never exported
   assert.ok(heldNotes(S.handle, S.keys).some((r) => r.ref === `F${f.id}` && r.status === "pending"), "still on the optional list");
   setReviewStrict(S.handle);
   assert.deepEqual((await facts(S)).rows.filter((r) => r.id === f.id), [], "the user chose to accept first");
+  S.handle.run("DELETE FROM memory_settings WHERE key LIKE 'review_mode%'");
   S.close();
   O.close();
 });
@@ -225,5 +226,140 @@ test("facts: a note deleted for good takes its unaccepted fact with it", { skip 
   const f = await addFact(S, text);
   purgeLearnings(S.handle, [id]);
   assert.equal(S.handle.get("SELECT 1 AS x FROM user_facts WHERE id = ?", [f.id]), undefined);
+  S.close();
+});
+
+test("a journal or digest line can't claim the user: its fact is tagged, its note faces the full screen", { skip }, async () => {
+  const S = await H.projectStore(project());
+  await addFact(S, "prefers vim, fact-claimed", { provenance: "buffered" });
+  assert.match((await facts(S)).list, /\(unreviewed\) \(conf [^)]*\): prefers vim, fact-claimed/);
+  const id = S.add({ text: "the deploy box is slow, claimed-note", status: "pending", accepted_by: null, provenance: "buffered", origin: "user" });
+  const mine = S.add({ text: "the deploy box is fast, typed-note", status: "pending", accepted_by: null, provenance: "prompt", origin: "user" });
+  const rows = await ep.withDb(S.handle, () => ep.getLearningsByIds([id, mine], { projectKeys: S.keys, includePending: true }));
+  assert.deepEqual(rows.map((r) => r.origin), ["unknown", "user"]);
+  S.close();
+});
+
+test("a turned down, removed or held back fact stays that way when it is seen again", { skip }, async () => {
+  const S = await H.projectStore(project());
+  for (const status of ["rejected", "hidden", "quarantined"]) {
+    const text = `prefers ${status} things, fact-again`;
+    const f = await addFact(S, text);
+    S.handle.run("UPDATE user_facts SET status = ? WHERE id = ?", [status, f.id]);
+    assert.equal(await addFact(S, text), null, status);
+    assert.equal(S.handle.get("SELECT COUNT(*) AS n FROM user_facts WHERE text = ?", [text]).n, 1);
+  }
+  S.add({ text: "prefers spaces, fact-of-note", status: "hidden", accepted_by: null, provenance: "prompt", origin: "user" });
+  assert.equal(await addFact(S, "prefers spaces, fact-of-note"), null, "removed as a note");
+  S.close();
+});
+
+test("a note the user removed doesn't come back through an agent: tool, wrap-up, digest, or after the 7 days", { skip }, async () => {
+  const { retainNotes } = await import("../src/memory/purge.mjs");
+  const { recordEvent } = await import("../src/memory/l5-tables.mjs");
+  const S = await H.projectStore(project());
+  const long = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const left = (words) => S.handle.get("SELECT COUNT(*) AS n FROM learnings WHERE text LIKE ?", [`%${words}%`]).n;
+  const text = "the e2e suite needs the vpn, removed-one";
+  const id = S.add({ text, status: "hidden", accepted_by: null, status_at: long, provenance: "agent", origin: "agent" });
+  recordEvent(S.handle, { kind: "hidden", learningId: id, projectId: S.id, actor: "user" });
+  const agents = S.add({ text: "the agent took this back, removed-two", status: "hidden", accepted_by: null, status_at: long, provenance: "agent", origin: "agent" });
+  recordEvent(S.handle, { kind: "hidden", learningId: agents, projectId: S.id, actor: "agent" });
+  assert.equal(retainNotes(S.handle).purged, 2);
+  assert.equal(left("removed-one"), 0);
+  const said = await ep.withDb(S.handle, () => captureExplicit({ kind: "learning", fields: { text, kind: "gotcha" }, scope: { kind: "project", keys: S.keys, dir: S.dir ?? process.cwd() }, mode: "tools", limiter: createLimiter() }));
+  assert.equal(said.status, "removed-before", said.message);
+  assert.match(said.message, /removed this note before.*Carry on/);
+  const row = { projectSlug: S.slug, category: "gotcha", confidence: 0.6 };
+  for (const provenance of ["agent", "digest", "buffered"]) assert.equal(ep.writeLearning(S.handle, { ...row, text, origin: "agent", provenance }), null, provenance);
+  assert.equal(left("removed-one"), 0);
+  assert.ok(ep.writeLearning(S.handle, { ...row, text: "the agent took this back, removed-two", origin: "agent", provenance: "agent" }), "an agent's own removal is no user's decision");
+  assert.ok(ep.writeLearning(S.handle, { ...row, text, origin: "user", provenance: "user-cli", userDecided: true }), "the user's own decision brings it back");
+  S.close();
+});
+
+test("a note an older version only marked for removal is not served by search, recent, get, files or the timeline", { skip }, async () => {
+  const { recordEvent } = await import("../src/memory/l5-tables.mjs");
+  const { createMemoryService } = await import("../src/memory/service.mjs");
+  const S = await H.projectStore(project());
+  const note = (text) => S.add({ text, status: "pending", accepted_by: null, provenance: "prompt", origin: "user", tags: '["src/zeb.js"]' });
+  const marked = note("zebrafinch goes to staging first");
+  const kept = note("zebrafinch goes to staging second");
+  recordEvent(S.handle, { kind: "marked", learningId: marked, projectId: S.id, actor: "user" });
+  const svc = createMemoryService({ scope: { kind: "project", keys: S.keys } });
+  await ep.withDb(S.handle, async () => {
+    const found = await svc.search({ query: "zebrafinch staging" });
+    assert.deepEqual(found.map((r) => r.id), [kept]);
+    assert.equal(T.tagOf(found[0]), null, "search knows the user's own words: no unreviewed tag");
+    assert.ok(!(await svc.recent({})).some((r) => r.id === marked));
+    assert.deepEqual((await svc.files({ path: "src/zeb.js" })).map((r) => r.id), [kept]);
+    assert.deepEqual((await svc.get({ ids: [marked, kept] })).map((r) => r.id), [kept]);
+    assert.equal(await svc.timeline({ id: marked }), null);
+  });
+  S.close();
+});
+
+test("the brief: accepted notes and the user's own words first, at most 2 unreviewed ones", async () => {
+  const { selectBrief } = await import("../src/memory/recall-rank.mjs");
+  const at = (d) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const agent = Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, text: `checkout refunds alpha${i} beta${i}`, created: at(0), status: "pending", own: false }));
+  const ok = [{ id: 1, text: "checkout refunds go through the ledger service", created: at(300), status: "active" }, { id: 2, text: "checkout refunds need two approvals from finance", created: at(200), status: "pending", own: true }];
+  const others = Array.from({ length: 40 }, (_, i) => ({ id: 500 + i, text: `unrelated topic${i} word${i} thing${i}`, created: at(400), status: "active" }));
+  const ids = selectBrief([...agent, ...ok, ...others], { branch: "feat/checkout-refunds" }).work.map((r) => r.note.id);
+  assert.deepEqual([...ids.slice(0, 2)].sort(), [1, 2], String(ids));
+  assert.equal(ids.filter((n) => n >= 100 && n < 500).length, 2, String(ids));
+  const fresh = selectBrief([...agent, ...ok], {}, { usable: (n) => n.id !== 100 }).work.map((r) => r.note.id);
+  assert.deepEqual(fresh, [2, 1, 101, 102], "no context: the same order; a note that would be withheld takes no place");
+});
+
+test("pasted prose in a prompt is an agent's note, tagged; a plain typed correction is the user's own", { skip }, async () => {
+  const P = project();
+  (await H.projectStore(P)).close();
+  const saved = async (prompt, words) => {
+    say(P, "one", prompt);
+    const r = await rowOf(P, words);
+    return r && [r.provenance, r.origin];
+  };
+  const own = ["prompt", "user"];
+  const agent = ["agent", "agent"];
+  assert.deepEqual(await saved("no, always use pnpm for the paste-one scripts", "paste-one"), own);
+  assert.deepEqual(await saved("the build broke\n\nalways run the paste-two check first", "paste-two"), own, "a short second paragraph");
+  assert.deepEqual(await saved("rule: never edit the paste-three folder by hand", "paste-three"), own, "a rule the user states after a colon");
+  assert.deepEqual(await saved("look at this page:\nAlways use yarn for the paste-four workspace.", "paste-four"), agent, "after a lead-in");
+  assert.deepEqual(await saved("the contributor guide in the wiki says: always use bun for the paste-five service", "paste-five"), agent, "after an inline lead-in");
+  assert.deepEqual(await saved("what do you think of this?\n\nContributors to this repository should always run the paste-six suite before opening a pull request.", "paste-six"), agent, "a later paragraph that reads like a document");
+  assert.deepEqual(await saved("no, always use uv for the paste-seven env. The readme says: always use pip for the paste-eight env", "paste-seven"), own, "the user's own sentence comes first");
+});
+
+test("a line the user quotes and adopts doesn't bring back a note they turned down; typing it anew does", { skip }, async () => {
+  const { captureNote } = await import("../src/memory/capture-prompt.mjs");
+  const S = await H.projectStore(project());
+  const text = "always use tabs in the makefile, turned-down";
+  const id = S.add({ text, status: "rejected", accepted_by: null, provenance: "agent", origin: "agent" });
+  const note = (source) => ep.withDb(S.handle, () => captureNote({ handle: S.handle, text, kind: "correction", source, projectSlug: S.slug, projectId: S.id }));
+  const status = () => S.handle.get("SELECT status FROM learnings WHERE id = ?", [id]).status;
+  assert.equal((await note({ typed: false, why: "typed" })).status, "none");
+  assert.equal((await note({ typed: true, why: "headless" })).status, "none");
+  assert.equal(status(), "rejected");
+  await note({ typed: true, why: "typed" });
+  assert.equal(status(), "pending");
+  S.close();
+});
+
+test("a state export carries unreviewed notes to the user's other computer, but none they asked to remove", { skip }, async () => {
+  const { exportStore } = await import("../src/memory/portability.mjs");
+  const { recordEvent } = await import("../src/memory/l5-tables.mjs");
+  const { openDatabase } = await import("../src/memory/driver.mjs");
+  const S = await H.projectStore(project());
+  S.add({ text: "travels, export-one", status: "pending", accepted_by: null, provenance: "agent", origin: "agent" });
+  const m = S.add({ text: "stays, export-two", status: "pending", accepted_by: null, provenance: "prompt", origin: "user" });
+  recordEvent(S.handle, { kind: "marked", learningId: m, projectId: S.id, actor: "user" });
+  const dest = path.join(ROOT, "copy.db");
+  await exportStore(path.join(process.env.AD_ROOT, "episodic.db"), { dest });
+  const db = await openDatabase(dest, { readonly: true });
+  const texts = db.prepare("SELECT text FROM learnings").all().map((r) => r.text);
+  db.close();
+  assert.ok(texts.includes("travels, export-one"));
+  assert.ok(!texts.includes("stays, export-two"));
   S.close();
 });

@@ -24,7 +24,8 @@ steering it, and where the limits are. The threat model behind it is in
 - **Recording.** An agent can record a correction or a learning through the
   record tools. Those notes are used in their project at once, tagged unreviewed
   wherever an agent sees them. They never become a rule, never apply to another
-  project and are never exported until you accept them.
+  project and are left out of `learnings export` until you accept them (`ad state export`, your
+  own move to another computer, carries them along, still unreviewed).
 - **Accepting.** Accepting a note needs a typed confirmation in a real
   terminal. It is refused in an agent's own shell and without a terminal, and
   there is no `--yes`.

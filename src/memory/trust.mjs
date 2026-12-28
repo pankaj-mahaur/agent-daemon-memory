@@ -66,8 +66,17 @@ export function unreviewedFactSql(alias = "") {
   return `(${pendingSql(alias)} AND ${a}accepted_by IS NULL AND ${a}quarantine_reason IS NULL)`;
 }
 
-/** The tag a user fact carries, or null: an accepted one, or the user's own typed words (origin 'user'), carries none. */
-export const factTagOf = (row) => (row?.status === "pending" && row.origin !== "user" ? "unreviewed" : null);
+/** The tag a user fact carries, or null: an accepted one, or the user's own typed words, carries none. As tagOf, by provenance: a row that only claims the user (origin) is tagged. */
+export const factTagOf = (row) => (row?.status === "pending" && !OWN_WORDS.has(row.provenance) ? "unreviewed" : null);
+
+/**
+ * SQL for a row's origin as readers judge it. An unaccepted row that came through the journal or a digest says "user" on the
+ * writer's word only (any process can append a journal line), so it reads "unknown" and gets the full screen.
+ */
+export function originSql(alias = "") {
+  const a = prefix(alias);
+  return `(CASE WHEN ${a}origin = 'user' AND ${a}accepted_by IS NULL AND COALESCE(${a}provenance, '') NOT IN ('user-prompt', 'prompt', 'user-cli') THEN 'unknown' ELSE ${a}origin END)`;
+}
 
 /**
  * SQL: what recall may serve (L6): accepted (forget-requested included, tagged), plus this

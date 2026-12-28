@@ -26,7 +26,8 @@ The next session in this project starts with it. There is nothing to approve.
   flagged note is held back and never used; a note holding what looks like a secret is
   not saved at all. Both are screened again each time a note is read.
 - **An unreviewed note stays small.** It is used in its own project only. It never becomes a
-  [rule](rules.md), never applies to every project, and is never exported.
+  [rule](rules.md), never applies to every project, and is left out of `learnings export` and rule sync. A state export
+  (your own move to another computer) carries it along, still unreviewed.
 
 Saving on purpose: type `/agent-daemon-memory:remember use pnpm here` (Claude Code),
 `$agent-daemon-memory-remember use pnpm here` (Codex), or run
@@ -83,8 +84,9 @@ In a folder with nothing to review, review lists the projects that have some
 and asks which one. Without a terminal it only lists; inside an agent's shell it refuses (in Git
 Bash's mintty, run it through `winpty` or use Windows Terminal).
 
-A note you delete leaves only a hash behind, so the same capture comes back as "You
-deleted this before" instead of being saved again. To save it anyway, run
+A note you delete, forget for good, or removed more than 7 days ago leaves only a hash behind, so the
+same capture comes back as "You deleted this before" instead of being saved again, and an agent, a wrap-up
+or a digest can't write it back. To save it anyway, run
 `npx agent-daemon-memory remember <text>` (or `ad remember …`) in your own terminal.
 
 ## Forget and restore

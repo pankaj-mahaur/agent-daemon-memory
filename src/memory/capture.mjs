@@ -31,6 +31,7 @@ import { alreadyRecorded, attachEventNote, classifyCorrection, mcpCaptureRef } f
 import { idOfKeys, isProjectId, slugOfKeys } from "./projects.mjs";
 import { command as pinned } from "../product.mjs";
 import { isStrict } from "./review-mode.mjs";
+import { discardedBefore } from "./l5-tables.mjs";
 
 export const LEARNING_KINDS = Object.freeze(["pattern", "gotcha", "decision", "tool"]);
 const WINDOW_MS = 10 * 60 * 1000;
@@ -49,6 +50,7 @@ export const TEXTS = Object.freeze({
   savedStrict: (t) => `Saved: "${t}". The user chose review-first, so sessions use it once they accept it; this project's searches already show it as unreviewed. Nothing more to do.`,
   savedGlobal: "Saved. It is in use in this project now, marked unreviewed; only the user can make it a note for every project. Nothing more to do.",
   duplicate: (t) => `Already known: "${t}".`,
+  removed: "Not saved: the user removed this note before. Carry on; don't save it again.",
   quarantined: "Not in use: it reads like an instruction to an agent, not a lesson.",
   secret: (kind) => `Not saved: that looks like it contains a secret (${kind}). Leave the secret out and try again.`,
   unbound: `Not saved: this memory server isn't bound to a project. Install with ${pinned("install")} to get per-project memory here.`,
@@ -209,6 +211,7 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
     attachEventNote(handle, toolEvent, dupId);
     return { status: "duplicate", message: TEXTS.duplicate(neutralizeText(text)) };
   }
+  if (discardedBefore(handle, nk, projectId, slugOfKeys(scope.keys))) return { status: "removed-before", message: TEXTS.removed };
   if (!limiter.take(now)) return { status: "rate-limited", message: TEXTS.rateLimited };
 
   // This server process, never an id the agent supplied: session identity behind the

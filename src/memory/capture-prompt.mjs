@@ -14,7 +14,7 @@
 import path from "node:path";
 import { screenPrompt, FLAG_PHRASES } from "./prompt-screen.mjs";
 import { writeProvisional } from "./provisional-write.mjs";
-import { recordEvent, tombstoneHash } from "./l5-tables.mjs";
+import { discardedBefore, recordEvent, tombstoneHash } from "./l5-tables.mjs";
 import { isStrict } from "./review-mode.mjs";
 import { normKey } from "./sqlite.mjs";
 import { ownWords } from "../mistakes/classify.mjs";
@@ -85,6 +85,35 @@ export function stripPasted(text) {
   }
   flush();
   return out.filter((l) => !(CHAT.test(l) && /^[^:]{1,30}:\s/.test(l.trim()) && !/^(?:note|remember|rule|tip|pls|please|also|update|fyi)\s*:/i.test(l.trim()))).join("\n");
+}
+
+// A line that ends in ":" (or "the docs say: …") hands over to someone else's text, unless the user is stating a rule there.
+const LEAD_IN = /:\s*$/;
+const LEAD_IN_INLINE = /\b(?:says?|said|wrote|writes|reads?|replied|told|tells|states?|suggest(?:s|ed)|mentions?|comment(?:s|ed)?|docs?|documentation|readme|guide|article|page|blog|post|message|e-?mail|ticket|issue|review(?:er)?|from \S+)\b[^:\n]{0,40}:\s+(?=\S)/i;
+const OWN_LEAD_IN = /\b(?:remember|rules?|note|from now on|going forward|always|never|please|you (?:should|must|need)|i (?:want|need|said|told)|we (?:use|want|need)|do this|correction|fyi)\b[^:\n]*:\s*$/i;
+/** A paragraph written like a document, not like a message to an agent: long, in full sentences. */
+const readsPasted = (p) => {
+  const t = p.replace(/\s+/g, " ").trim();
+  return t.split(" ").length >= 12 && /^[\p{Lu}\d"“#*•-]/u.test(t) && /[.!?:)"”]$/.test(t);
+};
+
+/** The part of a prompt that is plainly the user's own typing: up to a lead-in that hands over to other text, without later paragraphs that read like a paste. */
+export function typedPart(text) {
+  const out = [];
+  const paragraphs = String(text ?? "").split(/\n\s*\n/);
+  for (const [k, p] of paragraphs.entries()) {
+    if (k > 0 && readsPasted(p)) continue;
+    const lines = p.split("\n");
+    for (const [i, l] of lines.entries()) {
+      const more = i < lines.length - 1 || k < paragraphs.length - 1;
+      const inline = LEAD_IN_INLINE.exec(l);
+      if (inline && !OWN_LEAD_IN.test(inline[0].trimEnd())) return [...out, l.slice(0, inline.index + inline[0].length)].join("\n");
+      out.push(l);
+      if (more && LEAD_IN.test(l) && !OWN_LEAD_IN.test(l)) return out.join("\n");
+    }
+    out.push("");
+  }
+  return out.join("\n");
 }
 
 // ── typed commands ────────────────────────────────────────────────────────────
@@ -260,6 +289,8 @@ export async function captureNote(o) {
       return { status: cur.status === "hidden" ? "none" : "said-again", id: cur.id, count: (cur.observed_count ?? 1) + 1, text, flags, phrases };
     }
     if (["rejected", "archived"].includes(cur.status)) {
+      // Only words the user types anew bring back what was turned down: not a line they quoted or pasted, nor a headless run.
+      if (!source?.typed || source.why === "headless") return { status: "none", id: cur.id, text, flags, phrases, why: "removed before" };
       handle.transaction(() => {
         handle.run("UPDATE learnings SET status = 'pending', status_at = ? WHERE id = ? AND accepted_by IS NULL AND status IN ('rejected', 'archived')", [(o.now ?? new Date()).toISOString(), cur.id]);
         event("captured", cur.id);
@@ -310,13 +341,7 @@ export async function captureNote(o) {
   return { status: r.status === "provisional" ? "provisional" : "pending", id: r.id, text, flags, phrases };
 }
 
-export function discardedBefore(handle, nk, projectId) {
-  try {
-    return Boolean(handle.get("SELECT 1 AS ok FROM events WHERE kind = 'discarded' AND detail = ? AND project_id IS ?", [JSON.stringify({ hash: tombstoneHash(nk) }), projectId ?? null]));
-  } catch {
-    return false;
-  }
-}
+export { discardedBefore };
 
 /** The tombstone a deleted capture leaves: a hash of its normalised text, never the text. */
 export { tombstoneHash };
@@ -347,10 +372,17 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
   let adopted = false;
   if (!isRemember) {
     const { classifyPrompt } = await import("../mistakes/classify.mjs");
-    const c = classifyPrompt(stripPasted(prompt));
+    const body = stripPasted(prompt);
+    let c = classifyPrompt(body);
     if (!c.correction || !c.sentence) return none("no correction");
-    text = c.sentence;
     adopted = c.why === "adopted";
+    if (!adopted) {
+      // The user's own sentence first. One found only in what reads like a paste is kept as an agent's note is: tagged unreviewed.
+      const mine = classifyPrompt(typedPart(body));
+      if (mine.correction && mine.sentence) c = mine;
+      else adopted = true;
+    }
+    text = c.sentence;
   }
   const dir = path.resolve(String(cwd || input?.cwd || workDir()));
   const ep = await import("./episodic.mjs");
@@ -361,7 +393,7 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
     if (slugCollides(store, projectSlug, dir)) return { ...none("collides"), status: "collides" };
     const { projectIdOf } = await import("./projects.mjs");
     const projectId = projectIdOf(dir);
-    // An adopted sentence (the user adopts a quoted comment) isn't the user's words, nor is a lesson a
+    // An adopted sentence (the user adopts a quoted comment, or it sits in pasted text) isn't the user's words, nor is a lesson a
     // flows retro printed (F2) and the user pasted back: stored as an agent's note, recalled "unreviewed".
     const printed = (await import("./flow-runs.mjs")).printedLesson(store, text);
     const s = printed || adopted ? Object.freeze({ ...source, typed: false, firstParty: false, provisionalEligible: false }) : source;
@@ -377,7 +409,7 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
   // capture is never journaled: the drain's screen is weaker, so nothing is stored.
   if (pf.flags.length || screenPrompt(text, { userWords: Boolean(source?.typed) }).flags.length) return none("flagged, no current store");
   const write = journal ?? (async (entries) => (await import("../hooks/journal.mjs")).appendLearnings({ cwd: dir, entries }));
-  const r = await write([{ ts: now.toISOString(), type: isRemember ? "pattern" : "correction", text, evidence_quote: text, confidence: isRemember ? 0.9 : 0.7, rule_id: isRemember ? "remember-command" : "prompt-capture", tags: isRemember ? ["remember"] : [], sessionId: String(input?.session_id ?? ""), source_speaker: source?.typed ? "user" : "agent", prompt_source: source?.why ?? "unknown", provisional_eligible: false, remember: isRemember || undefined }]);
+  const r = await write([{ ts: now.toISOString(), type: isRemember ? "pattern" : "correction", text, evidence_quote: text, confidence: isRemember ? 0.9 : 0.7, rule_id: isRemember ? "remember-command" : "prompt-capture", tags: isRemember ? ["remember"] : [], sessionId: String(input?.session_id ?? ""), source_speaker: source?.typed && !adopted ? "user" : "agent", prompt_source: source?.why ?? "unknown", provisional_eligible: false, remember: isRemember || undefined }]);
   if (r && r.ok === false) return { ...none(`journal: ${r.error}`), status: "none" };
   return { status: "journal", id: null, text, flags: pf.flags, phrases: pf.phrases };
 }
