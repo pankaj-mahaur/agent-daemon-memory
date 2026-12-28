@@ -10,7 +10,8 @@
 // terminal (security/agent-shell.mjs), then ask the user to type the id.
 
 import { defaultCommandName } from "./command-name.mjs";
-import { refuseInAgentShell, confirmTyped } from "../security/agent-shell.mjs";
+import { refuseInAgentShell } from "../security/agent-shell.mjs";
+import { yesNo } from "../security/user-only.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { neutralizeText } from "../digest/sanitize.mjs";
 import { isProjectId, projectClause } from "./projects.mjs";
@@ -62,7 +63,7 @@ export const heldLine = (n, command = defaultCommandName()) => `${n} memory note
  *           out?: (line:string)=>void, command?: string }} deps
  * @returns {Promise<number>} exit code
  */
-export async function memoryHeld(sub, { ref, keys, handle, json = false, env = process.env, isTTY, io, out = (l) => console.log(l), ancestry, dialog, command = defaultCommandName(), rulesCmd = null }) {
+export async function memoryHeld(sub, { ref, keys, handle, json = false, env = process.env, isTTY, io, out = (l) => console.log(l), ancestry, yes = false, command = defaultCommandName(), rulesCmd = null }) {
   if (!sub || sub === "list") {
     const rows = heldNotes(handle, keys);
     if (json) {
@@ -87,7 +88,7 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     out(refused);
     return 2;
   }
-  const gate = await reviewToken({ env, ...(isTTY ? { isTTY } : {}), ...(ancestry ? { ancestry } : {}), ...(dialog ? { dialog } : {}), ask: io?.ask, out });
+  const gate = await reviewToken({ env, ...(isTTY ? { isTTY } : {}), ...(ancestry ? { ancestry } : {}) });
   if (gate.refused) {
     out(gate.refused);
     return 2;
@@ -109,12 +110,12 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     out(`Note ${row.ref} holds a secret, so it can't go back into memory. Drop it: ${command} held drop ${row.ref}`);
     return 1;
   }
-  if (!(await confirmTyped({ expected: row.ref, io }))) {
+  if (!(await yesNo({ question: `${sub[0].toUpperCase()}${sub.slice(1)} ${row.ref}?`, yes, ask: io?.ask }))) {
     out("Not confirmed: nothing changed.");
     return 1;
   }
   const table = row.kind === "fact" ? "user_facts" : "learnings";
-  // L7 D2: a dropped learning's rule ends only with the typed code; every token run ends with afterReview.
+  // L7 D2: a dropped learning's rule ends only with a yes; every token run ends with afterReview.
   const R = await import("./rule-removal.mjs");
   const before = R.ruleOwners(handle);
   if (sub === "drop") {
@@ -125,6 +126,6 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     else acceptLearning(handle, gate.token, row.id, { appliedTo: null });
     out(`${sub === "accept" ? "Accepted" : "Released"} ${row.ref}: it is served in this project from the next session.`);
   }
-  await R.settleRun({ handle, token: gate.token, before, changed: sub === "drop" && row.kind !== "fact" ? [row.id] : [], out, tty: io?.tty, proven: gate.dialogProven === true, verb: "Dropping", command: (v) => `${rulesCmd ?? command} ${v}`, cmdName: rulesCmd });
+  await R.settleRun({ handle, token: gate.token, before, changed: sub === "drop" && row.kind !== "fact" ? [row.id] : [], out, ask: io?.ask, yes, verb: "Dropping", command: (v) => `${rulesCmd ?? command} ${v}`, cmdName: rulesCmd });
   return 0;
 }

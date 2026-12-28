@@ -6,7 +6,7 @@
 //   trust  [--cwd <dir>] [--json] [--base <ref>] [--no-mutate]            the trust gate on the diff
 //   status [--cwd <dir>] [--json]                                          the last verdict, one line
 //   config [guard=on|off] [recorder=on|off] [stopcheck=block|warn|off]    show or change the settings
-//          (loosening guard or stopcheck needs your own terminal and a typed code)
+//          (loosening guard or stopcheck needs your own terminal)
 //   trust-repo [--cwd <dir>]                                              trust this repo's own commands to run (your own terminal)
 // The session's work mode (plan D13) shapes run and trust: read-only and plan-only run no
 // repo scripts (run shows the plan), auto keeps the 60 s agent budget, nonstop runs the full plan.
@@ -41,7 +41,7 @@ export const VERIFY_USAGE = `verify run|plan|report|trust|trust-repo|status [--b
   plan    show the plan only (runs nothing)
   report  print the last summary
   trust   the trust gate on the diff: tamper flags, and mutation on changed lines where a tool is installed
-  trust-repo  trust this repo's own commands (its npm scripts, test runner, mutation tool) to run: your own terminal, a typed code. verify runs the repo's own tests, so a pass is only as trustworthy as the repo
+  trust-repo  trust this repo's own commands (its npm scripts, test runner, mutation tool) to run: your own terminal. verify runs the repo's own tests, so a pass is only as trustworthy as the repo
   status  the last verdict for this project
   config  the trust guard (on by default), the test-run recorder (off by default) and the Stop check (block by default: blocks once when the turn says done on changed code with no verify evidence)
   --mode  only tightens the session's work mode (the most restrictive wins); it never grants nonstop`;
@@ -128,11 +128,11 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   if (o.cmd === "config") {
     try {
-      // A loosening is the user's: the refusals and the dialog code first (security/user-only.mjs).
+      // A loosening is the user's: the refusals first (security/user-only.mjs).
       let proof;
       if (o.sets.some(([k, v]) => loosensSetting(k, v))) {
         const { userOnlyConfirm } = await import("../security/user-only.mjs");
-        const c = await userOnlyConfirm({ env, out: err });
+        const c = await userOnlyConfirm({ env });
         if (!c.ok) {
           err(`verify config: nothing changed: ${c.text}`);
           return 2;
@@ -204,7 +204,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
 }
 
 /**
- * Ask the user (own terminal, typed code) to trust what a plan runs, and record it. Anything that is not the user's own
+ * Ask the user (own terminal) to trust what a plan runs, and record it. Anything that is not the user's own
  * terminal gets { ok: false, text } and nothing is recorded.
  */
 async function askRepoTrust(trust, { env, gate = {}, out = () => {}, extra = [] }) {
@@ -214,9 +214,9 @@ async function askRepoTrust(trust, { env, gate = {}, out = () => {}, extra = [] 
   out(`verify runs this repo's own commands under your account. ${todo.length} not trusted yet in ${trust.root} (hash ${trust.hash}):`);
   for (const i of todo) out(`  ${i.shown}`);
   out("Trusted once per repo, and asked again when how the repo runs changes. A pass from verify is only as trustworthy as the repo's own tests.");
-  // The shared user-only gate and the dialog code (security/user-only.mjs), as `protect off` and `verify config` take.
+  // The shared user-only gate (security/user-only.mjs), as `verify config` takes.
   const { userOnlyConfirm } = await import("../security/user-only.mjs");
-  const c = await userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog, ask: gate.ask, out });
+  const c = await userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry });
   if (!c.ok) return { ok: false, text: `verify: this repo's own commands have not been trusted yet, and ${c.text}` };
   grantFingerprints(trust.root, items.map((i) => i.fp), { env, proof: c.proof });
   return { ok: true };

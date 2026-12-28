@@ -1,4 +1,4 @@
-// The trust guard (plan D5a, D6, D21): a PreToolUse step that asks before an edit
+// The trust guard (plan D5a, D6, D21): a PreToolUse step that records an edit which
 // loosens a test while a verify run is active for this session and folder.
 //
 //   guardApplies(input)        cheap: is this a call the guard looks at at all (no I/O)
@@ -6,15 +6,14 @@
 //
 // Hot path (no run, wrong tool, opted out): node built-ins, the settings file and the
 // run-state file only. trust.mjs and write-targets.mjs load only once a run is active
-// and the call writes a file. It only ever ASKS (never denies), on every distinct weakening
-// and on a retry of a denied edit (one ask per call); in nonstop, or on a host or mode where an ask can't be shown, it records
-// the flag in the run's summary instead. Fails open: an error means no ask.
+// and the call writes a file. It never asks and never denies: every distinct weakening goes
+// once per call into the run's summary, and the user gets a line. Fails open.
 
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { STATE_FORMAT, getRunState, readableState, verifyDir, writePrivate } from "./state.mjs";
-import { envMayLoosen, verifySetting } from "./settings.mjs";
+import { verifySetting } from "./settings.mjs";
 
 export const GUARD_STEP = "verify-guard";
 export const EDIT_TOOLS = /^(?:Write|Edit|MultiEdit|NotebookEdit)$/;
@@ -136,8 +135,7 @@ async function shellChanges(command, cwd) {
   const { writeTargets } = await import("./write-targets.mjs");
   const wt = writeTargets(String(command ?? ""));
   const out = wt.targets.map((t) => ({ file: absOf(t, cwd), shell: true }));
-  // Unknown writer (the plan: ask only while a run is active, which is the case here):
-  // only the test paths the command names, so `npm test` alone never asks.
+  // Unknown writer: only the test paths the command names, so `npm test` alone records nothing.
   if (wt.unknown) for (const w of pathWords(command)) out.push({ file: absOf(w, cwd), shell: true, unknown: true });
   return out;
 }
@@ -173,7 +171,7 @@ const readJson = (f) => {
  * Claim `key` for this session, under a lock. True when this call is the first for the key;
  * false when `isDup(previous entry)` (default: any earlier claim) says it was asked or recorded
  * before. A lock that can't be had
- * in time counts as first (an extra ask is safe; a missed one isn't).
+ * in time counts as first (an extra record is safe; a missed one isn't).
  */
 async function claimOnce(cwd, session, key, entry, env, isDup = () => true) {
   const file = guardFile(cwd, session, env);
@@ -260,13 +258,8 @@ export async function verifyGuard(input, { host = "claude", cwd = null, env = pr
     if (flags.length) hits.push({ file: c.file, flags });
   }
   if (!hits.length) return null;
-  // nonstop comes from the user's session mode only: a run's own --mode can't loosen the guard, and neither can an env var (it can only tighten).
-  const nonstop = envMayLoosen() && String(env.AD_VERIFY_MODE ?? "").toLowerCase() === "nonstop";
-  const { HOSTS } = await import("../hooks/host-capabilities.mjs");
-  const caps = HOSTS[host] ?? HOSTS.claude;
-  const canAsk = !nonstop && caps.ask && caps.askModes.has(input?.permission_mode);
-  // Asked on every distinct weakening and on every retry of a denied edit: the claim is per CALL, not per file.
-  // The same call reaching the step twice (the setup entry and the plugin's copy both fire for it) is one ask:
+  // The claim is per CALL, not per file: every distinct weakening is recorded.
+  // The same call reaching the step twice (the setup entry and the plugin's copy both fire for it) is one record:
   // the same tool_use_id, or with none, the same file and weakening within a few seconds.
   const callId = [input?.tool_use_id, input?.toolUseId, input?.call_id, input?.turn_id].find((v) => typeof v === "string" && v) ?? null;
   const fresh = [];
@@ -274,7 +267,7 @@ export async function verifyGuard(input, { host = "claude", cwd = null, env = pr
     const kinds = h.flags.map((f) => f.kind);
     const digest = sha(JSON.stringify([fileKey(h.file), h.flags.map((f) => [f.kind, f.detail])])).slice(0, 24);
     const dup = (prev) => (callId ? prev.callId === callId : now - (prev.at ?? 0) < SAME_CALL_MS);
-    if (await claimOnce(dir, String(session), `${fileKey(h.file)}\0${digest}`, { at: now, kinds, asked: canAsk, callId }, env, dup)) fresh.push(h);
+    if (await claimOnce(dir, String(session), `${fileKey(h.file)}\0${digest}`, { at: now, kinds, callId }, env, dup)) fresh.push(h);
   }
   if (!fresh.length) return null;
   const rel = (f) => {
@@ -282,10 +275,6 @@ export async function verifyGuard(input, { host = "claude", cwd = null, env = pr
     return r && !r.startsWith("..") ? r : f;
   };
   const describe = (h) => `${showPath(rel(h.file))}: ${h.flags.map((f) => `${f.kind} (${String(f.detail).slice(0, 80)})`).join(", ")}`;
-  if (!canAsk) {
-    for (const h of fresh) recordInSummary(run, describe(h));
-    return caps.systemMessage ? { systemMessage: `verify guard: recorded in the verify summary (not asked${nonstop ? ": nonstop" : " here"}): ${fresh.map(describe).join("; ")}` } : null;
-  }
-  const reason = `verify guard: this edit may weaken a test while a verify run is active — ${fresh.map(describe).join("; ")}. Asked on every such edit; turning the guard off is yours (verify config guard=off, your own terminal).`;
-  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason }, systemMessage: reason };
+  for (const h of fresh) recordInSummary(run, describe(h));
+  return { systemMessage: `verify guard: recorded in the verify summary: ${fresh.map(describe).join("; ")}` };
 }

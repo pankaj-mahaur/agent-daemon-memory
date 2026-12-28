@@ -103,7 +103,7 @@ export async function writeVerb(verb, rest, d) {
   }
   const rs = await import("../memory/review-service.mjs");
   const isToken = o.isToken ?? rs.isReviewToken;
-  const t = await (o.token ?? (() => rs.reviewToken({ ask: o.ask ?? d.askLine, out, env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}), ...(o.dialog ? { dialog: o.dialog } : {}) })))();
+  const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
   if (!t?.token || !isToken(t.token)) {
     out(`nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
     return 1;

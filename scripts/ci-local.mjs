@@ -190,7 +190,6 @@ export const SEAM_REFUSALS = ["test seams need node --test", "ignoring AD_ROOT"]
 export const AGENT_SHELL_SENSITIVE = new Set([
   "test/flows-guard.test.mjs",
   "test/flows-guard-latency.test.mjs",
-  "test/l7-self-protect.test.mjs",
   "test/l7-tool-before.test.mjs",
   "test/l7-latency.test.mjs",
   "test/startup.test.mjs",

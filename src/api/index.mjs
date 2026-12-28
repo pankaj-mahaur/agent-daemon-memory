@@ -26,6 +26,7 @@ import { acceptLearning, discardReviewed, reviewToken, archiveLearning } from ".
 import { reviewGuard, runInteractiveReview, promoteFact } from "../review.mjs";
 import { gateEnv, testSeams, seam, realTTY, agentShell } from "../memory/gate-env.mjs";
 import { probeAncestry } from "../memory/ancestry.mjs";
+import { askLine } from "../security/user-only.mjs";
 import { StoreNewerError } from "../memory/sqlite.mjs";
 import { applyLearnings, resolveProjectMemoryPath } from "../digest/apply.mjs";
 import { classify } from "../digest/classify.mjs";
@@ -311,8 +312,8 @@ export function createMemory(opts = {}) {
     review: Object.freeze({
       pending: async ({ cwd = process.cwd(), limit } = {}) => pendingRows(await h(), await projects.keysOf(cwd), { limit }),
       /** The proof accept/reject/pause need: issued only in the user's own terminal. */
-      // Gates read the real terminal and process.env (gate-env.mjs); only ask/out pass through.
-      token: ({ ask, out } = {}) => reviewToken({ env: gateEnv(ctxEnv), ask, out, ...testSeams }),
+      // Gates read the real terminal and process.env (gate-env.mjs).
+      token: () => reviewToken({ env: gateEnv(ctxEnv), ...testSeams }),
       accept: async (token, id, o = {}) => acceptLearning(await h(), token, id, o),
       reject: async (token, id, o = {}) => discardReviewed(await h(), token, id, o),
       /**
@@ -386,24 +387,14 @@ export function createMemory(opts = {}) {
        * leaves the queue first, then apply runs (a failing apply puts it back). Anything else, a
        * throw, an answer not typed or a refused token leaves it queued.
        */
-      // offerSafety: after the rule step, the starter safety policy is offered once (the package's
-      // own offer, with this run's token). afterRules({ out, ask }): the host's own step after it;
-      // it gets no token and no store handle. A raw afterRuleStep is never passed through.
-      async interactive({ cwd = process.cwd(), onSkillProposal, offerSafety = false, afterRules = null, isTTY: _t, ancestry: _a, dialog: _d, probe: _p, afterRuleStep: _r, ...o } = {}) {
+      // afterRules({ out, ask }): the host's own step at the end; it gets no token and no store handle. A raw afterRuleStep is never
+      // passed through. (offerSafety is taken and ignored: review offers no rules and no safety policy.)
+      async interactive({ cwd = process.cwd(), onSkillProposal, offerSafety: _o, afterRules = null, isTTY: _t, ancestry: _a, probe: _p, afterRuleStep: _r, ...o } = {}) {
         const dir = path.resolve(cwd);
         const handle = await h();
         const keys = await projects.keysOf(dir);
         const env = gateEnv(ctxEnv);
-        let afterRuleStep;
-        if (offerSafety === true || typeof afterRules === "function") {
-          const offer = offerSafety === true
-            ? (await import("../memory/safety-offer.mjs")).reviewOffer({ env, isTTY: seam(testSeams.isTTY, realTTY), root: ctx.root, ...(ctx.appId === "ad" ? { cmdName: "ad", command: (v) => `ad ${v}` } : {}) })
-            : null;
-          afterRuleStep = async (step) => {
-            if (offer) await offer(step);
-            if (typeof afterRules === "function") await afterRules({ out: step.out, ask: (q) => step.input.line(q) });
-          };
-        }
+        const afterRuleStep = typeof afterRules === "function" ? (step) => afterRules({ out: step.out, ask: step.ask ?? askLine }) : null;
         return run(() => runInteractiveReview({ ...o, ...testSeams, env, cwd: dir, handle, keys, onSkillProposal, ...(afterRuleStep ? { afterRuleStep } : {}) }));
       },
       /**
@@ -414,8 +405,8 @@ export function createMemory(opts = {}) {
       terminalProof() {
         if (agentShell(ctxEnv)) return { ok: false, why: "AD_TOOL_SHELL" };
         if (!seam(testSeams.isTTY, realTTY)()) return { ok: false, why: "no terminal" };
-        const v = seam(testSeams.ancestry, probeAncestry)() ?? { verdict: "unknown" };
-        return v.verdict === "agent" ? { ok: false, why: `${v.agent ?? "an agent"} runs it` } : { ok: true, verdict: v.verdict };
+        const v = seam(testSeams.ancestry, probeAncestry)();
+        return v?.verdict === "agent" ? { ok: false, why: `${v.agent ?? "an agent"} runs it` } : { ok: true, verdict: "terminal" };
       },
     }),
     projects: Object.freeze(projects),
@@ -568,7 +559,7 @@ export function createMemory(opts = {}) {
       /**
        * Forget one note (ad's /memory forget): archived, not deleted, and its memory-file lines go
        * (as review.archive). A rule the note owned stays unless removeRule is true; then the user
-       * confirms its removal with the typed code (asked in this terminal), as the CLI does. Needs a
+       * says yes to its removal (asked in this terminal), as the CLI does. Needs a
        * review token; refused in an agent's shell or without a terminal.
        * → { archived, rulesRemoved, rulesKept, notes }
        */

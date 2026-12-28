@@ -13,7 +13,7 @@ import { workDir } from "../env/workdir.mjs";
 
 export const VERBS = Object.freeze(["held", "assign", "consolidate"]);
 
-const BOOLS = { held: ["--all-projects", "--json"], assign: ["--list"], consolidate: ["--all-projects", "--dry-run", "--apply-merges", "--apply-stale"] };
+const BOOLS = { held: ["--all-projects", "--json", "--yes"], assign: ["--list", "--yes"], consolidate: ["--all-projects", "--dry-run", "--apply-merges", "--apply-stale", "--yes"] };
 
 /** → { flags, positionals } or { error } */
 export function parseVerbArgs(verb, argv) {
@@ -70,7 +70,7 @@ export async function memoryVerbMain(verb, argv, { out = (l) => console.log(l), 
     const { memoryHeld } = await import("./held.mjs");
     const keys = flags.allProjects ? null : await hookProjectKeys(cwd, { env });
     const [action, ref] = positionals;
-    return memoryHeld(action, { ref, keys, handle, json: flags.json || false, env, ...(isTTY ? { isTTY } : {}), io, out, command, rulesCmd });
+    return memoryHeld(action, { ref, yes: flags.yes === true, keys, handle, json: flags.json || false, env, ...(isTTY ? { isTTY } : {}), io, out, command, rulesCmd });
   }
 
   if (verb === "assign") {
@@ -80,7 +80,7 @@ export async function memoryVerbMain(verb, argv, { out = (l) => console.log(l), 
       return 1;
     }
     const { memoryAssign } = await import("./assign.mjs");
-    return memoryAssign({ ref: positionals[0], project: flags.project, list: flags.list || false, handle, io, out, env, ...(isTTY ? { isTTY } : {}), command });
+    return memoryAssign({ yes: flags.yes === true, ref: positionals[0], project: flags.project, list: flags.list || false, handle, io, out, env, ...(isTTY ? { isTTY } : {}), command });
   }
 
   // consolidate
@@ -107,7 +107,7 @@ export async function memoryVerbMain(verb, argv, { out = (l) => console.log(l), 
       return 1;
     }
     const { reviewToken } = await import("./review-service.mjs");
-    const gate = await reviewToken({ env, out, ...(isTTY ? { isTTY } : {}), ...(ask ? { ask } : {}) });
+    const gate = await reviewToken({ env, ...(isTTY ? { isTTY } : {}) });
     if (gate.refused) {
       out(`${command} consolidate: ${gate.refused}`);
       return 2;

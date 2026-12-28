@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCAN = ["src/flows", "flows", "src/mcp/flow-tools.mjs", "src/hooks/flows-verdict.mjs", "src/hooks/flows-skill-hints.mjs", "src/memory/flow-caps.mjs", "src/memory/flow-runs.mjs", "src/memory/flow-skill-tables.mjs", "src/memory/flow-skills.mjs", "src/skill-copy", "bench/flows-evals"];
+const SCAN = ["src/flows", "flows", "src/mcp/flow-tools.mjs", "src/hooks/flows-skill-hints.mjs", "src/memory/flow-caps.mjs", "src/memory/flow-runs.mjs", "src/memory/flow-skill-tables.mjs", "src/memory/flow-skills.mjs", "src/skill-copy", "bench/flows-evals"];
 const TESTS = fs.readdirSync(path.join(ROOT, "test")).filter((f) => /^(flows-|release-flows)/.test(f)).map((f) => `test/${f}`);
 
 const walk = (p, out = []) => {

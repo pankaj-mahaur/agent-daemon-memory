@@ -13,8 +13,7 @@
 //   - its own purposes: a frozen enum below. A name outside it throws, and none of its values is a user-seal purpose, so a MAC made
 //     here never verifies as a user seal and a user seal never verifies here (a different key and a different domain, twice).
 // It imports nothing from user-seal and names no user-seal purpose (a test reads this file's text to keep it so).
-// Same honest limit as user-seal: a process with the user's file permissions is out of scope. self-protect denies an agent shell
-// the key file and this module's name (hooks/self-protect-state.mjs); the Read tool is not in the hook matcher (docs/security.md).
+// Same honest limit as user-seal: a process with the user's file permissions is out of scope (docs/security.md).
 // Node built-ins only: hooks load it.
 
 import fs from "node:fs";

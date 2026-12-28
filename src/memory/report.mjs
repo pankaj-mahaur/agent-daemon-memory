@@ -198,7 +198,7 @@ export function renderReport(r, { share = false } = {}) {
     }
     if (r.weekly.some((w) => w.asked === null)) lines.push("    (– : the rule events log keeps only its most recent entries)");
   }
-  if (r.rules && (r.rules.rules || r.rules.asked || r.rules.stopped || r.rules.selfProtect.stopped || r.rules.selfProtect.asked)) lines.push(...rulesLines(r.rules, { share }));
+  if (r.rules && (r.rules.rules || r.rules.asked || r.rules.stopped || r.rules.deleteBlocks)) lines.push(...rulesLines(r.rules, { share }));
   if (share) lines.push("  (numbers only: no project, path, lesson or session; nothing was sent anywhere)");
   return lines.join("\n");
 }

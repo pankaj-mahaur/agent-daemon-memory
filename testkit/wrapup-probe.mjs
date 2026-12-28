@@ -469,11 +469,6 @@ switch (scenario) {
     out.removable = l.removalDecision(item, "Bash(*)").action === "remove";
     break;
   }
-  case "selfprotect-backlog": {
-    const sp = await load("hooks/self-protect.mjs");
-    out.cls = sp.verbClass("pkg", ["config", "wrapup", "backlog", "TODO.md"]).cls;
-    break;
-  }
   case "hidden": {
     // A control character in a proposal's text is stored flagged (written but not shown otherwise).
     const id = await open();

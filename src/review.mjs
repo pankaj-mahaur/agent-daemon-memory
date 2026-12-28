@@ -65,26 +65,22 @@ export function reviewGuard({ env = process.env, isTTY } = {}) {
   return null;
 }
 
-// What a test stands in for: the ancestry probe and the dialog (memory/review-service.mjs).
-const standIns = (o) => ({ ...(o.ancestry ? { ancestry: o.ancestry } : {}), ...(o.dialog ? { dialog: o.dialog } : {}) });
-
-// The review service's token with ad review's own wording; asks for the dialog code when the
-// terminal must prove itself (an editor's terminal, a broken process chain).
-async function gate({ env, isTTY, ask, out, ...o }) {
+// The review service's token with ad review's own wording.
+async function gate({ env, isTTY, ...o }) {
   const refused = reviewGuard({ env, isTTY });
   if (refused) return { refused };
-  return reviewToken({ env, isTTY, ask, out, ...standIns(o) });
+  return reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) });
 }
 
 /**
  * The same proof for the memory package's uninstall (L3, Decision 12): while rules
  * exist, removing the tool.before entry or the agent-shell marker needs it. Only a
  * yes/no leaves here; the token stays inside this module and the review service.
- * → { ok: true, dialogProven } or { ok: false, why }
+ * → { ok: true } or { ok: false, why }
  */
-export async function confirmInOwnTerminal({ env = process.env, isTTY = realTTY, ask, out, ...o } = {}) {
-  const g = await gate({ env, isTTY, ask, out, ...o });
-  return g.token ? { ok: true, dialogProven: g.dialogProven === true } : { ok: false, why: g.refused ?? "it needs your own terminal" };
+export async function confirmInOwnTerminal({ env = process.env, isTTY = realTTY, ...o } = {}) {
+  const g = await gate({ env, isTTY, ...o });
+  return g.token ? { ok: true } : { ok: false, why: g.refused ?? "it needs your own terminal" };
 }
 
 /** Where this project's proposals are, in review order. */
@@ -321,7 +317,7 @@ export async function runInteractiveReview(opts) {
   try {
     let token = null;
     if (accepting) {
-      const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
+      const g = await gate({ env, isTTY, ancestry: opts.ancestry });
       if (g.refused) {
         out(g.refused);
         return 2;
@@ -337,7 +333,7 @@ export async function runInteractiveReview(opts) {
         cwd: opts.cwd,
         out,
         ask: question,
-        gate: async () => (token ? { token } : gate({ env, isTTY, ask: question, out, ...standIns(opts) })),
+        gate: async () => (token ? { token } : gate({ env, isTTY, ancestry: opts.ancestry })),
         isTTY: Boolean(isTTY()),
         command: opts.command ?? ((v) => `ad ${v}`),
         opts: { list: opts.list, kind: opts.kind, acceptAll: opts.acceptAll, undo: opts.undo, restore: opts.restore },
@@ -367,7 +363,7 @@ export async function runInteractiveReview(opts) {
         onApply: opts.onApply,
         afterRuleStep: opts.afterRuleStep,
         release: () => rl?.close(),
-        gate: async () => (token ? { token } : gate({ env, isTTY, ask: question, out, ...standIns(opts) })),
+        gate: async () => (token ? { token } : gate({ env, isTTY, ancestry: opts.ancestry })),
       });
       if (code !== null) {
         const { handle } = await store();
@@ -559,7 +555,7 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
         out("");
         continue;
       }
-      const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
+      const g = await gate({ env, isTTY, ancestry: opts.ancestry });
       if (g.refused || !g.token) {
         out(g.refused ?? "· no review token — left queued");
         stats.skipped++;
@@ -648,7 +644,7 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
 
     if (decision === "accept" && meta) {
       // A memory note: the D49 guard, then the user types the confirmation.
-      const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
+      const g = await gate({ env, isTTY, ancestry: opts.ancestry });
       if (g.refused) {
         out(g.refused);
         return 2;
@@ -778,7 +774,7 @@ async function showCopy({ entry, content, cwd, out, color }) {
 
 /** → exit code: 0 written, 1 not, 2 refused by the guard. */
 async function acceptCopyProposal({ entry, opts, out, env, isTTY, question, color, shown = null }) {
-  const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
+  const g = await gate({ env, isTTY, ancestry: opts.ancestry });
   if (g.refused) {
     out(g.refused);
     return 2;
@@ -842,13 +838,13 @@ function summarize(out, stats, remaining) {
  * `ad memory promote fact:<id>`: make a user fact apply in every project.
  * Guarded like the review accepts; the user types "accept".
  */
-export async function promoteFact({ ref, handle, env = process.env, isTTY = realTTY, io, out = (l) => console.log(l), ancestry, dialog }) {
+export async function promoteFact({ ref, handle, env = process.env, isTTY = realTTY, io, out = (l) => console.log(l), ancestry }) {
   const m = /^fact:(\d+)$/.exec(String(ref ?? ""));
   if (!m) {
     out("Usage: ad memory promote fact:<id>");
     return 1;
   }
-  const g = await gate({ env, isTTY, ask: io?.ask, out, ...standIns({ ancestry, dialog }) });
+  const g = await gate({ env, isTTY, ancestry });
   if (g.refused) {
     out(g.refused.replace(/^ad review/, "ad memory promote"));
     return 2;
@@ -915,7 +911,7 @@ async function owedSwitch({ env, isTTY, question, out, opts, token = null }) {
     if (!rec || !(rec.pendingLower || rec.failed)) return;
     let t = token;
     if (!t) {
-      const g = await gate({ env, isTTY, ask: question, out, ...standIns(opts) });
+      const g = await gate({ env, isTTY, ancestry: opts.ancestry });
       if (g.refused) return void out(`ad's rules check keeps covering Read for now: ${g.refused}`);
       t = g.token;
     }

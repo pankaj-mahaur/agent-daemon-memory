@@ -12,11 +12,7 @@ export async function userGate(o, { out, env, isTTY, root, home }) {
   if (v) return `the flows plugin (${v.plugin}) and ${PRODUCT.package} (${v.memory}) differ in version: run \`${v.fix}\` first. Nothing changed.`;
   const rs = await import("../memory/review-service.mjs");
   const isToken = o.isToken ?? rs.isReviewToken;
-  const askLine = o.ask ?? (async (q) => {
-    const rl = (await import("node:readline")).createInterface({ input: process.stdin, output: process.stdout });
-    return new Promise((r) => rl.question(q, (a) => (rl.close(), r(a))));
-  });
-  const t = await (o.token ?? (() => rs.reviewToken({ ask: askLine, out, env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}), ...(o.dialog ? { dialog: o.dialog } : {}) })))();
+  const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
   if (!t?.token || !isToken(t.token)) return `nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`;
   return null;
 }

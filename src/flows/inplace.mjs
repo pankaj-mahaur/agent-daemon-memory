@@ -7,7 +7,7 @@
 //   flows inplace undo  --id <id>                      put each owned file back, unless it
 //                                                       changed after the run (then it's kept)
 //
-// State: <ad root>/flows/inplace/<id>/{record.json, files/<n>}, under self-protection's flows/**.
+// State: <ad root>/flows/inplace/<id>/{record.json, files/<n>}.
 
 import crypto from "node:crypto";
 import fs from "node:fs";

@@ -21,8 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
-import { PRODUCT } from "../product.mjs";
-import { FLOWS_PLUGIN } from "../hooks/self-protect-state.mjs";
+import { PRODUCT, FLOWS_PLUGIN } from "../product.mjs";
 import { EXEC_FORM_MIN_VERSION } from "../hooks/routes.mjs";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
 import { cmpVersion, launcherFile } from "../memory/launch/dists.mjs";

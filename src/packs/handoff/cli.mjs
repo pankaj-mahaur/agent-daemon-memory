@@ -1,11 +1,11 @@
 // `packs handoff list|show|save|pin|unpin|rm|config` (packs-2 plan 4.2): the handoff of the folder you run it in. Nothing here seals anything or
-// loosens a switch by itself: `config` hands over to `packs config`, which asks for the dialog code where a value loosens.
+// loosens a switch by itself: `config` hands over to `packs config`, which needs the user's own terminal where a value loosens.
 
 import { adRoot } from "../../ad-root.mjs";
 
 // Who may run what. `save`, `pin` and `unpin` write facts only and cap what they keep (3 pins), so the agent may run them (the typed handoff skill
 // names them as its fallback when the prompt hook did not). `rm` deletes records, including reviewed and pinned ones, and `config` changes switches:
-// both are the user's own, and refuse in the agent's shell (AD_TOOL_SHELL=1), as a loosening already does through the dialog.
+// both are the user's own, and refuse in the agent's shell (AD_TOOL_SHELL=1).
 const USER_ONLY = new Set(["rm", "config"]);
 
 export const HANDOFF_USAGE = [

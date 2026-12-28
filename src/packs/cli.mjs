@@ -4,8 +4,8 @@
 //
 //   status [--json]        every switch: its value, its default and the command that turns it off; whether the data verifies
 //                          ("integrity failed, key changed"); whether the session-start lines can show here; the Codex limits
-//   off                    the master switch (packs.enabled=off): user-only, sealed, and it asks for the dialog code
-//   config [k=v …]         set a switch; a loosening (a value looser than its default) asks for the same code, tightening is free;
+//   off                    the master switch (packs.enabled=off): user-only and sealed
+//   config [k=v …]         set a switch; a loosening (a value looser than its default) is the user's own terminal's, tightening is free;
 //                          with no argument, the current values
 //
 // The sealed write is settings-write.mjs (the only module that seals; this CLI is one of its two user-only callers). Reading goes
@@ -22,8 +22,8 @@ import { mapStatus, mapStatusLines } from "./map/status.mjs";
 export const PACKS_USAGE = [
   "usage: packs <command>",
   "  status [--json]          every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show",
-  "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
-  "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
+  "  off                      turn every pack off (your own terminal)",
+  "  config [<key>=<value>…]  set a switch; loosening one needs your own terminal, tightening is free; no argument shows the values",
   "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
   "  plan review              the review rounds of this project's newest plan: findings and outcome (read-only)",
   "  handoff <command>        the handoff of this folder: list, show, save, pin, unpin, rm, config (packs handoff help)",
@@ -126,7 +126,7 @@ export function renderStatus(s) {
   lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
   if (s.skillLog) lines.push("", "Skill usage log:", `  ${s.skillLog.mode === "off" ? "off: nothing is recorded" : `${s.skillLog.mode}: hashes and skill names only (stored in your ad root, never in a repository)`}`, `  SKILL.md reads: ${s.skillLog.readFilter.note}`);
   lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
-  lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. A loosening asks for a code from a dialog; the agent's own shell cannot.`);
+  lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. The agent's own shell can't loosen a switch.`);
   return lines.join("\n");
 }
 
@@ -139,16 +139,16 @@ const argsOf = (argv) => {
   return o;
 };
 
-/** The user-only gate: the refusals and the dialog code. → { ok: true, proof } | { ok: false, text } */
-async function confirm({ env, gate, err }) {
+/** The user-only gate. → { ok: true, proof } | { ok: false, text } */
+async function confirm({ env, gate }) {
   const { userOnlyConfirm } = await import("../security/user-only.mjs");
-  return userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog, ...(gate.ask ? { ask: gate.ask } : {}), out: err });
+  return userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry });
 }
 
 /**
  * @param {string[]} argv
  * @param {{ out?: Function, err?: Function, env?: object, gate?: object, home?: string, cwd?: string }} [o]
- *   gate: test stand-ins for the terminal, the process-chain probe, the dialog and the typed code (they count only under node's test runner)
+ *   gate: test stand-ins for the terminal and the process-chain probe (they count only under node's test runner)
  * @returns {Promise<number>} exit code: 0 done, 1 not done, 2 usage or refused
  */
 export async function packsMain(argv = process.argv.slice(2), { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, gate = {}, home = os.homedir(), cwd = process.cwd() } = {}) {
@@ -156,7 +156,9 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     out(PACKS_USAGE);
     return argv.length ? 0 : 2;
   }
-  const [cmd, ...rest] = argv;
+  const [cmd, ...given] = argv;
+  // --yes: nothing here asks, so it changes nothing; accepted for scripts.
+  const rest = ["off", "config"].includes(cmd) ? given.filter((a) => a !== "--yes") : given;
   if (cmd === "status") {
     const a = argsOf(rest);
     if (a.rest.length) {
@@ -166,7 +168,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     const s = await packsStatus({ env, home, cwd });
     s.planGateIgnored = await planIgnored({ env, cwd });
     out(a.json ? JSON.stringify(s, null, 2) : renderStatus(s));
-    // (PL3) the plan nudge was ignored in 3 sessions in a row here: offer to turn the gate off (loosening asks for the dialog code)
+    // (PL3) the plan nudge was ignored in 3 sessions in a row here: offer to turn the gate off (loosening is the user's own terminal's)
     const offer = a.json ? "" : (await import("./plan/gate.mjs")).ignoredOffer(s.planGateIgnored);
     if (offer) out(offer);
     return 0;
@@ -289,10 +291,10 @@ async function planList({ env, cwd, out }) {
 async function setSwitches(sets, { env, gate, out, err }) {
   const { setPackSettings } = await import("./settings-write.mjs");
   try {
-    // A loosening is the user's decision: the refusals (agent shell, no terminal, an agent above) and the dialog code come first.
+    // A loosening is the user's decision: the refusals (agent shell, no terminal, an agent above) come first.
     let proof;
     if (sets.some(([k, v]) => loosensPackSetting(k, v))) {
-      const c = await confirm({ env, gate, err });
+      const c = await confirm({ env, gate });
       if (!c.ok) {
         err(`packs: nothing changed: ${c.text}`);
         return 2;

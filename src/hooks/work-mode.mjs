@@ -6,7 +6,7 @@
 // Guidance only, with one exception: while `read-only` is on, tool.before asks before a
 // file write or a git write. No mode grants anything: `commit-each` and `ship` only note
 // that the user said so in this task; the agent still names each commit, push or deploy,
-// and every existing rule and self-protection check still applies.
+// and every existing rule and the delete block still apply.
 //
 // Presets (flows) read the session's mode through readSessionMode (the same read the
 // memory_mode tool answers from) and act only on a mode the user set (source "user"): a mode

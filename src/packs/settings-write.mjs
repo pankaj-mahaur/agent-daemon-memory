@@ -4,7 +4,7 @@
 //
 // Loosening a switch (a value looser than its default: plan.gate warn|off, packs.enabled off, evolve.log snippets,
 // evolve.research web) is the user's decision: refused from an agent's shell and without a terminal, and it takes the proof
-// userOnlyConfirm issued after the dialog code. Tightening is free. Only values that already count (sealed ones, or the default and
+// userOnlyConfirm issues. Tightening is free. Only values that already count (sealed ones, or the default and
 // tighter) are carried into a new record, so a write never launders a forged value.
 
 import { adRoot } from "../ad-root.mjs";
@@ -15,7 +15,7 @@ import { PACK_EPOCH_FILE, PACK_SETTINGS_FILE, PACK_SETTING_DEFS, loosensPackSett
 
 /**
  * Set one or more switches in ONE sealed write (one epoch step, one file): either every pair is written or none is. → { key: value }.
- * `proof`: what userOnlyConfirm issued after the dialog code; a call with a loosening in it takes one.
+ * `proof`: what userOnlyConfirm issued; a call with a loosening in it takes one.
  * `interactive`/`ancestry`: the terminal check and a test stand-in for the process-chain probe.
  */
 export function setPackSettings(sets, { env = process.env, interactive = false, ancestry, proof } = {}) {
@@ -32,7 +32,7 @@ export function setPackSettings(sets, { env = process.env, interactive = false, 
     const [key, v] = loosening;
     const text = !interactive
       ? USER_ONLY_TEXTS.noTty
-      : userOnlyRefusal({ env, isTTY: () => interactive, ancestry }) ?? (isUserOnlyProof(proof) ? null : "it needs the code from the dialog (run `packs config` in your own terminal)");
+      : userOnlyRefusal({ env, isTTY: () => interactive, ancestry }) ?? (isUserOnlyProof(proof) ? null : "it needs the user-only gate's proof");
     if (text) throw new Error(`Loosening ${key} is the user's decision: run \`packs config ${key}=${v}\` in your own terminal. (${text})`);
   }
   const root = adRoot({ env });

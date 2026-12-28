@@ -8,6 +8,7 @@
 // pending note, a forget can only hide the agent's notes or ask to forget an accepted one,
 // and `config review auto` is refused. `config review strict` needs no token: it narrows trust.
 
+import { yesNo } from "../security/user-only.mjs";
 import os from "node:os";
 import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
@@ -35,10 +36,10 @@ async function askLine(q) {
  * `report --purge`), or why not. token: an injected () => {token}|{refused} (tests).
  * → {token} | {refused}
  */
-export async function cliToken({ token, ask = askLine, out = (l) => console.log(l) } = {}) {
+export async function cliToken({ token } = {}) {
   const svc = await import("./review-service.mjs");
-  const r = await (token ?? (() => svc.reviewToken({ ask, out })))();
-  return r?.token && svc.isReviewToken(r.token) ? { token: r.token, dialogProven: r.dialogProven === true } : { refused: r?.refused ?? "not your own terminal" };
+  const r = await (token ?? (() => svc.reviewToken()))();
+  return r?.token && svc.isReviewToken(r.token) ? { token: r.token } : { refused: r?.refused ?? "not your own terminal" };
 }
 
 /**
@@ -53,6 +54,9 @@ export async function cliToken({ token, ask = askLine, out = (l) => console.log(
 export async function memoryVerbMain(verb, argv = [], o = {}) {
   const out = o.out ?? ((l) => console.log(l));
   const ask = o.ask ?? askLine;
+  // --yes answers the one question a verb may ask (what to remember is the user's text, kept as typed).
+  const yes = verb !== "remember" && argv.some((a) => a === "--yes" || a === "-y");
+  if (yes) argv = argv.filter((a) => a !== "--yes" && a !== "-y");
   const cwd = path.resolve(o.cwd ?? workDir());
   const command = o.command ?? ((v) => pinned(v));
   const now = o.now ?? new Date();
@@ -62,7 +66,7 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
     out(`${PRODUCT.displayName}: the memory store can't be opened (run ${command("doctor")}).`);
     return 1;
   }
-  const getToken = () => cliToken({ token: o.token, ask, out });
+  const getToken = () => cliToken({ token: o.token });
   const { projectIdOf } = await import("./projects.mjs");
   // Every name of this folder: a linked folder's notes may be keyed by its logical path
   // (the host's cwd) while node runs in the physical one.
@@ -116,7 +120,7 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
     const t = await getToken();
     const asker = F.askerOf({ cli: true, token: t.token ?? null });
     // L7 D2: the rules each learning has, before the forget (a forgotten learning's rule stays
-    // until the user confirms its removal with the typed code).
+    // until the user says yes to its removal).
     const R = t.token ? await import("./rule-removal.mjs") : null;
     const before = R ? R.ruleOwners(handle) : null;
     const words = { verb, product: PRODUCT.displayName, forget: command("forget"), restore: command("restore"), review: command("review"), terminalForget: (id) => command(`forget ${id}`) };
@@ -131,8 +135,8 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
         token: t.token,
         now,
         memoryFile: [projectFile, path.join(o.home ?? os.homedir(), ".agent-daemon", "user.md")].filter(Boolean),
-        // An accepted note goes for good only with its number typed back.
-        confirm: async (row) => String(await ask(`#${row.id} "${clip(row.text)}" is in use. Type ${row.id} to forget it for good (anything else keeps it): `)).trim() === String(row.id),
+        // An accepted note goes for good only after a yes.
+        confirm: (row) => yesNo({ question: `#${row.id} "${clip(row.text)}" is in use. Forget it for good?`, yes, ask }),
       });
     }
     out(F.commandReceipt(r, words) ?? `${PRODUCT.displayName}: nothing changed.`);
@@ -142,7 +146,7 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
     if (asker === "agent" && ["refused-own", "removed-by-you"].includes(r.status)) out(`(not your own terminal: ${t.refused})`);
     if (R && t.token && verb === "forget" && r.status === "forgotten") {
       const left = R.rulesLeftBy(handle, before, [r.id ?? ref.id].filter((x) => x != null));
-      const confirmed = await R.confirmRemovals({ rules: left, out, tty: o.tty, confirm: o.confirm, proven: t.dialogProven === true, command });
+      const confirmed = await R.confirmRemovals({ rules: left, out, ask, yes, command });
       try {
         const done = await (await import("./rules-finish.mjs")).afterReview(handle, t.token, { now, confirmed, ...(o.root ? { root: o.root } : {}) });
         if (done?.switch?.why) out(done.switch.why);
@@ -152,30 +156,6 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
       }
     }
     return ["hidden", "restored", "forgotten", "forget-requested", "marked"].includes(r.status) ? 0 : 1;
-  }
-
-  if (verb === "config" && argv[0] === "history-preview") {
-    // L7 D18: the rule step's preview over this project's last 30 days of transcripts.
-    const value = argv[1];
-    const P = await import("./rule-preview.mjs");
-    if (value && !["on", "off"].includes(value)) {
-      out(`usage: ${command("config history-preview")} [on|off]`);
-      return 1;
-    }
-    if (value === "off") P.setPreviewConsent(handle, "off", { now });
-    else if (value === "on") {
-      const t = await getToken();
-      if (!t.token) {
-        out(`${PRODUCT.displayName}: the history preview stays as it is: turning it on needs your own terminal (${t.refused}).`);
-        return 2;
-      }
-      P.setPreviewConsent(handle, "on", { token: t.token, now });
-    }
-    const c = P.previewConsent(handle);
-    out(c === "on"
-      ? `The rule step's preview is on: review shows what a proposed rule would have done on this project's last 30 days of Claude Code and Codex history (read here, nothing stored). Turn off: ${command("config history-preview off")}`
-      : `The rule step's preview is ${c === "off" ? "off" : "not set (review asks once)"}.`);
-    return 0;
   }
 
   if (verb === "config" && argv[0] === "recall") {
@@ -221,15 +201,6 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
       if (!t.token) {
         out(`${PRODUCT.displayName}: review stays as it is: turning review-first off needs your own terminal (${t.refused}).`);
         return 2;
-      }
-      // Widening trust lowers enforcement: the typed code (L7 D16).
-      if (M.reviewMode(handle) !== "auto") {
-        const { confirmTypedCode } = await import("./typed-code.mjs");
-        const c = await confirmTypedCode({ what: "Turn review-first off (corrections you type apply at once)", proven: t.dialogProven, tty: o.tty, code: o.code?.() });
-        if (!c.ok) {
-          out(`${PRODUCT.displayName}: review stays as it is: ${c.text}.`);
-          return 1;
-        }
       }
       (await import("./review-service.mjs")).setReviewAuto(handle, t.token, { now });
     }

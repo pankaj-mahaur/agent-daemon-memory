@@ -87,7 +87,7 @@ export function verifySetting(key, { env = process.env } = {}) {
   return fromEnv ?? base;
 }
 
-/** Does setting `key` to `value` loosen it (the guard off, the Stop check warn or off)? The CLI asks for the dialog code first. */
+/** Does setting `key` to `value` loosen it (the guard off, the Stop check warn or off)? The CLI's gate comes first. */
 export const loosensSetting = (key, value) => (key === "guard" && onOff(value) === "off") || (key === "stopcheck" && ["warn", "off"].includes(stopValue(value)));
 
 /** The Stop check's mode: "block" (default), "warn" (tells the user only) or "off": the file (sealed), then the default; env may only tighten. */
@@ -104,13 +104,12 @@ export function stopcheckSetting({ env = process.env } = {}) {
  * looks for an agent process above this one) and without a terminal (interactive false). Tightening and the
  * recorder stay free. The record is written sealed (security/user-seal.mjs); only values that already count
  * (sealed ones, or the default and tighter) are carried into it, so a write never launders a forged value.
- * `proof`: what userOnlyConfirm (security/user-only.mjs) issued after the dialog code; a loosening takes one.
+ * `proof`: what userOnlyConfirm (security/user-only.mjs) issued; a loosening takes one.
  */
 export function setVerifySetting(key, value, { env = process.env, interactive = false, proof } = {}) {
   const gate = (what, why) => {
-    // A loosening takes the proof userOnlyConfirm issues once every refusal (agent shell, no terminal, an agent above) is past and the dialog
-    // code is typed: this hook-path module checks the proof and the cheap signs only; the parent-chain probe stays in security/user-only.mjs.
-    const text = !interactive ? "this needs an interactive terminal (your own, not a script or a pipe)." : env.AD_TOOL_SHELL === "1" ? "it can't run from the agent's own shell." : isUserOnlyProof(proof) ? null : "it needs the code from the dialog (run `verify config` in your own terminal)";
+    // A loosening takes the proof userOnlyConfirm issues once every refusal (agent shell, no terminal, an agent above) is past: this hook-path module checks the proof and the cheap signs only; the parent-chain probe stays in security/user-only.mjs.
+    const text = !interactive ? "this needs an interactive terminal (your own, not a script or a pipe)." : env.AD_TOOL_SHELL === "1" ? "it can't run from the agent's own shell." : isUserOnlyProof(proof) ? null : "it needs the user-only gate's proof";
     if (text) throw new Error(`${what} is the user's decision: run \`verify config ${why}\` in your own terminal. (${text})`);
   };
   const root = adRoot({ env });

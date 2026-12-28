@@ -103,17 +103,9 @@ export async function sessionStart(ctx) {
     if (!store) return null;
     const { projectIdOf } = await import("../../memory/projects.mjs");
     const { PRODUCT } = await import("../../product.mjs");
-    const { adRoot } = await import("../../ad-root.mjs");
-    const { readSwitch } = await import("../self-protect-switch.mjs");
-    return (await import("../../memory/reminder.mjs")).pausedReminder(store, { projectId: projectIdOf(path.resolve(cwd)), product: PRODUCT.displayName, selfProtectOff: readSwitch({ root: adRoot() }).off });
+    return (await import("../../memory/reminder.mjs")).pausedReminder(store, { projectId: projectIdOf(path.resolve(cwd)), product: PRODUCT.displayName });
   });
-  // Self-protection switched off by the user (`protect off`): every session says so (no daily limit, nothing consumed).
-  const spNote = await quietly(async () => {
-    const { adRoot } = await import("../../ad-root.mjs");
-    const { PRODUCT } = await import("../../product.mjs");
-    return (await import("../self-protect-switch.mjs")).offNotice({ root: adRoot(), product: PRODUCT.displayName });
-  });
-  const message = [systemMessage ?? pluginNote, spNote, reminder, paused, weekly, await wrapupLine(cwd)].filter(Boolean).join("\n");
+  const message = [systemMessage ?? pluginNote, reminder, paused, weekly, await wrapupLine(cwd)].filter(Boolean).join("\n");
   // Recall (plan L6): only into a host that honours it, named by a positive signal.
   const { contextHost } = await import("../host-capabilities.mjs");
   const recallHost = contextHost(input, { flag: hostFlag, plugin });

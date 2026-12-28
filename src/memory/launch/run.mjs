@@ -207,7 +207,7 @@ async function runToolBefore(lib) {
   const g = await guardRecord(lib);
   const usable = Boolean(g.path) && (await lib.guardIntact(g)) && fs.existsSync(g.hook);
   if (!active) {
-    // No rules: the guard copy when there is one (self-protection runs there), else L3's way.
+    // No rules: the guard copy when there is one (the delete block runs there), else L3's way.
     if (usable) {
       try {
         return await runGuard(g);

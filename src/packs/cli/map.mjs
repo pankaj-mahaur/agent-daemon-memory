@@ -50,10 +50,10 @@ async function askLine(q) {
 
 const place = (p) => `${p.section ? `[${safeId(p.section)}] ` : ""}${p.line ? `line ${p.line}: ` : ""}${p.msg}`;
 
-/** The user's own terminal: the review token (no agent shell, a real terminal, no agent above, the dialog code when the terminal is not vouched for). */
+/** The user's own terminal: the review token (no agent shell, a real terminal, no agent above). */
 async function ownTerminal({ env, gate, err, ask }) {
   const { reviewToken } = await import("../../memory/review-service.mjs");
-  const t = await reviewToken({ ask, out: err, env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog });
+  const t = await reviewToken({ env, isTTY: gate.isTTY, ancestry: gate.ancestry });
   return t?.token ? { ok: true, token: t.token } : { ok: false, text: t?.refused ?? "this needs your own terminal" };
 }
 

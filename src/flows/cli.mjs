@@ -31,7 +31,6 @@ import { BETA_HOSTS } from "./render-beta.mjs";
 
 export const PROFILES = Object.freeze(["default", "quality", "budget", "inherit"]);
 const WAVES = [1, 2, 3];
-export const ENFORCE = Object.freeze(["on", "off"]);
 const DAY = 86400e3;
 // After a successful Apply, refs other than pre-apply-* and applied-* may go after 14 days.
 const KEEP_DAYS = 14;
@@ -41,7 +40,6 @@ const USAGE = (name) => `${name} flows: the flows preview's settings (presets ru
   flows profile [set <${PROFILES.join("|")}>]
   flows caps [set wave <1-3>]
   flows prove                       typed alias of the verify checks: nothing to set
-  flows enforce [on|off]            preview, off by default: ask when a flows run differs from the saved profile and caps
   flows second-opinion [on|off]     off by default: critique may ask the other vendor's CLI for a read-only review
   flows checks [set "<cmd>" …]      the exit checks you saved (set with none clears them)
   flows bind [<slot> <skill>|<slot> --clear]   a skill you pick for a slot, by name
@@ -103,7 +101,7 @@ function parseSet(rest, verb) {
 /**
  * @param {string[]} argv the words after `flows`
  * @param {{out?:Function, env?:object, isTTY?:Function, root?:string, home?:string, cwd?:string, now?:Date,
- *   token?:Function, isToken?:Function, ask?:Function, ancestry?:Function, dialog?:Function, git?:Function,
+ *   token?:Function, isToken?:Function, ask?:Function, ancestry?:Function, git?:Function,
  *   which?:Function, mcpNames?:Function, name?:string}} [o]
  * @returns {Promise<number>}
  */
@@ -151,18 +149,13 @@ export async function flowsMain(argv = [], o = {}) {
     out(rest.length === 0 ? "prove: typed only (a typed alias; there is nothing to set)" : "flows prove has nothing to set: type /flow:prove to run the checks");
     return rest.length === 0 ? 0 : 1;
   }
-  if (verb !== "profile" && verb !== "caps" && verb !== "enforce" && verb !== "second-opinion") {
+  if (verb !== "profile" && verb !== "caps" && verb !== "second-opinion") {
     out(USAGE(name));
     return 1;
   }
 
   const cfg = readConfig(root);
   const c = cfg.state === "ok" ? cfg.value : {};
-  if (verb === "enforce" && rest.length === 0) {
-    out(`enforce: ${c.enforce?.value === "on" ? "on" : "off"} (${savedText(c.enforce?.saved, c.enforce !== undefined)})`);
-    if (cfg.state === "unreadable") out(`(the flows config can't be read: ${configPath(root)})`);
-    return 0;
-  }
   if (verb === "second-opinion" && rest.length === 0) {
     out(`second-opinion: ${c.secondOpinion?.value === "on" ? "on" : "off"} (${savedText(c.secondOpinion?.saved, c.secondOpinion !== undefined)})`);
     if (cfg.state === "unreadable") out(`(the flows config can't be read: ${configPath(root)})`);
@@ -174,15 +167,15 @@ export async function flowsMain(argv = [], o = {}) {
     if (cfg.state === "unreadable") out(`(the flows config can't be read: ${configPath(root)})`);
     return 0;
   }
-  if (verb !== "enforce" && verb !== "second-opinion" && rest[0] !== "set") {
+  if (verb !== "second-opinion" && rest[0] !== "set") {
     out(USAGE(name));
     return 1;
   }
   const want =
-    verb === "enforce" || verb === "second-opinion"
-      ? rest.length === 1 && ENFORCE.includes(rest[0])
-        ? { enforce: rest[0] }
-        : { error: `flows ${verb} takes on or off` }
+    verb === "second-opinion"
+      ? rest.length === 1 && ["on", "off"].includes(rest[0])
+        ? { value: rest[0] }
+        : { error: "flows second-opinion takes on or off" }
       : parseSet(rest, verb);
   if (want.error) {
     out(want.error);
@@ -201,7 +194,7 @@ export async function flowsMain(argv = [], o = {}) {
   }
   const rs = await import("../memory/review-service.mjs");
   const isToken = o.isToken ?? rs.isReviewToken;
-  const t = await (o.token ?? (() => rs.reviewToken({ ask: o.ask ?? askLine, out, env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}), ...(o.dialog ? { dialog: o.dialog } : {}) })))();
+  const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
   if (!t?.token || !isToken(t.token)) {
     out(`nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
     return 1;
@@ -212,56 +205,15 @@ export async function flowsMain(argv = [], o = {}) {
   }
   const saved = now.toISOString();
   if (verb === "second-opinion") {
-    writeConfig(root, { ...c, secondOpinion: { value: want.enforce, saved } });
-    out(`second-opinion: ${want.enforce} (saved ${saved.slice(0, 10)})`);
+    writeConfig(root, { ...c, secondOpinion: { value: want.value, saved } });
+    out(`second-opinion: ${want.value} (saved ${saved.slice(0, 10)})`);
     return 0;
   }
-  const next = {
-    ...c,
-    ...(verb === "profile" ? { profile: { value: want.value, saved } } : verb === "enforce" ? { enforce: { value: want.enforce, saved } } : { caps: { wave: want.wave, saved } }),
-  };
-  // Enforcement: while enforcement is on, the compiled entry follows every profile and caps change.
-  if (next.enforce?.value === "on") next.enforce = { ...next.enforce, compiled: (await import("./enforce.mjs")).compileFlows(next) };
-  else if (next.enforce) next.enforce = { value: next.enforce.value, saved: next.enforce.saved };
-  writeConfig(root, next);
-  out(verb === "profile" ? `profile: ${want.value} (saved ${saved.slice(0, 10)})` : verb === "enforce" ? `enforce: ${want.enforce} (saved ${saved.slice(0, 10)})` : `caps: wave=${want.wave} (saved ${saved.slice(0, 10)})`);
-  // Enforcement (off by default): with enforcement on (or just turned off), the review service
-  // compiles the saved profile and caps into guards.json now, with the same token.
-  if (next.enforce?.value === "on" || verb === "enforce") {
-    try {
-      await (o.recompile ?? recompileGuards)({ root, token: t.token });
-      out("guards: the saved profile and caps are compiled into your rules snapshot");
-    } catch {
-      out(`guards: not compiled yet; run \`${name} review\` in your own terminal to compile them`);
-    }
-  }
-  // Enforcement: the Workflow|Agent matcher is wired only while enforcement is on, through
-  // flows' ledger, and put back byte for byte when it is turned off (./enforce-hook.mjs).
-  if (verb === "enforce") {
-    try {
-      const eh = await import("./enforce-hook.mjs");
-      const r = await (want.enforce === "on" ? eh.wireEnforce : eh.unwireEnforce)({ home, env, root, now });
-      for (const l of r.lines) out(l);
-      if (r.code) return r.code;
-    } catch (e) {
-      out(`hooks: the tool.before matcher wasn't changed (${e.message})`);
-      return 1;
-    }
-  }
+  // (`enforce`: a removed feature's setting; dropped on the next write.)
+  const { enforce: _gone, ...kept } = c;
+  writeConfig(root, { ...kept, ...(verb === "profile" ? { profile: { value: want.value, saved } } : { caps: { wave: want.wave, saved } }) });
+  out(verb === "profile" ? `profile: ${want.value} (saved ${saved.slice(0, 10)})` : `caps: wave=${want.wave} (saved ${saved.slice(0, 10)})`);
   return 0;
-}
-
-/** Rebuild guards.json with the review token (the enforcement compile step). */
-async function recompileGuards({ root, token }) {
-  const { open } = await import("../memory/sqlite.mjs");
-  const h = await open();
-  if (!h) throw new Error("no store");
-  try {
-    const { rebuildGuards } = await import("../memory/guards-build.mjs");
-    await rebuildGuards(h, { root, token });
-  } finally {
-    h.close();
-  }
 }
 
 const vparts = (s) => String(s).split(/[.-]/).slice(0, 3).map(Number);
@@ -524,7 +476,7 @@ async function statusVerb(rest, { out, env, home, root, cwd, now, git: gitOpt })
   if (cfg.state === "unreadable") out(`  the flows config can't be read: ${configPath(root)}`);
 
   const gaps = [];
-  if (r.memory !== "installed") gaps.push("memory isn't set up for Claude Code here (self-protection and recall need it)");
+  if (r.memory !== "installed") gaps.push("memory isn't set up for Claude Code here (the delete block and recall need it)");
   if (r.allowRules !== "ok") gaps.push(`allow rules: ${r.allowRules} (flows status --allow prints them)`);
   if (r.denyCoversNode) gaps.push("a deny rule covers node: the presets abort before they start; narrow that deny rule so it no longer matches the plugin's server (in Claude Code a deny beats any allow)");
   if (r.subagentEnv || r.subagentForce) gaps.push("CLAUDE_CODE_SUBAGENT_MODEL is set: it overrides the presets' model tiers");

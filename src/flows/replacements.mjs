@@ -16,9 +16,9 @@
 // command), "opt-in" (model-invoked, but only after the user turned it on).
 // Without <flows> nothing here changes what `ad init` installs.
 
+import { FLOWS_PLUGIN } from "../product.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { FLOWS_PLUGIN } from "../hooks/self-protect-state.mjs";
 
 /** ad's engine front-ends: never skipped, whatever a map says . */
 export const NEVER_SKIP = Object.freeze(["session-close", "orchestrate-team"]);

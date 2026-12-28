@@ -1,5 +1,5 @@
-// Tamper-evident records for the user's own switches (self-protection's off switch, the
-// verify guard and Stop-check settings). A plain JSON file in ad's folder can be forged by
+// Tamper-evident records for the user's own switches (the verify
+// guard and Stop-check settings, the packs' switches). A plain JSON file in ad's folder can be forged by
 // anything that gets a write through, so each of these records carries an HMAC made with the
 // install's own secret, the key the wrap-up proposals are already signed with
 // (<root>/memory/wrapup.key, 0600, created once by exclusive create, never exported):
@@ -14,9 +14,7 @@
 // Node built-ins only: hooks load this.
 //
 // What this is not: a boundary against code that runs as the user and can read the key file.
-// self-protect denies an agent shell reading it (hooks/self-protect-state.mjs), but the Read
-// tool and a host that doesn't route a call to the hook can still see it. The seal stops a
-// forged or copied file, not a process that already has the user's file permissions.
+// The seal stops a forged or copied file, not a process that has the user's file permissions.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -30,8 +28,6 @@ const KEY_RE = /^[0-9a-f]{64}$/;
 
 /** The purposes a seal is made for. */
 export const SEAL_PURPOSE = Object.freeze({
-  protectOff: "self-protect-off",
-  protectEpoch: "self-protect-epoch",
   verifySettings: "verify-settings",
   adRoots: "ad-roots",
   repoTrust: "verify-repo-trust",

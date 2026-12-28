@@ -65,7 +65,7 @@ export function decideMode({ partial = false, allowRealHome = false, env = proce
 // Test files that trust only root-owned binaries (git at /usr/bin, ...): inside bwrap's user namespace every root-owned
 // file looks owned by "nobody", so they fail there for no real reason. A full run executes them outside the mount
 // sandbox with the caller's own environment (a temp HOME/XDG/CLAUDE_CONFIG_DIR changes what their guard tests treat as outside); none of them uses an AD_ROOT override that could reach the real ~/.agent-daemon.
-export const NEEDS_REAL_UID = ["test/l5-repo-folder.test.mjs", "test/l7-self-protect.test.mjs", "test/recall-context.test.mjs", "test/recall-hook.test.mjs"];
+export const NEEDS_REAL_UID = ["test/l5-repo-folder.test.mjs", "test/recall-context.test.mjs", "test/recall-hook.test.mjs"];
 
 /** The files node --test would run for the test folder (any .js/.mjs/.cjs under a test directory). */
 export function discoverTests(root) {

@@ -14,7 +14,7 @@
 //   reviewed     "reviewed" next to lessons/notes without "agent" or "skills" in the sentence
 //   cross        "never" + "another project" except the one approved sentence (it has its own test)
 //   guard        a guard sold as protection ("protects you from", "keeps you safe", "prevents any/all"):
-//                the rules and the starter safety policy ask before; they are not a sandbox (D3, L7b)
+//                the rules and the starter safety policy add a note or stop a call; they are not a sandbox (D3, L7b)
 //
 // node scripts/check-claims.mjs [files…]   (default: the public copy) → exit 1 on a finding.
 

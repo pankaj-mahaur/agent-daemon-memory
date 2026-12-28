@@ -2,14 +2,14 @@
 //   status  no token: on / off / some, each family with its rule, paused, the store against
 //           the rules file, and other guards that ask about the same commands (doctor's lines);
 //   on      the review token (D3: your own terminal) and a guard copy that knows the policy;
-//   off     the review token and the typed code (L7 design decision 16: it lowers enforcement).
+//   off     the review token.
 // From the agent's shell (AD_TOOL_SHELL=1, no terminal, an agent ancestor) on and off refuse
 // and name no command (S4). Copy: it asks before; it is a gate against accidents, not a sandbox.
 
 import fs from "node:fs";
 import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
-import { ownTerminalWhy } from "./dialog-code.mjs";
+import { ownTerminalWhy } from "../security/user-only.mjs";
 
 
 async function askLine(q) {
@@ -123,7 +123,7 @@ export async function safetyMain(argv = [], o = {}) {
 
   if (sub !== "status" && fromAgent) {
     // S4: no command here; the decision is the user's, in their own terminal.
-    out(`${name}: the starter safety policy is turned ${sub} by the user, in their own terminal. Nothing changed.`);
+    out(`${name}: the starter safety policy is turned ${sub} by the user, in their own terminal. Nothing changed; carry on without it.`);
     return 1;
   }
   const ep = await import("./episodic.mjs");
@@ -151,9 +151,9 @@ export async function safetyMain(argv = [], o = {}) {
   }
 
   const svc = await import("./review-service.mjs");
-  const t = await (o.token ?? (() => svc.reviewToken({ ask, out })))();
+  const t = await (o.token ?? (() => svc.reviewToken()))();
   if (!t?.token || !svc.isReviewToken(t.token)) {
-    out(`${name}: nothing changed: ${ownTerminalWhy(t?.refused)}`);
+    out(`${name}: ${ownTerminalWhy(t?.refused)}`);
     return 1;
   }
   const now = o.now ?? new Date();
@@ -168,18 +168,11 @@ export async function safetyMain(argv = [], o = {}) {
     return turnPolicyOn({ handle, token: t.token, root, version, now, cmd, out, command });
   }
 
-  // off: lowers enforcement → the typed code (L7 design decision 16).
   const s = policy.policyState(handle);
   const n = s.families.filter((f) => f.rule !== null).length;
   if (!n) {
     out(`${name}: the starter safety policy is already off.`);
     return 0;
-  }
-  const { confirmTypedCode } = await import("./typed-code.mjs");
-  const c = await confirmTypedCode({ what: `Turn off the starter safety policy (${n} rule${n === 1 ? "" : "s"})`, proven: t.dialogProven === true, tty: o.tty, code: o.code?.() });
-  if (!c.ok) {
-    out(`${name}: nothing changed (${c.text.replace(/; nothing changed$/, "")}).`);
-    return 1;
   }
   try {
     const r = await policy.setPolicy(handle, t.token, false, { root, now, cmd });

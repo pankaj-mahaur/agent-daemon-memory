@@ -16,7 +16,7 @@
 //                 recall; SessionStart; the scheduled-prompt and subagent records; Stop,
 //                 SessionEnd and PreCompact for the session-end learning loop.
 //                 PreToolUse (tool.before) for the guard on the edit tools and the
-//                 shell: self-protection, the read-only ask, the trust guard; each
+//                 shell: the delete block and the trust guard; each
 //                 passes through when setup's tool.before entry runs it.
 //                 Capture files go to projectDataDir (P5.2), so no repo gets a folder.
 //   agent-plugin  <out>/agent-plugin/agent-daemon-memory: Agent Plugins 1.0.0
@@ -409,7 +409,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
     hooks: {
       UserPromptSubmit: [{ hooks: [claudeHook_("prompt.submit")] }],
       SessionStart: [{ hooks: [claudeHook_("session.start")] }],
-      // The edit tools and the shell (not Read, Grep or Glob: a node start on every read costs ~65 ms, and a same-user script reads the key anyway): self-protection (a plugin-only install has no other check on them) and the verify
+      // The edit tools and the shell (not Read, Grep or Glob: a node start on every read costs ~65 ms): the delete block and the verify
       // trust guard (the test-path check is inside the hook; no run active → node start and one file read). Both pass
       // through when setup's tool.before entry runs them, so nothing runs twice.
       PreToolUse: [

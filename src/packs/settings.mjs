@@ -1,14 +1,14 @@
 // The packs' switches, read on the hook path: node only (no SQLite, no git).
 //   <adRoot>/memory/pack-settings.json   {"packs.enabled": "on", "plan.gate": "auto", ..., "epoch": 3, "mac": "<hex>"}   sealed with security/user-seal.mjs
 //   <adRoot>/hooks/pack-settings-epoch.json   {"v": 1, "epoch": 3, "mac": "<hex>"}   the counter the settings must carry (an old copy fails)
-// Both sit in folders self-protect guards against an agent's writes (memory/ and hooks/); both are read link-safe (a link, a hard link
+// Both are read link-safe (a link, a hard link
 // or a file over 16 KB reads as absent).
 //   env AD_PACKS_<NAME>            may only TIGHTEN a switch (never loosen it)
 // Defaults (decisions D3, D4, D8): packs on; plan gate "auto" (a one-line nudge, a block only in plan-only mode, once per session);
 // handoff draft and inject on; map inject on; usage log "on" (hashes, skill names and outcome codes only); research "local".
 //
 // Every value of a switch is ranked from tightest to loosest, and the default has a rank. A value LOOSER than the default needs the
-// user: it is written only by the user-only path (settings-write.mjs: the dialog code), and read only from a sealed file. So a file
+// user: it is written only by the user-only path (settings-write.mjs), and read only from a sealed file. So a file
 // that is forged, copied from another install, or unsealed can only say the default or tighter: its loosening values read as the
 // default (settingsFileNote tells doctor so). The environment is the agent's own to set, so it is never a way to loosen.
 //
@@ -41,7 +41,7 @@ const norm = (v) => String(v ?? "").trim().toLowerCase();
 /** The value if it is one this switch takes, else null. */
 export const validValue = (key, v) => (Object.hasOwn(PACK_SETTING_DEFS, key) && PACK_SETTING_DEFS[key].values.includes(norm(v)) ? norm(v) : null);
 
-/** Is `value` looser than the switch's default (so setting it is the user's decision: the dialog code)? */
+/** Is `value` looser than the switch's default (so setting it is the user's decision)? */
 export const loosensPackSetting = (key, value) => {
   const v = validValue(key, value);
   return v !== null && rankOf(key, v) > rankOf(key, PACK_SETTING_DEFS[key].default);
@@ -88,7 +88,7 @@ export function readPackHwm({ env = process.env } = {}) {
  * The raw file: { rec, signed, present } (rec is {} when missing or unreadable). Signed means: sealed by this install for pack-settings,
  * its epoch equals the sealed epoch counter (so a sealed copy of an older file, a loosening the user has since taken back, fails), and
  * its epoch is not below the high-water mark it carries (a record that says it was once higher is refused).
- * Limit: putting back an older settings file AND an older epoch record is two writes into two folders self-protect guards against an agent
+ * Limit: putting back an older settings file AND an older epoch record is two writes into two folders by a process
  * (memory/ and hooks/); it is bounded by that protection, not by the seal.
  */
 function readRaw(env) {

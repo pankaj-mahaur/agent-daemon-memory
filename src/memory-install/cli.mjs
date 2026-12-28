@@ -27,13 +27,13 @@ Usage: ${name} <command>
   config wrapup [off|offer|auto] | kinds -<kind> | exclude <path> | backlog <path>|off   the loop's mode and opt-outs
   remember <text>  ·  forget <number>  ·  restore <number>   (accepted at once only in your own terminal)
   learnings list|show <number>|edit <number>|forget <number>|export|import <file>   your learnings (edit and forget in your own terminal)
-  held [accept|release|drop <id>] [--all-projects] [--json]   notes memory keeps back (accept, release, drop in your own terminal, typed)
+  held [accept|release|drop <id>] [--all-projects] [--json]   notes memory keeps back (accept, release, drop in your own terminal)
   assign <table>:<id> --project <folder>  ·  assign --list   place a note two folders shared (in your own terminal)
   consolidate [--all-projects] [--dry-run] [--apply-merges] [--apply-stale]   near-duplicates, stale notes, contradictions
   config review [strict|auto]   review-first for every learning, or not
-  safety [on|status]   ask before four kinds of catastrophic commands (off by default; in your own terminal)
-  protect [on|status]   self-protection of ad's own commands and files (turn it off: protect off, in your own terminal)
-  rules list [--json]   the rules that ask before or stop commands and file writes (changes: rules --help in your own terminal)
+  safety [on|off|status]   a note to the agent on four kinds of catastrophic commands (off by default; in your own terminal)
+  protect [on|off|status]   the block on deleting or emptying ~/.claude and the memory folder (off: in your own terminal)
+  rules list [--json]   your rules: a note to the agent, or a stop, on commands and file writes (changes: rules --help in your own terminal)
   view [--all-projects]   write a read-only HTML page of your learnings, rules and weekly numbers
   report [--days 30] [--weeks 4] [--all-projects] [--json] [--share] [--share-link] [--purge]   is memory working here
   mistakes [--all-projects] [--share | --json] [--yes]   the corrections you keep typing (read-only, offline)
@@ -187,11 +187,9 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
       log(r.error);
       return 1;
     }
-    // L7b: after the rule step, the starter safety policy is offered once (with this run's token).
-    const { reviewOffer } = await import("../memory/safety-offer.mjs");
     const base = await verbBase();
     const command = (v) => `${base} ${v}`;
-    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), out: log, command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
+    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), out: log, command, ...r });
   }
   // L5: remember, forget, restore, config review (memory/memory-cli.mjs: trusted only with
   // the review token, in your own terminal).
@@ -201,7 +199,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     const base = await verbBase();
     return (await import("../memory/safety-cli.mjs")).safetyMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
   }
-  // Self-protection's switch (memory/protect-cli.mjs): off only in your own terminal; on and status anywhere.
+  // The delete block's switch (memory/protect-cli.mjs): off only in your own terminal; on and status anywhere.
   if (cmd === "protect") {
     const base = await verbBase();
     return (await import("../memory/protect-cli.mjs")).protectMain(rest, { out: log, env, isTTY, command: (v) => `${base} ${v}` });
@@ -239,17 +237,8 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   switch (cmd) {
     case "install":
       return inst.install(opts);
-    case "setup": {
-      const code = await (await import("./setup.mjs")).setup({ ...opts, ctx: inst.makeContext(opts) });
-      // L7b: the starter safety policy is offered once, at the end of a setup that didn't fail.
-      if (code !== 1 && !opts.dryRun) {
-        const { setupOffer } = await import("../memory/safety-offer.mjs");
-        const ctx = inst.makeContext(opts);
-        // The offer names safety and rules verbs: ad's own on a clone, the pinned npx command otherwise.
-        await setupOffer({ out: log, env, isTTY, ask: opts.ask, cmdName: inst.verbBase(ctx), command: ctx.viaLauncher ? ctx.command : (v) => `ad ${v}` }).catch((e) => log(`The starter safety policy's offer stopped: ${e?.message ?? e}.`));
-      }
-      return code;
-    }
+    case "setup":
+      return (await import("./setup.mjs")).setup({ ...opts, ctx: inst.makeContext(opts) });
     case "repair": {
       const { readLedger } = await import("./ledger.mjs");
       const { readLedger2 } = await import("./ledger2.mjs");

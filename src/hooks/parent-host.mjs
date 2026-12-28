@@ -11,7 +11,7 @@
 //
 // Defence in depth only: the agent's own Bash tool is also a child of the host, and
 // `exec node hook.mjs` there keeps the host as the parent. No allow-list entry may be
-// added before L7's self-protection is live and the S-L5-PARENT spike finds a signal
+// added before the S-L5-PARENT spike finds a signal
 // the agent can't fake.
 
 import fs from "node:fs";

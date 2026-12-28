@@ -2,20 +2,22 @@
 //
 //   rules list [--json]                                   no token
 //   rules add <learning-id> [--pattern "…"] [--all-projects] [--block]   the review token
-//   rules rm <id>                                         token + typed code (D16)
-//   rules pause [--all] [--for 30m|1h|2d|--until-resume]  token + typed code (default 1 hour)
+//   rules rm <id>                                         token
+//   rules pause [--all] [--for 30m|1h|2d|--until-resume]  token (default 1 hour)
 //   rules resume [--all]                                  token
-//   rules allow-once <rule> [<callId>] [--pick N] [--minutes N]   token + typed code
+//   rules allow-once <rule> [<callId>] [--pick N] [--minutes N]   token
+//
+// A rule is a note to the agent, or with --block a stop. The token is the user's own terminal
+// (review-service.mjs); no verb asks for a code, and --yes answers the one question a rebuild may ask.
 //
 // Every write ends with rebuildGuards and the rule switch (D13). From the agent's
 // shell (AD_TOOL_SHELL=1, no terminal) the writes refuse and name no command; help and
 // usage there name only `rules list` (S4).
 
 import { PRODUCT, command as pinned } from "../product.mjs";
-import { ownTerminalWhy } from "./dialog-code.mjs";
+import { ownTerminalWhy, yesNo } from "../security/user-only.mjs";
 import { workDir } from "../env/workdir.mjs";
 
-const LOWERING = new Set(["rm", "pause", "allow-once"]);
 const WRITES = new Set(["add", "rm", "pause", "resume", "allow-once"]);
 
 export const rulesUsage = ({ fromAgent = false, command = (v) => `ad ${v}` } = {}) =>
@@ -45,7 +47,7 @@ function parseArgs(argv) {
   const pos = [];
   for (let i = 0; i < argv.length; i++) {
     const a = String(argv[i]);
-    if (a === "--json" || a === "--all" || a === "--all-projects" || a === "--block" || a === "--until-resume") flags[a.slice(2)] = true;
+    if (a === "--json" || a === "--all" || a === "--all-projects" || a === "--block" || a === "--until-resume" || a === "--yes") flags[a.slice(2)] = true;
     else if (["--pattern", "--for", "--minutes", "--pick"].includes(a)) {
       if (i + 1 >= argv.length) return { error: `${a} needs a value` };
       flags[a.slice(2)] = String(argv[++i]);
@@ -69,7 +71,7 @@ const ago = (iso, now) => {
  * → exit code.
  * @param {string[]} argv
  * @param {{out?:Function, ask?:Function, env?:object, isTTY?:Function, handle?:any, root?:string, cwd?:string,
- *   token?:Function, command?:(v:string)=>string, cmdName?:string|null, now?:Date, confirm?:Function, projectId?:string|null}} [o]
+ *   token?:Function, command?:(v:string)=>string, cmdName?:string|null, now?:Date, projectId?:string|null}} [o]
  */
 export async function rulesMain(argv = [], o = {}) {
   const out = o.out ?? ((l) => console.log(l));
@@ -92,7 +94,7 @@ export async function rulesMain(argv = [], o = {}) {
   const { flags, pos } = parsed;
   if (WRITES.has(sub) && fromAgent) {
     // S4: no command here; the user decides in their own terminal.
-    out(`${name}: rules are changed by the user, in their own terminal. Nothing changed.`);
+    out(`${name}: rules are changed by the user, in their own terminal. Nothing changed; carry on without it.`);
     return 1;
   }
   const { adRoot } = await import("../ad-root.mjs");
@@ -117,17 +119,15 @@ export async function rulesMain(argv = [], o = {}) {
   // Writes: the review token first.
   const rs = await import("./review-service.mjs");
   const ask = o.ask ?? askLine;
-  const t = await (o.token ?? (() => rs.reviewToken({ ask, out })))();
+  const t = await (o.token ?? (() => rs.reviewToken()))();
   if (!t?.token || !rs.isReviewToken(t.token)) {
-    out(`${name}: nothing changed: ${ownTerminalWhy(t?.refused)}`);
+    out(`${name}: ${ownTerminalWhy(t?.refused)}`);
     return 1;
   }
   const token = t.token;
-  const { confirmLowering } = await import("./rule-removal.mjs");
-  const code = (what) => confirmLowering({ what, tty: o.tty, confirm: o.confirm, proven: t.dialogProven === true });
   const { rebuildGuards } = await import("./guards-build.mjs");
   const cmd = o.cmdName ?? null;
-  // Rebuild; a drop this run didn't name is shown and needs the code again (D3).
+  // Rebuild; a drop this run didn't name is shown and asked about once (D3).
   // Then the rule switch (D13): ad's tool.before entries follow the rules (CLI-side only).
   const rebuild = async (extra = {}) => {
     let built;
@@ -136,8 +136,7 @@ export async function rulesMain(argv = [], o = {}) {
     } catch (e) {
       if (e?.code !== "UNEXPECTED_DROP") throw e;
       out(`${name}: ${String(e.message).replace(/^rebuildGuards: /, "")}`);
-      const c = await code("Rebuild the rules file anyway");
-      if (!c.ok) throw new Error(`the rules file wasn't rebuilt (${c.text ?? "not confirmed"})`);
+      if (!(await yesNo({ question: "Rebuild the rules file anyway?", yes: flags.yes === true, ask }))) throw new Error("the rules file wasn't rebuilt");
       built = await rebuildGuards(handle, { root, token, now, cmd, ...extra, confirmed: true });
     }
     const { switchAfterRules } = await import("../memory-install/rule-switch.mjs");
@@ -179,11 +178,6 @@ export async function rulesMain(argv = [], o = {}) {
         out(Number.isInteger(id) && pos.length === 1 ? `${name}: there is no rule ${id}.` : rulesUsage({ command }));
         return 1;
       }
-      const c = await code(`Remove rule ${id} (${props.ruleSummary(rule.kind, rule.pattern, rule.decision)})`);
-      if (!c.ok) {
-        out(`${name}: nothing changed (${c.text ?? "not confirmed"}).`);
-        return 1;
-      }
       svc.removeRule(handle, token, id, { now });
       out(`${name}: rule ${id} removed.`);
       return done(await rebuild({ expected: { rules: [id] } }));
@@ -204,15 +198,9 @@ export async function rulesMain(argv = [], o = {}) {
         return 1;
       }
       const until = ms === null ? null : new Date(now.getTime() + ms);
-      const n = svc.listRules(handle, target ? { projectId: target } : {}).length;
       const span = until ? `until ${until.toISOString().slice(0, 16).replace("T", " ")} UTC` : "until you resume them";
-      const c = await code(`Pause ${flags.all ? `all ${n}` : `${n}`} rule${n === 1 ? "" : "s"}${flags.all ? "" : " in this project"} ${span}`);
-      if (!c.ok) {
-        out(`${name}: nothing changed (${c.text ?? "not confirmed"}).`);
-        return 1;
-      }
       svc.pauseRules(handle, token, { projectId: target, until, now });
-      out(`${name}: rules paused ${flags.all ? "everywhere" : "in this project"} ${span}. Self-protection has its own switch (\`${command("protect status")}\`). Resume: \`${command(`rules resume${flags.all ? " --all" : ""}`)}\``);
+      out(`${name}: rules paused ${flags.all ? "everywhere" : "in this project"} ${span}. Resume: \`${command(`rules resume${flags.all ? " --all" : ""}`)}\``);
       return done(await rebuild({ expected: { pause: true } }));
     }
     if (sub === "resume") {
@@ -247,11 +235,7 @@ export async function rulesMain(argv = [], o = {}) {
       out(`${name}: --minutes is 1 to 30.`);
       return 1;
     }
-    const c = await code(`Allow once: ${found.view}`);
-    if (!c.ok) {
-      out(`${name}: nothing changed (${c.text ?? "not confirmed"}).`);
-      return 1;
-    }
+    out(`Allowing once: ${found.view}`);
     const tok = await svc.grantAllowOnce(handle, token, found.entry, { root, minutes, now: now.getTime() });
     out(`${name}: the agent may run that call once in the next ${minutes} minute${minutes === 1 ? "" : "s"} (rule ${tok.rules.join(", rule ")}).`);
     return 0;
@@ -271,7 +255,7 @@ function listMain({ handle, out, svc, props, json, fromAgent, command, now, name
       for (const r of e?.rules ?? []) {
         if (!Number.isInteger(r?.id)) continue;
         const l = last.get(r.id) ?? {};
-        if (e.decision === "asked") l.asked = e.at;
+        if (e.decision === "noted" || e.decision === "asked") l.noted = e.at;
         else if (e.decision === "stopped") l.stopped = e.at;
         last.set(r.id, l);
       }
@@ -293,7 +277,7 @@ function listMain({ handle, out, svc, props, json, fromAgent, command, now, name
       learning: r.learning_id,
       paused: p ? { until: p.until } : null,
       orphaned: waiting.has(r.id) ? waiting.get(r.id) : null,
-      lastAsked: last.get(r.id)?.asked ?? null,
+      lastNoted: last.get(r.id)?.noted ?? null,
       lastStopped: last.get(r.id)?.stopped ?? null,
     };
   });
@@ -302,16 +286,16 @@ function listMain({ handle, out, svc, props, json, fromAgent, command, now, name
     return 0;
   }
   if (!rows.length) {
-    out(`${name}: no rules yet. A correction becomes a rule at review.`);
+    out(`${name}: no rules yet. The user makes one from an accepted learning.`);
     return 0;
   }
-  out(`${name} rules (Claude Code asks; bypass and don't-ask modes and Codex stop the call):`);
+  out(`${name} rules (a note to the agent, or a stop where you chose --block):`);
   for (const r of rows) {
-    const bits = [r.decision === "deny" ? "blocks" : "asks", r.scope === "all" ? "all projects" : "this project", r.pattern];
+    const bits = [r.decision === "deny" ? "blocks" : "notes", r.scope === "all" ? "all projects" : "this project", r.pattern];
     const extra = [
       r.paused && `paused ${r.paused.until ? `until ${r.paused.until.slice(0, 16).replace("T", " ")} UTC` : "until resumed"}`,
       r.lastStopped && `last stopped ${ago(r.lastStopped, now)}`,
-      r.lastAsked && `last asked ${ago(r.lastAsked, now)}`,
+      r.lastNoted && `last noted ${ago(r.lastNoted, now)}`,
     ].filter(Boolean);
     out(`  ${r.id}  ${bits.join(" · ")}  — ${r.reason}${extra.length ? ` (${extra.join(", ")})` : ""}`);
     if (r.orphaned) out(`      rule ${r.id}'s learning is ${r.orphaned === "orphaned" ? "gone" : r.orphaned}: keep it${fromAgent ? " (the user can settle this in their own terminal)" : ` or \`${command(`rules rm ${r.id}`)}\``}`);
@@ -329,4 +313,3 @@ async function askLine(q) {
   }
 }
 
-export { LOWERING };

@@ -1,7 +1,7 @@
 // Making the "map accepted" record (plugin-packs-2 plan 3.1, 4.3, 5.5). The one place that signs it, with the user's signer.
 //
 // It needs a review token: an object only memory/review-service.mjs issues, and only in the user's own terminal (no agent shell, a real
-// terminal, no agent process above, the dialog code when the terminal is not vouched for). The two callers hold one:
+// terminal, no agent process above). The two callers hold one:
 //   - `packs map accept` / `packs map adopt` (src/packs/cli/map.mjs) get it from reviewToken()
 //   - wrap-up's apply (the user's own review of a map proposal) passes its token to the pack's afterApply (augment.mjs)
 // Nothing agent-side has a token, so nothing agent-side can seal. test/packs-seal-callers.test.mjs holds this module to that: it is the one

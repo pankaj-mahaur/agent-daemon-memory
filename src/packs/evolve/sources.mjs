@@ -1,6 +1,6 @@
 // The rules for a skill proposal that carries web sources (packs-2 plan 4.4, E4). Pure: no I/O, no network, no imports.
 //
-// Web research is opt-in (`evolve.research=web`, a loosening: the dialog code) and is done by the AGENT with the host's own fetch tool, when the
+// Web research is opt-in (`evolve.research=web`, a loosening: the user's own terminal) and is done by the AGENT with the host's own fetch tool, when the
 // user types the `skill-evolve` skill. The plugin never fetches anything. What the agent hands in is a proposal with `sources`: a list of
 // { url, facts }, and these rules decide whether the proposal may be stored at all:
 //

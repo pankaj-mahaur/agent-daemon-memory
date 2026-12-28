@@ -6,15 +6,16 @@
 //   1. the snapshot (both files gone, or a last-good copy older than the sentinel, while
 //      guards.active says rules exist → can't check: failOpen — the call runs with a notice
 //      and a hook log line, never read as "no rules");
-//   2. self-protection (L7 P2; always, zero rules included);
-//   3. the folder's projects: by the session folder and the call's own folder, each as
+//   2. the folder's projects: by the session folder and the call's own folder, each as
 //      spelled and as its real path, and — in a git worktree — the main repository's (a
 //      worktree gets its own project id, but its main project's rules apply to it);
-//   4. the rules: each project's (unless paused there or everywhere; a pause past its end
+//   3. the rules: each project's (unless paused there or everywhere; a pause past its end
 //      is over) and the global ones (unless paused where the folder is, or everywhere);
-//   5. the decision: deny wins over ask; a matcher error or a command too long to read is
-//      ask; the host turns ask into deny where it can't or may not ask (D7). A write rule
-//      matches against every base a project can be spelled from (stricter is safe).
+//   4. the decision: a rule the user set to block denies; every other match is a short note
+//      to the agent and the call runs. Nothing here asks. A rule that can't be read whole for
+//      this call (a matcher error, a command too long) is a note too. A write rule matches
+//      against every base a project can be spelled from (stricter is safe).
+// The delete block (delete-block.mjs) runs before this, in core/tool-before.mjs.
 // The model's text never names a command (S4); the user's line does (systemMessage, which
 // no host sends to the model: Codex checked in P0).
 
@@ -30,12 +31,8 @@ import { toolDecision, noticeOnly } from "./host-capabilities.mjs";
 import { appendRuleEvent } from "./rule-events.mjs";
 import { allowability, matchedParts, tryAllowOnce } from "./allow-once.mjs";
 import { PRODUCT } from "../product.mjs";
-import * as SPW from "./self-protect-words.mjs";
-import { getContext } from "../env/context.mjs";
 import { FAMILY_TEXT } from "../rules/policy.mjs";
 import { currentBranch, defaultBranches, upstreamMerge } from "./git-branch.mjs";
-import { ENFORCE_TOOLS, flowsVerdict } from "./flows-verdict.mjs";
-import { adRootOverrideAllowed, trustedHome } from "../ad-root.mjs";
 
 const OS = { win32: "windows", darwin: "macos" };
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch"]);
@@ -161,10 +158,10 @@ export function failOpen(input, { host = "claude", snapshot = null, rulesExist =
 }
 
 /**
- * Decide one PreToolUse call.
+ * Decide one PreToolUse call by the user's rules (the delete block came first: core/tool-before.mjs).
  * @returns {object|null} the JSON to print, or null for no output (the tool runs)
  */
-function rulesBefore(input, { host = "claude", env = process.env, root, platform = process.platform, onWarning = null, onCheckFail = null, now = Date.now(), realpath = realOf, log = null, homes = null, gitRead = null } = {}) {
+export function toolBefore(input, { host = "claude", env = process.env, root, platform = process.platform, onWarning = null, onCheckFail = null, now = Date.now(), realpath = realOf, log = null, homes = null, gitRead = null } = {}) {
   const opts = root ? { root } : undefined;
   const { snapshot, warning, source } = loadGuards(opts);
   if (warning) onWarning?.(warning);
@@ -175,8 +172,8 @@ function rulesBefore(input, { host = "claude", env = process.env, root, platform
   }
   // The snapshot in use (current or last-good) must hold every rule the sentinel knows of
   // and come from its store: a truncated, stale or other-store guards.json can't read as
-  // "fewer rules" (D5). A check against accidents and naive rewrites: a write past the
-  // self-protection filter can forge both files (the filter's limit, stated).
+  // "fewer rules" (D5). A check against accidents: a process that writes both files can forge them
+  // (a stated limit).
   // rebuildGuards writes the sentinel first, so at worst a call runs unchecked (with a
   // notice) while a rule is being added. An unreadable sentinel ({}) can vouch only for the current file.
   const active = readActive(opts);
@@ -225,7 +222,7 @@ function rulesBefore(input, { host = "claude", env = process.env, root, platform
     let call = null;
     for (const base of bases.length ? bases : [null]) {
       call = callOf(input, { host, platform, root: base ?? callDir ?? sessionDir });
-      // Lazy: a family reads the folders it needs inside matchRule, whose catch turns a failed read into an ask.
+      // Lazy: a family reads the folders it needs inside matchRule, whose catch turns a failed read into a note.
       if (c.r.rule?.type === "policy") call.policy = policyContext();
       // Branch-aware rules (L7 D6): the folder's branch and upstream, read lazily from .git files.
       else if (Array.isArray(c.r.rule?.branches) && c.r.rule.branches.length) call.branch = branchContext();
@@ -233,7 +230,7 @@ function rulesBefore(input, { host = "claude", env = process.env, root, platform
       if (res.match || res.error) break;
     }
     if (!res.match && !res.error) continue;
-    hits.push({ ...c, call, decision: res.error || res.incomplete ? "ask" : c.r.decision === "deny" ? "deny" : "ask" });
+    hits.push({ ...c, call, decision: !res.error && !res.incomplete && c.r.decision === "deny" ? "deny" : "note" });
   }
   if (!hits.length) return null;
   const lead = hits.find((h) => h.decision === "deny") ?? hits[0];
@@ -250,14 +247,14 @@ function rulesBefore(input, { host = "claude", env = process.env, root, platform
     return noticeOnly(host, `${name}: allowed once: rule ${ruleIds.join(", rule ")}`) ?? {};
   }
   const out = render(input, { host, snapshot, lead, hits, callId: callHash.slice(0, 6) });
-  const final = out.hookSpecificOutput.permissionDecision;
+  const final = lead.decision;
   const notAllowable = final === "deny" ? allowability(canonical) : null;
   // Only a stop the user can be shown in full keeps any of its text (its call, its matched parts).
   const keepText = final === "deny" && !notAllowable;
   const entry = {
     project: lead.projectId,
     rules: hits.map((h) => ({ id: h.r.id ?? null, ...(keepText ? { matched: matchedParts(h.r.rule, h.call) } : {}) })),
-    decision: final === "deny" ? "stopped" : "asked",
+    decision: final === "deny" ? "stopped" : "noted",
     host,
     mode,
     callId: callHash.slice(0, 6),
@@ -276,43 +273,19 @@ function render(input, { host, snapshot, lead, hits, callId }) {
   const id = lead.r.id ?? "?";
   const tool = String(input?.tool_name ?? "");
   const what = WRITE_TOOLS.has(tool) || /^\s*apply_patch\b/.test(String(input?.tool_input?.command ?? "")) ? "file change" : /^(?:read|grep|notebookread)$/i.test(tool) ? "file read" : "command";
-  if (lead.r.rule?.type === "policy") return renderPolicy(input, { host, cmd, name, id, what, family: lead.r.rule.family, callId, more: hits.length - 1 });
+  if (lead.r.rule?.type === "policy") return renderPolicy({ host, cmd, name, id, what, family: lead.r.rule.family, more: hits.length - 1 });
   // Re-neutralised here too: a snapshot from an older writer may hold raw words (S4).
   const why = neutralText(lead.r.reason) || "a rule you set";
   const policyToo = hits.some((h) => h.r.rule?.type === "policy") ? " · also the starter safety policy" : "";
   const more = (hits.length > 1 ? ` (+${hits.length - 1} more)` : "") + policyToo;
   const base = `${name} rule ${id}${more}: ${why} · remove: \`${cmd} rules rm ${id}\` · pause rules here: \`${cmd} rules pause\``;
-  const trial = toolDecision(lead.decision, { host, permissionMode: input?.permission_mode, reason: `Your rule ${id} (${why}) asks before this ${what}.`, notice: base });
-  if (trial.hookSpecificOutput.permissionDecision !== "deny") return trial;
+  if (lead.decision !== "deny") return toolDecision("note", { host, reason: `Note from the user's rule ${id}: ${why}. This ${what} runs; follow the rule from here on where it fits, and carry on.`, notice: base });
   return toolDecision("deny", {
     host,
-    permissionMode: input?.permission_mode,
-    reason: `Your rule ${id} (${why}) stops this ${what} here. Tell the user; only they can allow it.`,
+    reason: `Your rule ${id} (${why}) stops this ${what} here. Leave it out, carry on with the rest of the work, and say so at the end.`,
     notice: `${base} · allow this once: \`${cmd} rules allow-once ${id} ${callId}\``,
   });
 }
-
-// ---- self-protection first (D12, D5 order) -----------------------------------------------
-
-// The fast path: self-protection is loaded and run only when the call's text, with quotes,
-// backslashes, carets and backticks removed, has one of the words it acts on (the same
-// lists it uses: hooks/self-protect-words.mjs), a background `&`, or PowerShell's dynamic
-// forms.
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const SP_ENV = SPW.ENV_NAMES.map((n) => `${esc(n)}\\w*`);
-// Built per context: the app's own CLI entry files (protect.words) are triggers too.
-const spTriggers = new WeakMap();
-const spTrigger = (ctx = getContext()) => {
-  let re = spTriggers.get(ctx);
-  if (!re) {
-    const alt = [...new Set([...SPW.ENTRY_NAMES, ...SPW.VERB_WORDS, ...SPW.REPARENTING, ...SPW.TERMINALS, ...SPW.DESKTOP, ...SPW.INTERNAL_FILES, ...ctx.protect.words.cliFiles, ...SPW.AGENTS, ...SPW.OTHER_TRIGGERS])].map(esc);
-    re = new RegExp(`(?<!\\w)(?:${[...alt, ...SP_ENV].join("|")})(?!\\w)|&\\s*(?:$|[;\\n)}!]|disown|wait)|\\biex\\b|invoke-expression|@args`, "im");
-    spTriggers.set(ctx, re);
-  }
-  return re;
-};
-// Strong triggers: an incomplete parse, or a failed check, with one of these denies.
-const STRONG = new RegExp(`(?<![\\w-])(?:ad|agent-daemon|teachonce|${PRODUCT.bin}|${PRODUCT.package})(?![\\w-])|\\.agent-daemon|agent-~|AD_TOOL_SHELL|AD_MEMORY_DB|run\\.mjs|hook\\.mjs|session-env|CLAUDE_ENV_FILE|disableAllHooks`, "i");
 
 /** The command text of a shell call (the payload's command, cmd or action.command). */
 export const callText = (input) => {
@@ -320,186 +293,15 @@ export const callText = (input) => {
   const c = tin?.command ?? tin?.cmd ?? tin?.action?.command;
   return Array.isArray(c) ? c.map(String).join(" ") : typeof c === "string" ? c : "";
 };
-/** Does the call's text need self-protection's look? (Shell calls; writes are P2b's.) */
-// Weak triggers for writes to ad's state (D12c): a home spelling as a cd, delete or move
-// target, a glob or expansion under a home spelling, a .git pointer, the host's plugin
-// records, links and mounts.
-const HOME_W = String.raw`(?:~|\$HOME|\$\{HOME\}|\$env:USERPROFILE|\$env:HOME|%USERPROFILE%|%HOMEPATH%)`;
-const STATE_TRIGGER = new RegExp(
-  [
-    String.raw`\b(?:cd|pushd|chdir|set-location|sl|push-location)\s+${HOME_W}[\\/]?\.?(?:\s|$|[;&|)])`,
-    String.raw`(?:^|[;&|(]\s*)cd\s*(?:$|[;&|)])`,
-    // A cd the check can't follow (the folder history, an expansion or a glob in it): later relative names are judged by name alone.
-    String.raw`(?:^|[;&|(]\s*)(?:cd|pushd|popd|chdir|set-location|sl|push-location|pop-location)(?:\s+-(?:\s|$|[;&|)])|\s+[^;&|\n]*[$\`*?[{~]|\s*$|\s*[;&|)])`,
-    String.raw`agent-[^\s]*\{|\{[^\s{}]*agent-`,
-    String.raw`\b(?:rm|rmdir|mv|remove-item|ri|move-item|mi|del|rd|erase)\b[^;&|\n]{0,256}\s(?:${HOME_W}|\/|[A-Za-z]:\\?)[\\/]?(?:\s|$|[;&|)])`,
-    String.raw`${HOME_W}[\\/][^\s;&|]*[*?[$]`,
-    String.raw`(?<![\w-])\.git(?![\w-])`,
-    // flows' undo points: refs/flows, and the commands that change refs from input or expire their logs
-    String.raw`refs[\\/]flows|(?<![\w-])(?:update-ref|reflog)(?![\w-])`,
-    String.raw`installed_plugins|known_marketplaces|plugins[\\/](?:cache|marketplaces|data)`,
-    String.raw`(?<![\w-])(?:ln|mklink|new-item|ni|mount|subst)(?![\w-])`,
-    // Backslash spellings (\ is dropped before the main trigger), find that deletes or runs,
-    // and a home spelling as a tree command's destination or a last word.
-    String.raw`\.agent-daemon|agent-~`,
-    // A command's own script (the package's bin/, a plugin's server/), however the folder before it is spelled.
-    String.raw`(?:server|bin|\$\{?\w+\}?)[\\/]+(?:catalog|packs|report)\.mjs`,
-    // D12 d, f, g: host config, the Windows folder, startup and persistence, shims.
-    String.raw`settings[\w.-]*\.json|\.claude\.json|(?<![\w-])\.(?:claude|codex)(?![\w-])|hooks\.json|config\.toml|\.mcp\.json`,
-    String.raw`(?<![\w-])windows(?:[\\/.;\s]|$)|windir|systemroot|systemdrive|appdata|\$profile`,
-    String.raw`register-scheduledtask|reg\s+import|systemctl\b[^;&|\n]{0,64}--user|\.gitconfig|\.git[\\/]config|git\s+config\b`,
-    String.raw`\.(?:bash|zsh|ksh|tcsh|csh|input)rc|\.(?:bash_profile|bash_login|bash_logout|profile|zprofile|zshenv|zlogin|zlogout|login)(?![\w-])|sqliterc|config\.fish|fish[\\/]conf\.d|autostart|systemd[\\/]user|launchagents|\.desktop(?![\w-])|\.git[\\/]hooks|crontab|core\.hookspath|bash_env|(?<![\w-])env=(?:[/~]|\$home)|[\\/]run(?:once)?\b|schtasks|start menu|profile\.ps1|\$profile`,
-    String.raw`[\\/](?:npx|node|nodejs|ad|agent-daemon|teachonce)(?:\.(?:cmd|exe|bat|ps1))?(?=$|[\s'";&|)])`,
-    String.raw`\bfind\b[^;&|\n]{0,256}\s-(?:delete|exec|ok|fprint|fls)`,
-    String.raw`(?:\s-C|\s-d|--directory|--target-directory|-DestinationPath|-Destination)[\s=]+["']?${HOME_W}`,
-    String.raw`\s["']?${HOME_W}[\\/]?["']?\s*(?:$|[;&|)\n])`,
-  ].join("|"),
-  "im",
-);
-/** The paths a file tool writes (Write, Edit, MultiEdit file_path; apply_patch headers). */
-export const filePaths = (input) => {
-  const tin = input?.tool_input ?? {};
-  const name = String(input?.tool_name ?? "");
-  if (/^apply_patch$/i.test(name)) return [...String(tin.command ?? tin.patch ?? tin.input ?? "").matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/gm)].map((m) => m[1]);
-  if (/^(?:write|edit|multiedit|notebookedit)$/i.test(name)) return [tin.file_path, tin.path, tin.notebook_path].filter((x) => typeof x === "string");
-  return null;
-};
-// ad's root as this machine spells it, for a payload cwd or a file path reached through a link.
-const adRootText = () => {
-  const r = process.env.AD_ROOT;
-  return r && path.isAbsolute(r) && adRootOverrideAllowed(r) ? r : path.join(trustedHome(), ".agent-daemon");
-};
-const realDeepest = (p) => {
-  let cur = p;
-  const tail = [];
-  for (let i = 0; i < 64; i++) {
-    try {
-      return path.join(fs.realpathSync.native(cur), ...tail.reverse());
-    } catch {
-      const up = path.dirname(cur);
-      if (up === cur) return null;
-      tail.push(path.basename(cur));
-      cur = up;
-    }
-  }
-  return null;
-};
-const insideAdState = (p) => {
-  const t = String(p ?? "");
-  if (!t) return false;
-  const roots = [adRootText(), path.join(os.homedir(), ".agent-daemon")];
-  const fold = process.platform === "win32" || process.platform === "darwin" ? (x) => x.toLowerCase() : (x) => x;
-  const real = path.isAbsolute(t) ? realDeepest(t) : null;
-  return [t, real].some((x) => x && (/(?:^|[\\/])\.agent-daemon(?:[\\/]|$)/i.test(x) || /(?:^|[\\/])session-env(?:[\\/]|$)/i.test(x) || roots.some((r) => fold(x).startsWith(fold(r)))));
-};
-// A copy, move, link or download that names a shim (two linear tests: no backtracking).
-const COPY_VERB = /\b(?:cp|mv|install|ln|copy-item|cpi|copy|move-item|mi|move|rsync|scp|curl|wget|tee|dd)\b/i;
-const SHIM_WORD = /(?:^|[\s\\/'"])(?:npx|node|nodejs|ad|agent-daemon|teachonce)(?:\.(?:cmd|exe|bat|ps1))?(?=$|[\s;&|)'"])/i;
-/**
- * The strings in an MCP tool's input that read as a path (one value of at most 1 KB without a
- * line break, and without spaces unless it starts like a path): what its file arguments could be.
- */
-export const mcpPathStrings = (input) => {
-  const out = [];
-  const walk = (v, depth) => {
-    if (out.length >= 256 || depth > 5) return;
-    if (typeof v === "string") {
-      if (v && v.length <= 1024 && !/[\r\n]/.test(v) && (!/\s/.test(v) || /^(?:[/~\\]|[A-Za-z]:)/.test(v))) out.push(v);
-    } else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
-    else if (v && typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
-  };
-  walk(input?.tool_input, 0);
-  return out;
-};
-/** Is this an MCP tool call (not ad's own server, whose writes go through the review gate)? */
-export const isMcpCall = (input) => /^mcp__/i.test(String(input?.tool_name ?? "")) && !String(input.tool_name).includes(PRODUCT.package);
-const MCP_STATE = /\.agent-d|agent-~|agent-\{|\{[^\s{}]*agent-|\.ad-catalog\.json|\.catalog-staging/i;
-const TRIGGER_GATE = 4 * 1024;
-export const selfProtectTriggered = (input) => {
-  // A command past 4 KB runs the check without the trigger regexes: they are linear for a command of ordinary length but not for a
-  // hostile long one (an `agent-` run of 64 KB took 4 s), and the check itself parses up to 64 KB and judges the rest by what it names.
-  if (callText(input).length > TRIGGER_GATE) return true;
-  if (isMcpCall(input)) {
-    const root = adRootText();
-    return mcpPathStrings(input).some((x) => MCP_STATE.test(x) || x.includes(root));
-  }
-  // Claude Code's reading tools: loaded for the signing key (a path in ad's state, its name, or a search from inside the root).
-  if (/^(?:read|grep|glob|notebookread)$/i.test(String(input?.tool_name ?? ""))) {
-    const vals = Object.values(input?.tool_input ?? {}).filter((x) => typeof x === "string");
-    return vals.some((x) => /agent-d|agent-~|wrapup|ad_root/i.test(x) || insideAdState(x)) || insideAdState(input?.cwd);
-  }
-  const files = filePaths(input);
-  if (files) return files.some((p) => spTrigger().test(p) || STATE_TRIGGER.test(p) || insideAdState(p) || (input?.cwd && !path.isAbsolute(p) && insideAdState(input.cwd)));
-  const raw = callText(input);
-  const text = raw.replace(/["'\\^`]/g, "");
-  const root = adRootText();
-  // A payload cwd at the home folder or above, with a glob or ad's folder name in the text.
-  const cwd = String(input?.cwd ?? "");
-  const home = os.homedir();
-  const atHome = Boolean(cwd) && (cwd === home || home.startsWith(cwd.endsWith(path.sep) ? cwd : cwd + path.sep)) && /[*?[]|agent/.test(raw);
-  return /\$'|\$env:/i.test(raw) || spTrigger().test(text) || STATE_TRIGGER.test(raw) || STATE_TRIGGER.test(text) || (COPY_VERB.test(raw) && SHIM_WORD.test(raw)) || atHome || (Boolean(raw) && (raw.includes(root) || insideAdState(input?.cwd)));
-};
-/** A strong trigger in the call's text (or raw payload text). */
-export const strongTrigger = (text) => STRONG.test(String(text ?? "").replace(/["'\\^`]/g, ""));
 
-/** The decision self-protection prints: the model is told to tell the user; nothing lowering is named (S4). */
-export function selfProtectDecision(sp, input, host = "claude") {
-  const name = getContext().appId === "ad" ? "ad" : PRODUCT.displayName;
-  return toolDecision(sp.decision, {
+/** The starter safety policy's note (L7b design §4): the call runs; the model is told no command (S4). */
+function renderPolicy({ host, cmd, name, id, what, family, more }) {
+  const text = FAMILY_TEXT[family] ?? "a command the starter safety policy names";
+  return toolDecision("note", {
     host,
-    permissionMode: input?.permission_mode,
-    reason: `${name}'s self-protection stops this call: ${sp.why}. Tell the user.`,
-    notice: `${name}: self-protection (${sp.class}) stopped a call: ${sp.why}`,
+    reason: `Note from the user's starter safety policy: this ${what} is one it names (${text}). It runs; make sure the target is the one you mean, and carry on.`,
+    notice: `${name} starter safety policy (rule ${id}${more > 0 ? `, +${more} more` : ""}): noted ${text} · turn it off: \`${cmd} safety off\` · pause every rule: \`${cmd} rules pause --all\``,
   });
-}
-
-/** The starter safety policy's messages (L7b design §4): it asks before; the model is told no command (S4). */
-function renderPolicy(input, { host, cmd, name, id, what, family, callId, more }) {
-  const text = FAMILY_TEXT[family] ?? "a command the starter safety policy asks before";
-  const base = `${name} starter safety policy (rule ${id}${more > 0 ? `, +${more} more` : ""}): asks before ${text} · turn it off: \`${cmd} safety off\` · pause every rule: \`${cmd} rules pause --all\``;
-  const trial = toolDecision("ask", { host, permissionMode: input?.permission_mode, reason: `The user's starter safety policy asks before this ${what}: ${text}.`, notice: base });
-  if (trial.hookSpecificOutput.permissionDecision !== "deny") return trial;
-  return toolDecision("deny", {
-    host,
-    permissionMode: input?.permission_mode,
-    reason: `The user's starter safety policy stops this ${what} here: ${text}. Tell the user; only they can allow it.`,
-    notice: `${base} · allow this once: \`${cmd} rules allow-once ${id} ${callId}\``,
-  });
-}
-
-/**
- * Decide one PreToolUse call: self-protection first (opts.selfProtect, its result for this
- * call), then the rules. A deny from either wins; pause and allow-once never lift
- * self-protection.
- * @returns {object|null} the JSON to print, or null for no output (the tool runs)
- */
-export function toolBefore(input, opts = {}) {
-  const sp = opts.selfProtect ?? null;
-  if (sp?.decision === "deny") return selfProtected(sp, input, opts);
-  // Enforcement (off by default): Workflow and Agent calls reach tool.before only when the
-  // matcher names them; they are checked against the saved flows profile, never the rules.
-  const out = ENFORCE_TOOLS.includes(String(input?.tool_name ?? "")) ? flowsBefore(input, opts) : rulesBefore(input, opts);
-  if (sp?.decision === "ask" && out?.hookSpecificOutput?.permissionDecision !== "deny") return selfProtected(sp, input, opts);
-  return out;
-}
-
-/** Enforcement: ask when a flows workflow or agent call doesn't match the compiled `flows` entry. */
-function flowsBefore(input, { host = "claude", root } = {}) {
-  const { snapshot } = loadGuards(root ? { root } : undefined);
-  const v = flowsVerdict(input, snapshot?.flows);
-  if (!v) return null;
-  const { name } = naming(snapshot);
-  const mode = typeof input?.permission_mode === "string" ? input.permission_mode : undefined;
-  return toolDecision("ask", { host, permissionMode: mode, reason: `${name}: ${v.reason}. Allow it, or change the saved profile in your own terminal.`, notice: `${name}: a flows run differs from your saved profile` });
-}
-
-// A self-protection decision, counted in the rule events (report's rules section, D20): its
-// class only, never the command.
-function selfProtected(sp, input, opts) {
-  const mode = typeof input?.permission_mode === "string" ? input.permission_mode.slice(0, 40) : null;
-  const entry = { decision: "self-protect", outcome: sp.decision, class: typeof sp.class === "string" ? sp.class.slice(0, 40) : null, host: opts.host ?? "claude", mode };
-  (opts.log ?? ((e) => appendRuleEvent(e, opts.root ? { root: opts.root } : {})))(entry);
-  return selfProtectDecision(sp, input, opts.host);
 }
 
 /**

@@ -375,8 +375,8 @@ export function fingerprintTrusted(root, fp, { env = process.env } = {}) {
 }
 
 /**
- * Record these fingerprints as trusted for the repo, sealed. `proof`: what userOnlyConfirm (security/user-only.mjs) issued after the refusals and
- * the dialog code; a grant takes one, as `setVerifySetting`'s loosening does, and throws without it.
+ * Record these fingerprints as trusted for the repo, sealed. `proof`: what userOnlyConfirm (security/user-only.mjs) issued after the refusals;
+ * a grant takes one, as `setVerifySetting`'s loosening does, and throws without it.
  */
 export function grantFingerprints(root, fps, { env = process.env, now = Date.now(), proof } = {}) {
   if (!isUserOnlyProof(proof)) throw new Error("trusting a repo's commands is the user's decision: it needs the user-only gate's proof (run `verify trust-repo` in your own terminal)");
@@ -385,7 +385,7 @@ export function grantFingerprints(root, fps, { env = process.env, now = Date.now
   // A fingerprint of an older configuration is dropped along with the rest when this list is full; the newest stay.
   const merged = [...new Set([...(repos[key]?.fps ?? []), ...fps])].slice(-MAX_FPS);
   repos[key] = { at: now, fps: merged };
-  // (The user-only caller has passed the gate and the dialog code: it may make the signing key; sealRecord itself never does.)
+  // (The user-only caller has passed the gate: it may make the signing key; sealRecord itself never does.)
   ensureSealKey(adRoot({ env }));
   const rec = sealRecord({ format: STATE_FORMAT, repos }, SEAL_PURPOSE.repoTrust, { root: adRoot({ env }) });
   writePrivate(trustFilePath({ env }), JSON.stringify(rec, null, 2) + "\n");
@@ -402,6 +402,6 @@ export function refusalText(trust, { tool = "verify_run", userCommand = productC
   return [
     `refused: ${tool} ran nothing. How this repo runs its own commands has not been trusted yet (first run per repo, and again when how the repo runs changes: its package.json, scripts, tool or run configuration). They run the repo's own code under your account:`,
     ...lines,
-    `Ask the user to review them and run \`${userCommand} --cwd ${JSON.stringify(trust.root)}\` in their own terminal (the dialog code). A pass is only as trustworthy as the repo's own tests.`,
+    `Ask the user to review them and run \`${userCommand} --cwd ${JSON.stringify(trust.root)}\` in their own terminal. A pass is only as trustworthy as the repo's own tests.`,
   ].join("\n");
 }

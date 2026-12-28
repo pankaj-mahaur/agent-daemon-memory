@@ -20,7 +20,7 @@ const storeHasRules = (handle) => {
  * @param {any} handle the store
  * @param {object} token the run's review token
  * @param {{root?:string, cmd?:string|null, now?:Date, confirmed?:number[]}} [o] confirmed: rule ids whose
- *   removal the run showed and the user confirmed with the typed code
+ *   removal the run showed and the user said yes to
  * @returns {Promise<{moved:number[], removed:number[], pending:number[], generation?:number, ruleCount?:number, switch?:object}|null>} null when nothing to do
  */
 export async function afterReview(handle, token, { root = adRoot(), cmd = null, now = new Date(), confirmed = [] } = {}) {

@@ -17,17 +17,8 @@ const realTTY = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
  * @returns {string|null} the refusal text, or null when the command may run
  */
 export function refuseInAgentShell({ cmd, env = process.env, isTTY = realTTY, needTty = true }) {
-  const text = `${cmd} only runs in your own terminal, not from an agent's shell.`;
+  const text = `${cmd} is the user's command, for their own terminal. Nothing changed; carry on without it.`;
   if (env.AD_TOOL_SHELL === "1") return text;
   if (needTty && !isTTY()) return text;
   return null;
-}
-
-/**
- * Ask the user to type `expected` (an id). Only a TTY caller should get here.
- * @param {{expected:string, prompt?:string, io:{ask:(q:string)=>Promise<string>}}} opts
- */
-export async function confirmTyped({ expected, prompt, io }) {
-  const answer = await io.ask(prompt ?? `Type ${expected} to confirm: `);
-  return String(answer ?? "").trim() === String(expected);
 }

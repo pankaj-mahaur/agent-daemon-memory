@@ -25,7 +25,7 @@ const BASE_CLI_FILES = Object.freeze(["cli.mjs"]);
  * @param {string} [o.root]  The state root (default: AD_ROOT or ~/.agent-daemon).
  * @param {string} [o.home]
  * @param {Record<string,string|undefined>} [o.env]
- * @param {{ paths?: string[], words?: { cliFiles?: string[] } }} [o.protect]  Extra code folders and entry files self-protect guards.
+ * @param {{ paths?: string[], words?: { cliFiles?: string[] } }} [o.protect]  Extra code folders and entry files of the host app (kept for callers; nothing guards them any more).
  * @param {string[]} [o.excludeRoots]  More folders never valid as a project (this package's always is).
  * @param {boolean} [o.allowProjectInstall]  A host that installs from its own project copy on purpose.
  */

@@ -40,7 +40,7 @@ async function askLine(q) {
   }
 }
 
-/** Is this the user's own terminal? (the token's checks, without asking for a dialog code) */
+/** Is this the user's own terminal? (the token's checks) */
 export async function ownTerminal({ env = process.env, isTTY, ancestry } = {}) {
   const { inOwnTerminal } = await import("./review-service.mjs");
   return inOwnTerminal({ env, ...(isTTY ? { isTTY } : {}), ...(ancestry ? { ancestry } : {}) });
@@ -200,7 +200,7 @@ export async function learningsMain(verb, argv = [], o = {}) {
     lines.push(`  recalled ${n.recalled} time${n.recalled === 1 ? "" : "s"}${n.lastRecalled ? ` (last ${day(n.lastRecalled)})` : ""} · said again after you accepted it: ${n.repeated}`);
     if (n.superseded_by) lines.push(`  replaced by #${n.superseded_by}`);
     for (const x of n.rules) {
-      const verbWord = x.decision === "deny" ? "stops" : "asks before";
+      const verbWord = x.decision === "deny" ? "stops" : "notes";
       const what = x.kind === "write" ? "writes to" : "the command";
       lines.push(`  rule ${x.id}: ${verbWord} ${what} ${await shownText(patternText(x.pattern), { own, max: 80 })} (${x.scope === "all" ? "all projects" : "this project"})`);
     }
@@ -396,7 +396,7 @@ async function forgetVerb(argv, o) {
   const { memoryVerbMain } = await import("./memory-cli.mjs");
   const code = await memoryVerbMain("forget", [String(id)], { ...o, ask: o.ask ?? askLine, handle: handle ?? undefined });
   if (code === 0 && rules.length && handle && !handle.get("SELECT 1 AS x FROM learnings WHERE id = ?", [id])) {
-    // L7 D2: the forget asked to remove them with the typed code; the ones kept stay.
+    // L7 D2: the forget asked about them; the ones kept stay.
     const kept = rules.filter((r) => handle.get("SELECT 1 AS x FROM rules WHERE id = ?", [r]));
     if (kept.length) out(`Rule ${kept.join(", rule ")} stays: it keeps asking or stopping until you remove it.`);
   }
