@@ -149,7 +149,7 @@ test("run: node:test fixture passes with counts; the summary is written to the s
   assert.match(r.err, /running \S+ \(1\/2\)/, "streamed progress");
   const file = path.join(env.AD_ROOT, "verify", projectSlug(dir), "last-summary.md");
   assert.ok(r.out.includes(`Summary file: ${file}`));
-  assert.equal(fs.readFileSync(file, "utf8"), r.out);
+  assert.ok(r.out.endsWith(fs.readFileSync(file, "utf8")), "the verdict lines, then the summary");
   if (process.platform !== "win32") assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   const rep = await run(["report", "--cwd", dir], env);
   assert.ok(rep.out.length > 100 && r.out.endsWith(rep.out));
