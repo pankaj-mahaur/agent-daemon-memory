@@ -169,9 +169,9 @@ export async function readiness(ctx, o = {}) {
 
     // capture
     const allowed = PROVISIONAL_ALLOW_LIST.some((e) => e.host === id);
-    if (facts?.mode === "strict") add("capture", true, "review-first, strict: every learning waits for your OK");
+    if (facts?.mode === "strict") add("capture", true, "review-first: you chose that a learning is used only after you accept it");
     else if (allowed) add("capture", true, "provisional: a correction you type applies at once, tagged, and you can undo it");
-    else add("capture", true, "review-first: a correction is saved for your review (provisional capture isn't on for this host)");
+    else add("capture", true, "a correction you type is used in this project from then on, and you can undo it");
     if (id === "codex" && itemsOf(ctx.root, "codex", "env").length) {
       const missing = codexMarkerMissing(ctx.root);
       add("marker", !missing, missing ? "the agent-shell marker (AD_TOOL_SHELL) is gone from Codex's config.toml, so review can't be told apart from the agent's own commands" : "the agent-shell marker is set", missing ? cmd("repair --host codex") : undefined);
@@ -179,8 +179,8 @@ export async function readiness(ctx, o = {}) {
 
     // counts
     if (facts) {
-      const l = `${fmt(facts.accepted)} learning${facts.accepted === 1 ? "" : "s"} in use${facts.waiting ? `, ${fmt(facts.waiting)} waiting for review` : ""}${facts.provisional ? `, ${fmt(facts.provisional)} provisional` : ""} (all projects)`;
-      add("learnings", true, l, facts.waiting ? cmd("review") : undefined);
+      const l = `${fmt(facts.accepted)} learning${facts.accepted === 1 ? "" : "s"} accepted${facts.waiting ? `, ${fmt(facts.waiting)} not reviewed${facts.mode === "strict" ? " (not in use)" : " (in use in their project)"}` : ""}${facts.provisional ? `, ${fmt(facts.provisional)} provisional` : ""} (all projects)`;
+      add("learnings", true, l, facts.waiting && facts.mode === "strict" ? cmd("review") : undefined);
       if (facts.rules !== null) {
         const learned = facts.rules - facts.policy;
         add("rules", true, `${fmt(facts.rules)} rule${facts.rules === 1 ? "" : "s"}${have("policy") ? ` (${fmt(learned)} from your learnings, ${fmt(facts.policy)} from the starter policy)` : ""}`);

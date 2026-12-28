@@ -8,7 +8,7 @@
 //   - `.gitattributes` is refused to run agents (it picks filters).
 //   - the closed list in CONFIG_NAMES (`.gitmodules`, `.githooks`, `.husky`, lefthook and pre-commit
 //     configs, `.envrc`, `.config/git/hooks`) changes what git, a hook runner or the shell executes:
-//     Apply writes them only when the user confirmed exactly that list.
+//     Apply and in-place runs leave them out and list them.
 //   - a link (mode 120000) whose target is absolute or leaves the tree.
 
 import path from "node:path";
@@ -61,7 +61,7 @@ const CONFIG_NAMES = new Map([
 /** `.config/git/hooks`: a hooks folder git reads from the XDG config path. */
 const hasXdgHooks = (segs) => segs.some((s, i) => fold(s) === ".config" && fold(segs[i + 1] ?? "") === "git" && fold(segs[i + 2] ?? "") === "hooks");
 
-/** Paths that change what git, a hook runner or the shell runs: written by Apply only on the user's confirmation. → the reason or null */
+/** Paths that change what git, a hook runner or the shell runs: never written by Apply or an in-place run, only listed. → the reason or null */
 export function configPathReason(rel) {
   const segs = segments(rel);
   for (const seg of segs) {

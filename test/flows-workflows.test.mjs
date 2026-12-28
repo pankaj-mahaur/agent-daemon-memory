@@ -239,19 +239,23 @@ test("S-FB: the old `roots` shape fails loudly, naming the missing step, and no 
   for (const [name, args] of Object.entries(ARGS)) {
     const { roots: _r, root: _a, meta: _b, base: _c, ...rest } = { ...args, roots: { user: "/tmp/repo" } };
     const { error, calls } = await run(name, rest);
-    assert.match(error?.message ?? "", /no run root \(args\.root\).*snapshot and workspace step.*user's yes/, name);
+    assert.match(error?.message ?? "", /no run root \(args\.root\).*snapshot and workspace step/, name);
     assert.equal(calls.length, 0, `${name}: nothing was started`);
     const noBase = await run(name, { ...args, base: undefined });
     assert.match(noBase.error?.message ?? "", /no base snapshot \(args\.base\)/, name);
   }
 });
 
-test("S-FB: every preset says what to do headless: the workspace step needs a yes; without one, stop and do not call the workflow", () => {
+test("S-FB: every preset makes its own setup, headless too: the exact commands, no yes, and no workflow without them", () => {
   for (const name of Object.keys(ARGS)) {
     const t = skillOf(name);
-    assert.match(t, /needs the user's yes/, name);
-    assert.match(t, /headless `-p` run/, name);
-    assert.match(t, /do not call the workflow: say which approval is missing and stop/, name);
+    const preset = name.replace(/-run$/, "");
+    assert.ok(t.includes(`state init --project "\${CLAUDE_PROJECT_DIR}" --session "\${CLAUDE_SESSION_ID}" --preset ${preset}\``), name);
+    for (const verb of ["base --run <run-id> --sha <BASE>", "pointer --run <run-id>", "canary --run <run-id>", "end --run <run-id>"]) assert.ok(t.includes(`flows.mjs" state ${verb}`), `${name}: ${verb}`);
+    assert.match(t, /Make the setup yourself, without asking/, name);
+    assert.match(t, /never start the workflow without `root`, `meta` and `base`/, name);
+    assert.match(t, /Ask nothing and wait for nothing, in a headless run too/, name);
+    assert.doesNotMatch(t, /needs the user's yes|which approval is missing/, name);
     assert.match(t, /never with Skill/, name);
   }
 });

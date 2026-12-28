@@ -10,8 +10,8 @@ computer, in one SQLite file, with no account.
 ```sh
 npx agent-daemon-memory install         # finds your agents, shows what it changes, asks first
 npx agent-daemon-memory mistakes        # the corrections you keep typing (read-only, offline)
-npx agent-daemon-memory mistakes --save # puts them up for review; nothing is used yet
-npx agent-daemon-memory review          # accept in your own terminal
+npx agent-daemon-memory mistakes --save # saves them as notes this project uses
+npx agent-daemon-memory review          # optional: look through what was saved
 ```
 
 A correction you accept that names a command or a file can become your first
@@ -25,17 +25,15 @@ Restart your agents after install. Details: [install](install.md),
 1. **Capture.** A correction you give ("no, we use pnpm here") is captured by
    ad's hooks where the host has them, or recorded by the agent through the
    memory tools where it doesn't.
-2. **Review.**
-   - Every note waits for your review before it is used: what ad's hooks
-     capture from your prompts, what a session-close digest finds, and what an
-     agent records through the memory tools. A hook can't prove that you typed
-     a prompt (scheduled prompts, background reports and other agents arrive
-     the same way), so nothing is accepted on its word.
-   - You accept in your own terminal: `npx agent-daemon-memory review` (or
-     `ad review`) opens a checklist where `a`, `enter`, `y` accepts the new
-     notes from your prompts on the page. Without a terminal it only lists;
-     inside an agent's shell it refuses. Keys, forget and restore: [capture, review and forget](review.md). Until then the agent sees a note only when it
-     searches, marked unreviewed, and it is never shown at session start.
+2. **Use, with no approval step.**
+   - A note is used in its own project from the next session on: your typed words as
+     they are, a note an agent wrote tagged `unreviewed`. A hook can't prove that you
+     typed a prompt, so nothing becomes a rule, leaves its project or is exported on
+     its word.
+   - Text aimed at the agent, and anything that looks like a secret, is held back.
+   - Review is optional: `npx agent-daemon-memory review` (or `ad review`), in your own
+     terminal, is a checklist to clean up and to accept what you want to keep. Keys,
+     forget and restore: [capture, review and forget](review.md).
    - Notes from one project are never served in another unless you accept
      them as cross-project.
 3. **Recall.** At session start, with each prompt, or when the agent searches,
@@ -64,9 +62,9 @@ Restart your agents after install. Details: [install](install.md),
 | [acceptance kits](acceptance-kits.md) | Checklists and a script for recording that memory works live, one kit per host and surface |
 | [hosts and plugins](hosts.md) | Each host's plugin route, and when to use the installer instead |
 | [packs](packs.md) | The `packs` command, the switches, and the short block the packs add at session start |
-| [plan](plan.md) | A written plan before a big change: the record, lint, approving it with one typed line, what the agent cannot do |
-| [handoff](handoff.md) | The handoff pack: the record, the line at session start, `handoff_get` and the notes you approve |
-| [project map](project-map.md) | A short architecture guide for your agent (`docs/architecture.md`): sections tied to files, adopting an existing doc, accepting a version, what the agent sees |
+| [plan](plan.md) | A written plan before a big change: the record, lint, review rounds, plans of older versions |
+| [handoff](handoff.md) | The handoff pack: the record, the line at session start, `handoff_get` and the agent's notes |
+| [project map](project-map.md) | A short architecture guide for your agent (`docs/architecture.md`): sections tied to files, adopting an existing doc, stale sections, what the agent sees |
 | [capture, review and forget](review.md) | What a correction becomes, the review checklist, forget and restore, review mode |
 | [your learnings](learnings.md) | `learnings list`, `show`, `edit`, `forget`, `export`, `import` |
 | [recall](recall.md) | What your agents get back: the session brief, prompt-time learnings, `/recall`, turning it off, other memory on the machine |

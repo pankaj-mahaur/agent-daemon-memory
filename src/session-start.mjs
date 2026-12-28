@@ -11,7 +11,7 @@ import { buildUserRepresentation, representationToMarkdown } from "./memory/epis
 import { hookProjectKeys } from "./memory/scope.mjs";
 import { drainJournal } from "./hooks/journal-drain.mjs";
 import { profileNeutralizer, safeNoteText } from "./memory/render-safe.mjs";
-import { PRODUCT, command as pinned } from "./product.mjs";
+import { PRODUCT } from "./product.mjs";
 import { UNTRUSTED_LINE, estimateTokens, BRIEF_BUDGET } from "./memory/recall-render.mjs";
 import { SESSION_START_TAIL, TAIL_HOOK_MAX_MS } from "./hooks/step-table.mjs";
 
@@ -20,7 +20,7 @@ const PRODUCT_BUDGET = BRIEF_BUDGET;
 
 /**
  * @param {{ cwd: string, outputJson?: boolean, verbose?: boolean, sessionId?: string, source?: string|null,
- *           systemMessage?: string, host?: string|null, recall?: boolean, review?: string|null,
+ *           systemMessage?: string, host?: string|null, recall?: boolean,
  *           now?: number, spawnContextJob?: Function, verifyEngine?: boolean, tail?: {name: string, run: Function}[],
  *           packLines?: {pack: string, item: object}[] }} opts
  *   verifyEngine: whether the verify engine ships (default: detected; tests set it)
@@ -45,15 +45,13 @@ export async function runSessionStart(opts) {
       const parts = [];
       if (a.memoryProjectAppended) parts.push(`${a.memoryProjectAppended} → activeContext.md`);
       if (a.memoryGlobalAppended)  parts.push(`${a.memoryGlobalAppended} → ~/.agent-daemon/user.md`);
-      if (a.proposalsQueued)       parts.push(`${a.proposalsQueued} queued for review`);
       const detail = parts.length > 0 ? parts.join(", ") : "episodic only";
       sections.push([
         `<!-- continuous-extraction drain -->`,
         `## Carried over from prior session(s)`,
         ``,
-        `${drain.drained} learning(s) captured by UserPromptSubmit hooks were applied: ${detail}.`,
-        a.proposalsQueued ? `Some wait for your review: ${pinned("review")}.` : null
-      ].filter((l) => l !== null).join("\n"));
+        `${drain.drained} learning(s) captured by UserPromptSubmit hooks were applied: ${detail}.`
+      ].join("\n"));
     }
   } catch { /* fail-safe — never block session-start */ }
 
@@ -91,7 +89,6 @@ export async function runSessionStart(opts) {
         cwd: opts.cwd,
         keys: memKeys,
         product: PRODUCT.displayName,
-        review: opts.review ?? null,
         budget: PRODUCT_BUDGET - 120,
         now: opts.now ?? Date.now(),
         ...(opts.spawnContextJob !== undefined ? { spawn: opts.spawnContextJob } : {}),

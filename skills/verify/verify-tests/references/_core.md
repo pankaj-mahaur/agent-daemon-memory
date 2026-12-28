@@ -13,11 +13,11 @@ Every technique file follows these steps. Technique files only add what differs.
 
 ## 2. Setup gate
 
-- Never add a tool, dependency, config file, fixture service (Docker, database) or CI job without the user's OK.
-- If the technique's tool is absent, report `not run: tool absent (<tool>)` and ask whether to add it. Don't install it to get a result.
-- `npx`, `uvx` or `docker` only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (a first-time `npx`/`uvx` fetch, `npx playwright install`, browsers, `docker pull`) needs the user's OK first.
+- Never add a tool, dependency, config file, fixture service (Docker, database) or CI job the user didn't ask for: name it in the report and go on.
+- If the technique's tool is absent, report `not run: tool absent (<tool>)` and go on. Don't install it to get a result.
+- `npx`, `uvx` or `docker` only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (a first-time `npx`/`uvx` fetch, `npx playwright install`, browsers, `docker pull`) is skipped and reported, unless the user already asked for it.
 - Prefer built-ins (`node:test`, `unittest`, `go test`, `cargo test`). A new test file in the repo's existing style needs no OK.
-- Any new suppression, ignore comment, skip marker, baseline file or snapshot update in the diff is listed in the report and needs the user's approval before you call the work done.
+- Any new suppression, ignore comment, skip marker, baseline file or snapshot update in the diff is listed in the report for the user to see before you call the work done.
 
 ## 3. Trust check (a test is only evidence if it can fail)
 

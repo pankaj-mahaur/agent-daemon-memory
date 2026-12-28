@@ -317,14 +317,14 @@ test("--purge-data on flows' run data takes --force while ad shares the folder, 
   const flows = seedRunData(t);
   fs.mkdirSync(path.join(t.env.AD_ROOT, "engine"), { recursive: true }); // ad itself uses this folder
   t.clear();
-  t.answers.push("delete flows data");
+  t.answers.push("y");
   await uninstall({ ctx: t.ctx, hosts: ["claude-code"], purgeData: true, yes: true });
   assert.match(t.text(), /Flows run data kept: ad itself uses the same folder/);
   assert.ok(fs.existsSync(path.join(flows, "runs")));
-  assert.deepEqual(t.answers, ["delete flows data"], "no question was asked");
+  assert.deepEqual(t.answers, ["y"], "no question was asked");
   t.clear();
   t.answers.length = 0;
-  t.answers.push("delete my memory", "delete flows data");
+  t.answers.push("y", "y");
   await uninstall({ ctx: t.ctx, hosts: ["claude-code"], purgeData: true, force: true, yes: true });
   assert.ok(t.questions.some((q) => /not narrowed by --host/.test(q)), t.questions.join("|"));
   assert.ok(!fs.existsSync(path.join(flows, "runs")), t.text() + t.questions.join("|"));

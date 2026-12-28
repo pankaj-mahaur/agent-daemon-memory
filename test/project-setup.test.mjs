@@ -320,9 +320,9 @@ test("each line is on only when its feature is there", () => {
   // A verify-change skill in the host's own skills folder, then the plan skill too.
   write(f, { "skills/verify-change/SKILL.md": "x\n", "skills/plan-change/SKILL.md": "x\n" }, f.env.CLAUDE_CONFIG_DIR);
   assert.deepEqual(ids(), ["search", "correct", "handoff", "plan", "verify", "wrap-up", "owner"]);
-  writeSealedPackSettings(f.root, { "plan.gate": "off", "handoff.draft": "off", "handoff.inject": "off" });
+  writeSealedPackSettings(f.root, { "handoff.draft": "off", "handoff.inject": "off" });
   f.env.AD_WRAPUP = "off";
-  assert.deepEqual(ids(), ["search", "correct", "verify", "owner"]);
+  assert.deepEqual(ids(), ["search", "correct", "plan", "verify", "owner"]);
   writeSealedPackSettings(f.root, { "packs.enabled": "off" });
   assert.deepEqual(ids(), ["search", "correct", "verify", "owner"]);
   assert.ok(plan(f).leftOut.some((l) => l.id === "handoff" && /packs are off/.test(l.why)));
@@ -336,9 +336,11 @@ test("the installed plugin's own skills count when the command runs through npx"
   assert.ok(plan(f).ids.includes("verify"));
 });
 
-test("the map line needs an accepted map", () => {
+test("the map line needs a project map, and nothing else", () => {
   const f = fixture();
-  assert.ok(plan(f).leftOut.some((l) => l.id === "map" && /no accepted project map/.test(l.why)));
+  assert.ok(plan(f).leftOut.some((l) => l.id === "map" && /no project map/.test(l.why)));
+  write(f, { "docs/architecture.md": "# A\n\n<!-- map:section id=modules anchors=src/ -->\n## Modules\n\ntext\n" });
+  assert.ok(plan(f).ids.includes("map"));
 });
 
 test("no project text reaches the output, and the block holds none", async () => {
@@ -392,9 +394,9 @@ test("the apply line is pinned to this version, and the setup step is offered on
   assert.match(plain, /^setup: +Optional/m);
 });
 
-test("apply refuses in a read-only or plan-only work mode", async () => {
+test("a work mode does not hold the apply back: it is a user's command, and a mode is guidance", async () => {
   const { dirOf, fileOf } = await import("../src/work-mode-core.mjs");
-  for (const mode of ["read-only", "plan-only"]) {
+  for (const mode of ["read-only", "plan-only", "part-by-part"]) {
     const f = fixture();
     f.env.CLAUDE_CODE_SESSION_ID = "setup-session";
     fs.mkdirSync(dirOf(f.root), { recursive: true });
@@ -402,9 +404,8 @@ test("apply refuses in a read-only or plan-only work mode", async () => {
     const p = await run(f, ["project-setup"]);
     const expect = /--expect ([0-9a-f]+)/.exec(p.out)[1];
     const a = await run(f, ["project-apply", "--expect", expect]);
-    assert.equal(a.code, 1);
-    assert.match(a.err, new RegExp(mode));
-    assert.equal(exists(f, "CLAUDE.md"), false);
+    assert.equal(a.code, 0, a.err);
+    assert.equal(exists(f, "CLAUDE.md"), true);
   }
 });
 

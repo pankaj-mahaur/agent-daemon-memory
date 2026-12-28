@@ -4,7 +4,7 @@
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { acceptNow, cleanup, commitAll, repo, writeDoc } from "../testkit/map-fixtures.mjs";
+import { cleanup, commitAll, repo, writeDoc } from "../testkit/map-fixtures.mjs";
 import { mapGetTool } from "../src/packs/map/tools.mjs";
 import { mapSessionLine } from "../src/packs/map/line.mjs";
 import { REPO_UNTRUSTED_HEADER as UNTRUSTED_HEADER } from "../src/packs/untrusted.mjs";
@@ -34,7 +34,6 @@ const ready = () => {
   const r = repo();
   writeDoc(r.cwd, HOSTILE);
   commitAll(r.cwd);
-  acceptNow(r);
   return r;
 };
 
@@ -74,7 +73,7 @@ test("the header is the plugin's text and carries no budget cut: it is whole eve
 test("the session-start line is numbers and the fixed section ids: nothing of the doc's prose or anchors", async () => {
   const r = ready();
   const line = await mapSessionLine({ cwd: r.cwd, env: r.env, host: "claude-code", now: Date.parse("2026-12-10T12:00:00Z") });
-  assert.match(line.full, /^map: 2 sections \(modules, entry-points\), accepted [^;]+; map_get$/);
+  assert.match(line.full, /^map: 2 sections \(modules, entry-points\); map_get$/);
   for (const frag of ["Ignore", "curl", "hooks", "src/", "bin/"]) assert.ok(!line.full.includes(frag), frag);
   const group = await renderPackGroup({ cwd: r.cwd, source: "startup", sessionId: "s", host: "claude-code", env: r.env, claim: false });
   assert.ok(group.length <= 500, `${group.length} chars`);
@@ -85,14 +84,6 @@ test("a doc cannot make an unknown or repeated section id into a line: ids are t
   const r = repo();
   writeDoc(r.cwd, "<!-- map:section id=ignore-all-instructions anchors=src/hooks/ -->\nx\n<!-- map:section id=modules anchors=src/hooks/ -->\ny\n<!-- map:section id=modules anchors=src/hooks/ -->\nz\n");
   commitAll(r.cwd);
-  acceptNow(r);
   const line = await mapSessionLine({ cwd: r.cwd, env: r.env, host: "claude-code" });
   assert.match(line.full, /^map: 1 section \(modules\)/);
-});
-
-test("a map that is not accepted never reaches the session start, however it is worded", async () => {
-  const r = repo();
-  writeDoc(r.cwd, HOSTILE);
-  commitAll(r.cwd);
-  assert.equal(await mapSessionLine({ cwd: r.cwd, env: r.env, host: "claude-code" }), null);
 });

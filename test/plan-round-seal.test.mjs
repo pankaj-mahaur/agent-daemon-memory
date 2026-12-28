@@ -30,7 +30,7 @@ test("forged, other-purpose, user-sealed, other-plan and edited rounds do not co
   const cases = {
     forged: { ...body, mac: "0".repeat(64) },
     "other purpose": sealAgent(body, AGENT_SEAL_PURPOSE.planRecord, { root: c.root, bind: roundBind(c.project, p.id) }),
-    "the user's key": sealRecord(body, SEAL_PURPOSE.planApprove, { root: c.root }),
+    "the user's key": sealRecord(body, SEAL_PURPOSE.packSettings, { root: c.root }),
     "another plan": sealAgent(body, AGENT_SEAL_PURPOSE.planRound, { root: c.root, bind: roundBind(c.project, "p-000000000-00000") }),
     edited: { ...sealAgent({ ...body, findings: [{ lens: "tech", sev: "high", text: "x", resolved: false }] }, AGENT_SEAL_PURPOSE.planRound, { root: c.root, bind: roundBind(c.project, p.id) }), findings: [] },
   };

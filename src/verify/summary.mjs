@@ -53,7 +53,7 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
       for (const r of results) {
         const extra = [countsOf(r), r.exitCode != null ? `exit ${r.exitCode}` : null, r.durationMs ? secs(r.durationMs) : null, r.reason].filter(Boolean).join(", ");
         L.push(`- ${r.status.toUpperCase()} ${r.title ?? r.id}${where(r.stack)}${extra ? ` — ${extra}` : ""}`);
-        if (r.setup) L.push(`  - to set up (needs your OK): ${r.setup}`);
+        if (r.setup) L.push(`  - to set up: ${r.setup}`);
       }
     } else {
       L.push("## Plan");

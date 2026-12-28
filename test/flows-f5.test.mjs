@@ -199,14 +199,14 @@ test("no write without review: refused from the agent's shell and without a term
   const dst = path.join(HOME, ".claude", "skills", "beta-v2");
 
   // the agent's own shell: the guard refuses, before anything is shown as accepted
-  let r = reviewIO(["a", "accept"]);
+  let r = reviewIO(["a", "y"]);
   assert.equal(await runInteractiveReview({ cwd: work, io: r.io, out: r.out, isTTY: () => true, env: { AD_TOOL_SHELL: "1" }, accept: file }), 2);
   assert.equal(fs.existsSync(dst), false);
-  r = reviewIO(["a", "accept"]);
+  r = reviewIO(["a", "y"]);
   assert.equal(await runInteractiveReview({ cwd: work, io: r.io, out: r.out, isTTY: () => true, env: { AD_TOOL_SHELL: "1" }, proposals: true }), 2);
   assert.equal(fs.existsSync(dst), false);
   // no terminal: listing only
-  r = reviewIO(["a", "accept"]);
+  r = reviewIO(["a", "y"]);
   assert.equal(await runInteractiveReview({ cwd: work, io: r.io, out: r.out, isTTY: () => false, env: {}, proposals: true }), 0);
   assert.equal(fs.existsSync(dst), false);
   // a terminal, but the user doesn't type accept

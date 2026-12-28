@@ -52,8 +52,8 @@ async function review(answer, { ancestry = TERMINAL, typed = null, before = null
     cwd: dir, handle, keys: [ep.projectSlug(dir)], env: {}, isTTY: () => true,
     ancestry,
     out: (l) => out.push(String(l)), proposals: true, onSkillProposal,
-    // The package's own per-proposal question: "Type accept to confirm" (typed: what the user types).
-    io: { ask: async (q) => { const m = /Type (\w+) to confirm/.exec(q); return m ? (typed ?? m[1]) : "s"; } },
+    // The package's own per-proposal question: "Accept this skill proposal? (y/N)" (typed: what the user types).
+    io: { ask: async (q) => { return /this skill proposal.*\(y\/N\)/.test(q) ? (typed ?? "y") : "s"; } },
   });
   const appliedDir = path.join(dir, ".agent-daemon", "applied");
   return { code, file, text: out.join("\n"), applied, appliedFiles: fs.existsSync(appliedDir) && fs.statSync(appliedDir).isDirectory() ? fs.readdirSync(appliedDir) : [] };

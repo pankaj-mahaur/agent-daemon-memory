@@ -6,8 +6,7 @@
 //
 // The plan picks the folder and the file, detects what is installed, renders the block from the fixed
 // lines (project-block.mjs) and prints the apply line. apply recomputes the plan and writes only when
-// its hash is the one that was shown, byte for byte around the block, and never in a read-only or
-// plan-only work mode. Nothing read from a project reaches the block, and the output holds none of its
+// its hash is the one that was shown, byte for byte around the block. Nothing read from a project reaches the block, and the output holds none of its
 // text: detectors answer yes or no, file names and link targets come from a fixed list, and every
 // reason is one of our own sentences. The folder's path, which a project can choose, is printed with
 // control, separator and bidi characters escaped, so it stays on its own row.
@@ -28,7 +27,6 @@ import { neverValid } from "../memory/scope.mjs";
 import { scanManaged } from "../memory/managed-blocks.mjs";
 import { openContext } from "../wrapup/instr.mjs";
 import { effectiveMode } from "../wrapup/config.mjs";
-import { modeRecordState, readSessionMode } from "../work-mode-core.mjs";
 import { packSettingsView } from "./settings.mjs";
 import { mapStatus } from "./map/status.mjs";
 import { LINE_IDS, addBlock, eolOf, findBlocks, judgeBlock, readBlock, removeBlock, renderBlock, replaceBlock } from "./project-block.mjs";
@@ -227,8 +225,8 @@ function detect(dir, { env, home, host }) {
   // Each returns null when the line is on, else why it is left out.
   const why = {
     handoff: () => (!packs ? "packs are off" : view["handoff.draft"] === "off" && view["handoff.inject"] === "off" ? "handoff is off" : null),
-    map: () => (!packs ? "packs are off" : mapStatus({ cwd: dir, env, root: adRoot({ env }) }).state === "accepted" ? null : "no accepted project map"),
-    plan: () => (!packs ? "packs are off" : view["plan.gate"] === "off" ? "the plan gate is off" : skill("plan-change")),
+    map: () => (!packs ? "packs are off" : mapStatus({ cwd: dir, env, root: adRoot({ env }) }).isMap ? null : "no project map"),
+    plan: () => (!packs ? "packs are off" : skill("plan-change")),
     catalog: () => (!packs ? "packs are off" : skill("catalog-guide")),
     "catalog-own": () => (!packs ? "packs are off" : skill("catalog-guide")),
     verify: () => skill("verify-change"),
@@ -435,11 +433,6 @@ export async function applyProjectSetup(options, expect) {
   if (p.refused) return no(`nothing was written: ${p.refused}`);
   if (p.next === null) return no(`nothing was written: there is nothing to change (state: ${p.state})`);
   if (p.expect !== expect) return no("nothing was written: the file or what is installed changed since the plan. Run project-setup again");
-  const root = adRoot({ env });
-  const session = env.CLAUDE_CODE_SESSION_ID || null;
-  if (session && modeRecordState(session, { root }) === "corrupt") return no("nothing was written: this session's work mode can't be read, so it counts as read-only");
-  const held = readSessionMode(options.cwd ?? process.cwd(), { root, session }).modes.find((m) => m === "read-only" || m === "plan-only");
-  if (held) return no(`nothing was written: work mode ${held} is on for this session`);
   try {
     fs.mkdirSync(path.dirname(p.file.real), { recursive: true });
     await writeFileAtomic(p.file.real, p.next);

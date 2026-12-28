@@ -12,7 +12,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { realOf, guardMain, postMain, pointerFile, canaryName, decide, checkPointer, recordHostVersion, hostFile } from "../src/flows/guard.mjs";
+import { clearBrokenPointer, realOf, guardMain, postMain, pointerFile, canaryName, decide, checkPointer, recordHostVersion, hostFile } from "../src/flows/guard.mjs";
 import { screenBash, tokenize } from "../src/flows/bash-screen.mjs";
 import { snapshotLines, runDiffLine, integrateLines } from "../src/flows/templates.mjs";
 
@@ -204,11 +204,32 @@ test("inside a run: the main thread is not screened with its own workspace, but 
   assert.ok(denied(await run(main, pointer({ workspace: "main-thread" }))));
 });
 
-test("inside a run: an unreadable pointer or an internal error denies", async () => {
+test("a damaged pointer clears itself: the session goes on, and a run's own agent is told once that its run is over", async () => {
+  const main = payload("Bash", { command: "npm test" });
+  delete main.agent_id;
+  delete main.agent_type;
+  const raw = (p) => guardMain(JSON.stringify(p), { root: ROOT });
+  for (const bad of ["{not json", "", JSON.stringify({ ...pointer(), writeRoots: "oops" }), JSON.stringify({ ...pointer(), v: 7 })]) {
+    fs.writeFileSync(pointerFile(ROOT, "s-1"), bad);
+    assert.equal(await raw(main), "", "the main thread is never stopped by it");
+    assert.equal(fs.existsSync(pointerFile(ROOT, "s-1")), false, "and it is gone");
+    fs.writeFileSync(pointerFile(ROOT, "s-1"), bad);
+    const out = await raw(payload("Bash", { command: `git -C "${W}" status` }));
+    assert.ok(denied(out));
+    assert.match(out, /has been cleared, so the run is over/);
+    assert.equal(fs.existsSync(pointerFile(ROOT, "s-1")), false);
+    assert.equal(await raw(main), "");
+  }
+  // another plugin's agent is not a run agent
   fs.writeFileSync(pointerFile(ROOT, "s-1"), "{not json");
-  assert.ok(denied(await run(payload("Bash", { command: `git -C "${W}" status` }))));
-  setPointer({ ...pointer(), writeRoots: "oops" });
-  assert.ok(denied(await guardMain(JSON.stringify(payload("Bash", { command: "ls" })), { root: ROOT })));
+  assert.equal(await raw({ ...payload("Bash", { command: "ls" }), agent_type: "Explore" }), "");
+  // a good pointer is never cleared
+  setPointer();
+  assert.equal(clearBrokenPointer(ROOT, "s-1"), false);
+  assert.ok(fs.existsSync(pointerFile(ROOT, "s-1")));
+});
+
+test("inside a run: an internal error denies", async () => {
   // the guard's log folder vanished: logging fails → deny, not allow
   setPointer(pointer({ runDir: path.join(tmp, "gone", "x") }));
   assert.ok(denied(await run(payload("Write", { file_path: path.join(W, "ok.txt"), content: "x" }))));

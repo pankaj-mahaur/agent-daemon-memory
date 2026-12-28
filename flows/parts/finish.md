@@ -1,6 +1,9 @@
-### Evidence, retro, run table, end dialog
+### Evidence, retro, run table, Apply
 
 1. **Evidence gate.** No "done" without the checks' commands, exit codes and the failing lines against the baseline.
-2. **Retro.** One line: "corrections you typed this run: N, saved for review", plus at most one lesson, only when it matches a correction the user has made more than once. No ready-to-type remember lines.
+2. **Retro.** One line: "corrections you typed this run: N, saved to memory", plus at most one lesson, only when it matches a correction the user has made more than once. No ready-to-type remember lines.
 3. **Run table.** Step, role, tier, model and effort requested and used, round, tokens and time where reported, learnings and rules applied, the run id. Flag any model used above your session's.
-4. **End dialog** (host dialog), after the leak check: **Apply now** (skip my changed files, the default, or merge them), **Show diff first**, or **Not now** (the result stays unapplied; `/{{f}}:apply <run-id>` applies it later). After Apply, ask about clean-up of the run's worktrees and scratch files. Undo points stay until the user removes them.
+4. **End the run.** `{{state-cmd}} end --run <run-id> --end0 <SHA> --end-last <SHA> --checks <pass|fail>`, with the SHAs of `end-0` and the last `end-N`. `pass` means all of: the checks ran with no new failure against the baseline, no confirmed critical or high finding is open, and the verify engine, when it ran, said `pass`. Anything else is `fail`. List what its leak check names.
+5. **Apply, without asking.** After `--checks pass`, run `{{apply-cmd}} <run-id>`. It takes an undo point, then writes file by file; it skips files the user changed since the snapshot and leaves out files that set what git, a hook runner or the shell runs. After `fail` apply nothing: the result stays in the workspace, and `/{{f}}:apply <run-id>` takes it anyway.
+6. **Clean-up.** When Apply wrote everything, remove the run's worktrees: `git -C "<project folder>" worktree remove --force "<workspace>"`. When something was skipped, left out or not applied, keep the workspace and name it. Undo points always stay.
+7. **Final summary**, short: what changed; the checks and their result; files skipped or left out, and why; the choices and assumptions you made; what was not done (a commit, a push, a check that couldn't run); how to take it back (`/{{f}}:undo <run-id>`). Then stop: no closing question.

@@ -15,8 +15,7 @@
 // Memory proposals (P5.2) change what reaches sessions, so accepting them is
 // the user's alone (D49): every accept path — the interactive loop, --accept
 // <file>, --accept-all, --global — refuses inside an agent's tool shell
-// (AD_TOOL_SHELL) and without a terminal, then asks the user to type "accept"
-// (or the count, for a batch). There is no --yes and no environment override.
+// (AD_TOOL_SHELL) and without a terminal, then asks one plain y/N (--yes answers it).
 //   memory-add      accept → the pending note becomes active and joins project memory
 //   memory-promote  accept → the note becomes a cross-project note
 //   --global        3.0's automatic global notes, grouped by the project they came
@@ -36,6 +35,7 @@ import os from "node:os";
 import { editorCommand, editorInvocation } from "./safe-spawn.mjs";
 import { stdin as input, stdout as output } from "node:process";
 import { agentShell, seam } from "./memory/gate-env.mjs";
+import { yesNo } from "./security/user-only.mjs";
 import { globalProposedDir, projectDataDir } from "./memory/project-dir.mjs";
 import { readProposalMeta, appendToMemory } from "./digest/proposals.mjs";
 import { memoryDestination, readMemoryFile, replaceMemoryFile } from "./memory/memory-file.mjs";
@@ -52,8 +52,7 @@ const DIVIDER = "─".repeat(72);
 
 export const GUARD_TEXTS = Object.freeze({
   toolShell: "ad review: accepting notes is the user's, and this is the agent's own shell. Nothing changed; carry on without it.",
-  noTty: "ad review: accepting notes needs an interactive terminal.",
-  yes: "ad review: there is no --yes: accepting notes always asks you to type the confirmation.",
+  noTty: "ad review: accepting notes is the user's, in their own interactive terminal. Nothing changed; carry on without it.",
 });
 
 const realTTY = () => Boolean(input.isTTY && output.isTTY);
@@ -303,10 +302,7 @@ export async function runInteractiveReview(opts) {
   const env = opts.env ?? process.env;
   const isTTY = opts.isTTY ?? realTTY;
   const accepting = Boolean(opts.accept || opts.acceptAll || opts.global);
-  if (opts.yes) {
-    out(GUARD_TEXTS.yes);
-    return 2;
-  }
+  const yes = opts.yes === true;
   const store = async () => {
     const handle = opts.handle ?? (await (await import("./memory/episodic.mjs")).db());
     const keys = opts.keys ?? (await (await import("./memory/scope.mjs")).hookProjectKeys(opts.cwd));
@@ -324,7 +320,7 @@ export async function runInteractiveReview(opts) {
       }
       token = g.token;
     }
-    if (opts.global) return await reviewGlobal({ ...(await store()), question, out, token });
+    if (opts.global) return await reviewGlobal({ ...(await store()), question, yes, out, token });
     // The session-end loop's queue (src/wrapup/review.mjs): one queue, here. --wrapup (or --kind, undo,
     // restore) reviews only it; a plain review shows it after the checklist.
     const wrapup = async () => {
@@ -336,7 +332,7 @@ export async function runInteractiveReview(opts) {
         gate: async () => (token ? { token } : gate({ env, isTTY, ancestry: opts.ancestry })),
         isTTY: Boolean(isTTY()),
         command: opts.command ?? ((v) => `ad ${v}`),
-        opts: { list: opts.list, kind: opts.kind, acceptAll: opts.acceptAll, undo: opts.undo, restore: opts.restore },
+        opts: { list: opts.list, kind: opts.kind, acceptAll: opts.acceptAll, undo: opts.undo, restore: opts.restore, yes },
         editText: opts.editText ?? editInEditor,
         env,
       });
@@ -356,6 +352,7 @@ export async function runInteractiveReview(opts) {
         list: opts.list,
         plain: opts.plain,
         acceptAll: opts.acceptAll,
+        yes,
         withAgent: opts.withAgent,
         command: opts.command,
         stdin: opts.stdin,
@@ -417,10 +414,8 @@ export async function runInteractiveReview(opts) {
   }
 }
 
-async function confirm(question, expected) {
-  const answer = await question(`Type ${expected} to confirm: `);
-  return String(answer ?? "").trim() === String(expected);
-}
+/** One plain y/N; --yes answers it. */
+const confirm = (ask, question, yes = false) => yesNo({ question, yes, ask });
 
 async function acceptByFlag({ entries, opts, handle, keys, question, out, token }) {
   if (!handle) {
@@ -448,9 +443,8 @@ async function acceptByFlag({ entries, opts, handle, keys, question, out, token 
     if (!refused) out(opts.accept ? `ad review: no memory proposal named ${path.basename(String(opts.accept))}.` : "No memory proposals to accept.");
     return 1;
   }
-  out(memory.length === 1 ? "Accept this note?" : `Accept these ${memory.length} notes?`);
   for (const m of memory) out(`  ${m.line}`);
-  if (!(await confirm(question, memory.length === 1 ? "accept" : String(memory.length)))) {
+  if (!(await confirm(question, memory.length === 1 ? "Accept this note?" : `Accept these ${memory.length} notes?`, opts.yes))) {
     out("Not confirmed: nothing changed.");
     return 1;
   }
@@ -464,7 +458,7 @@ async function acceptByFlag({ entries, opts, handle, keys, question, out, token 
   return failed ? 1 : 0;
 }
 
-async function reviewGlobal({ handle, question, out, token }) {
+async function reviewGlobal({ handle, question, yes, out, token }) {
   if (!handle) {
     out("ad review: the memory store is unavailable (run ad doctor).");
     return 1;
@@ -492,7 +486,7 @@ async function reviewGlobal({ handle, question, out, token }) {
         break;
       }
       if (a === "a" || a === "accept") {
-        if (await confirm(question, "accept")) {
+        if (await confirm(question, "  Use it in every project?", yes)) {
           decideGlobal(handle, r, true, new Date(), token);
           out("  ✓ applies in every project");
         } else out("  · not confirmed");
@@ -548,8 +542,7 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
       }
       // The host decided inline. The package still asks the user, here, about this one proposal
       // (a token alone proves the terminal, not that the user saw it), then takes the token.
-      out(`  ${said.decision === "accept" ? "Accept" : "Reject"} this skill proposal${said.note ? ` (${oneLine(said.note)})` : ""}?`);
-      if (!(await confirm(question, said.decision))) {
+      if (!(await confirm(question, `  ${said.decision === "accept" ? "Accept" : "Reject"} this skill proposal${said.note ? ` (${oneLine(said.note)})` : ""}?`, opts.yes))) {
         out("· not confirmed — left queued");
         stats.skipped++;
         out("");
@@ -643,7 +636,7 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
     }
 
     if (decision === "accept" && meta) {
-      // A memory note: the D49 guard, then the user types the confirmation.
+      // A memory note: the D49 guard, then one y/N.
       const g = await gate({ env, isTTY, ancestry: opts.ancestry });
       if (g.refused) {
         out(g.refused);
@@ -656,7 +649,7 @@ async function reviewLoop({ entries, opts, store, question, out, env, isTTY }) {
       } else if (!db?.handle) {
         out("  The memory store is unavailable (run ad doctor): skipped.");
         stats.skipped++;
-      } else if ((out(`  The store holds: ${d.line}`), !(await confirm(question, "accept")))) {
+      } else if ((out(`  The store holds: ${d.line}`), !(await confirm(question, "  Accept it?", opts.yes)))) {
         out("· not confirmed — skipped");
         stats.skipped++;
       } else {
@@ -786,7 +779,7 @@ async function acceptCopyProposal({ entry, opts, out, env, isTTY, question, colo
     if (shown) out(`  ${p.text}`);
     return 1;
   }
-  if (!(await confirm(question, "accept"))) {
+  if (!(await confirm(question, "Write this copy?", opts.yes))) {
     out("· not confirmed — skipped");
     return 1;
   }
@@ -836,7 +829,7 @@ function summarize(out, stats, remaining) {
 
 /**
  * `ad memory promote fact:<id>`: make a user fact apply in every project.
- * Guarded like the review accepts; the user types "accept".
+ * Guarded like the review accepts; the user answers y/N.
  */
 export async function promoteFact({ ref, handle, env = process.env, isTTY = realTTY, io, out = (l) => console.log(l), ancestry }) {
   const m = /^fact:(\d+)$/.exec(String(ref ?? ""));
@@ -859,7 +852,7 @@ export async function promoteFact({ ref, handle, env = process.env, isTTY = real
     return 0;
   }
   out(`  ${ref}: ${preview(row.text).slice(0, 160)}`);
-  if (!(await confirm(io.ask, "accept"))) {
+  if (!(await confirm(io.ask, `Use ${ref} in every project?`))) {
     out("Not confirmed: nothing changed.");
     return 1;
   }

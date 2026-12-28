@@ -135,7 +135,9 @@ test("the paste block (v15.2): -C wildcard templates, the default-mode Edit/Writ
   for (const p of ["build", "iterate", "critique", "parallel", "fix", "project"]) assert.ok(r.includes(`Workflow(flow:${p}-run)`), p);
   assert.ok(r.includes('Bash("/home/u/.claude/plugins/flow/scripts/flows-pointer-check" --run *)'), "the pointer check by the plugin's absolute path, not a bare name or a `*/` prefix");
   assert.ok(!r.some((x) => /^Bash\(flows-pointer-check/.test(x)), "no bare-name rule: there is no bin/ on PATH");
-  assert.ok(!r.some((x) => /flows-apply/.test(x)), "flows-apply is never pre-approved");
+  // a run applies its own result once its checks pass, so that line and the run-state lines don't prompt; by absolute path only
+  assert.ok(r.includes('Bash("/home/u/.claude/plugins/flow/scripts/flows-apply" *)') && r.includes('Bash(node "/home/u/.claude/plugins/flow/server/flows.mjs" state *)'));
+  assert.ok(!pasteBlock({ T, pluginRoot: null }).rules.some((x) => /flows-apply|flows\.mjs/.test(x)), "no plugin path: the rules are left out");
   assert.ok(!r.some((x) => /^Bash\(cd [^)]*&& git/.test(x)), "never cd … && git");
   assert.ok(!r.some((x) => /^Bash\(env GIT_INDEX_FILE=[^ ]*:\*\)$|^Bash\(env:\*\)$/.test(x)), "never a prefix rule after env GIT_INDEX_FILE=");
   assert.ok(r.filter((x) => x.startsWith("Bash(") && x.includes(" git ")).every((x) => /git -C "/.test(x)));

@@ -1,5 +1,5 @@
 // Tamper-evident records for the user's own switches (the verify
-// guard and Stop-check settings, the packs' switches). A plain JSON file in ad's folder can be forged by
+// guard's setting, the packs' switches). A plain JSON file in ad's folder can be forged by
 // anything that gets a write through, so each of these records carries an HMAC made with the
 // install's own secret, the key the wrap-up proposals are already signed with
 // (<root>/memory/wrapup.key, 0600, created once by exclusive create, never exported):
@@ -30,12 +30,9 @@ const KEY_RE = /^[0-9a-f]{64}$/;
 export const SEAL_PURPOSE = Object.freeze({
   verifySettings: "verify-settings",
   adRoots: "ad-roots",
-  repoTrust: "verify-repo-trust",
   // The packs' user-only records (packs/settings*.mjs and the user-only commands). The agent side has its own signer, security/agent-seal.mjs.
   packSettings: "pack-settings",
   packSettingsEpoch: "pack-settings-epoch",
-  planApprove: "plan-approve",
-  mapAccepted: "map-accepted",
   handoffReviewed: "handoff-reviewed",
 });
 

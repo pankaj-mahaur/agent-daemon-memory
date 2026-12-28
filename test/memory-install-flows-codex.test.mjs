@@ -198,7 +198,7 @@ test("--purge-data removes flows' run data after a typed yes, and only that", as
   assert.ok(fs.existsSync(path.join(flows, "runs")));
   // Confirmed.
   t.clear();
-  t.answers.push("delete my memory", "delete flows data");
+  t.answers.push("y", "y");
   await uninstall({ ctx: t.ctx, hosts: ["claude-code"], purgeData: true, yes: true });
   assert.match(t.text(), /Flows run data deleted/);
   for (const d of F.RUN_DATA) assert.ok(!fs.existsSync(path.join(flows, d)), `${d} is gone`);

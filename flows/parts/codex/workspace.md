@@ -1,7 +1,15 @@
-### Snapshot and workspace (after the approval)
+### Snapshot and workspace
 
-The run works in its own git worktree under `.claude/worktrees/flows-<run-id>`, made from a snapshot of the user's current state (tracked and untracked files, not ignored ones). The user's tree, index and stash stay untouched until Apply. **On Codex this workspace is unguarded**: no hook screens the agents' edits, so say "unguarded workspace" in the approval and the run table. The leak check still compares the user's side before Apply, and Apply and undo work per file. The checks run once in the workspace as the baseline.
+The run works in its own git worktree under `.claude/worktrees/flows-<run-id>`, made from a snapshot of the user's current state (tracked and untracked files, not ignored ones). The user's tree, index and stash stay untouched until Apply. **On Codex this workspace is unguarded**: no hook screens the agents' edits, so say "unguarded workspace" in the summary and the run table. The leak check still compares the user's side before Apply, and Apply and undo work per file. The checks run once in the workspace as the baseline.
 
-If the workspace can't be made (the default `workspace-write` sandbox keeps `.git` read-only, so the exclude line and `git worktree add` fail with a read-only or permission error), don't retry, don't work around the sandbox, and don't fall back by yourself. Stop and ask again, in one plain question that names the files the plan would edit: "The separate workspace can't be made (the sandbox keeps .git read-only). Edit your tree in place instead? These files would change: <the plan's files>. Or allow writes to .git, or use a writable sandbox, and I'll use a separate workspace." The earlier yes to the run does not carry over: only a yes to this question lets the run go in place. On no, or no answer, end the run with nothing changed. On yes, say it in the approval and the run table ("in place: you agreed after the sandbox kept .git read-only").
+Make it yourself, without asking:
 
-In place is the user's choice, or this fallback after they said yes to it: edit the user's tree directly, and before the first edit run `{{inplace-command}} begin --project "$PWD" --own <file>…` with the files the plan owns; undo restores only those files.
+1. `{{init-cmd}}` prints the run id, the paths and the exact git lines.
+2. Run its lines `copyIndex`, `add`, `writeTree`, `commit` and `ref` in that order, with `<TREE>` and `<BASE>` filled in from the outputs. Then `{{state-cmd}} base --run <run-id> --sha <BASE>`.
+3. Run the `worktree` line and make the `meta` folder. Then `{{state-cmd}} pointer --run <run-id>`, with `--part <folder>` for each part's worktree.
+
+**In place, when the workspace can't be made** (the default `workspace-write` sandbox keeps `.git` read-only, so these lines fail with a read-only or permission error), or when the task text asks for it. Don't retry and don't work around the sandbox:
+
+- First the undo point: `{{inplace-command}} begin --project "$PWD" --own <file>…` with every file the plan touches, new ones included. If it fails, edit nothing and end the run with the reason. Files it prints as `left out` stay untouched and are listed in the summary.
+- Then edit those files, and no others, in the user's tree. Say "in place: the sandbox kept .git read-only" in the summary and the run table.
+- At the end, instead of the end, Apply and clean-up steps below, run `{{inplace-command}} end --id <id>`. If the checks don't pass, copy the changed files to a temp folder, run `{{inplace-command}} undo --id <id>`, and name that folder. There is no Apply step; `undo` is also how the user takes the change back later.

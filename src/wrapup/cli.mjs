@@ -70,11 +70,11 @@ export async function wrapupMain(argv, { out = (l) => console.log(l), cwd = work
     const all = listProposals(cwd);
     const n = (st) => all.filter((p) => p.status === st).length;
     const led = readLedger(cwd).passes;
-    out(`wrap-up mode: ${effectiveMode({ env })}${env.AD_WRAPUP ? " (AD_WRAPUP)" : ""}${cfg.damaged ? " (the settings file is damaged: offer only)" : ""}`);
+    out(`wrap-up mode: ${effectiveMode({ env })}${env.AD_WRAPUP ? " (AD_WRAPUP)" : ""}${cfg.damaged ? " (the settings file is damaged)" : ""}`);
     if (cfg.off.length) out(`kinds switched off: ${cfg.off.join(", ")}`);
     if (cfg.exclude.length) out(`paths excluded: ${cfg.exclude.join(", ")}`);
     out(`backlog file: ${backlogFor(cwd, cfg) ?? "none chosen (no backlog items are proposed)"}`);
-    out(`this session: ${cur ? `${cur.status ?? "no pass yet"}${cur.end_signal ? `, end phrase "${cur.end_signal}"` : ""}` : "none recorded"}`);
+    out(`this session: ${cur ? `${cur.status ?? "no pass yet"}` : "none recorded"}`);
     out(`proposals: ${n("pending")} waiting, ${n("applied")} applied, ${n("rejected")} rejected, ${n("expired")} expired, ${n("outdated")} outdated; passes: ${led.length}`);
     return 0;
   }
@@ -106,7 +106,7 @@ export async function configWrapupMain(argv, { out = (l) => console.log(l), env 
   };
   if (!a) {
     const cfg = readConfig({ env });
-    out(`Wrap-up is ${effectiveMode({ env })}: ${effectiveMode({ env }) === "auto" ? "at the end of a session that changed something, one pass saves proposals (skills, docs, notes, a handoff) for your review" : effectiveMode({ env }) === "offer" ? `it only offers; type /${PRODUCT.plugin}:wrap-up to run it` : "nothing runs"}. Nothing is applied without your review.`);
+    out(`Wrap-up is ${effectiveMode({ env })}: ${effectiveMode({ env }) === "off" ? "nothing runs" : `it runs when you type /${PRODUCT.plugin}:wrap-up. Notes it saves are used in this project at once, marked unreviewed; drafts for skills, docs and rules change nothing until you apply them`}.`);
     if (cfg.off.length) out(`Kinds switched off: ${cfg.off.join(", ")}.`);
     out(`Change: ${command("config wrapup")} ${MODES.join("|")}  ·  kinds -${Object.keys(KINDS)[0]} +<kind>  ·  exclude <path>  ·  backlog <path>`);
     return 0;

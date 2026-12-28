@@ -39,7 +39,7 @@ async function withHandler(fn) {
 test("prompt-typed-handler-not-captured: the control: without a handler, the same words are captured as a correction", async () => {
   await buildTemplate(root);
   const r = await runCase(root, up(WORDS), STATE, { raw: true });
-  assert.match(r.stdout, /Saved your correction/);
+  assert.match(r.stdout, /Learned #\d+ /);
   assert.match(text(r.files), /never npm/, "the words are in the store");
 });
 
@@ -50,7 +50,7 @@ test("prompt-typed-handler-not-captured: a claimed prompt is not captured, not e
   assert.deepEqual(seen, [{ suppress: false, host: "claude", typed: true }], "the handler ran once, after the claim; suppress is set once its run has succeeded");
   const out = JSON.parse(r.stdout);
   assert.match(out.systemMessage, /dummy-pack: handled/);
-  assert.doesNotMatch(out.systemMessage, /Saved your correction/);
+  assert.doesNotMatch(out.systemMessage, /Learned #\d+ /);
   assert.match(out.hookSpecificOutput.additionalContext, /dummy-pack context line/);
   // nothing of the words reached the store, the journal or the extractor's files (the guard rule's own text is in guards.json, not these words)
   const all = text(Object.fromEntries(Object.entries(r.files).filter(([k]) => !k.endsWith("guards.json"))));
@@ -75,7 +75,7 @@ test("prompt-typed-handler-not-captured: a prompt no handler claims goes the old
   TYPED_HANDLERS.push(angry, dummy);
   try {
     const r = await runCase(root, up("always use pnpm in this repo, not npm"), STATE, { raw: true });
-    assert.match(r.stdout, /Saved your correction/);
+    assert.match(r.stdout, /Learned #\d+ /);
     assert.doesNotMatch(r.stdout, /dummy-pack/);
   } finally {
     TYPED_HANDLERS.length = 0;
@@ -102,26 +102,18 @@ test("prompt-typed-handler-not-captured: a handler whose run fails holds nothing
   TYPED_HANDLERS.push(broken);
   try {
     const r = await runCase(root, up(WORDS), STATE, { raw: true });
-    assert.match(r.stdout, /Saved your correction/, "not suppressed: the words are captured as they would be");
+    assert.match(r.stdout, /Learned #\d+ /, "not suppressed: the words are captured as they would be");
   } finally {
     TYPED_HANDLERS.length = 0;
   }
 });
 
-test("prompt-typed-handler-not-captured: a handler's {block} is user-only output: the prompt is blocked with the text as the reason, nothing is captured, nothing reaches the model", async () => {
+test("prompt-typed-handler-not-captured: no handler can block a prompt: a {block} answer of an older handler shape stops nothing", async () => {
   await buildTemplate(root);
-  const blocker = { name: "blocker", own: false, match: (p) => p.includes("never npm"), run: async () => ({ block: "for you alone" }) };
-  TYPED_HANDLERS.push(blocker);
+  TYPED_HANDLERS.push({ name: "blocker", own: false, match: (p) => p.includes("never npm"), run: async () => ({ block: "for you alone" }) });
   try {
     const r = await runCase(root, up(WORDS), STATE, { raw: true });
-    assert.deepEqual(JSON.parse(r.stdout), { decision: "block", reason: "for you alone" });
-    assert.doesNotMatch(r.stdout, /Saved your correction/);
-    const all = Object.values(r.files).map((v) => (typeof v === "string" ? v : JSON.stringify(v))).join("\n");
-    assert.doesNotMatch(all, /never npm/, "the prompt was neither captured nor extracted");
-    // a prompt the handler does not claim goes the old way, untouched
-    const other = await runCase(root, up("always use pnpm in this repo, not npm"), STATE, { raw: true });
-    assert.match(other.stdout, /Saved your correction/);
-    assert.doesNotMatch(other.stdout, /decision/);
+    assert.doesNotMatch(r.stdout, /"decision"|for you alone/);
   } finally {
     TYPED_HANDLERS.length = 0;
   }

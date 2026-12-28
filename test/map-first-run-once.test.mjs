@@ -1,12 +1,12 @@
 // M1: the first-run hint (plan 4.3, decision D11): when a repo has no map, one hint says how to get one, once per repo; the architecture doc that
-// is there is offered for adoption; the map line replaces it once a map is accepted. Through the real group renderer, so the "shown once" marker
+// is there is offered for adoption; the map line replaces it once there is a map. Through the real group renderer, so the "shown once" marker
 // is made only when the line really went out.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { acceptNow, cleanup, commitAll, MAP_TEXT, repo, writeDoc } from "../testkit/map-fixtures.mjs";
+import { cleanup, commitAll, MAP_TEXT, repo, writeDoc } from "../testkit/map-fixtures.mjs";
 import { renderPackGroup } from "../src/packs/session-group.mjs";
 import { hintShown, mapMayHaveLine, mapSessionLine } from "../src/packs/map/line.mjs";
 import { adRoot } from "../src/ad-root.mjs";
@@ -60,16 +60,14 @@ test("the hint is not used up by a start that does not show it: compact, clear, 
   assert.equal(hintShown(adRoot({ env: r.env }), r.cwd), true);
 });
 
-test("a folder that is not a repository gets no hint; a map that is not accepted gets none either; an accepted one gets its line instead", async () => {
+test("a folder that is not a repository gets no hint; a repository with a map gets its line instead", async () => {
   const plain = tmpDir("ad-map-norepo-");
   const r = repo();
   assert.equal(await mapSessionLine({ cwd: plain, env: r.env, host: "claude-code" }), null);
   assert.equal(await mapMayHaveLine({ cwd: plain, env: r.env }), false);
   writeDoc(r.cwd, MAP_TEXT);
   commitAll(r.cwd);
-  assert.equal(await start(r), null, "a map the user has not accepted is not shown, and no hint says it is missing");
-  acceptNow(r);
-  assert.match(await start(r), /\nmap: 2 sections \(modules, entry-points\), accepted .*; map_get$/);
+  assert.match(await start(r), /\nmap: 2 sections \(modules, entry-points\); map_get$/);
   assert.equal(hintShown(adRoot({ env: r.env }), r.cwd), false, "the hint never used up: there was a map");
 });
 

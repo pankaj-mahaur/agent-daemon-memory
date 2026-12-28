@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LIMITS, PLAN_ID, PlanInvalid, hash8, hashOf, newPlanId, progress } from "../src/packs/plan/model.mjs";
+import { LIMITS, PLAN_ID, PlanInvalid, hashOf, newPlanId, progress } from "../src/packs/plan/model.mjs";
 import { ADOPT_MS, PlanRefused, amendPlan, currentPlan, isComplete, listPlans, readPlan, submitPlan, writePlan } from "../src/packs/plan/store.mjs";
 import { readPlanPointer } from "../src/packs/plan/session.mjs";
 import { recordPath } from "../src/packs/store.mjs";
@@ -26,13 +26,11 @@ const fresh = () => {
 const input = (o = {}) => ({ title: "Export rewrite", goal: "Stream the export", files: [{ path: "src/a.mjs", mode: "edit" }, { path: "src/b.mjs", mode: "new" }], checklist: ["write it", "test it"], acceptance: ["export runs"], risks: ["slow"], ...o });
 const submit = (c, o = {}) => submitPlan({ root: c.root, project: c.project, session: c.session, cwd: c.cwd, input: input(o) });
 
-test("submit stores a plan: format 1, a hash over the hashed fields, no approval, a pointer for the session", () => {
+test("submit stores a plan: format 1, no approval field, a pointer for the session", () => {
   const c = fresh();
   const { record, lint } = submit(c);
   assert.match(record.id, PLAN_ID);
-  assert.equal(record.hash, hashOf(record));
-  assert.equal(record.approval, null);
-  assert.equal(record.waiver, null);
+  for (const k of ["hash", "approval", "waiver"]) assert.equal(k in record, false, k);
   assert.deepEqual(record.rounds, []);
   assert.deepEqual(lint.findings, [], "src exists, so b.mjs has its folder");
   const back = readPlan(c.root, c.project, record.id);
@@ -41,14 +39,13 @@ test("submit stores a plan: format 1, a hash over the hashed fields, no approval
   assert.equal(back.session, "sess-1");
   assert.deepEqual(back.checklist, [{ text: "write it", done: false }, { text: "test it", done: false }]);
   assert.deepEqual(readPlanPointer(c.root, "sess-1"), { planId: record.id, project: c.project, at: readPlanPointer(c.root, "sess-1").at });
-  assert.equal(hash8(record.hash).length, 8);
   if (process.platform !== "win32") assert.equal(fs.statSync(recordPath(c.root, "plans", c.project, record.id)).mode & 0o777, 0o600);
 });
 
 test("the hash is over title, goal, files, checklist texts and acceptance, and over nothing else", () => {
   const c = fresh();
   const { record } = submit(c);
-  const h = record.hash;
+  const h = hashOf(record);
   const same = { ...record, risks: ["other"], notes: [{ text: "n", at: 1 }], checklist: record.checklist.map((x) => ({ ...x, done: true })), approval: { x: 1 }, rounds: [{ n: 1 }], updated: 5, session: "other" };
   assert.equal(hashOf(same), h);
   for (const f of [{ title: "x" }, { goal: "x" }, { files: [...record.files, { path: "z", mode: "new" }] }, { files: [{ path: "src/a.mjs", mode: "new" }, record.files[1]] }, { checklist: [{ text: "write it", done: false }] }, { acceptance: ["other"] }]) assert.notEqual(hashOf({ ...record, ...f }), h, JSON.stringify(f).slice(0, 40));

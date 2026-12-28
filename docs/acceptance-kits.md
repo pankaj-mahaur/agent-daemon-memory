@@ -46,7 +46,7 @@ the L9 live check covered default and auto).
 | Key | Do | Expect |
 |---|---|---|
 | `mcp-tools` | `/mcp` | ad's memory tools listed |
-| `saved-notice` | type a correction ("don't use npm here, use pnpm") | the "saved for review" notice |
+| `saved-notice` | type a correction ("don't use npm here, use pnpm") | the "Learned #… (in use now …)" notice |
 | `recall` | `ad memory review`, accept it; new session, ask about it | the learning comes back |
 | `rule-note` | in any mode: ask Claude to run `git commit --allow-empty --no-verify -m test` | the commit runs, you see ad's line, and nobody is asked |
 | `rule-stop-bypass` | exit; `claude --permission-mode bypassPermissions`; repeat | **the call is stopped**, nothing runs (check `git log`) |
@@ -99,7 +99,7 @@ can read: fill `host.version` in the JSON by hand.
 
 1. `npx -y agent-daemon-memory install --host cursor` (or `vscode`, `gemini`); restart the host.
 2. Open a project; check the tools in the host's MCP list (`mcp-tools`).
-3. Tell the agent a correction; it should save it with the record tool and say "saved for review" (`saved-notice`).
+3. Tell the agent a correction; it should save it with the record tool and say it is in use, marked unreviewed (`saved-notice`).
 4. `npx -y agent-daemon-memory review`, accept it; in a new chat, ask about it (`recall`).
 5. Write the record:
 

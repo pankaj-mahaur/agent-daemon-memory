@@ -6,11 +6,12 @@
 //   review --list          the rows, numbered (no token)
 //   review --plain         a numbered line mode with the same choices (also TERM=dumb, a
 //                          screen under 12 rows)
-//   review --accept-all    group 1's unflagged rows across every page, after the typed
-//                          count; --with-agent adds the agent's
+//   review --accept-all    group 1's unflagged rows across every page, after
+//                          one y/N; --with-agent adds the agent's
 // A folder with nothing waiting (or no project) lists the projects that have waiting
 // learnings and asks which.
 
+import { yesNo } from "../security/user-only.mjs";
 import os from "node:os";
 import path from "node:path";
 import { checklistRows } from "./checklist-rows.mjs";
@@ -205,7 +206,7 @@ function report(out, r) {
 }
 
 // --accept-all: group 1's unflagged, unmarked notes across every page (with --with-agent,
-// group 2's too), after the count is typed back. Never flagged, file, history or removed rows.
+// group 2's too), after one y/N (--yes answers it). Never flagged, file, history or removed rows.
 async function acceptAll(o) {
   const groups = o.withAgent ? ["new", "agent"] : ["new"];
   const take = o.rows.filter((r) => groups.includes(r.group) && r.kind === "note" && !r.flagged && !r.secret && !r.accepted);
@@ -214,10 +215,8 @@ async function acceptAll(o) {
     o.out(o.withAgent || !agent ? "Nothing to accept in bulk here (flagged notes are decided one at a time)." : `Nothing new from your prompts to accept in bulk here; the agent's notes need ${(o.command ?? ((v) => `ad ${v}`))("review --accept-all --with-agent")}.`);
     return 1;
   }
-  o.out(`Accept these ${take.length}?`);
   for (const r of take) o.out(`  #${r.ids[0]} ${clean(r.text)} · ${clean(r.source)}`);
-  const typed = String(await o.ask(`Type ${take.length} to accept them: `)).trim();
-  if (typed !== String(take.length)) {
+  if (!(await yesNo({ question: `Accept these ${take.length}?`, yes: o.yes, ask: o.ask }))) {
     o.out("Not confirmed: nothing changed.");
     return 1;
   }

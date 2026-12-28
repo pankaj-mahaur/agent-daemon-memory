@@ -55,6 +55,7 @@ export function renderBeta(src, { host, profile = "default", server = SERVER_PLA
     f: PREFIX,
     "second-opinion": `${server} second-opinion run --from ${host}`,
     "apply-cmd": `${server} apply`,
+    "state-cmd": `${server} state`,
     "pointer-check-cmd": `${server} pointer-check`,
     profile,
     "fallback-table": codexTierTable(table, "default"),
@@ -79,7 +80,7 @@ export function renderBeta(src, { host, profile = "default", server = SERVER_PLA
       const script = s.front.script ?? "";
       const preset = script.replace(/-run$/, "");
       const section = s.front.context === true || !s.front.context ? "" : ` --section ${s.front.context}`;
-      const vars = { ...base, script, caps: table.presets[preset] ? capsText(table, preset) : "", "context-command": `${server} context --host ${host} --project "$PWD"${section}${CORE_PRESETS.includes(preset) ? ` --preset ${preset}` : ""}`, ...(MODE_PRESETS.includes(preset) ? modeVars(preset, { overrideCommand: CORE_PRESETS.includes(preset) ? `${server} context --host ${host} --project "$PWD" --preset ${preset} --override <name>` : "" }) : {}) };
+      const vars = { ...base, script, "init-cmd": `${server} state init --project "$PWD" --preset ${preset}`, caps: table.presets[preset] ? capsText(table, preset) : "", "context-command": `${server} context --host ${host} --project "$PWD"${section}${CORE_PRESETS.includes(preset) ? ` --preset ${preset}` : ""}`, ...(MODE_PRESETS.includes(preset) ? modeVars(preset, { overrideCommand: CORE_PRESETS.includes(preset) ? `${server} context --host ${host} --project "$PWD" --preset ${preset} --override <name>` : "" }) : {}) };
       const body = tidy(banner + spell(compose(s.body, { parts, vars })).replaceAll("$ARGUMENTS", args));
       usedBy[later ? "later" : "now"].push(body);
       if (later) continue; // rendered anyway, so a missing part fails now

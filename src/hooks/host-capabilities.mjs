@@ -9,7 +9,7 @@
 // No hook of this package asks: an ask stops an agent that works alone.
 //
 // The provisional allow-list (02 §2.1, L5 decision 4) is empty at launch: no host gives a
-// positive signal for a typed prompt yet, so every capture waits for review.
+// positive signal for a typed prompt yet, so every capture is an ordinary unreviewed note (in use in its project: memory/trust.mjs).
 
 export const HOSTS = Object.freeze({
   claude: {

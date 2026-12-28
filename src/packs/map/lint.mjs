@@ -37,7 +37,7 @@ export function lintMap(text, { files = null, base = null, claims = "strict", an
     const tok = estTokens(s.text);
     if (tok > MAX_SECTION_TOKENS) add("section-size", `section ${s.sid} is about ${tok} tokens; the cap is ${MAX_SECTION_TOKENS}`, { section: s.sid, line: s.line });
     if (anchors === "skip") {
-      // structure only (`packs map accept` judges the shape; stale anchors are warnings there)
+      // structure only (the caller judges the shape only)
     } else if (files === null) add("anchor-no-git", `section ${s.sid}: the anchors cannot be checked (this folder is not a git repository, or git did not answer)`, { section: s.sid, line: s.line });
     else {
       const bad = unresolvedAnchors(files, s.anchors);

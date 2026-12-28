@@ -19,7 +19,7 @@ Tools:
 ## Skip when
 
 - The logic is pure and covered by unit tests.
-- No container runtime is available: report `not run: docker absent` and ask.
+- No container runtime is available: report `not run: docker absent` and go on.
 - The only way to test is a shared database: that needs a human (R1).
 
 ## Steps

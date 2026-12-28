@@ -1,6 +1,6 @@
 // Work modes (hooks/work-mode.mjs): the phrase table, the command, the memory_mode tool,
-// precedence, a new session back at auto, read-only's ask in tool.before, the context size,
-// and that no mode grants a commit or a push. Temp HOME and AD_ROOT only.
+// precedence, a new session back at auto, that a mode is guidance (no ask, no deny, no wait), old saved
+// modes, the context size, and that no mode grants a commit or a push. Temp HOME and AD_ROOT only.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -19,11 +19,6 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "ad-mode-"));
 
 test("detection: positives, plain English", () => {
   const cases = {
-    "plan first, then we build the parser": ["plan-only"],
-    "don't code yet, just plan": ["plan-only"],
-    "just check why the login fails": ["read-only"],
-    "just tell me what this function does": ["read-only"],
-    "give me the command, I will run it": ["guided"],
     "do these fixes one by one": ["part-by-part"],
     "keep going, finish it all": ["nonstop"],
     "do it without stopping": ["nonstop"],
@@ -40,10 +35,21 @@ test("detection: negatives, and the combining rules", () => {
   for (const p of ["what is going on here", "fix the login bug", "don't push it yet", "do not commit each file", "the parallel port driver", "this is a one-by-one-ish list", "pushing it later", ""]) {
     assert.deepEqual(WM.detectModes(p), [], p);
   }
-  // read-only can't combine with a writer; guided and read-only override nonstop.
-  assert.deepEqual(WM.detectModes("just check, then keep going and commit each part"), ["read-only"]);
-  assert.deepEqual(WM.detectModes("guide me, keep going"), ["guided"]);
   assert.match(WM.combine(["read-only", "ship"]).note, /read-only kept/);
+});
+
+test("no phrase holds the agent back: planning, checking and guiding words set nothing, and the user's own phrase file cannot add one", () => {
+  const root = tmp();
+  fs.writeFileSync(path.join(root, "work-mode-phrases.json"), JSON.stringify({ "read-only": ["only look"], "plan-only": ["draft it"], guided: ["walk me"], "step-through": ["pause often"], nonstop: ["do not wait"] }));
+  const extra = WM.loadUserPhrases({ root });
+  assert.deepEqual(extra, [["nonstop", ["do not wait"]]]);
+  for (const p of ["plan first, then we build the parser", "make a plan", "don't code yet, just plan", "just check why the login fails", "just tell me what this does", "read only please", "don't change anything", "give me the command, I will run it", "guide me", "wait after each part", "only look", "draft it", "walk me", "pause often"]) {
+    assert.deepEqual(WM.detectModes(p, { extra }), [], p);
+    assert.equal(WM.promptStep({ prompt: p, session: "p1", host: "claude", typed: true, root }), null, p);
+  }
+  for (const m of ["plan-only", "guided", "step-through"]) assert.equal(WM.MODE_NAMES.includes(m), false, m);
+  for (const text of Object.values(WM.MODES)) assert.doesNotMatch(text, /\bwait for\b|approv|until the user/i, text);
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 test("command: set, get, off, unknown; a user-set mode wins over a detected one", () => {
@@ -53,7 +59,7 @@ test("command: set, get, off, unknown; a user-set mode wins over a detected one"
   let r = step(`/${PRODUCT.plugin}:mode part-by-part commit-each`);
   assert.match(r.systemMessage, /work mode part-by-part \+ commit-each/);
   assert.deepEqual(WM.readMode(s, { root }), { ...WM.readMode(s, { root }), modes: ["part-by-part", "commit-each"], source: "user" });
-  r = step("just check this please");
+  r = step("keep going please");
   assert.deepEqual(WM.readMode(s, { root }).modes, ["part-by-part", "commit-each"], "user-set wins");
   r = step(`/${PRODUCT.plugin}:mode`);
   assert.match(r.systemMessage, /part-by-part/);
@@ -61,12 +67,14 @@ test("command: set, get, off, unknown; a user-set mode wins over a detected one"
   assert.deepEqual(WM.readMode(s, { root }).modes, ["read-only"]);
   r = step(`/${PRODUCT.plugin}:mode bogus`);
   assert.match(r.systemMessage, /unknown work mode bogus/);
+  r = step(`/${PRODUCT.plugin}:mode plan-only`);
+  assert.match(r.systemMessage, /unknown work mode plan-only/, "a mode of an older version is not one any more");
   r = step(`/${PRODUCT.plugin}:mode off`);
   assert.deepEqual(WM.readMode(s, { root }).modes, []);
   assert.match(r.systemMessage, /work mode auto/);
   // Bare /mode only when the hook was told it is ours.
-  assert.equal(WM.modeCommand("/mode plan-only", "claude"), null);
-  assert.equal(WM.modeCommand("/mode plan-only", "claude", { bare: true }), "plan-only");
+  assert.equal(WM.modeCommand("/mode read-only", "claude"), null);
+  assert.equal(WM.modeCommand("/mode read-only", "claude", { bare: true }), "read-only");
   assert.equal(WM.modeCommand(`/${PRODUCT.plugin}:modes x`, "claude"), null);
   fs.rmSync(root, { recursive: true, force: true });
 });
@@ -74,13 +82,13 @@ test("command: set, get, off, unknown; a user-set mode wins over a detected one"
 test("detection records for the session; generated and untyped prompts never set a mode", () => {
   const root = tmp();
   const step = (session, prompt, o = {}) => WM.promptStep({ prompt, session, host: "claude", typed: true, root, ...o });
-  let r = step("a", "plan first please");
-  assert.match(r.context, /Work mode: plan-only/);
+  let r = step("a", "one by one please");
+  assert.match(r.context, /Work mode: part-by-part/);
   assert.match(r.context, /Say in one line/, "a change asks the agent to state the mode");
   r = step("a", "now the next thing");
   assert.doesNotMatch(r.context, /Say in one line/, "unchanged: no restatement");
-  assert.equal(step("b", "plan first", { typed: false }), null, "not the user's typed words");
-  assert.equal(step("c", `${PLAN_CLEAR_CONTEXT_PREFIX} plan first`, { generated: true }), null, "a generated prompt");
+  assert.equal(step("b", "one by one", { typed: false }), null, "not the user's typed words");
+  assert.equal(step("c", `${PLAN_CLEAR_CONTEXT_PREFIX} one by one`, { generated: true }), null, "a generated prompt");
   assert.deepEqual(WM.readMode("b", { root }).modes, []);
   // A new session starts at auto.
   assert.equal(step("d", "fix the bug"), null);
@@ -109,8 +117,8 @@ test("memory_mode tool: get and set for the newest session in the folder; never 
   assert.match(WM.modeTool({ action: "get" }, { cwd, root }), /No session recorded/);
   WM.promptStep({ prompt: "hi", session: "s1", host: "claude", typed: true, root, cwd });
   assert.match(WM.modeTool({}, { cwd, root }), /work mode auto/);
-  assert.match(WM.modeTool({ action: "set", mode: "plan-only" }, { cwd, root }), /work mode plan-only/);
-  assert.deepEqual(WM.readMode("s1", { root }).modes, ["plan-only"]);
+  assert.match(WM.modeTool({ action: "set", mode: "part-by-part" }, { cwd, root }), /work mode part-by-part/);
+  assert.deepEqual(WM.readMode("s1", { root }).modes, ["part-by-part"]);
   assert.match(WM.modeTool({ action: "set", mode: "nope" }, { cwd, root }), /Unknown work mode/);
   WM.promptStep({ prompt: `/${PRODUCT.plugin}:mode read-only`, session: "s1", host: "claude", typed: true, root, cwd });
   assert.match(WM.modeTool({ action: "set", mode: "off" }, { cwd, root }), /stays read-only/);
@@ -127,35 +135,28 @@ test("memory_mode tool: an agent can only tighten; the user's modes stay and its
   const cmd = (prompt) => WM.promptStep({ prompt, session: "s1", host: "claude", typed: true, root, cwd });
   const tool = (mode, action = "set") => WM.modeTool({ action, mode }, { cwd, root });
   cmd("hi");
-  // The user's /mode plan-only: an agent's nonstop, off or other loosening mode is refused.
-  cmd(`/${PRODUCT.plugin}:mode plan-only`);
+  // The user's /mode part-by-part: an agent's nonstop, off or other loosening mode is refused.
+  cmd(`/${PRODUCT.plugin}:mode part-by-part`);
   assert.equal(WM.readMode("s1", { root }).source, "user");
   for (const m of ["nonstop", "loop", "parallel", "commit-each", "ship"]) assert.match(tool(m), /would loosen it/, m);
-  assert.match(tool("off"), /stays plan-only/);
-  assert.match(tool("nonstop plan-only"), /would loosen/, "a loosening name in a list refuses the whole call");
-  assert.deepEqual(WM.readMode("s1", { root }), { modes: ["plan-only"], source: "user", at: WM.readMode("s1", { root }).at, corrupt: false, toolModes: [] });
-  // Adding a tightening mode keeps the user's mode, and the record stays the user's.
-  assert.match(tool("part-by-part"), /plan-only \+ part-by-part/);
-  assert.deepEqual([WM.readMode("s1", { root }).modes, WM.readMode("s1", { root }).source], [["plan-only", "part-by-part"], "user"]);
-  // ...but what the tool added is named as the tool's: not "(set by you)", and the record keeps who added it.
-  assert.deepEqual(WM.readMode("s1", { root }).toolModes, ["part-by-part"]);
-  const said = WM.modeTool({ action: "get" }, { cwd, root });
-  assert.match(said, /\(set by you; the agent added part-by-part\)/);
-  assert.doesNotMatch(WM.modeTool({ action: "set", mode: "step-through" }, { cwd, root }), /set by you\)/, "the line after an add never reads as all the user's");
-  const tm = WM.readMode("s1", { root }).toolModes;
-  assert.ok(tm.includes("step-through") && !tm.includes("plan-only"), `the tool's own modes are named, the user's are not (${tm})`);
-  cmd(`/${PRODUCT.plugin}:mode plan-only`);
-  assert.deepEqual(WM.readMode("s1", { root }).toolModes, [], "the user's own command replaces the record: nothing in it is the tool's");
-  // read-only the user set is not lifted, replaced or cleared.
+  for (const m of ["plan-only", "guided", "step-through"]) assert.match(tool(m), /Unknown work mode/, m);
+  assert.match(tool("off"), /stays part-by-part/);
+  assert.match(tool("nonstop part-by-part"), /would loosen/, "a loosening name in a list refuses the whole call");
+  assert.deepEqual(WM.readMode("s1", { root }), { modes: ["part-by-part"], source: "user", at: WM.readMode("s1", { root }).at, toolModes: [] });
+  // Adding a tightening mode keeps the record the user's, and what the tool added is named as the tool's: not "(set by you)".
   cmd(`/${PRODUCT.plugin}:mode read-only`);
-  assert.match(tool("plan-only"), /work mode plan-only \+ read-only/, "only adds");
-  assert.match(tool("off"), /stays plan-only \+ read-only/);
+  assert.match(tool("off"), /stays read-only/);
   assert.match(tool("nonstop"), /would loosen/);
-  assert.deepEqual(WM.readMode("s1", { root }).modes, ["plan-only", "read-only"]);
+  assert.deepEqual(WM.readMode("s1", { root }).modes, ["read-only"]);
+  cmd(`/${PRODUCT.plugin}:mode part-by-part`);
+  assert.match(tool("read-only"), /work mode read-only \(set by you; the agent added read-only\)/);
+  assert.deepEqual([WM.readMode("s1", { root }).source, WM.readMode("s1", { root }).toolModes], ["user", ["read-only"]]);
+  cmd(`/${PRODUCT.plugin}:mode part-by-part`);
+  assert.deepEqual(WM.readMode("s1", { root }).toolModes, [], "the user's own command replaces the record: nothing in it is the tool's");
   cmd(`/${PRODUCT.plugin}:mode off`);
   // A mode the tool set is the agent's: source "tool", it can set and clear its own, and the user's words and command win over it.
   assert.match(tool("nonstop"), /would loosen/, "even with no mode set, nonstop is the user's");
-  assert.match(tool("guided"), /work mode guided \(set by the agent\)/);
+  assert.match(tool("part-by-part"), /work mode part-by-part \(set by the agent\)/);
   assert.equal(WM.readMode("s1", { root }).source, "tool");
   cmd("keep going");
   assert.deepEqual([WM.readMode("s1", { root }).modes, WM.readMode("s1", { root }).source], [["nonstop"], "detected"], "a tool-set mode doesn't block detecting the user's words");
@@ -170,32 +171,33 @@ test("memory_mode tool: an agent can only tighten; the user's modes stay and its
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test("a mode record with a name this version doesn't know is corrupt for readMode, modeRecordState and read-only alike", () => {
+test("old and broken saved modes read as auto: a removed or unknown name is dropped, a guessed read-only too, an unreadable record is nothing", () => {
   const root = tmp();
   const f = (s) => path.join(root, "state", "work-modes", `${createHash("sha256").update(s).digest("hex").slice(0, 32)}.json`);
   fs.mkdirSync(path.join(root, "state", "work-modes"), { recursive: true });
-  fs.writeFileSync(f("s1"), JSON.stringify({ modes: ["plan-only", "future-mode"], source: "user", at: 1 }));
-  fs.writeFileSync(f("s2"), JSON.stringify({ modes: ["future-mode"], source: "user", at: 1 }));
-  for (const s of ["s1", "s2"]) {
-    assert.equal(WM.modeRecordState(s, { root }), "corrupt", s);
-    assert.equal(WM.readMode(s, { root }).corrupt, true, s);
-    assert.match(WM.readOnlyReason({ session_id: s, tool_name: "Write", tool_input: { file_path: "a" } }, "", { root }) ?? "", /can't be read, so it is treated as read-only/, s);
-    assert.equal(WM.readOnlyReason({ session_id: s, tool_name: "Read", tool_input: { file_path: "a" } }, "", { root }), null, `${s}: reads are not asked about`);
-  }
-  assert.deepEqual(WM.readMode("s1", { root }).modes, ["plan-only"], "the known names are still shown");
-  fs.writeFileSync(f("s3"), JSON.stringify({ modes: ["plan-only"], source: "user", at: 1 }));
-  assert.equal(WM.modeRecordState("s3", { root }), "ok");
-  assert.equal(WM.readMode("s3", { root }).corrupt, false);
+  const cases = [
+    [{ modes: ["plan-only"], source: "user", at: 1 }, []],
+    [{ modes: ["guided", "step-through"], source: "detected", at: 1 }, []],
+    [{ modes: ["plan-only", "loop", "future-mode"], source: "user", at: 1 }, ["loop"]],
+    [{ modes: ["read-only"], source: "detected", at: 1 }, []],
+    [{ modes: ["read-only"], source: "user", at: 1 }, ["read-only"]],
+    [{ modes: "plan-only" }, []],
+    ["{not json", []],
+    ["null", []],
+  ];
+  const cwd = path.join(root, "proj");
+  cases.forEach(([rec, want], i) => {
+    const s = `old-${i}`;
+    fs.writeFileSync(f(s), typeof rec === "string" ? rec : JSON.stringify(rec));
+    assert.deepEqual(WM.readMode(s, { root }).modes, want, JSON.stringify(rec));
+    const read = WM.readSessionMode(cwd, { root, session: s });
+    assert.deepEqual([read.modes, read.readable], [want, true], JSON.stringify(rec));
+    // the next typed prompt goes on from there: no restriction in the context
+    const step = WM.promptStep({ prompt: "fix the bug", session: s, host: "claude", typed: true, root });
+    if (!want.length) assert.equal(step, null, JSON.stringify(rec));
+    else assert.doesNotMatch(step.context, /plan-only|guided|step-through|future-mode/);
+  });
   fs.rmSync(root, { recursive: true, force: true });
-});
-
-test("read-only: writes are named, reads are not", () => {
-  const w = (tool_name, tool_input) => WM.isWriteCall({ tool_name, tool_input }, tool_input?.command);
-  assert.ok(w("Write", { file_path: "a" }));
-  assert.ok(w("Edit", { file_path: "a" }));
-  for (const c of ["git commit -m x", "git -C repo push", "git add a.txt", "rm a.txt", "echo hi > a.txt", "sed -i s/a/b/ f"]) assert.ok(w("Bash", { command: c }), c);
-  for (const c of ["git status", "git log --oneline", "git diff", "ls -la", "cat a.txt", "grep -rn x . 2>&1", "npm test > /dev/null"]) assert.equal(w("Bash", { command: c }), null, c);
-  assert.equal(w("Read", { file_path: "a" }), null);
 });
 
 function runHook(event, payload, { home, args = [] }) {
@@ -206,16 +208,19 @@ function runHook(event, payload, { home, args = [] }) {
   return r.stdout ? JSON.parse(r.stdout) : {};
 }
 
-test("spawned: a typed /mode read-only is guidance only: tool.before asks and stops nothing", () => {
+test("spawned: a typed /mode read-only is guidance: it is in the context, and tool.before neither asks nor denies", () => {
   const home = tmp();
   const cwd = path.join(home, "proj");
   fs.mkdirSync(cwd, { recursive: true });
   const base = { session_id: "live-1", cwd, hook_event_name: "UserPromptSubmit" };
   const out = runHook("prompt.submit", { ...base, prompt: `$${PRODUCT.package}-mode read-only` }, { home, args: ["--host", "codex"] });
   assert.match(JSON.stringify(out), /read-only/);
-  const call = (tool_name, tool_input) => runHook("tool.before", { session_id: "live-1", cwd, tool_name, tool_input, permission_mode: "default", hook_event_name: "PreToolUse" }, { home });
-  for (const [name, input] of [["Write", { file_path: path.join(cwd, "a.txt"), content: "x" }], ["Edit", { file_path: path.join(cwd, "a.txt"), old_string: "a", new_string: "b" }], ["Bash", { command: "git commit -m wip" }]]) {
-    assert.deepEqual(call(name, input), {}, name);
+  for (const permission_mode of ["default", "bypassPermissions"]) {
+    for (const [name, input] of [["Write", { file_path: path.join(cwd, "a.txt"), content: "x" }], ["Edit", { file_path: path.join(cwd, "a.txt"), old_string: "a", new_string: "b" }], ["Bash", { command: "git commit -m wip" }]]) {
+      const d = runHook("tool.before", { session_id: "live-1", cwd, tool_name: name, tool_input: input, permission_mode, hook_event_name: "PreToolUse" }, { home });
+      assert.equal(d.hookSpecificOutput?.permissionDecision, undefined, `${name}: ${JSON.stringify(d)}`);
+      assert.equal(d.decision, undefined, name);
+    }
   }
   fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
@@ -233,16 +238,16 @@ test("spawned MCP server: memory_mode is listed, and get/set reach the session t
     { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } },
     { jsonrpc: "2.0", method: "notifications/initialized" },
     { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
-    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "memory_mode", arguments: { action: "set", mode: "plan-only" } } },
+    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "memory_mode", arguments: { action: "set", mode: "part-by-part" } } },
     { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "memory_mode", arguments: {} } },
   ];
   const server = fileURLToPath(new URL("../src/mcp/memory-server.mjs", import.meta.url));
   const r = spawnSync(process.execPath, [server], { cwd, env, input: msgs.map((m) => JSON.stringify(m)).join("\n") + "\n", encoding: "utf8", timeout: 30_000 });
   const by = Object.fromEntries(r.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.id).map((m) => [m.id, m]));
   assert.ok(by[2].result.tools.some((t) => t.name === "memory_mode"), r.stderr);
-  assert.match(by[3].result.content[0].text, /work mode plan-only/);
-  assert.match(by[4].result.content[0].text, /work mode plan-only/);
-  assert.deepEqual(WM.readMode("mcp-1", { root: path.join(home, ".agent-daemon") }).modes, ["plan-only"]);
+  assert.match(by[3].result.content[0].text, /work mode part-by-part/);
+  assert.match(by[4].result.content[0].text, /work mode part-by-part/);
+  assert.deepEqual(WM.readMode("mcp-1", { root: path.join(home, ".agent-daemon") }).modes, ["part-by-part"]);
   // Windows: the exited server's store file can stay locked for a moment.
   try {
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

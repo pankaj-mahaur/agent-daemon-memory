@@ -5,7 +5,7 @@
 //   packs.switches   packs on or off, and every switch that is not at its default
 //   packs.settings   a settings file whose loosening values are being ignored (not sealed, or copied from another install)
 //   packs.integrity  the stored records verify with this install's key ("integrity failed, key changed")
-//   packs.map        the project map: accepted by the user or not (and how to accept it)
+//   packs.map        the project map: its sections and the state of its index
 //   packs.lines      the session-start pack lines can show here (an older `ad session-start` entry owns session start: they cannot)
 //   packs.plan-pointer  the plan tools cannot follow a /clear or a resume: the session-start hook runs under a shell wrapper
 //   packs.codex      Codex shows them only once the plugin's hooks are trusted in /hooks; what Codex does not get
@@ -70,7 +70,7 @@ export async function packsChecks(ctx, { cwd = process.cwd(), codexTrust = [], c
   // The plan tools follow a /clear or a resume through a pointer the session-start hook leaves, bound to the host process: a hook started through a
   // shell wrapper has another parent than the server, so the pointer cannot bind and the server keeps the session id from its own start.
   const wrapped = wrappedPointerCount(ctx.root);
-  if (wrapped) add("packs.plan-pointer", false, `the plan tools cannot follow a /clear or a resume in ${wrapped} project${wrapped === 1 ? "" : "s"}: the session-start hook runs under a shell wrapper, so its pointer cannot bind to the server (the session id from the server's start is used, and after a /clear a plan may be bound to the earlier session; the typed approve still works). Use the plugin's hooks (exec form) without a wrapper`, undefined, true);
+  if (wrapped) add("packs.plan-pointer", false, `the plan tools cannot follow a /clear or a resume in ${wrapped} project${wrapped === 1 ? "" : "s"}: the session-start hook runs under a shell wrapper, so its pointer cannot bind to the server (the session id from the server's start is used, and after a /clear a plan may be bound to the earlier session). Use the plugin's hooks (exec form) without a wrapper`, undefined, true);
 
   try {
     const block = projectBlockRow(ctx, cwd, codexSet);
@@ -80,10 +80,10 @@ export async function packsChecks(ctx, { cwd = process.cwd(), codexTrust = [], c
   }
 
   if (enabled) {
-    // The project map: whether the user accepted this version (an unaccepted or changed map is not shown at session start).
+    // The project map.
     try {
       const m = mapStatus({ cwd, env, root: ctx.root });
-      if (m.present || m.adoptable) add("packs.map", !["never", "changed", "unverified", "unreadable"].includes(m.state), mapStatusLines(m).join("; "), undefined, ["never", "changed", "unverified", "not-a-map"].includes(m.state) || Boolean(m.adoptable));
+      if (m.present || m.adoptable) add("packs.map", m.state !== "unreadable", mapStatusLines(m).join("; "), undefined, m.state === "not-a-map" || Boolean(m.adoptable));
     } catch {
       // a map that cannot be read adds no row
     }

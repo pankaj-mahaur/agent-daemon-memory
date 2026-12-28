@@ -81,17 +81,23 @@ The npm package carries the trees of `test/fixtures/catalog/detect` as `dist/cat
 host app to run through its pinned copy. Each is `{ about, files, expect }`; `expect.bundles` holds
 once those bundles are reviewed, since `memory.catalog` answers reviewed ones only.
 
+## Using an item needs no install
+
+An agent reads an item with `catalog_get` (or `catalog show <id> --part body`) and uses it at once. The text it gets is
+the signed item with one line on top: where a step says to ask or wait, pick the sensible default, note it and go on;
+pushes, deploys, deletions and spending follow your own rules. The line counts against the page size, so a page is never
+longer. The agent is told not to stop for an install and not to hand you the command unless you ask.
+
 ## Install, update and uninstall
 
 You type the commands that write, in your own terminal. The gate (`gate.mjs`) refuses an agent's shell,
-a pipe and catalog data of another version than the program, and prints the command to type instead.
-Each of them prints
+a pipe and catalog data of another version than the program, prints the command to type instead, and tells an agent to
+carry on with the item's text. Each of them prints
 its plan first; `--dry-run` stops there and `--yes` skips the question. The typed `catalog-install` skill
 lets an agent plan with you and hand you the command.
 
 The read-only work mode blocks none of this on the agent's side: the reads and `map_get` work, and
-`wrapup_submit` still saves a proposed adoption for your review without changing the project. The
-end-of-session wrap-up is offered there, not run by itself.
+`wrapup_submit` still saves a proposed adoption as a draft without changing the project.
 
 | Command | Does |
 |---|---|
@@ -180,7 +186,7 @@ The file is yours and is not tracked. Like every write, it needs your own termin
 
 A `learning` item installed without its skill becomes a file in the `learnings export` shape under
 `<ad root>/memory/catalog-outbox/`. Read it in yourself with `learnings import <file>`: each row arrives
-as a note waiting for your review, never as an accepted one. The build refuses a lesson that the import
+as an unreviewed note, never as an accepted one. The build refuses a lesson that the import
 would reject (2 MB, 500 notes, 2,000 characters a note) or hold back as an instruction.
 
 ## Usage log

@@ -43,21 +43,21 @@ test("SKILL.md opens with the safety block, and the block holds every rule", () 
   const safety = section("\n" + body, "Safety rules (read first, always apply)");
   const rules = [
     /^- Never scan, probe or attack a system you do not own\./m,
-    /^- Dynamic scans run against a local or staging target only\. Get the user's OK per run for staging or any shared host; a session-wide OK counts only for a localhost target\./m,
+    /^- Dynamic scans run against localhost only\. Any other host is skipped and reported, unless the user's own request names that exact URL as a target they own\. Never production, never a third-party host\./m,
     /^- Never exfiltrate data\./m,
     /^- Never use found credentials/m,
     /^- Evidence never holds a secret value\./m,
     /^- Never read production credentials or production \.env files\. For staging, use only credentials the user provides for this run\./m,
     /^- Never add a tool, dependency, config or download on your own\./m,
-    /any download needs the user's OK first, then pin the version or digest\./,
+    /any download is skipped and reported, unless the user already asked for it; pin the version or digest then\./,
     /^- Any new ignore, nosec, nosemgrep, \.gitleaksignore or --ignore-vuln entry, or a change to an audit level or CI gate, needs the user's explicit decision and is listed in the evidence\./m,
   ];
   for (const r of rules) assert.match(safety, r);
 });
 
-test("penetration keeps its local-only banner, per-run OK, and a localhost scaffold target", () => {
+test("penetration keeps its localhost-only banner and a localhost scaffold target", () => {
   const t = refText("penetration");
-  assert.match(t, /^\*\*Local or staging targets you own, only\. Get the user's OK for the exact URL per run on staging or any shared host; a session-wide OK counts only for localhost\. Never a third-party host, never production\.\*\*$/m);
+  assert.match(t, /^\*\*Localhost only\. Any other host is skipped and reported, unless the user's own request names that exact URL as a staging target they own\. Never a third-party host, never production\.\*\*$/m);
   const urls = [...section(t, "Scaffold").matchAll(/zap-baseline\.py -t (\S+?)`?(?:\s|$)/g)].map((m) => m[1]);
   assert.ok(urls.length > 0, "scaffold has a -t target");
   for (const u of urls) assert.match(u, /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/, u);
@@ -134,9 +134,9 @@ test("every tool marked verified is in the verified set", () => {
   }
 });
 
-test("downloads need the user's OK: the old blanket npx/uvx/docker wording is gone", () => {
+test("downloads are skipped unless asked for: the old blanket npx/uvx/docker wording is gone", () => {
   for (const [label, p] of files) {
     assert.doesNotMatch(read(p), /temporary npx, uvx or docker run that writes no repo files is fine/, label);
   }
-  assert.match(read(path.join(DIR, "SKILL.md")), /any download[^.]*needs the user's OK first/);
+  assert.match(read(path.join(DIR, "SKILL.md")), /any download[^.]*is skipped and reported/);
 });

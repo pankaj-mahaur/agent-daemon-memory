@@ -1,5 +1,5 @@
 // The shared gate for the user's own settings: the verbs that loosen one (`protect off`, `verify config guard=off`,
-// `packs config plan.gate=off`, registering another ad root). No dialog and no typed code: the user's own terminal just runs
+// `packs config evolve.log=snippets`, registering another ad root). No dialog and no typed code: the user's own terminal just runs
 // the verb. An agent's shell gets one line and nothing changes, so an agent working alone goes on without waiting:
 //
 //   1. the agent-shell marker (AD_TOOL_SHELL=1) is not set;
@@ -62,3 +62,6 @@ export async function askLine(q) {
 export async function yesNo({ question, yes = false, ask = askLine }) {
   return yes || /^y(?:es)?$/i.test(String((await ask(`${question} (y/N) `)) ?? "").trim());
 }
+
+/** The same for a purge: --yes counts only in the user's own terminal; anywhere else the question is asked, and no answer is a no. */
+export const yesToPurge = ({ question, yes = false, ask, env, isTTY, ancestry }) => yesNo({ question, ask, yes: yes === true && userOnlyRefusal({ env, isTTY, ancestry }) === null });

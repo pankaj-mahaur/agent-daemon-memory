@@ -49,10 +49,10 @@ test("doctor packs rows: switches, integrity and lines on a plain install", asyn
 
 test("doctor: switches not at the default are named; packs off is said plainly", async () => {
   const ctx = setup(NONE);
-  writeSealedPackSettings(ctx.root, { "packs.enabled": "off", "plan.gate": "block", "evolve.research": "web" });
+  writeSealedPackSettings(ctx.root, { "packs.enabled": "off", "evolve.log": "off", "evolve.research": "web" });
   const rows = await packsChecks(ctx, { cwd: project });
   assert.match(rowOf(rows, "packs.switches").note, /packs OFF/);
-  assert.match(rowOf(rows, "packs.switches").note, /plan\.gate=block, evolve\.research=web/);
+  assert.match(rowOf(rows, "packs.switches").note, /evolve\.log=off, evolve\.research=web/);
   assert.equal(rowOf(rows, "packs.lines"), undefined, "off: nothing to show, nothing to report");
 });
 
@@ -60,7 +60,7 @@ test("doctor: a swapped key is 'integrity failed, key changed'; an unsealed loos
   const ctx = setup(NONE);
   writeRecord(ctx.root, "handoffs", "proj-1", "h-1", { format: 1, id: "h-1" });
   fs.writeFileSync(path.join(ctx.root, "memory", "pack-agent.key"), Buffer.alloc(32, 9), { mode: 0o600 });
-  fs.writeFileSync(path.join(ctx.root, "memory", "pack-settings.json"), JSON.stringify({ "plan.gate": "off" }));
+  fs.writeFileSync(path.join(ctx.root, "memory", "pack-settings.json"), JSON.stringify({ "evolve.log": "snippets" }));
   const rows = await packsChecks(ctx, { cwd: project });
   const i = rowOf(rows, "packs.integrity");
   assert.equal(i.ok, false);

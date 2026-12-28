@@ -155,7 +155,7 @@ costs a second or more per tool call). An ad folder whose path holds `$`, a
 backtick, `%` or `"` gets no Codex hooks (Codex's shell would read them); set
 `AD_ROOT` to a plain path. With the hooks come five commands you type in Codex
 (the model never starts them): `$agent-daemon-memory-remember <text>` saves a
-note for your review, `$agent-daemon-memory-recall <topic>` searches this
+note this project uses from then on, `$agent-daemon-memory-recall <topic>` searches this
 project's notes, `$agent-daemon-memory-report` shows whether memory is
 working, `$agent-daemon-memory-forget <#number or last>` removes a saved
 learning and `$agent-daemon-memory-restore <#number>` brings it back within 7 days (skills in `$CODEX_HOME/skills/`). Setup also copies the verification pack's six skills (`verify-change`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, with their references) into the same folder, with the same marker and sha256 per folder: a later setup replaces only the folders that are ad's and unchanged, uninstall removes only those, and a folder you edited or one of the same name that isn't ad's is kept and named. See [verification](verification.md#install-doctor-and-uninstall). If `include_only` in your `shell_environment_policy`
@@ -225,8 +225,7 @@ npx -y agent-daemon-memory@<version> packs project-apply --expect <hash>   # pri
 Options of both: `--host claude-code|codex|other`, `--file <name>` (`CLAUDE.md`, `.claude/CLAUDE.md`,
 `CLAUDE.local.md`, `AGENTS.md`; with `--host codex` also `AGENTS.override.md`), `--here` (this folder,
 not the repository's top), `--fresh`, `--remove`, `--replace` (overwrite a block edited by hand). The
-write refuses when the file or what is installed changed since the plan, and in a read-only or plan-only
-work mode.
+write refuses when the file or what is installed changed since the plan.
 
 - **Codex** has no plain-sentence trigger yet: ask it to run `packs project-setup --host codex` and follow
   what it prints. The target is `AGENTS.md`, or `AGENTS.override.md` when there is one.
@@ -308,7 +307,7 @@ marketplace, is kept), the marketplace only if install added it and no plugin of
 counts), the Codex skill folders and agent files that are still unchanged, the allow rules `flows allow --write`
 wrote, the skills index and the enforcement matcher. A file you changed or that isn't flows' stays, with a
 line saying so. `--purge-data` also deletes flows' run data (`runs/`, `sessions/`, `inplace/` under
-`~/.agent-daemon/flows/`) after you type `delete flows data` (it takes `--force` while ad itself uses the same folder, and `--host` does not narrow it); settings and accepted overlays stay, and so
+`~/.agent-daemon/flows/`) after a yes (it takes `--force` while ad itself uses the same folder, and `--host` does not narrow it); settings and accepted overlays stay, and so
 do undo points in your repos (`refs/flows`) and workspaces under `.claude/worktrees/flows-*`
 (`flows status` lists them with the clean-up commands).
 
@@ -380,7 +379,7 @@ An `npx agent-daemon-memory install` of a newer version updates the copy the
 launcher starts, even when every host is already set up. `--purge-data` also deletes the memory database and the verification state
 (`~/.agent-daemon/verify`: summaries, evidence, settings) and the plan, handoff, map and skill
 records the packs kept (their stores under `memory/`, their key and their switches; uninstall alone lists them
-under "Left on disk" and keeps them) after you type `delete my memory`; it refuses while ad itself uses the same memory,
+under "Left on disk" and keeps them) after a yes; it refuses while ad itself uses the same memory,
 unless you add `--force`. Without it the verification state stays and uninstall lists it
 under "Left on disk". Uninstall also takes back what the flow plugin added (above), and with `--purge-data`
 asks a second question for flows' run data.
@@ -409,8 +408,8 @@ have the checklists to run around it for Claude Code, Windows and the beta hosts
 
 ## Reviewing what agents record
 
-In hosts without ad's hooks, the agent saves corrections with the record tools,
-for your review. Accept them in your own terminal:
+In hosts without ad's hooks, the agent saves corrections with the record tools. They are
+used in the project at once, tagged unreviewed. To look through them, in your own terminal:
 
 ```sh
 npx agent-daemon-memory review     # or: ad review

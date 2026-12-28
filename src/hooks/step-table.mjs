@@ -2,17 +2,16 @@
 // dispatcher. This module imports only the packs' data-only row manifest (packs/step-rows.mjs: data and lazy imports, nothing static): rows hold lazy `() => import()` bodies, so reading the table costs no more than
 // the dispatcher's own start (the tool.before path stays near node's own start-up).
 //
-// A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, after, run, prefetch? }
+// A row: { id, name, own, hosts, matcher, plugin, selfSkip, minLeftMs, run, prefetch? }
 //   id         "core.<name>": every row today is the dispatcher's own (core); a pack's rows will carry its pack name
-//   name       the step's name: what `pluginSkips` is asked, what the stop-state file is keyed by, and what ROUTES names
+//   name       the step's name: what `pluginSkips` is asked and what ROUTES names
 //   own        only this package's own entries run it: the plugin credits no older dispatcher with it (OWN_ONLY_STEPS)
 //   hosts      null = every host (the dispatcher never filtered by host; the install decides who gets the route)
 //   matcher    null = every call; else the tool names the row runs for (tool.after)
 //   plugin     null = on both entries; true = only the plugin's own entry; false = only ad's / the launcher's
 //   selfSkip   the body asks `pluginSkips` itself (at its own point), so the runner does not
 //   minLeftMs  Stop only: skipped when less than this is left of the shared deadline (STOP_DEADLINE_MS from process start)
-//   prefetch   Stop only, optional: (ctx) => starts background work before the chain runs (the handoff draft's git status); may return a cancel function the runner calls at the end; never blocks
-//   after      Stop only: runs after the chain even when an earlier row blocked; cannot block, its message is dropped
+//   prefetch   Stop only, optional: (ctx) => starts background work before the rows run (the handoff draft's git status); may return a cancel function the runner calls at the end
 //   run        async (ctx) => result; never throws out of the dispatcher (the runner catches where the old body did)
 //
 // Two events are not row lists: prompt.submit shares locals across its body and a typed command blanks the prompt for the
@@ -28,30 +27,23 @@ import { PACK_ROWS, PACK_TYPED_HANDLERS } from "../packs/step-rows.mjs";
 export const STOP_DEADLINE_MS = 4200;
 
 // A pack's row: the same shape, the pack's name in the id. Its body is a lazy import of the pack's own module, so this table still imports nothing.
-const packRow = (pack, name, o = {}) => ({ id: `${pack}.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, prefetch: null, ...o });
+const packRow = (pack, name, o = {}) => ({ id: `${pack}.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, prefetch: null, ...o });
 
-const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, after: false, prefetch: null, ...o });
+const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, prefetch: null, ...o });
 
 export const STEP_TABLE = Object.freeze({
   // One table for both entries: ad's (the delete block and the rules, then the trust guard) and the plugin's (the delete block, then the guard).
   "tool.before": Object.freeze([
     core("rules-check", { selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.rulesCheck(ctx)) }),
     core("verify-guard", { own: true, selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.verifyGuard(ctx)) }),
-    // The packs' rows (packs/step-rows.mjs): the plan gate's write-time nudge, after the guard (a decision made before it wins).
-    ...(PACK_ROWS["tool.before"] ?? []),
   ]),
   "tool.after": Object.freeze([
     core("scheduled-hashes", { matcher: Object.freeze(["CronCreate", "ScheduleWakeup"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.scheduledHashes(ctx)) }),
     core("verify-recorder", { own: true, selfSkip: true, matcher: Object.freeze(["Bash"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.verifyRecorder(ctx)) }),
   ]),
   "subagent.stop": Object.freeze([core("subagent-hashes", { run: (ctx) => import("./core/subagent-stop.mjs").then((m) => m.subagentHashes(ctx)) })]),
-  // Verification's Stop step goes first: a block it sends beats the wrap-up's (hooks/stop-steps.mjs).
-  stop: Object.freeze([
-    core("verify-stop", { run: (ctx) => import("../verify/stop.mjs").then((m) => m.stopStep(ctx)) }),
-    core("wrapup-stop", { own: true, run: (ctx) => import("../wrapup/hooks.mjs").then((m) => m.stopStep(ctx)) }),
-    // The packs' rows (packs/step-rows.mjs): the handoff draft is an `after` row, last, so it runs even behind a block.
-    ...PACK_ROWS.stop,
-  ]),
+  // Only the packs' quiet rows (the handoff draft): nothing on Stop blocks the turn or speaks (hooks/stop-steps.mjs).
+  stop: Object.freeze([...PACK_ROWS.stop]),
   "pre.compact": Object.freeze([core("wrapup-snapshot", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.preCompact(ctx)) }), ...PACK_ROWS["pre.compact"]]),
   "session.mark": Object.freeze([core("wrapup-mark", { own: true, run: (ctx) => import("./core/wrapup.mjs").then((m) => m.sessionMark(ctx)) }), ...PACK_ROWS["session.mark"]]),
   // ad's own dispatcher serves its skill-use today.

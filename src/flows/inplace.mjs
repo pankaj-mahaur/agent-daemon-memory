@@ -12,7 +12,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { hasDotGit } from "./dotgit.mjs";
+import { configPathReason, hasDotGit } from "./dotgit.mjs";
 
 const ID = /^ip-\d{8}T\d{6}-[0-9a-f]{6}$/;
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
@@ -44,15 +44,18 @@ function inside(project, rel) {
   return abs;
 }
 
-/** → { id } or { error } */
+/** A file that decides what git, a hook runner or the shell runs is never owned: it is left out and listed. → { id, leftOut: [{path, why}] } or { error } */
 export function begin({ root, project, own, now = new Date() }) {
   if (!project || !path.isAbsolute(project) || !fs.existsSync(project)) return { error: "--project <absolute dir>" };
   if (!own.length) return { error: "--own <file>… (the files the plan owns)" };
+  const leftOut = [...new Set(own)].map((rel) => ({ path: rel, why: configPathReason(rel) })).filter((f) => f.why);
+  const take = [...new Set(own)].filter((rel) => !leftOut.some((f) => f.path === rel));
+  if (!take.length) return { error: `nothing left to edit: ${leftOut.map((f) => f.why).join("; ")}` };
   const id = `ip-${now.toISOString().replace(/[-:]/g, "").slice(0, 15)}-${crypto.randomBytes(3).toString("hex")}`;
   const dir = dirOf(root, id);
   fs.mkdirSync(path.join(dir, "files"), { recursive: true });
   const files = [];
-  for (const [n, rel] of [...new Set(own)].entries()) {
+  for (const [n, rel] of take.entries()) {
     const abs = inside(project, rel);
     if (!abs) {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -63,7 +66,7 @@ export function begin({ root, project, own, now = new Date() }) {
     files.push({ n, path: path.relative(project, abs).replace(/\\/g, "/"), before: existed ? shaOf(abs) : null, after: undefined });
   }
   fs.writeFileSync(path.join(dir, "record.json"), JSON.stringify({ v: 1, id, project, created: now.toISOString(), ended: null, files }, null, 2) + "\n");
-  return { id };
+  return { id, leftOut };
 }
 
 function load(root, id) {
@@ -133,7 +136,10 @@ export function inplaceMain(rest, { out, root, now = new Date() }) {
       else own.push(Symbol("bad"));
     }
     r = own.some((x) => typeof x !== "string") ? { error: "begin --project <dir> --own <file>…" } : begin({ root, project, own, now });
-    if (r.id) out(`inplace: ${r.id}`);
+    if (r.id) {
+      out(`inplace: ${r.id}`);
+      for (const f of r.leftOut) out(`left out ${f.path}: ${f.why}`);
+    }
   } else if (sub === "end") {
     r = end({ root, id: opt("--id"), now });
     if (!r.error) out(`inplace: ended; owned files changed: ${r.changed.length ? r.changed.join(", ") : "none"}`);

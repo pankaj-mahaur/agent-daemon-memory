@@ -14,7 +14,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
-import { acceptedSql, pendingSql, statusSql } from "./trust.mjs";
+import { acceptedSql, pendingSql, statusSql, unreviewedSql } from "./trust.mjs";
 
 /* ------------------------------------------------------------------ */
 /* Lifecycle                                                           */
@@ -290,8 +290,8 @@ export function sameNote(handle, projectKey, text, nk = normKey(text), projectId
 }
 
 // Every learning write redacts secrets in text, evidence and tags first.
-// status: 'pending' (waits for the user in review; the default) or 'quarantined'
-// (held back: injection screen, secrets). Only the review service accepts a note
+// status: 'pending' (not reviewed; the default, recalled in its own project: trust.mjs
+// recallSql) or 'quarantined' (held back: injection screen, secrets). Only the review service accepts a note
 // (memory/review-service.mjs), so no writer here stores 'active': older ad, which
 // reads status = 'active', would serve it unreviewed.
 const INSERT_LEARNING_SQL = `INSERT OR IGNORE INTO learnings
@@ -423,15 +423,13 @@ export function learningVisibility(alias, keys, scope = "any") {
 
 /**
  * SQL for the statuses a bound reader is served: accepted rows; with
- * includePending (the pull tools memory_search and memory_get, P5.2) also this
- * project's own pending notes, which the tools label unreviewed. No push
- * surface passes includePending.
+ * includePending (the memory server's pull tools, P5.2) also this project's own
+ * unreviewed notes, which the tools label. The push surfaces go through recallSql.
  */
 export function servedStatus(alias, keys, includePending = false) {
-  const a = `${alias || "learnings"}.`;
   if (!includePending || !keys?.length) return { sql: acceptedSql(alias || "learnings"), params: [] };
   const own = projectClause(alias || "learnings", keys);
-  return { sql: `(${acceptedSql(alias || "learnings")} OR (${pendingSql(alias || "learnings")} AND ${a}project_slug IS NOT NULL AND ${own.sql}))`, params: [...own.params] };
+  return { sql: `(${acceptedSql(alias || "learnings")} OR (${unreviewedSql(alias || "learnings")} AND ${own.sql}))`, params: [...own.params] };
 }
 
 /** SQL for "this user fact may be served to a reader bound to `keys`". */
@@ -512,15 +510,17 @@ export async function listRecentLearnings(opts = {}) {
   const handle = await db();
   if (!handle) return [];
   const limit = opts.limit ?? 10;
-  const vis = learningVisibility("", keysOf(opts), opts.scope ?? "any");
-  let where = `${acceptedSql()} AND ${vis.sql}`;
-  const params = [...vis.params];
+  const keys = keysOf(opts);
+  const vis = learningVisibility("", keys, opts.scope ?? "any");
+  const st = servedStatus("", keys, opts.includePending);
+  let where = `${st.sql} AND ${vis.sql}`;
+  const params = [...st.params, ...vis.params];
   if (opts.category) {
     where += " AND category = ?";
     params.push(opts.category);
   }
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, origin
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, origin, provenance, ${statusSql()} AS status
        FROM learnings
       WHERE ${where}
       ORDER BY created_at DESC
@@ -558,7 +558,7 @@ export async function getLearningsByIds(ids, opts = {}) {
   return handle.all(
     `SELECT id, session_id, project_slug, category, text, evidence, confidence,
             observed_count, retrieval_count, usefulness, tags, applied_to, ${statusSql()} AS status,
-            created_at, last_verified_at, derivation, origin
+            created_at, last_verified_at, derivation, origin, provenance
        FROM learnings
       WHERE id IN (${placeholders}) AND ${st.sql} AND ${vis.sql}
       ORDER BY id ASC`,
@@ -587,11 +587,12 @@ export async function learningTimeline(id, opts = {}) {
   // Without keys (--allow-cross-project): accepted notes of every project, nothing held back.
   const vis = learningVisibility("", keys);
   const nvis = vis;
+  const st = servedStatus("", keys, opts.includePending);
 
   const learning = handle.get(
-    `SELECT id, session_id, project_slug, category, text, confidence, created_at
-       FROM learnings WHERE id = ? AND ${acceptedSql()} AND ${vis.sql} LIMIT 1`,
-    [lid, ...vis.params]
+    `SELECT id, session_id, project_slug, category, text, evidence, confidence, created_at, origin, provenance, ${statusSql()} AS status
+       FROM learnings WHERE id = ? AND ${st.sql} AND ${vis.sql} LIMIT 1`,
+    [lid, ...st.params, ...vis.params]
   );
   if (!learning) return null;
 
@@ -604,12 +605,12 @@ export async function learningTimeline(id, opts = {}) {
       [learning.session_id]
     ) || null;
     neighbors = handle.all(
-      `SELECT id, category, text, confidence, created_at
+      `SELECT id, category, text, evidence, confidence, created_at, origin, provenance, ${statusSql()} AS status
          FROM learnings
-        WHERE session_id = ? AND id != ? AND ${acceptedSql()} AND ${nvis.sql}
+        WHERE session_id = ? AND id != ? AND ${st.sql} AND ${nvis.sql}
         ORDER BY created_at ASC, id ASC
         LIMIT ?`,
-      [learning.session_id, lid, ...nvis.params, limit]
+      [learning.session_id, lid, ...st.params, ...nvis.params, limit]
     );
   }
   return { learning, session, neighbors };
@@ -639,12 +640,12 @@ export async function searchLearningsByFile(file, opts = {}) {
   const vis = learningVisibility("", keys, opts.scope ?? "any");
   // LIKE wildcards in the path are literal ("%" must not match every tagged row).
   const lit = (v) => v.replace(/[\\%_]/g, (c) => "\\" + c);
-  const byStatus = keys || status === "active" ? acceptedSql() : "status = ?";
-  const where = `tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${byStatus} AND ${vis.sql}`;
-  const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...(keys || status === "active" ? [] : [status]), ...vis.params];
+  const st = keys || status === "active" ? servedStatus("", keys, opts.includePending) : { sql: "status = ?", params: [status] };
+  const where = `tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql}`;
+  const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...st.params, ...vis.params];
 
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, origin
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, origin, provenance, ${statusSql()} AS status
        FROM learnings
       WHERE ${where}
       ORDER BY confidence DESC, created_at DESC

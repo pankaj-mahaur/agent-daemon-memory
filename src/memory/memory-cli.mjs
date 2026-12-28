@@ -94,12 +94,13 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
     const { FLAG_PHRASES } = await import("./prompt-screen.mjs");
     const r = await captureCli(text, { handle, cwd, token: t.token ?? null, now });
     const ref = r.id ? `#${r.id}` : "";
+    const strict = (await import("./review-mode.mjs")).isStrict(handle);
     const lines = {
       accepted: `Remembered ${ref} "${clip(text)}": your agents use it from their next session.`,
       "accepted-before": `Already remembered (${ref}).`,
-      pending: `Saved for review as ${ref} "${clip(text)}" (${t.refused}). Accept it with ${command("review")} in your own terminal.`,
-      duplicate: `Already saved for review. Accept it with ${command("review")} in your own terminal.`,
-      quarantined: `Saved for a closer look: ${ref} mentions ${FLAG_PHRASES[r.flags?.[0]] ?? "something to check"} · ${command("review")}`,
+      pending: strict ? `Saved ${ref} "${clip(text)}": review-first is on, so it is used after ${command("review")}.` : `Saved ${ref} "${clip(text)}": in use in this project from now on, marked unreviewed.`,
+      duplicate: "Already saved.",
+      quarantined: `Held back, not in use: ${ref} mentions ${FLAG_PHRASES[r.flags?.[0]] ?? "something to check"}`,
       "refused-secret": `Not saved: it contains what looks like a ${r.secretKind ?? "secret"}. Say it again without it.`,
       "too-long": `Not saved: the note is too long (up to 2000 characters).`,
       "no-project": "Not saved: this folder isn't a project ad knows yet.",
@@ -155,7 +156,7 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
         out(`The rules file wasn't rebuilt (${e?.message ?? e}); it keeps the rules it had until the next review.`);
       }
     }
-    return ["hidden", "restored", "forgotten", "forget-requested", "marked"].includes(r.status) ? 0 : 1;
+    return ["hidden", "restored", "forgotten", "forget-requested"].includes(r.status) ? 0 : 1;
   }
 
   if (verb === "config" && argv[0] === "recall") {

@@ -220,7 +220,7 @@ export const promptObserver = Object.freeze({
   name: "skill-log-prompt",
   own: true,
   match: async (prompt, host, source, ctx) => {
-    // A first-party typed command (a plan form, a handoff form) is never observed: its text (a plan approve's code) must not be counted, hashed or
+    // A first-party typed command (a plan form, a handoff form) is never observed: its text must not be counted, hashed or
     // kept. (The handler order already makes the observer last, and a claimed prompt ends the loop; this holds if the order ever changes.)
     if (await firstPartyTyped(prompt, host)) return false;
     await observe(prompt, host, source, ctx ?? {});

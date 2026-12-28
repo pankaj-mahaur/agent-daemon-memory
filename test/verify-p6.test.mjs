@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fixture, touch, tempHomeEnv, cleanup, git, trustRepo } from "../testkit/verify-fixtures.mjs";
+import { fixture, touch, tempHomeEnv, cleanup, git } from "../testkit/verify-fixtures.mjs";
 import { verifyMain, verifyMode } from "../src/verify/cli.mjs";
 import { writeMode, noteCurrentSession } from "../src/hooks/work-mode.mjs";
 import { COMMANDS, COMMAND_HOSTS, VERIFY_COMMANDS, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
@@ -23,7 +23,6 @@ const run = async (argv, env) => {
 test("trust: a clean diff has no flags; a weakened test is flagged and exits 1 (temp home)", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   let r = await run(["trust", "--cwd", dir, "--no-mutate"], env);
   assert.equal(r.code, 0, r.out + r.err);
@@ -43,7 +42,6 @@ test("trust: a clean diff has no flags; a weakened test is flagged and exits 1 (
 test("trust: without a mutation tool, mutation reports not set up, never a pass, and downloads nothing", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs", "export const extra = 1;\n");
   const r = await run(["trust", "--cwd", dir, "--json"], env);
   const j = JSON.parse(r.out);
@@ -51,26 +49,20 @@ test("trust: without a mutation tool, mutation reports not set up, never a pass,
   assert.ok(!fs.existsSync(path.join(dir, "node_modules")), "nothing installed");
 });
 
-test("modes matrix: read-only and plan-only run nothing, auto keeps the agent budget, nonstop runs the full plan", async () => {
+test("modes matrix: every mode runs; all keep the agent budget but nonstop, which runs the full plan", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
-  for (const [mode, runs, budget] of [["read-only", false, "agent"], ["plan-only", false, "agent"], ["auto", true, "agent"], ["nonstop", true, "full"]]) {
+  for (const [mode, budget] of [["read-only", "agent"], ["part-by-part", "agent"], ["auto", "agent"], ["nonstop", "full"]]) {
     // nonstop comes from the user's session mode record, never from the passed --mode or the environment.
     if (mode === "nonstop") writeMode("ns", ["nonstop"], "user", { root: env.AD_ROOT });
     const args = mode === "nonstop" ? ["--session", "ns"] : ["--mode", mode];
     const menv = env;
     const r = await run(["run", "--cwd", dir, ...args, "--json"], menv);
     const j = JSON.parse(r.out);
-    if (runs) {
-      assert.equal(j.mode, mode === "auto" ? "auto" : mode);
-      assert.equal(j.plan.budget, budget, `${mode}: budget`);
-      assert.ok(j.results.length > 0, `${mode}: ran checks`);
-    } else {
-      assert.equal(j.mode.runs, false, `${mode}: runs nothing`);
-      assert.equal(j.results, undefined);
-    }
+    assert.equal(j.mode, mode);
+    assert.equal(j.plan.budget, budget, `${mode}: budget`);
+    assert.ok(j.results.length > 0, `${mode}: ran checks`);
     const t = await run(["run", "--cwd", dir, ...args], menv);
     assert.match(t.out, new RegExp(`Work mode: ${mode}`), `${mode}: the summary names the mode`);
     if (!runs) assert.match(t.out, /Ran nothing: work mode .* not a pass/);
@@ -113,7 +105,6 @@ void git;
 test("trust: --base goes through resolveCommit; an option-like or unknown ref is refused (exit 2)", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   for (const bad of ["--output=/tmp/x", "no-such-ref"]) {
     const r = await run(["trust", "--cwd", dir, "--no-mutate", "--base", bad], env);
     assert.equal(r.code, 2, `${bad}: ${r.out}`);
@@ -148,7 +139,6 @@ test("modes: --mode only tightens; read-only + --mode nonstop still runs nothing
 test("modes: unknown or misspelled names are refused with exit 2", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   for (const bad of ["readonly", "Read-Only", "plan only", "nonstop+bogus"]) {
     const r = await run(["run", "--cwd", dir, "--mode", bad], env);
     assert.equal(r.code, 2, `${bad}: ${r.out}`);
@@ -157,19 +147,17 @@ test("modes: unknown or misspelled names are refused with exit 2", async () => {
   }
 });
 
-test("modes: a corrupt session mode record fails safe (runs nothing, says so)", async () => {
+test("modes: a session mode record that can't be read is auto: the run goes on", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   writeMode("bad", ["nonstop"], "user", { root: env.AD_ROOT });
   const modeDir = path.join(env.AD_ROOT, "state", "work-modes");
   for (const body of ["{not json", JSON.stringify({ modes: ["readonly"] })]) {
     for (const f of fs.readdirSync(modeDir)) fs.writeFileSync(path.join(modeDir, f), body);
     const r = await run(["run", "--cwd", dir, "--session", "bad", "--json"], env);
-    assert.equal(JSON.parse(r.out).mode.runs, false, r.out);
-    const t = await run(["run", "--cwd", dir, "--session", "bad"], env);
-    assert.match(t.out, /mode record unreadable/);
+    assert.equal(JSON.parse(r.out).mode, "auto", r.out);
+    assert.ok(JSON.parse(r.out).results.length > 0);
   }
 });
 

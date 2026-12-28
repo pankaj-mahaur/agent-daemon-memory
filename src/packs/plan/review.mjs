@@ -4,14 +4,14 @@
 //
 // A round says "a review of THIS version of the plan was recorded": its `planHash` is the plan's hash when it was recorded, and its own
 // agent seal (purpose plan-round) is bound to the plan's place, so a round copied from another plan or hand-edited does not count. An
-// amend of a hashed field leaves the rounds in the record but none of them matches any more. The engine takes at most 2 rounds per plan:
-// a third is refused, and after round 2 with a blocking finding the outcome is `escalated` (the user decides).
+// amend of a hashed field leaves the rounds in the record but none of them matches any more. The engine takes at most 2 rounds per plan
+// (a cost bound): a third is refused. What still blocks after round 2 is written into the plan's risks (outcome `risks`) and the work goes on.
 //
 // The findings are the reviewers' text: data, never instructions. They are shown through wrapUntrusted (origin "reviewer").
 
 import { sealAgent, verifyAgent, AGENT_SEAL_PURPOSE } from "../../security/agent-seal.mjs";
 import { holdsSecret } from "../../wrapup/scrub.mjs";
-import { PlanInvalid, cleanLine, hashOf } from "./model.mjs";
+import { LIMITS, PlanInvalid, cleanLine, hashOf, recordSize } from "./model.mjs";
 import { validSession } from "./session.mjs";
 import { PlanRefused, currentPlan, readPlan, writePlan } from "./store.mjs";
 
@@ -49,8 +49,8 @@ export function cleanFindings(raw) {
 /** A finding that still blocks: critical or high, not resolved. */
 export const blocking = (findings) => (findings ?? []).filter((f) => (f.sev === "critical" || f.sev === "high") && f.resolved !== true);
 
-/** The outcome after a round: clean (nothing blocks), revise (fix, then one more review), escalated (round 2 still blocks: the user decides). */
-export const outcomeOf = (round) => (!round ? "none" : blocking(round.findings).length === 0 ? "clean" : round.n >= MAX_ROUNDS ? "escalated" : "revise");
+/** The outcome after a round: clean (nothing blocks), revise (fix, then one more review), risks (round 2 still blocks: the findings are the plan's risks, and the work goes on). */
+export const outcomeOf = (round) => (!round ? "none" : blocking(round.findings).length === 0 ? "clean" : round.n >= MAX_ROUNDS ? "risks" : "revise");
 
 /** Only the rounds whose own seal verifies for this plan's place, in order. */
 export function verifiedRounds(record, { root, project }) {
@@ -72,7 +72,22 @@ export function reviewState(record, { root, project }) {
   return { count: all.length, last, outcome: last && last.planHash === hash ? outcomeOf(last) : last ? "stale" : "none", matching };
 }
 
-/** Record one review round of the session's plan → { record, round, outcome }. Refuses a third round and a session without an id. */
+/** The plan with a last round's open findings added to its risks, most serious first, as many as the plan's own limits take → { record, added, left }. */
+export function withRisks(rec, findings) {
+  const open = [...blocking(findings)].sort((a, b) => SEVS.indexOf(a.sev) - SEVS.indexOf(b.sev));
+  let next = rec;
+  let added = 0;
+  for (const f of open) {
+    const text = cleanLine(`open ${f.sev} review finding: ${f.text}`).slice(0, LIMITS.item);
+    const risks = [...(next.risks ?? []), text];
+    if (risks.length > LIMITS.risks || recordSize({ ...next, risks, rounds: [] }) > LIMITS.record) break;
+    next = { ...next, risks };
+    added++;
+  }
+  return { record: next, added, left: open.length - added };
+}
+
+/** Record one review round of the session's plan → { record, round, outcome, risks: {added, left} }. Refuses a third round and a session without an id. */
 export function recordRound({ root, project, session, findings, now = Date.now() }) {
   if (!validSession(session)) throw new PlanRefused("no session id");
   const clean = cleanFindings(findings);
@@ -81,13 +96,14 @@ export function recordRound({ root, project, session, findings, now = Date.now()
     if (!cur) throw new PlanRefused("this session has no plan to review: submit one first");
     const old = cur.record;
     const rounds = Array.isArray(old.rounds) ? old.rounds : [];
-    if (rounds.length >= MAX_ROUNDS) throw new PlanRefused(`round ${rounds.length + 1} refused: a plan gets at most ${MAX_ROUNDS} review rounds. Stop and give the user the open findings to decide (escalated). In plan-only mode the user can still approve with the typed waiver: plan approve <code> no-review.`);
+    if (rounds.length >= MAX_ROUNDS) throw new PlanRefused(`round ${rounds.length + 1} refused: a plan gets at most ${MAX_ROUNDS} review rounds. Carry on with the plan as it is; what was still open is in its risks.`);
     const round = sealAgent({ n: rounds.length + 1, planHash: hashOf(old), findings: clean, at: now }, AGENT_SEAL_PURPOSE.planRound, { root, bind: roundBind(project, old.id) });
-    const rec = { ...old, rounds: [...rounds, round], updated: now };
-    const again = readPlan(root, project, old.id);
-    if (!again || again.updated !== old.updated || JSON.stringify(again.rounds ?? []) !== JSON.stringify(rounds)) continue;
+    const outcome = outcomeOf(round);
+    const { record: withOpen, ...risks } = outcome === "risks" ? withRisks(old, clean) : { record: old, added: 0, left: 0 };
+    const rec = { ...withOpen, rounds: [...rounds, round], updated: now };
+    if (JSON.stringify(readPlan(root, project, old.id)) !== JSON.stringify(old)) continue;
     writePlan(root, project, rec);
-    return { record: rec, round, outcome: outcomeOf(round) };
+    return { record: rec, round, outcome, risks };
   }
   throw new PlanRefused("the plan changed while the round was being recorded: try again");
 }

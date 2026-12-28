@@ -20,6 +20,7 @@ import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand, command as pinned } from "../product.mjs";
+import { yesToPurge } from "../security/user-only.mjs";
 import { findOnPath, resolveCommand } from "../safe-spawn.mjs";
 import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, deadLegacyHooks, hostById, packsIn, packsOf, withPacks, withoutPacks } from "./hosts.mjs";
 import { backup, inspect, sha256, writeChecked } from "./fsx.mjs";
@@ -1149,8 +1150,6 @@ async function removeCli(ctx, rec) {
   return `removed with \`claude mcp remove\`${got.otherScope ? ` (the ${got.otherScope}-scope one you added yourself stays)` : ""}`;
 }
 
-const PURGE_WORD = "delete my memory";
-
 async function purgeData(ctx, adOwned, opts) {
   const { out } = ctx;
   const adEntries = adOwned;
@@ -1159,8 +1158,7 @@ async function purgeData(ctx, adOwned, opts) {
     out("Memory data kept: ad itself uses the same memory. Uninstall ad first, or add --force.");
     return 1;
   }
-  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings) and the catalog's copies of installed items with its record of them, in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
-  if (answer !== PURGE_WORD) {
+  if (!(await yesToPurge({ question: `This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings) and the catalog's copies of installed items with its record of them, in ${ctx.display(ctx.root)}. Delete it?`, yes: opts.yes, ask: ctx.ask, env: ctx.env }))) {
     out("Not confirmed: memory data kept.");
     return 1;
   }

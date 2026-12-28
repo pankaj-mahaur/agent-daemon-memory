@@ -36,7 +36,7 @@ export function verifyPlan(cwd, { budget = "agent" } = {}) {
   }
   for (const n of plan.notes ?? []) L.push(`Note: ${n}`);
   L.push("");
-  L.push("Run it with verify-run (the full plan) or `verify run`. A toolchain that is not installed shows as not set up in the run, with the step for your OK.");
+  L.push("Run it with verify-run (the full plan) or `verify run`. A toolchain that is not installed shows as not set up in the run, with the step that would set it up.");
   return { text: L.join("\n") + "\n", plan, detection };
 }
 

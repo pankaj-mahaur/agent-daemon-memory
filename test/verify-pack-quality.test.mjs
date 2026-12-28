@@ -88,5 +88,5 @@ test("download rule: no blanket permission for npx/uvx runs", () => {
     assert.ok(!/runs that write no repo files are allowed/i.test(text), `${f}: old npx/uvx wording`);
   }
   const skill = readFileSync(join(dir, "SKILL.md"), "utf8").replace(/\s+/g, " ");
-  assert.match(skill, /needs the user's OK first/);
+  assert.match(skill.replace(/\s+/g, " "), /Any download [^.]*is skipped and reported, unless the user already asked for it/);
 });

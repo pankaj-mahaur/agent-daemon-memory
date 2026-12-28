@@ -35,10 +35,10 @@ Target: $ARGUMENTS
 git push -u origin <branch>
 ```
 
-## Stop and ask
+## Defaults
 
-- The only fix for a doc is to rewrite most of it.
-- Two docs disagree and the code does not settle which is right.
+- The only fix for a doc is to rewrite most of it: correct the lines that are wrong, and list the doc as due for a rewrite.
+- Two docs disagree and the code does not settle which is right: leave both as they are and list the two lines.
 
 ## Done means
 

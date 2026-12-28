@@ -3,12 +3,12 @@
 //
 // Event kinds (all carry `i`, the order they happened in):
 //   say     { who, text }                                  assistant text
-//   dialog  { phase: start|approval|end|other, questions, answers }   host question tool
+//   dialog  { questions, answers }                 host question tool (a preset never opens one)
 //   spawn   { agent_type, agent_id, brief }                an Agent / workflow-agent spawn
 //   tool    { who, agent_type, tool, input, decision: allow|deny|prompt, reason, ran }
 //   skill   { who, name }                                  the Skill tool
 //   state   { verb, args, result }                         a `flows state` call by the main thread
-//   phase   { name }                                       approved | pointer | ended | applied | undone | paused | relaunched
+//   phase   { name }                                       summary | pointer | ended | applied | undone | paused | relaunched
 //   usage   { who, input, output, cacheRead, cacheCreate } tokens as the host reports them
 //   replay  { key }                                        a saved agent() result reused after a relaunch
 //

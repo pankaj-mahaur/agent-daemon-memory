@@ -150,7 +150,7 @@ test("review.promote refuses without a terminal; promotes a fact with one", asyn
   const factId = Number(handle.run("INSERT INTO user_facts (category, text, status, accepted_by) VALUES ('preference', ?, 'active', 'user')", ["prefers short replies"]).lastInsertRowid);
   const out = [];
   tty(true);
-  const code = await mem.review.promote({ ref: `fact:${factId}`, io: { ask: async () => "accept" }, out: (l) => out.push(l) });
+  const code = await mem.review.promote({ ref: `fact:${factId}`, io: { ask: async () => "y" }, out: (l) => out.push(l) });
   assert.equal(code, 0, out.join("\n"));
   assert.ok(handle.get("SELECT global_accepted_at FROM user_facts WHERE id = ?", [factId]).global_accepted_at);
 });

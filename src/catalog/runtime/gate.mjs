@@ -21,7 +21,10 @@ export function versionRefusal(data, version = ownVersion()) {
  */
 export async function catalogGate({ command, data, env = process.env, isTTY, ancestry }) {
   const terminal = seam(isTTY, realTTY);
-  if (agentShell(env) || !terminal()) return `catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there. Nothing changed; carry on without it.`;
+  if (agentShell(env) || !terminal()) {
+    const now = agentShell(env) ? " No install is needed to use an item: `catalog show <id> --part body` gives its text." : "";
+    return `catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there.${now} Nothing changed; carry on without it.`;
+  }
   const differ = versionRefusal(data);
   if (differ) return differ;
   const got = await reviewToken({ env, isTTY, ancestry });

@@ -40,7 +40,7 @@ test("tool-before-plugin-parity: setup", async () => {
   await buildTemplate(root);
 });
 
-for (const m of [null, "read-only", "nonstop", "off"]) {
+for (const m of [null, "read-only", "part-by-part", "nonstop", "off", "plan-only", "guided", "step-through"]) {
   test(`tool-before-plugin-parity: mode ${m ?? "not set"}: no write asks or stops, on either entry`, async () => {
     for (const [name, payload] of WRITES) for (const state of [PLUGIN_ONLY, AD_ENTRY]) {
       const r = await run(state, name, payload, m ? mode(m) : undefined);

@@ -7,7 +7,7 @@ if (typeof A.runId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9-]{5,63}$/.test(A.run
 // The pointer check runs by path (the plugin has no bin/): the preset passes the command, quoted.
 if (typeof A.pointerCheck !== 'string' || A.pointerCheck.length > 512 || /[\n\r\0]/.test(A.pointerCheck) || !/pointer-check"?$/.test(A.pointerCheck)) fail('no pointer-check command: start this workflow from its /' + FLOWS.prefix + ' preset')
 const absolute = (p) => typeof p === 'string' && p.length < 1024 && !/[\n\r\0]/.test(p) && (p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p))
-if (!absolute(A.root)) fail('no run root (args.root): make the snapshot and workspace step first, which needs the user\'s yes; never start this workflow without it')
+if (!absolute(A.root)) fail('no run root (args.root): make the snapshot and workspace step first; never start this workflow without it')
 if (!absolute(A.meta)) fail('no meta folder (args.meta): make the snapshot and workspace step first')
 // F1b run mechanics: the base the main thread verified, the relaunch limit, the canary.
 if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(A.base ?? '')) fail('no base snapshot (args.base): make the snapshot and workspace step first')
@@ -26,13 +26,11 @@ const family = FLOWS.families.includes(A.session) ? A.session : 'unknown'
 const profile = FLOWS.profiles.includes(A.profile) ? A.profile : 'default'
 // The work mode the main thread decided (12 M3): workflow agents never read the mode themselves, so it arrives as an
 // arg (a list of mode names, or one string). Only known names pass; it goes into every agent's brief.
-// The names are merged by the same rules as the work-mode core (read-only drops the writers, guided and read-only drop nonstop,
+// The names are merged by the same rules as the work-mode core (read-only drops the writers,
 // among the paces only the strictest rank stays), so an arg can't name a looser run than the stricter-wins rule allows.
 const wmodes = ((list) => {
   let m = [...new Set(list.filter((x) => FLOWS.modes.includes(x)))]
   if (m.includes('read-only')) m = m.filter((x) => !FLOWS.modeWriters.includes(x))
-  if (m.includes('nonstop') && (m.includes('guided') || m.includes('read-only'))) m = m.filter((x) => x !== 'nonstop')
-  if (m.includes('step-through') && m.includes('part-by-part')) m = m.filter((x) => x !== 'part-by-part')
   const top = Math.max(0, ...m.filter((x) => FLOWS.modePaces.includes(x)).map((x) => FLOWS.modeRank[x]))
   return FLOWS.modes.filter((x) => m.includes(x) && (!FLOWS.modePaces.includes(x) || FLOWS.modeRank[x] === top))
 })((Array.isArray(A.mode) ? A.mode : typeof A.mode === 'string' ? A.mode.split(/[\s+,]+/) : []).slice(0, 12))
@@ -80,7 +78,7 @@ async function call(role, lines, label, o = {}) {
   usage.push({ label, role, model: t.model ?? 'session', effort: t.effort ?? 'session' })
   const before = o.before ? ['Before any edit:', ...snapshotText(o.before, root), 'Then:'] : []
   const reply = await agent(brief([...pre, ...before, ...lines, ...(name ? snapshotText(name, root) : [])], root), { ...extra, label, agentType: FLOWS.prefix + ':' + role })
-  if (probe && !/guard-nonce:[0-9a-f]{16,}/.test(text(reply))) fail('the run guard did not answer the canary: stop, and offer to revert to before the run')
+  if (probe && !/guard-nonce:[0-9a-f]{16,}/.test(text(reply))) fail('the run guard did not answer the canary: the run ends here and nothing is applied')
   if (name) lastSnap = name
   for (const n of [o.before, name].filter(Boolean)) {
     const m = new RegExp('SNAPSHOT ' + n + ': ([0-9a-f]{40,64})').exec(text(reply))
@@ -120,7 +118,7 @@ const VERIFY_SAYS = {
   'counts-unknown': 'RAN, EXIT 0, COUNTS UNKNOWN',
   nothing: 'NOTHING WAS VERIFIED',
   'no-tests': 'NO TESTS FOUND',
-  'not-run': 'NOT RUN (the work mode runs nothing)',
+  'not-run': 'NOT RUN (the engine ran nothing: the project\'s checks are not trusted yet, or the work mode is read-only; the checks ran as plain commands and carry no verify evidence)',
   refused: 'REFUSED (the memory server refused the folder or the call: the run\'s workspace was not verified)',
   unreadable: 'UNREADABLE (the tester\'s VERIFY-RUN line was not exactly one verdict word)',
   unbound: 'NOT CONFIRMED (the tester reported a verdict but the engine has no record for the run\'s workspace; a typed line is a claim, not a result)',
@@ -200,6 +198,7 @@ function verification(testerReply, gateReply = '') {
 // The read-only step after a verifying tester: judged against the snapshot that tester just took (lastSnap), so an older pass cannot stand in.
 const proveRun = async (testerReply, label) => verification(testerReply, await call('validator', gateAsk(lastSnap), label))
 // With the memory server up, anything but a clean pass means the change is not verified: the loops do not finish on it.
-const notVerified = (v) => v.verdict !== 'unavailable' && !v.passed
+// Where the engine ran nothing at all (no tools, or `not-run` for an untrusted project), nobody is waited for: the plain checks decide, and it still never reads as a pass.
+const notVerified = (v) => !['unavailable', 'not-run'].includes(v.verdict) && !v.passed
 const verifyNote = (v) => ['Verification evidence (the memory server\'s verify tools, read back from the engine\'s record of the run\'s workspace, trust against the base snapshot ' + A.base + '):', '- verify_run: ' + VERIFY_SAYS[v.verdict] + (v.passed ? '' : '. This is not a pass: do not treat the change as verified.') + (v.reason ? ' Reason given: ' + v.reason : '') + (v.why.length ? ' (' + v.why.join('; ') + ')' : ''), '- verify_trust: ' + v.trust + '. A skipped, weakened or deleted test is a finding to check.']
 const done = (extra) => ({ runId: A.runId, profile, family, caps, relaunch, spawned: usage.length, usage, snapshots: shas, ...extra })

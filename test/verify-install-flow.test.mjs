@@ -113,7 +113,7 @@ test("--purge-data removes the verify state only after the typed confirmation, a
   assert.match(no.asked.join("\n"), /everything verification kept \(summaries, evidence, settings\)/, "the prompt names the verify state");
 
   // Confirmed: the state goes, the unrelated file beside it stays, the skills are gone too.
-  const yes = home("delete my memory");
+  const yes = home("y");
   assert.equal(await S.setup({ ctx: yes.ctx, hosts: ["codex"] }), 0, yes.text());
   seedState(yes);
   yes.lines.length = 0;

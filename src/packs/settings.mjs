@@ -1,11 +1,10 @@
 // The packs' switches, read on the hook path: node only (no SQLite, no git).
-//   <adRoot>/memory/pack-settings.json   {"packs.enabled": "on", "plan.gate": "auto", ..., "epoch": 3, "mac": "<hex>"}   sealed with security/user-seal.mjs
+//   <adRoot>/memory/pack-settings.json   {"packs.enabled": "on", "handoff.draft": "on", ..., "epoch": 3, "mac": "<hex>"}   sealed with security/user-seal.mjs
 //   <adRoot>/hooks/pack-settings-epoch.json   {"v": 1, "epoch": 3, "mac": "<hex>"}   the counter the settings must carry (an old copy fails)
 // Both are read link-safe (a link, a hard link
 // or a file over 16 KB reads as absent).
 //   env AD_PACKS_<NAME>            may only TIGHTEN a switch (never loosen it)
-// Defaults (decisions D3, D4, D8): packs on; plan gate "auto" (a one-line nudge, a block only in plan-only mode, once per session);
-// handoff draft and inject on; map inject on; usage log "on" (hashes, skill names and outcome codes only); research "local".
+// Defaults (decisions D3, D8): packs on; handoff draft and inject on; map inject on; usage log "on" (hashes, skill names and outcome codes only); research "local".
 //
 // Every value of a switch is ranked from tightest to loosest, and the default has a rank. A value LOOSER than the default needs the
 // user: it is written only by the user-only path (settings-write.mjs), and read only from a sealed file. So a file
@@ -21,12 +20,11 @@ import { SEAL_PURPOSE, verifySealed } from "../security/user-seal.mjs";
 import { readTextInside } from "./store.mjs";
 
 /**
- * key → { values: tightest first, default, env, what }. "Tighter" means less reach: the guard stricter, less data kept or shown,
+ * key → { values: tightest first, default, env, what }. "Tighter" means less reach: less data kept or shown,
  * no network. A privacy switch (handoff.draft, map.inject) is tightest when off and costs nothing to turn off.
  */
 export const PACK_SETTING_DEFS = Object.freeze({
-  "packs.enabled": Object.freeze({ values: Object.freeze(["on", "off"]), default: "on", env: "AD_PACKS_ENABLED", what: "the packs (plan, handoff, map, skills); off also removes the plan guard" }),
-  "plan.gate": Object.freeze({ values: Object.freeze(["block", "auto", "warn", "off"]), default: "auto", env: "AD_PLAN_GATE", what: "the plan gate: auto nudges, and blocks only in plan-only mode, once per session" }),
+  "packs.enabled": Object.freeze({ values: Object.freeze(["on", "off"]), default: "on", env: "AD_PACKS_ENABLED", what: "the packs (plan, handoff, map, skills); off runs none of them" }),
   "handoff.draft": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_HANDOFF_DRAFT", what: "the facts-only handoff draft at the end of a session" }),
   "handoff.inject": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_HANDOFF_INJECT", what: "the one-line handoff state at session start" }),
   "map.inject": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_MAP_INJECT", what: "the one-line project map index at session start" }),
@@ -35,6 +33,8 @@ export const PACK_SETTING_DEFS = Object.freeze({
   "evolve.research": Object.freeze({ values: Object.freeze(["off", "local", "web"]), default: "local", env: "AD_EVOLVE_RESEARCH", what: "research for skills: local uses repo files and results; web adds cited web research" }),
 });
 export const PACK_SETTING_KEYS = Object.freeze(Object.keys(PACK_SETTING_DEFS));
+/** Switches an older version had: a settings file may still hold one (it is ignored) and `packs config` still takes one (it says so and changes nothing). */
+export const RETIRED_SETTINGS = Object.freeze({ "plan.gate": "there is no plan gate any more, so this switch does nothing" });
 
 const rankOf = (key, v) => PACK_SETTING_DEFS[key].values.indexOf(v);
 const norm = (v) => String(v ?? "").trim().toLowerCase();

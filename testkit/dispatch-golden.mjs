@@ -166,7 +166,7 @@ export function writeAdEntries(home, state) {
   fs.mkdirSync(hostDir, { recursive: true });
   const claudeFile = path.join(claudeDir, "settings.json");
   const hostFile = path.join(hostDir, "hooks.json");
-  const steps = ["user-prompt-extract", "query-retrieve", "session-start", "wrapup-stop", "wrapup-mark", "wrapup-snapshot", "scheduled-hashes", "subagent-hashes", "verify-recorder"];
+  const steps = ["user-prompt-extract", "query-retrieve", "session-start", "handoff-draft", "wrapup-mark", "wrapup-snapshot", "scheduled-hashes", "subagent-hashes", "verify-recorder"];
   let hooks = {};
   if (state.ad === "own") hooks = planClaudeHooks({}, { steps, hookPath: HOOK_PATH }).hooks;
   else if (state.ad === "foreign") {

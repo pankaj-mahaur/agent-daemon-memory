@@ -400,11 +400,13 @@ test("submit: recurring-mistake and memory-stale name only this project's own ac
     { kind: "memory-stale", title: "archived", evidence: ev, target: String(archived), text: "An archived note is no use to mark" },
     { kind: "memory-stale", title: "ghost", evidence: ev, target: "99999", text: "There is no such note in the store" },
   ]);
-  assert.deepEqual(records.map((r) => `${r.kind}:${r.target}`), [`recurring-mistake:${again}`, `memory-stale:${once}`], line);
-  assert.equal(records[0].count, 4, "the count is the store's, not the model's");
-  assert.equal(records[0].note_text, "Use pnpm and never npm in this repository", "the row can show the note it names");
-  assert.equal(records[1].note_text, "The parser lives in src/old.js for now");
-  assert.ok(records[0].base_sha256 && records[1].base_sha256);
+  assert.deepEqual(records.map((r) => `${r.kind}:${r.target}`), [`memory-stale:${once}`], line);
+  const told = (await ep.db()).get("SELECT text, status, provenance, tags FROM learnings WHERE text LIKE 'Used npm instead of pnpm again%'");
+  assert.equal(told.text, "Used npm instead of pnpm again (a recurring mistake: seen 4 times)", "a note at once; the count is the store's, not the model's");
+  assert.deepEqual([told.status, told.provenance], ["pending", "agent"]);
+  assert.match(told.tags, /recurring-mistake/);
+  assert.equal(records[0].note_text, "The parser lives in src/old.js for now", "the row can show the note it names");
+  assert.ok(records[0].base_sha256);
   assert.match(line, /hasn't been seen again/);
   assert.match(line, /no accepted note #/);
   // the brief names the notes (by id) and the places the model may use
@@ -493,8 +495,7 @@ test("evidence: `your typed turns` only when every quote is one; a skill, a rule
   assert.equal(by["rule-suggest:typed"].flagged, false);
   assert.equal(by["memory-file:mixed"].flagged, true);
   assert.equal(by["skill-retire:mixed"].flagged, true);
-  assert.equal(by["learning:mixed"].flagged, false, "a note doesn't steer agents the way a rule does: only said, not flagged");
-  assert.equal(by["learning:mixed"].evidence_from, "the assistant's text or the diff");
+  assert.equal(by["learning:mixed"], undefined, "a note doesn't steer agents the way a rule does: not flagged, saved as an unreviewed note");
 });
 
 test("ruleLine strips a list marker only; an open code fence or HTML comment refuses the insert; removeRule takes out one exact line", () => {

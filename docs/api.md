@@ -34,7 +34,8 @@ Returns:
   database handle, so no caller can run SQL around the review gate.
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
-- `recall({ cwd, global, includePending })`: `{ rows, pending }`.
+- `recall({ cwd, global, includePending })`: `{ rows, pending }`. `rows` holds unreviewed notes too
+  (`status: "pending"`); `pending` lists every unreviewed one, so a note in use is in both.
   `recall.brief({ cwd, budget })`: read-only, the session brief session start would send
   for the project: `{ text, tokens, ids, notes, fallback, allowed }` (`allowed` false when
   recall is off there; the text is built anyway). Nothing is claimed or recorded and no
@@ -53,7 +54,7 @@ Returns:
   counts as ok, as in ad init), `archive(token, id, { cwd, memoryFile })` (an active note of the project,
   or a global one, stops being served; its memory-file line goes; rows changed),
   `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
-  `accept`; the exit code), `counts({ cwd })` (what waits for review there),
+  `accept`; the exit code), `counts({ cwd })` (what nobody reviewed there),
   `interactive({ cwd, onSkillProposal, offerSafety, afterRules, ...opts })` (the review the
   CLI runs; the exit code; `offerSafety` is accepted and ignored: nothing is offered; `afterRules({ out, ask })` is the
   host's own step at the end, with no token and no store handle; a raw `afterRuleStep` is dropped),
@@ -74,13 +75,13 @@ Returns:
   Its answer may decide it inline: `{ decision: "accept"|"reject"|"skip", note, apply }`
   (or just the decision string). The host's callback must ask the user about that one
   proposal (ad's review UI does); a token proves only the user's own terminal, not that the
-  user saw the proposal, so the package also asks, per proposal, for the decision to be
-  typed (`Type accept to confirm`). Then the review token, as for any accept. With both,
+  user saw the proposal, so the package also asks one y/N per
+  proposal. Then the review token, as for any accept. With both,
   the file leaves the queue first (moved to `applied/`, or deleted on reject), then
   `apply({ decision, token })` runs (the host's own change); an `apply` that throws puts
   the file back, and a file that can't be moved or deleted means `apply` never runs, so a
   proposal is never applied and still queued. A skip, any other answer, a throw, an
-  answer not typed or a refused token leaves it queued. The token handed to `apply` is a
+  answer other than yes or a refused token leaves it queued. The token handed to `apply` is a
   review token like any other: the host may use it for the other gated writes of that
   review, such as `proposals.resolve` to record the decision.
 

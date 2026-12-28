@@ -20,6 +20,9 @@ export const contextCommand = (section, preset = null) =>
 /** The same command, to run once more with a one-word work-mode override (the model runs it; the code applies the word). */
 export const overrideCommand = (preset) => `node "\${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context --host claude-code --project "\${CLAUDE_PROJECT_DIR}" --session "\${CLAUDE_SESSION_ID}" --preset ${preset} --override <name>`;
 
+/** The run-state command the main thread runs at a run's start and end. */
+const STATE_CMD = 'node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" state';
+
 /** The one allowed-tools entry a skill with an injection may carry (scoped to the command). */
 export const CONTEXT_ALLOWED_TOOLS = 'Bash(node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" context:*)';
 
@@ -125,7 +128,7 @@ export function renderClaude(src) {
   const table = src.tiers;
   const base = { pkg: PRODUCT.bin, f: PREFIX, "second-opinion": 'node "${CLAUDE_PLUGIN_ROOT}/server/flows.mjs" second-opinion run --from claude',
     // The plugin's scripts run by path: claude.ai refuses a plugin with a bin/ folder .
-    "apply-cmd": '"${CLAUDE_PLUGIN_ROOT}/scripts/flows-apply"',
+    "apply-cmd": '"${CLAUDE_PLUGIN_ROOT}/scripts/flows-apply"', "state-cmd": STATE_CMD,
     "pointer-check-cmd": '"${CLAUDE_PLUGIN_ROOT}/scripts/flows-pointer-check"', "fallback-table": fallbackTable(table), "fallback-table-full": fallbackTable(table, true) };
   const out = {};
   const put = (p, text) => {
@@ -143,6 +146,7 @@ export function renderClaude(src) {
       const vars = {
         ...base,
         script,
+        "init-cmd": `${STATE_CMD} init --project "\${CLAUDE_PROJECT_DIR}" --session "\${CLAUDE_SESSION_ID}" --preset ${preset}`,
         "args-keys": args.block,
         "args-docs": args.docs,
         caps: table.presets[preset] ? capsText(table, preset) : "",

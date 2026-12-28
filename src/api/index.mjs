@@ -254,7 +254,7 @@ export function createMemory(opts = {}) {
     apiVersion: API_VERSION,
     context: ctx,
     store: Object.freeze(store),
-    /** Save one note for the project at cwd (pending until reviewed). The new id, or null when it was already there. */
+    /** Save one note for the project at cwd (in use there at once, unreviewed). The new id, or null when it was already there. */
     async record({ text, cwd = process.cwd(), category = "correction", evidence = null, origin = "agent", provenance = "agent", sessionId = null } = {}) {
       if (typeof text !== "string" || !text.trim()) throw new Error("record: text is required");
       // The user's proven provenances are written only by the review service and the provisional writer.
@@ -263,7 +263,7 @@ export function createMemory(opts = {}) {
       const handle = await h();
       return run(() => writeLearning(handle, { text, evidence, category, origin, provenance, sessionId, projectSlug: projectSlug(dir), projectPath: dir, projectId: projectIdOf(dir, { env: keyEnv() }) }));
     },
-    /** The notes in use for the project at cwd; with includePending, also the ones saved but not reviewed. */
+    /** The notes in use for the project at cwd (unreviewed ones too: status "pending"); with includePending, also the list of the ones nobody reviewed (a note in use is then in both). */
     recall: Object.assign(async function recall({ cwd = process.cwd(), global = false, includePending = false } = {}) {
       const handle = await h();
       const keys = await projects.keysOf(cwd);

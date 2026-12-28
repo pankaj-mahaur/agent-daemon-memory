@@ -2,7 +2,7 @@
 // (security/user-seal.mjs, purpose pack-settings). Only user-only commands import this (`packs config` and `packs off`, P0.3): the MCP
 // server, the record store and every hook step read through settings.mjs and never seal. A test (packs-seal-callers) keeps it so.
 //
-// Loosening a switch (a value looser than its default: plan.gate warn|off, packs.enabled off, evolve.log snippets,
+// Loosening a switch (a value looser than its default: packs.enabled off, evolve.log snippets,
 // evolve.research web) is the user's decision: refused from an agent's shell and without a terminal, and it takes the proof
 // userOnlyConfirm issues. Tightening is free. Only values that already count (sealed ones, or the default and
 // tighter) are carried into a new record, so a write never launders a forged value.

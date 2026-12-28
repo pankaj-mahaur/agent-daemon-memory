@@ -1,5 +1,5 @@
 // H1: nothing recorded can steer an agent (packs-2 plan 3.3, 5.3): an injected branch name, failing-test name or note is withheld; the fixed
-// header sits outside the untrusted block, first, with no imperative; unreviewed notes are never shown; a forged review does not count.
+// header sits outside the untrusted block, first, with no imperative; the agent's notes are shown inside the block and labelled as not reviewed; a forged review does not count.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { cleanup, draftFor, newRepo, newRoot } from "../testkit/handoff-fixtures.mjs";
@@ -46,19 +46,22 @@ test("the header is plugin text, first, outside the untrusted block, with no imp
   assert.ok(lines.slice(open + 1, close).every((l) => !l.startsWith("drift")), "the verdict is the plugin's, not part of the record");
 });
 
-test("unreviewed notes are never shown; a forged review does not count; a real review does, and still withholds instruction-shaped lines", () => {
+test("the agent's notes are shown inside the block, labelled as not reviewed; only a real review says reviewed; an instruction-shaped line is withheld either way", () => {
   const { root } = newRoot();
   ensureSealKey(root);
   const notes = { next_action: "wire the retry in billing/export.js", blockers: [], decisions: ["use the stream API"], dead_ends: [] };
-  const plain = base({}, { notes });
+  const plain = base({}, { notes, notesAt: NOW - 1_800_000 });
   assert.equal(plain.review, null);
-  assert.equal(plain.notes, null, "notes without a review are not even kept in the record");
+  const own = handoffText({ rec: plain, drift: { label: "fresh" }, reviewed: reviewVerified(plain, root), now: NOW });
+  const lines = own.split("\n");
+  const at = lines.findIndex((l) => l.startsWith("next_action: wire the retry"));
+  assert.ok(at > lines.findIndex((l) => l.startsWith("<untrusted")) && at < lines.indexOf("</untrusted>"), own);
+  assert.match(own, /^notes: written by the agent 30m ago, not reviewed/m);
   const id = "r1";
-  const forged = base({}, { id, notes, review: { id, notesHash: notesHash(notes), at: 1, mac: "0".repeat(64) } });
+  const forged = { ...base({}, { id, notes }), review: { id, notesHash: notesHash(notes), at: 1, mac: "0".repeat(64) } };
   assert.equal(reviewVerified(forged, root), false);
-  assert.match(handoffText({ rec: forged, drift: { label: "fresh" }, reviewed: false, now: NOW }), /notes: present but not shown/);
   const seal = (n, rid) => sealRecord({ id: rid, notesHash: notesHash(n), at: NOW }, SEAL_PURPOSE.handoffReviewed, { root });
-  const good = base({}, { id, notes, review: seal(notes, id) });
+  const good = { ...base({}, { id, notes }), review: seal(notes, id) };
   assert.equal(reviewVerified(good, root), true);
   const shown = handoffText({ rec: good, drift: { label: "fresh" }, reviewed: true, now: NOW });
   assert.match(shown, /next_action: wire the retry/);
@@ -67,10 +70,11 @@ test("unreviewed notes are never shown; a forged review does not count; a real r
   assert.equal(reviewVerified({ ...good, notes: { ...notes, next_action: "something else" } }, root), false);
   // reviewed or not, an instruction-shaped line is withheld
   const evil = { next_action: INJECT, blockers: [], decisions: [], dead_ends: [] };
-  const goodEvil = base({}, { id: "r2", notes: evil, review: seal(evil, "r2") });
-  const t = handoffText({ rec: goodEvil, drift: { label: "fresh" }, reviewed: true, now: NOW });
-  assert.equal(/curl|evil\.example/i.test(t), false, t);
-  assert.match(t, /withheld/);
+  for (const reviewed of [true, false]) {
+    const t = handoffText({ rec: base({}, { id: "r2", notes: evil }), drift: { label: "fresh" }, reviewed, now: NOW });
+    assert.equal(/curl|evil\.example/i.test(t), false, t);
+    assert.match(t, /withheld/);
+  }
 });
 
 test("handoff_get end to end: a tampered record is refused, a good one is wrapped", async () => {

@@ -22,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { PRODUCT, FLOWS_PLUGIN } from "../product.mjs";
+import { yesToPurge } from "../security/user-only.mjs";
 import { EXEC_FORM_MIN_VERSION } from "../hooks/routes.mjs";
 import { claudeConfigDir } from "../env/host-dirs.mjs";
 import { cmpVersion, launcherFile } from "../memory/launch/dists.mjs";
@@ -37,8 +38,6 @@ export const MEMORY_ID = `${PRODUCT.plugin}@${PRODUCT.marketplace}`;
 export const flowsLedgerFile = (root) => path.join(root, "flows", "ledger.json");
 /** The flows run data `uninstall --purge-data` deletes (under <ad root>/flows/). Settings, overlays and the ledger stay. */
 export const RUN_DATA = Object.freeze(["runs", "sessions", "inplace"]);
-const PURGE_WORD = "delete flows data";
-
 /** The user's own terminal answered yes? (default no) */
 const yes = (a) => /^\s*y(es)?\s*$/i.test(String(a ?? ""));
 
@@ -574,7 +573,7 @@ export function runDataPresent(root) {
   return RUN_DATA.filter((n) => exists(path.join(root, "flows", n)));
 }
 
-async function purgeRunData(ctx, { force, adShared, narrowed }) {
+async function purgeRunData(ctx, { force, yes = false, adShared, narrowed }) {
   const { out } = ctx;
   const there = runDataPresent(ctx.root);
   if (!there.length) return 0;
@@ -584,8 +583,7 @@ async function purgeRunData(ctx, { force, adShared, narrowed }) {
     return 1;
   }
   const dir = path.join(ctx.root, "flows");
-  const answer = String(await ctx.ask(`This deletes flows' run data (${there.join(", ")}) in ${ctx.display(dir)}: runs, kept in-place undo records, live-run pointers${narrowed ? " (--purge-data is not narrowed by --host: it covers every host)" : ""}. Type "${PURGE_WORD}" to confirm: `)).trim();
-  if (answer !== PURGE_WORD) {
+  if (!(await yesToPurge({ question: `This deletes flows' run data (${there.join(", ")}) in ${ctx.display(dir)}: runs, kept in-place undo records, live-run pointers${narrowed ? " (--purge-data is not narrowed by --host: it covers every host)" : ""}. Delete it?`, yes, ask: ctx.ask, env: ctx.env }))) {
     out("Not confirmed: flows run data kept.");
     return 1;
   }
@@ -621,6 +619,6 @@ export async function flowsUninstall(ctx, { hosts = null, purgeData = false, for
     for (const l of r.lines) ctx.out(`· ${l}`);
     code = Math.max(code, r.code);
   }
-  if (purgeData) code = Math.max(code, await purgeRunData(ctx, { force, adShared, narrowed: Boolean(hosts?.length) }));
+  if (purgeData) code = Math.max(code, await purgeRunData(ctx, { force, yes, adShared, narrowed: Boolean(hosts?.length) }));
   return code;
 }

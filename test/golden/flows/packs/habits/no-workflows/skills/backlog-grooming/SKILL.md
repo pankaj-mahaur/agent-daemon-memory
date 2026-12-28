@@ -19,26 +19,26 @@ While you are sorting what to do later, an agent that hears "add text-to-speech 
 ## Steps
 
 1. **Hold the mode.** Once you are grooming, every "add", "also" and "and this too" is an append until you say to build something. An implementation recipe that matches the words does not apply.
-2. **Find the backlog.** The project's existing file (a backlog file, a docs page, a section of the plan). If there is none, ask once where it should live; do not invent a new file silently.
+2. **Find the backlog.** The project's existing file (a backlog file, a docs page, a section of the plan). If there is none, create `BACKLOG.md` in the project's docs folder (or its root) and say so.
 3. **Append one row per item,** in your words, tightened:
    - the item, as an outcome ("chat answers can be played as speech")
    - why, or who asked
-   - the gate: *needs approval*, *after launch*, *blocked on X*, or *ready*
+   - the gate: *undecided*, *after launch*, *blocked on X*, or *ready*
    - a rough size only if you give one
 4. **Do not expand it.** No design, no sub-tasks, no estimate you did not ask for.
 5. **Reconcile on request.** Compare the list with the commit log and the session notes; move finished items to a done section with the date and the commit. Do not delete rows.
-6. **Confirm in one line:** what was added, and how many items now wait on approval.
+6. **Confirm in one line:** what was added, and how many items are open.
 7. **Leave the mode only on an explicit signal,** such as "now build this" or "start on item 3".
 
 ## Examples
 
-- You say: "also add text to speech for the chat answers". Append the row "Chat answers can be played as speech, gate: needs approval" and reply: "Added. 4 items waiting on approval."
-- You say: "remove the done things from the backlog". Check each row against the log, move three to **Done** with their commit hashes, and list one that looks done but has no commit, asking about it.
+- You say: "also add text to speech for the chat answers". Append the row "Chat answers can be played as speech, gate: undecided" and reply: "Added. 4 open items."
+- You say: "remove the done things from the backlog". Check each row against the log, move three to **Done** with their commit hashes, and leave one that looks done but has no commit, marked "done? no commit found".
 
-## Stop and ask
+## Defaults
 
-- When there is no backlog file and you have not said where it goes.
-- When a row looks done but no commit shows it.
+- Two backlog files exist: use the one changed last, and name the other.
+- A row looks done but no commit shows it: keep it open and mark it.
 
 ## Done means
 

@@ -20,7 +20,7 @@ Tools:
 - No local or dedicated test target exists. Load against staging or
   production is a human step (R1).
 - The claim is about one function: use a benchmark instead.
-- k6 and Locust are both absent: report `not run: tool absent` and ask.
+- k6 and Locust are both absent: report `not run: tool absent` and go on.
 
 ## Steps
 

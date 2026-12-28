@@ -92,6 +92,5 @@ test("a mock run's traces aggregate into a valid measured file with prompt count
   assert.equal(d.rows.length, 1);
   const p = d.rows[0].prompts;
   assert.ok(p.withAllow < p.withoutAllow, `allow rules cut the prompts: ${JSON.stringify(p)}`);
-  assert.ok(p.withAllow >= 1, "flows-apply always prompts: it is the user's consent");
   assert.ok(d.rows[0].tokens.min > 0);
 });

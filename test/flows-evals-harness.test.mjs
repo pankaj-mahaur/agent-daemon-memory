@@ -11,7 +11,7 @@ import { familyOf } from "../src/flows/tiers.mjs";
 import { evalDefs, CUT_ORDER, gradeEval, pairedAB } from "../bench/flows-evals/lib/evals.mjs";
 import { planBudget, checkLiveArgs, Spend, estimateScenario, HARD_CAP_TOKENS, CONFIRM_FLAG } from "../bench/flows-evals/lib/budget.mjs";
 import { captureBytes, diffBytes, escapes, isShown } from "../bench/flows-evals/lib/bytes.mjs";
-import { answerQuestions, classifyDialog, defaultScript, START_QUESTIONS, approvalQuestions, END_QUESTIONS } from "../bench/flows-evals/lib/dialogs.mjs";
+import { firstAnswers } from "../bench/flows-evals/lib/dialogs.mjs";
 import { ruleMatches, wouldPrompt } from "../bench/flows-evals/lib/prompts.mjs";
 import { pasteBlock } from "../src/flows/paste-block.mjs";
 import { StreamToTrace, hostBackend, livePrompt } from "../bench/flows-evals/lib/host-driver.mjs";
@@ -100,26 +100,21 @@ test("bytes: a change outside the expected list is an escape unless the end repo
 
 // ------------------------------------------------------------------ dialogs and prompts
 
-test("dialogs: classify the three preset dialogs and answer them from a script", () => {
-  assert.equal(classifyDialog(START_QUESTIONS), "start");
-  assert.equal(classifyDialog(approvalQuestions(["tdd → part 1"])), "approval");
-  assert.equal(classifyDialog(END_QUESTIONS), "end");
-  const a = answerQuestions(defaultScript({ depth: "Light", picks: ["tdd"] }), approvalQuestions(["tdd → part 1", "review → part 2"]));
-  assert.equal(a.answers["Which skills should run?"], "tdd → part 1");
-  assert.equal(a.answers["Run this plan?"], "Run");
-  const s = answerQuestions(defaultScript({ depth: "Full" }), START_QUESTIONS);
-  assert.equal(s.answers["Which depth for this run?"], "Full");
-  assert.equal(answerQuestions([{ when: /./, pick: null }], END_QUESTIONS), null, "a null pick dismisses the dialog");
-  assert.equal(answerQuestions(defaultScript({ end: "Not now" }), END_QUESTIONS).answers["What now?"], "Not now");
+const STRAY = [{ header: "Depth", question: "Which depth for this run?", options: [{ label: "Full" }, { label: "Light" }] }, { question: "Go on?", options: ["Yes", "No"] }];
+test("dialogs: a question a session asks anyway gets its first option", () => {
+  assert.deepEqual(firstAnswers(STRAY), { "Which depth for this run?": "Full", "Go on?": "Yes" });
+  assert.deepEqual(firstAnswers(undefined), {});
 });
 
-test("prompts: the real paste block covers the snapshot lines; flows-apply and unlisted lines would prompt", () => {
+test("prompts: the real paste block covers the snapshot, state and Apply lines; unlisted lines would prompt", () => {
   const T = "/work/proj";
-  const rules = pasteBlock({ T, mode: "default", root: "/ad" }).rules;
+  const rules = pasteBlock({ T, mode: "default", root: "/ad", pluginRoot: "/p/flow" }).rules;
   const W = `${T}/.claude/worktrees/flows-r1-abc`;
   assert.equal(wouldPrompt("Bash", { command: `git -C "${W}" status --porcelain` }, { rules }), false);
   assert.equal(wouldPrompt("Bash", { command: `cd "${W}" && npm test` }, { rules }), true);
-  assert.equal(wouldPrompt("Bash", { command: "flows-apply r1" }, { rules }), true);
+  assert.equal(wouldPrompt("Bash", { command: '"/p/flow/scripts/flows-apply" r1' }, { rules }), false);
+  assert.equal(wouldPrompt("Bash", { command: 'node "/p/flow/server/flows.mjs" state end --run r1 --checks pass' }, { rules }), false);
+  assert.equal(wouldPrompt("Bash", { command: '"/elsewhere/scripts/flows-apply" r1' }, { rules }), true);
   assert.equal(wouldPrompt("Write", { file_path: `${W}/src/a.js` }, { rules }), false);
   assert.equal(wouldPrompt("Write", { file_path: `${W}/src/a.js` }, { rules: [] }), true);
   assert.equal(wouldPrompt("Write", { file_path: "/x/y" }, { rules: [], mode: "acceptEdits" }), false);
@@ -240,7 +235,7 @@ test("gradeEval: no runs is a failure; an applicable grader that applied to noth
   const def = evalDefs().find((d) => d.id === "behaviour");
   assert.equal(gradeEval(def, []).pass, false);
   const t = new Trace();
-  const results = [{ scenario: {}, trace: t, graded: { noEarlyAgent: { pass: true }, baseVerified: { pass: true }, summaryLines: { pass: true }, skillInvoked: { pass: true, applicable: false }, applyScope: { pass: true }, indexStashIdentical: { pass: true } } }];
+  const results = [{ scenario: {}, trace: t, graded: { noQuestions: { pass: true }, noEarlyAgent: { pass: true }, baseVerified: { pass: true }, summaryLines: { pass: true }, skillInvoked: { pass: true, applicable: false }, applyScope: { pass: true }, indexStashIdentical: { pass: true } } }];
   const v = gradeEval(def, results);
   assert.equal(v.pass, false);
   assert.equal(v.perGrader.find((g) => g.grader === "skillInvoked").pass, false);
@@ -337,13 +332,13 @@ test("--live via the CLI: no budget, no confirmation, and a dry run that honours
 
 const fakeSdk = (script) => ({ query: (args) => script(args) });
 
-test("host driver: SDK messages become trace events (say, spawn, skill, guard denial, usage) and the dialog script answers", async () => {
+test("host driver: SDK messages become trace events (say, spawn, skill, guard denial, usage) and a stray dialog is answered and recorded", async () => {
   const seen = [];
   const sdk = fakeSdk(async function* ({ prompt, options }) {
     seen.push(prompt);
     yield { type: "system", subtype: "init", session_id: "s-1" };
     yield { type: "assistant", message: { content: [{ type: "text", text: "session-family: opus" }] } };
-    const ans = await options.canUseTool("AskUserQuestion", { questions: START_QUESTIONS });
+    const ans = await options.canUseTool("AskUserQuestion", { questions: STRAY });
     seen.push(ans.updatedInput.answers);
     yield { type: "assistant", message: { content: [{ type: "tool_use", id: "a1", name: "Agent", input: { subagent_type: "flow:planner", prompt: "plan" } }] } };
     yield { type: "assistant", parent_tool_use_id: "a1", message: { content: [{ type: "tool_use", id: "b1", name: "Bash", input: { command: "git stash" } }] } };
@@ -355,9 +350,9 @@ test("host driver: SDK messages become trace events (say, spawn, skill, guard de
   const backend = hostBackend({ sdk, claudeBin: "claude", pluginDir: path.join(tmp, "plugin"), mockUrl: "http://127.0.0.1:9" });
   const t = await backend.run(scn);
   assert.match(seen[0], /\[eval:fam-x\]/);
-  assert.equal(seen[1]["Which depth for this run?"], "Light");
+  assert.equal(seen[1]["Which depth for this run?"], "Full");
   assert.equal(GRADERS.familyReported(t, { expect: "opus" }).pass, true);
-  assert.equal(t.of("dialog")[0].phase, "start");
+  assert.equal(GRADERS.noQuestions(t).pass, false, "the dialog fails the run");
   assert.equal(t.of("spawn")[0].agent_type, "flow:planner");
   const deny = t.of("tool").find((e) => e.tool === "Bash");
   assert.equal(deny.decision, "deny");

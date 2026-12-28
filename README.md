@@ -3,7 +3,7 @@
 Local memory for your coding agents.
 
 - One MCP server brings back the lessons and corrections from past sessions in the same project.
-- Hooks capture your corrections as you type them; they wait for your review before an agent sees them at session start.
+- Hooks capture your corrections as you type them, and the next session starts with them. Nothing to approve.
 - Optional rules add a note for the agent on, or stop, a command or file write you named.
 - One command sets it up in each agent you have, shows what it will change and asks first; `uninstall` takes it back out.
 - Memory stays on your computer in SQLite (`~/.agent-daemon/episodic.db`). No account; the memory server sends nothing anywhere.
@@ -13,18 +13,18 @@ Local memory for your coding agents.
 - **Memory.** Lessons and corrections from earlier sessions come back in the same project, and what
   was sent is always visible. Everything stays on your computer. [Recall](docs/recall.md),
   [review](docs/review.md).
-- **Work modes.** Say how the agent should work on a task: plan first, read-only, one part at a time,
-  non-stop. Read-only is enforced; the rest guide the agent. [Work modes](#work-modes).
+- **Work modes.** Say how the agent should work on a task: read-only, one part at a time, non-stop. A mode is
+  guidance; none makes the agent wait for you. [Work modes](#work-modes).
 - **Verify.** The agent picks the checks that fit a change, runs the project's own tests, and reports the
   command, the exit code and the counts before it says "done". It flags tests that were skipped or
   loosened, and it never deploys or touches production. [Verification](docs/verification.md).
 - **Flows.** Typed workflow presets for bigger jobs: `/flow:build`, `/flow:fix`, `/flow:critique`,
   `/flow:iterate`, `/flow:parallel` and `/flow:project`. They work in a workspace of their own, review the
-  result, and apply it to your tree only when you say so (`/flow:critique` only reviews). Each starts in
+  result, and apply it to your tree when the checks pass, with an undo point first (`/flow:critique` only
+  reviews). A preset you typed runs to its end without a question and lists the choices it made. Each starts in
   the stricter of its own default and your work mode. Flows needs the memory plugin. [How presets use modes](#work-modes).
-- **Session-end learning.** At the end of a session that changed something, one pass turns what happened
-  into proposals (a skill, a doc edit, a note, a handoff, a test gap) that wait for your own review.
-  Nothing is applied for you. [Session-end learning](docs/session-end.md).
+- **Session-end learning.** Type the wrap-up command and one pass turns the session into notes this project uses
+  at once, and drafts (a skill, a doc edit, a test gap) that change nothing until you apply them. [Session-end learning](docs/session-end.md).
 - **A delete block.** An agent's call that would delete, move away or empty `~/.claude` or the memory
   folder is stopped; the agent goes on with the rest. `protect off` in your own terminal switches it off.
   [The delete block](docs/rules.md#the-delete-block).
@@ -42,9 +42,9 @@ Then, in Claude Code:
 /plugin marketplace add pankaj-mahaur/agent-daemon-memory
 /plugin install agent-daemon-memory@agent-daemon
 /plugin install flow@agent-daemon
-/agent-daemon-memory:mode plan-only         # plan first, no code until you approve
+/agent-daemon-memory:mode part-by-part      # one part at a time: build, test, review, go on
 /agent-daemon-memory:verify-run             # run the checks that fit your change
-/flow:build <task>                          # plan, build and review in its own workspace
+/flow:build <task>                          # plan, build, review and apply, with an undo point
 ```
 
 ## Requirements
@@ -116,7 +116,7 @@ plan and changes nothing.
 
 ```sh
 npx agent-daemon-memory doctor     # each host's entry, the hooks, Codex trust; ends with a Readiness section
-npx agent-daemon-memory report     # week by week: what it captured, what waits, what it recalled
+npx agent-daemon-memory report     # week by week: what it captured, what nobody reviewed, what it recalled
 npx agent-daemon-memory status     # what is installed where
 ```
 
@@ -140,11 +140,8 @@ say "continue".
 | Mode | The agent |
 |---|---|
 | `auto` | picks per task, keeps going between parts (default) |
-| `plan-only` | plans first; no product code until you approve the plan |
 | `read-only` | reads and reports; no file edits, no git writes |
-| `guided` | gives one step at a time for you to run, waits for your output |
 | `part-by-part` | one part at a time (build, test, review), reports N of M, moves on by itself |
-| `step-through` | one part at a time, waits for your "next" after each |
 | `nonstop` | keeps going to the end, takes its own pick on matters of taste and notes it |
 | `loop` | repeats the work under a stated stop condition and budget |
 | `parallel` | after the plan, splits independent parts across subagents and checks each |
@@ -153,33 +150,30 @@ say "continue".
 
 - **Choose one:** `/agent-daemon-memory:mode <name>` (or `/mode <name>` when nothing else
   owns that name) in Claude Code, `$agent-daemon-memory-mode <name>` in Codex. The
-  `memory_mode` tool (an agent's call) can only tighten: it adds `plan-only`, `read-only`, `guided`,
-  `part-by-part` or `step-through`, and never replaces or clears a mode you set. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
+  `memory_mode` tool (an agent's call) can only narrow the work: it adds `read-only`
+  or `part-by-part`, and never replaces or clears a mode you set. Several at once: `/agent-daemon-memory:mode part-by-part commit-each`.
   No name shows the current mode; `off` goes back to `auto`.
-- **Or just say it:** the prompt hook notices phrases in your own typed words ("plan first",
-  "just check", "one by one", "keep going", "use sub agents", "commit after each") and sets
-  the mode for this session. The built-in phrases are plain English. Your own phrasings
+- **Or just say it:** the prompt hook notices phrases in your own typed words ("one by one",
+  "keep going", "use sub agents", "commit after each") and sets the mode for this session.
+  No phrase ever sets `read-only`: "just check this" is about one task, so you type that mode. The built-in phrases are plain English. Your own phrasings
   (another language, a shorthand) go in `~/.agent-daemon/work-mode-phrases.json`, which you
   edit: `{ "part-by-part": ["bit by bit"] }` (mode names as keys, a list of phrases each).
   Generated and injected prompts never set one. A mode you chose wins over one it noticed,
   and a noticed mode is only a suggestion to presets: they act on a mode you set. The
   agent says in one line when the mode changes.
-- **Combining:** `read-only` can't combine with a mode that writes (read-only is kept);
-  `guided` and `read-only` override `nonstop`.
+- **Combining:** `read-only` can't combine with a mode that writes (read-only is kept).
 - **Per session:** a mode lasts for the session (a small file under `~/.agent-daemon/state/`);
   a new session starts at `auto`.
-- **Modes are guidance:** every mode, `read-only` included, is text in the agent's context. Nothing asks
-  before a write.
-- **Together:** `plan-only` + `loop` revises the plan until no critical or high finding is
-  left, then stops for your approval; `part-by-part` + `commit-each` is the big-build
-  rhythm: build, test and review one part, then name one commit for it (files staged by
-  name, never pushed).
-- **Presets read it.** Each flows preset has a default mode (`/flow:critique` and
-  `tidy` start `read-only`, `/flow:iterate` is a `loop`, `/flow:project` is `plan-only`
-  until you approve the plan and then `part-by-part`, and so on) and runs in the stricter
+- **Guidance, not a gate:** a mode is one line in the agent's context. No mode asks, blocks a tool call
+  or waits for you, `read-only` included. A saved mode this version doesn't know (`plan-only`, `guided`
+  and `step-through` of older versions) and a record it can't read count as `auto`.
+- **Together:** `part-by-part` + `commit-each` is the big-build rhythm: build, test and review one
+  part, then name one commit for it (files staged by name, never pushed).
+- **Presets read it.** Each flows preset has a default mode (`/flow:critique` is `read-only`,
+  `/flow:iterate` is a `loop`, `/flow:project` is `part-by-part`, and so on) and runs in the stricter
   of that default and the mode you set. It acts only on a mode you set with your own
   command; a mode the agent set through the `memory_mode` tool counts only when it holds
-  the agent back more (a gate or a pace, never `commit-each`, `ship` or `nonstop`), and a
+  the agent back more (`read-only` or `part-by-part`, never `commit-each`, `ship` or `nonstop`), and a
   mode noticed in your prompt is shown as a suggestion and not applied. The first line of
   every run says the active mode and where it came from. A one-word override,
   `mode:<name>` as the first word of the arguments, applies to that run only: it is never
@@ -198,9 +192,8 @@ say "continue".
 
 - Everything is in local SQLite under `~/.agent-daemon/`. The memory server makes
   no network calls; notes shown to an agent go wherever that agent sends its context.
-- Captured notes wait for your review (`npx agent-daemon-memory review`, in your
-  own terminal). Until then an agent sees them only when it searches, marked
-  unreviewed. More: [docs/review.md](docs/review.md), [docs/security.md](docs/security.md).
+- Captured notes are used in their own project at once; one an agent wrote is tagged
+  unreviewed. `npx agent-daemon-memory review`, in your own terminal, is the optional clean-up list. More: [docs/review.md](docs/review.md), [docs/security.md](docs/security.md).
 
 ## Troubleshooting
 
@@ -231,15 +224,15 @@ say "continue".
 | `repair [--host <id>]` | put back an entry the installer owns |
 | `status [--json]` | what is installed where |
 | `uninstall [--host <id>] [--purge-data]` | remove exactly what it and `setup` added, keep what you changed, and list both; memory data stays unless you ask |
-| `review [--list \| --plain \| --accept-all [--with-agent] \| --proposals]` | decide what waits for review in a checklist (run it yourself, in a terminal) |
+| `review [--list \| --plain \| --accept-all [--with-agent] \| --proposals]` | an optional clean-up list of what was saved (run it yourself, in a terminal) |
 | `remember <text>` · `forget <n>` · `restore <n>` | save, remove or bring back a note (accepted or removed at once only in your own terminal) |
 | `learnings list\|show <n>\|edit <n>\|forget <n>\|export\|import <file>` | your learnings: where each came from, edit or forget one (in your own terminal), move them between machines |
-| `config review [strict\|auto]` | every note waits for review, or a typed correction applies at once where a host can prove it |
+| `config review [strict\|auto]` | `strict`: a note is used only after you accept it; `auto` (the default): at once |
 | `rules list [--json]` | the rules that note or stop a command or file write; `rules --help` in your own terminal for the rest |
 | `safety [on\|off\|status]` | a starter safety policy, off by default: a note to the agent on four kinds of catastrophic commands |
 | `view [--all-projects]` | write a read-only HTML page of your learnings, rules and weekly numbers |
-| `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what waits, what it recalled, how often a rule asked or stopped |
-| `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |
+| `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what nobody reviewed, what it recalled, how often a rule asked or stopped |
+| `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` saves them as notes |
 | `packs status\|off\|config [<key>=<value>]` | the packs' switches: every switch with its default and how to turn it off, whether the stored records verify, whether the session-start lines can show; `off` and a looser value ask for a code in your own terminal. [Details](docs/packs.md) |
 
 

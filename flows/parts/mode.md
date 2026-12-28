@@ -1,6 +1,6 @@
 ## Work mode (first, before anything else)
 
-Default for this preset: {{mode-default}}. {{mode-rule}}
+Default for this preset: {{mode-default}}.{{mode-rule}}
 
 The facts block has rows computed in code from the session's work mode (the same read the `memory_mode` tool answers from), this preset's default and the stricter-wins rule: `work-mode:` (the session's mode and its source) and `work-mode-line:`. Your reply's first line is the `work-mode-line:` text after the colon, word for word. If there is a `work-mode-suggest:` row, add one line saying so; the suggestion is not applied.
 

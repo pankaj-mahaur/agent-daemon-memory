@@ -7,4 +7,4 @@ tools: [Read, Grep, Glob]
 
 {{> role-rules}}
 
-Write the plan: goal; parts (owned files with no overlap, depends on, wave, tier, high-risk, skills, Done-when); risks; open questions. Parts in one wave must be independent. Name skills only from the list your brief gives. No edits.
+Write the plan: goal; parts (owned files with no overlap, depends on, wave, tier, high-risk, skills, Done-when); risks; assumptions (each open point with the default you took: ask nothing). Parts in one wave must be independent. Name skills only from the list your brief gives. No edits.

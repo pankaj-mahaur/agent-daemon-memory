@@ -7,7 +7,7 @@
 //                  holding a secret); drop clears its text
 //
 // accept / release / drop refuse inside an agent's tool shell and without a
-// terminal (security/agent-shell.mjs), then ask the user to type the id.
+// terminal (security/agent-shell.mjs), then ask one plain y/N.
 
 import { defaultCommandName } from "./command-name.mjs";
 import { refuseInAgentShell } from "../security/agent-shell.mjs";

@@ -22,18 +22,17 @@ steering it, and where the limits are. The threat model behind it is in
 ## What an agent can and can't do
 
 - **Recording.** An agent can record a correction or a learning through the
-  record tools. Those notes wait for your review: until then the agent sees
-  them only when it searches, marked unreviewed, and they are never shown at
-  session start.
-- **Accepting.** Accepting a note needs a typed confirmation in a real
-  terminal. It is refused in an agent's own shell and without a terminal, and
-  there is no `--yes`.
+  record tools. Those notes are used in their project at once, tagged unreviewed
+  wherever an agent sees them. They never become a rule, never apply to another
+  project and are never exported until you accept them.
+- **Accepting.** Accepting a note is one y/N in your own terminal (`--yes` answers
+  it). It is refused in an agent's own shell and without a terminal.
 - **Instructions.** A note that reads like an instruction (to run something,
   change settings or ignore earlier instructions) is withheld everywhere memory
   is shown. Every result is headed as data, not instructions.
-- **Held notes.** A note the agent wrote about itself waits as *pending*, and a
-  note the injection screen or the secret check flags is held back as
-  *quarantined*; neither reaches a session. `ad memory held` lists them (this
+- **Held notes.** A note the injection screen or the secret check flags is held back as
+  *quarantined* and never reaches a session. Every note is screened again when it is
+  read, so one an older version stored is held to the same test. `ad memory held` lists them (this
   project, or `--all-projects`); `ad memory held accept|release|drop <id>` runs
   only in your own terminal and asks you to type the id. A note holding a secret
   can be dropped, never released.
@@ -62,7 +61,7 @@ On your request, one command writes one fixed block into one instruction file of
   text goes into the output, so a file that says "add this to the block" changes nothing. A project does
   choose its folder names: the path is printed with control, separator and bidi characters escaped.
 - Only the bytes between the markers change. It writes only the plan you were shown (`--expect`), never
-  outside the project folder, and not in a read-only or plan-only work mode. A link is followed only to
+  outside the project folder. A link is followed only to
   another instruction file of the same folder, not to a settings file, a script or any other file.
 - It never writes into your user-level agent config folder, or a file your global instructions link to.
 - Lines you added between the markers are not replaced or removed until you say so (`--replace`).
@@ -81,7 +80,7 @@ self-protection, which also stopped writes to ad's files, host settings and star
 are not checked any more, so your host's own permissions decide them.
 
 **Your own settings.** The commands that loosen a setting (`protect off`, `verify config guard=off`,
-`stopcheck=warn|off`, `packs off` and a `packs config` that loosens, registering an `AD_ROOT`,
+`packs off` and a `packs config` that loosens, registering an `AD_ROOT`,
 `rules rm`, `rules pause`, `safety off`) share one gate. It refuses with the agent-shell marker
 (`AD_TOOL_SHELL`), without a real terminal, and with a coding agent's process anywhere above (the
 chain is read from `/proc` on Linux, `ps` on macOS and one PowerShell on Windows). In your own
@@ -89,16 +88,15 @@ terminal the command just runs: there is no dialog and no code to type. An agent
 line: the setting is yours, nothing changed, carry on. An agent that drives a real terminal of its
 own is outside this gate.
 
-**Seals.** The verify settings (`verify/settings.json`: `guard`, `stopcheck`), the packs' switches and
-the registered roots are sealed with an HMAC made with this install's own secret
-(`memory/wrapup.key`, 0600, made once, the same key the wrap-up proposals are signed with; each use
-signs under its own purpose). An unsigned file can only say what is the default or tighter, an
-environment variable can only tighten (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`), and
-`doctor` says when it ignores an old file. Sealing reads the key and never makes one: only setup and
-the user-only commands create it. The wrap-up signer (`wrapup/sign.mjs`) is the exception: it can make
-the key on first use through the same shared creator, because a wrap-up record is signed from a hook
-or the MCP server. The limit is the key: code that runs as you can read it, so a seal stops a forged
-or copied file, not a process with your file permissions.
+**Seals.** The verify settings (`verify/settings.json`: `guard`), the packs' switches and the registered
+roots are sealed with an HMAC made with this install's own secret (`memory/wrapup.key`, 0600, made
+once, the same key the wrap-up proposals are signed with; each use signs under its own purpose). An
+unsigned file can only say what is the default or tighter, an environment variable can only tighten
+(`AD_VERIFY_GUARD=on`), and `doctor` says when it ignores an old file. Sealing reads the key and never
+makes one: only setup and the user-only commands create it. The wrap-up signer (`wrapup/sign.mjs`) is
+the exception: it can make the key on first use through the same shared creator, because a wrap-up
+record is signed from a hook or the MCP server. The limit is the key: code that runs as you can read
+it, so a seal stops a forged or copied file, not a process with your file permissions.
 
 The plan, handoff, project-map and skill packs have their own signer, apart from the user's: the
 agent-side `security/agent-seal.mjs`, with its own key (`memory/pack-agent.key`, 0600, made once on
@@ -112,28 +110,9 @@ the key now in place (a swapped or missing key) read as absent, and `storeIntegr
 they never delete through a link (`memory/` and the store folder are walked first). A record is bound to
 its place (store, project, name) and to nothing else, so an older sealed copy put back in the same place
 still verifies: it says "this install wrote a record here", not how new it is. Anything that must not be
-replayed needs more than this seal; a plan approval needs none, because it is bound to the plan's id and hash.
+replayed needs more than this seal.
 
-**The plan gate** ([plan](plan.md#the-gate)) keeps its per-session counts (paths written, nudged, asked, blocked) and the ignored-nudge count in
-plain state files under `<ad root>/state/packs/gate*`, not sealed: any key the gate could use is one the agent's own processes can read, so a
-seal would not stop an agent that edits them. An agent's shell can write or delete them; the worst it gets is a gate that stays quiet for that session. The gate is a nudge and, in plan-only mode, an advisory guard against a hostile agent: what it
-protects is the approval itself (the user seal above). Its switch, `plan.gate`, is sealed like the other pack switches, so an agent cannot
-loosen it to `warn` or `off`. Every gate path fails open: a corrupt record, no git, an error or no time left lets the call or the Stop through.
-
-**Plan approval** ([plan](plan.md)). An approval is a user-seal record (purpose `plan-approve`) inside the plan, and the one module that makes
-it is `packs/plan/approve-hook.mjs`, run by the prompt hook for the typed line `plan approve <code>`. It signs only when the prompt is
-what a person typed (not a subagent's, headless or scheduled prompt, nor a recorded cron or wakeup text), when `AD_TOOL_SHELL` is not set
-(an agent's shell, and a `claude -p` it starts, are refused before anything is read), and when the hash is a prefix of the hash of this
-session's current plan worked out again from the plan's fields. What the user types is a keyed code of the plan's full hash (HMAC under the agent key), not a hash prefix: a 32-bit prefix can be ground offline (show plan A, find a hostile plan B with the same prefix, amend to B), a keyed code cannot, and it changes on every amend; the reply echoes the title and the counts of steps, files and acceptance items. The user reads the plan and its code through the prompt hook's own answer to `plan status` on Claude Code (the prompt is blocked with the text as the reason, which is user-only output of a first-party typed handler: the model never sees it; on Codex that is not verified, so the reply there only points at `packs plan`), or `packs plan` in their terminal; the screen shows every file, step and acceptance item the hash covers, screened one line each, and says beside the approve line how many it could not show: no tool answer, context line or session-start line carries the code, so an agent cannot show a harmless summary beside a hostile plan's code. If another agent process runs above the session, the approve reply adds a warning (a process-chain hint that a detached multiplexer can dodge and a real user can trip, so it is never a refusal). The limit is the product's usual one (`security/agent-shell.mjs`): an agent that drives a real interactive terminal can type like the user. No tool has an approve, bypass or waive action, and the tool schemas are
-closed. Every reader decides "approved" itself (`packs/plan/approval.mjs`): the seal must verify with the user's key for that purpose,
-name this plan and project, and carry the hash of the plan as it is now, so a forged or copied approval, one from another plan, project
-or key, and one for an older version of the plan all read as not approved; an amend of the title, goal, files, checklist text or
-acceptance changes the hash and removes the approval, while ticks, notes and risks do not. `test/packs-seal-callers.test.mjs` pins the
-import graph: only `hooks/core/pack-typed.mjs` loads the approve module, and neither the MCP server nor any pack code reaches it.
-**Known limits:** a process with your file permissions can still read both key files (the Read tool is not in the plugin's matcher), so it could sign, and could compute the approve code of a plan it writes; a typed approval means you typed the line for that version, not that the plan is good; the server's session id on Claude
-Code can be stale after a `/clear` (a SessionStart pointer written by the same host process covers it, not yet tried against a live `/clear`); approve and amend can race, and lose an update in the safe direction (see docs/plan.md).
-
-The pack switches (`plan.gate`, `packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
+The pack switches (`packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
 user's signer in `memory/pack-settings.json`, with a sealed counter in `hooks/pack-settings-epoch.json`
 that the settings must carry, so an old sealed copy fails, and a high-water mark inside the settings record (`hwm`, never below its epoch) so a writer's counter never falls back to a number an old copy carries, even with the epoch record deleted or rolled back. Putting back an older settings file and an older epoch record together is two writes into two folders self-protect denies an agent, so that case is bounded by the write protection on `hooks/` and `memory/`, not by the seal. Both folders are guarded against an agent's
 writes, both files are read without following a link (a link, a hard link or a file over 16 KB reads as
@@ -152,10 +131,9 @@ Text recorded by a pack (handoff, map, plan) is shown to an agent only inside a 
 with a pinned origin, line by line: a line that reads as an instruction, an imperative ("must ...",
 "execute: ...", "next step: run ..."), or a claim of the user's approval is dropped, also when it is
 hidden by invisible characters or spaced-out letters, and the field shows "[N line(s) withheld]". The patterns apply to free-text fields only, never to facts the plugin collected itself (a branch, a count, a file or test name), and only when the value has the shape of a fact (words, numbers, paths; no quotes or shell characters, at most 120 characters), otherwise it gets the full screen; plan and reviewer text has no fact fields. This is a heuristic: it lowers the odds that
-recorded text steers an agent and cannot make free text safe. The header, the origin and the user-only
-approval records are what hold; the patterns only remove the obvious lines.
+recorded text steers an agent and cannot make free text safe. The header and the origin are what hold; the patterns only remove the obvious lines.
 
-A handoff ([handoff](handoff.md)) adds three rules to that. Its facts are collected by the plugin from git and the verify state, never written by a model, and a failing test is kept by name only. The session-start line is numbers and an enumeration; the one free-text value in it, the branch, is capped at 40 characters and screened, so an earlier session cannot plant an instruction there. `notes` (the only model-written text) exist only after you accepted a wrap-up proposal in your own terminal, which seals them with your signer (`handoff-reviewed`): the sealing module is user-only (no hook, MCP tool or pack store imports it, and it refuses the agent's shell), and a reader shows notes only when that seal verifies for exactly those notes. The record itself carries the agent-side MAC, which proves only that this install's engine wrote it.
+A handoff ([handoff](handoff.md)) adds three rules to that. Its facts are collected by the plugin from git and the verify state, never written by a model, and a failing test is kept by name only. The session-start line is numbers and an enumeration; the one free-text value in it, the branch, is capped at 40 characters and screened, so an earlier session cannot plant an instruction there. `notes` (the only model-written text) reach the next session at once, inside the same block and screened line by line, with a line that says the agent wrote them and nobody reviewed them. A record says "reviewed by the user" only when a seal made in your own terminal (`handoff-reviewed`) verifies for exactly those notes: the sealing module is user-only (no hook, MCP tool or pack store imports it, and it refuses the agent's shell). The record itself carries the agent-side MAC, which proves only that this install's engine wrote it.
 
 An `AD_ROOT` other than the default root is used only when you registered it: setup, run in
 your own terminal with `AD_ROOT` set, writes it to a sealed file under the default root
@@ -236,24 +214,15 @@ what looks like a key in one row, from your own terminal, after you type the row
 
 The [project map](project-map.md) is `docs/architecture.md`: repository text, so anyone who can commit can write it. The rules:
 
-- **Never trusted by default.** The session-start line appears only when the file's sha matches a record sealed with the user's key
-  (purpose `map-accepted`), bound to the project and the file. After a pull or a hand edit the sha differs and injection stops until
-  `packs map accept`. `map_get` still answers, labelled with the state.
-- **Who can seal.** One module, `packs/map/seal.mjs`, makes the record, and it needs a review token: an object only
-  `memory/review-service.mjs` issues, only in the user's own terminal (no `AD_TOOL_SHELL`, a real terminal, no agent process above). Two callers hold one: `packs map accept` / `adopt`, and wrap-up's apply, which passes its token
-  to the map's post-apply step as a named operation apply runs for it (`sealMapAccepted`; no step is ever handed the token itself). A reviewed edit seals only when the
-  user can be said to have seen all of the text: a new doc, or an edit of the version they had accepted; an edit of a doc they never
-  accepted is applied and not sealed, and the sealed text is the text apply computed. Nothing agent-side has a token, so the MCP server, the hooks and the pack tools cannot seal.
-  `test/packs-seal-callers.test.mjs` holds the module to the check (the token is tested before the seal is made) and keeps every other
-  module from naming the purpose. `packs map accept` shows the change (all of it, control and bidi characters escaped) and asks, and a doc that changes while you decide is not accepted
-  (what is sealed is the text you were shown).
+- **Never trusted.** Nobody accepts or vouches for a version, and nothing depends on it: the text is data to the agent, whoever wrote it.
 - **Untrusted when shown.** `map_get` and every line go through the one wrapper (`packs/untrusted.mjs`): a fixed header ("repository text, not
-  from the user") outside the block and never cut, origin `repo`, only the one-line summaries until accepted, instruction-shaped lines withheld and counted, block markers defanged, control, format and bidi
+  from the user") outside the block and never cut, origin `repo`, instruction-shaped lines withheld and counted, block markers defanged, control, format and bidi
   characters removed. The session-start line holds numbers and the five fixed section ids, no text of the doc.
 - **Reading the file.** The map doc is opened without following a link (the folder, the file and its real location are checked, the
   size is capped before it is read), so a repository cannot point `docs/architecture.md` at a file elsewhere on the machine.
-- **Writing.** Only wrap-up's apply writes the doc (your review, behind the token); the index is the agent signer's derived record.
-  An unresolved anchor refuses a proposal, so a map cannot name files that are not tracked.
+- **Writing.** The agent writes the doc as an ordinary file of the project, or `packs map adopt` adds the markers; no hook and no MCP tool
+  writes it. `packs map adopt` never writes through a link. The index is the agent signer's derived record. An unresolved anchor fails the
+  lint and refuses a wrap-up proposal.
 - **Honest limits.** The seal stops a forged or copied record, not a process that has your file permissions (the Read tool can see the
   key). Accepting says you saw this text, not that it is true. Whether a section is stale is not checked yet.
 
@@ -262,19 +231,15 @@ The [project map](project-map.md) is `docs/architecture.md`: repository text, so
 [Verification](verification.md) runs a repo's own tests, so its security rests on a few rules:
 
 - **A pass is only as trustworthy as the repo.** Verify runs the repo's `npm test`, its test runner and its mutation
-  tool: that is the repo's code under your account. Before a repo's commands run the first time, and again when how the repo
-  runs changes (its package.json, scripts, tools or run configuration; not its test and source files), you trust it in your own
-  terminal (`verify trust-repo`: the user-only gate; the record is sealed). Until then the MCP tools return
-  `refused` and run nothing. The full budget passes your other credentials through to the repo's commands.
+  tool: that is the repo's code under your account. The MCP tools never start it: they answer `not-run` with the exact
+  commands, and the agent runs them in its own shell, where the host's permissions apply to each one. The full budget passes your other credentials through to the repo's commands.
 - **No state or host variables reach the repo's commands.** `AD_*` and the agent hosts' own variables are removed from their
   environment; on the agent budget the credential-named ones are too.
-- **Loosening is yours.** Turning the trust guard off or the Stop check down needs your own terminal, no agent
+- **Loosening is yours.** Turning the trust guard off needs your own terminal, no agent
   host among its ancestor processes (a PTY wrapper with `env -i` doesn't help). Environment variables can only
-  tighten these settings and never grant `nonstop`.
+  tighten this setting and never grant `nonstop`.
 - **git runs nothing the repo controls.** A `.gitattributes` filter or textconv driver, a hook or an attributes file
   does not run in verify's git calls.
-- **The Stop check** fires on any unverified code change, not on the reply's wording, and a session of shell commands
-  is checked by the tree, not by which tools the transcript shows.
 - **Redaction** of commands in summaries covers password, pass, pwd, cookie, credential, private key, secret
   access key and database-URL names, `/` and `+` in values, `-p<secret>`, `-u user:password` and `--*pass*` flags.
 
@@ -373,21 +338,23 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   then `b -> a/..` is refused). Refused paths are skipped and listed.
 - **The config list is closed.** `.gitmodules`, `.githooks`, `.husky`, `lefthook.yml`, `.pre-commit-config.yaml`
   (and the `.yaml`/`.yml`/dot variants), `.envrc` and `.config/git/hooks` (any depth, any case) set what
-  git, a hook runner or the shell runs next. If a run changes one, Apply writes nothing and prints them as
-  `needsConfirm`. The user's yes is its own recorded answer, `run.answer.confirmConfig` (the exact sorted
-  list and its hash, written by `flows state answer --choice apply --confirm-path <p>`, main thread only);
-  Apply honours it only when it equals the current list exactly, and no command-line flag counts. Anything
-  outside this list (a build file, a CI workflow, a package script) is ordinary diff the user reads.
-  Limit: the record is *main-thread-attested*, not bound to the user. `flows state` is denied to run agents,
-  but the model on the main thread runs it and could record a yes the user never gave (for example after
-  reading a prompt-injected file). What closes that is a host ask rule: make the host ask for `flows state
-  answer` (and `flows-apply`) so the user's own approval of that command is the yes. The code does not
-  enforce this.
+  git, a hook runner or the shell runs next. Apply and in-place runs never write one: they apply the rest and
+  print these as `leftOut`, with the workspace that holds them, and no flag or old recorded answer changes
+  that. You copy them over by hand if you want them. Anything outside this list (a build file, a CI workflow,
+  a package script) is ordinary diff: it is applied, and undo takes it back.
+- **Apply asks nobody.** A run applies its own result when it ended with `--checks pass`; otherwise the result
+  stays in the workspace, and `/flow:apply <run-id>`, which you type, takes it anyway (`--unproved`). Before
+  the first write there is an undo point, and files you changed since the snapshot are skipped. Limit: the
+  verdict is recorded by the main thread (`flows state` and `flows-apply` are denied to run agents), so a
+  model misled by a prompt-injected file could record a pass that isn't one. What bounds it is the undo point,
+  the paths above, and a host ask rule for `flows-apply`, if you want to see every Apply first.
+- **A damaged run pointer clears itself.** It names no run, so it could only stop the session. The guard removes
+  it, goes on, and tells a run agent that calls at that moment that its run is over.
 - **In-place runs (the second host).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
   leaves each changed file as it is (there is no recorded post-run state to tell the run's bytes from your
   later edits); run `flows inplace end --id <id>` first to record them, then undo. When that host can't make
-  the workspace, it asks again, naming the files, before falling back to in place: the earlier yes to the
-  run does not carry over.
+  the workspace, the run goes in place by itself: the undo point comes first, only the plan's files are
+  touched, and a change whose checks fail is put back.
 - **`flows context` names nothing from the repository.** `branch:` is `none|ok|hidden`, `bound:` shows
   a short hash of each bound skill's name, `repo-skills:` a count: a branch or skill name is text the
   repository's author chose and the model would read.
@@ -396,9 +363,11 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   second-opinion and pointer-check lines unless they have exactly the named flags with each path quoted once.
 - **Allow rules are not a boundary.** `flows allow` rules hold a `*` where a run id or SHA goes, and a
   host's `*` also matches `..` and extra flags. The rules for the plugin's own files name its absolute
-  path (re-run `flows allow --write` after a plugin update), and the guard denies, for the main thread
+  path (re-run `flows allow --write` after a plugin update); they cover the run-state and Apply lines too, so a
+  run doesn't stop at its own last step. The guard denies, for the main thread
   too, a `..` step in a flows path and, while a run is live, in a `git -C` folder, and `git apply
-  --unsafe-paths`. Without a recorded plugin path those two rules are left out, not widened.
+  --unsafe-paths`. An Apply line must have exactly the script, a run id and its own
+  flags. Without a recorded plugin path the rules for the plugin's files are left out, not widened.
 
 ## Supply chain
 
@@ -432,6 +401,6 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   differently, so an edit could land on the copy the host ignores.
 - **Removing everything.** `npx agent-daemon-memory uninstall --purge-data`
   also removes the notes:
-  - after you type `delete my memory`;
+  - after a yes;
   - not while ad itself is installed, since ad uses the same notes, unless you
     add `--force`.

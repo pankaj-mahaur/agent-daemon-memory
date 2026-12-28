@@ -1,10 +1,11 @@
 // L6 P3 (design decisions 2, 5, 6): which stored rows recall may serve.
-//   - this project's accepted, forget-requested and provisional notes; never another
-//     project's, never pending, quarantined or hidden ones;
-//   - no provisional note under strict mode or past its 30 days;
+//   - this project's accepted and forget-requested notes, and its notes nobody reviewed yet
+//     (pending, provisional, an older writer's); never another project's, never held-back,
+//     hidden or marked-for-removal ones;
+//   - accepted notes only under strict mode (the user chose review-first);
 //   - global accepted notes only when asked (prompt recall, the recall command);
 //   - freshness from created/verified, never from last_retrieved_at;
-//   - every session: provisional, or the user's own words accepted in the last 14 days;
+//   - every session: provisional, or the user's own words of the last 14 days;
 //   - above 1,500 rows the FTS index prefilters, and standing notes still come.
 
 import { test, after } from "node:test";
@@ -44,27 +45,35 @@ function add(db, o) {
 }
 const ids = (rows) => rows.map((r) => r.id).sort((a, b) => a - b);
 
-test("serves this project's accepted, forget-requested and live provisional notes only", async () => {
+test("serves this project's accepted, forget-requested and unreviewed notes, and nothing held back, hidden or another project's", async () => {
   const db = await store();
   const acc = add(db, { text: "accepted note" });
   const fr = add(db, { text: "asked to forget", status: "forget-requested" });
   const prov = add(db, { text: "provisional note", status: "provisional", status_at: ago(3), provenance: "user-prompt" });
-  add(db, { text: "old provisional", status: "provisional", status_at: ago(31), provenance: "user-prompt" });
-  add(db, { text: "pending note", status: "pending" });
+  const old = add(db, { text: "old provisional", status: "provisional", status_at: ago(31), provenance: "user-prompt" });
+  const pend = add(db, { text: "pending note", status: "pending", provenance: "agent" });
+  const marked = add(db, { text: "a note an older version marked for removal", status: "pending", provenance: "prompt" });
+  db.run("INSERT INTO events (kind, learning_id, actor, at) VALUES ('marked', ?, 'user', ?)", [marked, ago(1)]);
+  add(db, { text: "pending with a held-back mark", status: "pending", applied_to: "quarantined" });
+  add(db, { text: "pending with a held-back reason", status: "pending", quarantine_reason: "injection:x" });
+  add(db, { text: "pending in no project", status: "pending", project_slug: null });
+  add(db, { text: "other project's pending", project_slug: "other", status: "pending" });
   add(db, { text: "quarantined note", status: "quarantined", quarantine_reason: "instruction" });
   add(db, { text: "hidden note", status: "hidden" });
   add(db, { text: "other project's note", project_slug: "other" });
   add(db, { text: "other project's provisional", project_slug: "other", status: "provisional", status_at: ago(1) });
-  add(db, { text: "unaccepted active (an older writer)", accepted_by: null });
+  const older = add(db, { text: "unaccepted active (an older writer)", accepted_by: null });
   const rows = R.recallRows(db, ["app"], { now: NOW });
-  assert.deepEqual(ids(rows), [acc, fr, prov]);
+  assert.deepEqual(ids(rows), [acc, fr, prov, old, pend, older]);
+  assert.equal(rows.find((r) => r.id === older).status, "pending", "reported as unreviewed, not as accepted");
   assert.equal(rows.find((r) => r.id === prov).status, "provisional");
   assert.equal(rows.find((r) => r.id === fr).status, "forget-requested");
 });
 
-test("strict mode serves no provisional note", async () => {
+test("strict mode serves accepted notes only", async () => {
   const db = await store();
   const acc = add(db, { text: "accepted" });
+  add(db, { text: "typed, not reviewed", status: "pending", provenance: "prompt" });
   add(db, { text: "provisional", status: "provisional", status_at: ago(1) });
   setReviewStrict(db, { now: new Date(NOW) });
   // strict's demotion moved it; a provisional row written after (a race) is not served either

@@ -14,17 +14,17 @@
   "tool.before"
  ],
  "OWN_ONLY_STEPS": [
+  "handoff-draft",
   "skill-log",
   "verify-guard",
   "verify-recorder",
   "wrapup-mark",
-  "wrapup-snapshot",
-  "wrapup-stop"
+  "wrapup-snapshot"
  ],
  "WRAPUP_STEPS": [
+  "handoff-draft",
   "wrapup-mark",
-  "wrapup-snapshot",
-  "wrapup-stop"
+  "wrapup-snapshot"
  ],
  "AD_STEPS": [
   "bash-post-log",
@@ -182,7 +182,7 @@
    "event": "stop",
    "hostEvent": "Stop",
    "steps": [
-    "wrapup-stop"
+    "handoff-draft"
    ],
    "timeout": 5
   },
@@ -365,6 +365,46 @@
   },
   "edit-post-lint @ NoSuchEvent": {
    "event": "tool.after",
+   "timeout": 5
+  },
+  "handoff-draft @ SessionStart": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ SessionEnd": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ UserPromptSubmit": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ PreToolUse": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ UserPromptExpansion": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ PostToolUse": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ SubagentStop": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ Stop": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ PreCompact": {
+   "event": "stop",
+   "timeout": 5
+  },
+  "handoff-draft @ NoSuchEvent": {
+   "event": "stop",
    "timeout": 5
   },
   "mcp-pre-audit @ SessionStart": {
@@ -926,46 +966,6 @@
   "wrapup-snapshot @ NoSuchEvent": {
    "event": "pre.compact",
    "timeout": 5
-  },
-  "wrapup-stop @ SessionStart": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ SessionEnd": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ UserPromptSubmit": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ PreToolUse": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ UserPromptExpansion": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ PostToolUse": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ SubagentStop": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ Stop": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ PreCompact": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ NoSuchEvent": {
-   "event": "stop",
-   "timeout": 5
   }
  },
  "routed": {
@@ -1023,7 +1023,7 @@
     "hostEvent": "Stop",
     "matcher": null,
     "steps": [
-     "wrapup-stop"
+     "handoff-draft"
     ],
     "timeout": 5
    },
@@ -1090,7 +1090,7 @@
     "hostEvent": "Stop",
     "matcher": null,
     "steps": [
-     "wrapup-stop"
+     "handoff-draft"
     ],
     "timeout": 10
    },

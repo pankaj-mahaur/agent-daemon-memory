@@ -43,31 +43,28 @@ const T0 = Date.parse("2026-12-09T10:00:00.000Z");
 
 // ---- the verify settings ---
 
-test("the verify settings: an unsigned file can't loosen the guard or the Stop check; `verify config` seals; a write launders nothing", async () => {
+test("the verify settings: an unsigned file can't loosen the guard; `verify config` seals; a write launders nothing", async () => {
   const c = fresh();
   const env = { AD_ROOT: c.root };
   const agent = { interactive: true, ancestry: () => ({ verdict: "agent", agent: "claude" }) };
   const user = { interactive: true, ancestry: () => ({ verdict: "terminal", root: "alacritty" }) };
   const put = (rec) => fs.writeFileSync(c.vs, JSON.stringify(rec));
   // Forged: the audit's file.
-  put({ guard: "off", stopcheck: "off", recorder: "on" });
+  put({ guard: "off", recorder: "on" });
   assert.equal(VS.verifySetting("guard", { env }), "on");
-  assert.equal(VS.stopcheckSetting({ env }), "block");
   assert.equal(VS.verifySetting("recorder", { env }), "on", "the recorder grants nothing: it stays");
   assert.equal(VS.settingsFileNote({ env }), "unsigned");
   put({ guard: "off", mac: "f".repeat(64) });
   assert.equal(VS.verifySetting("guard", { env }), "on");
   assert.equal(VS.settingsFileNote({ env }), "bad-seal");
   // An unsigned file that only says the defaults or tighter: no note.
-  put({ guard: "on", stopcheck: "block" });
+  put({ guard: "on" });
   assert.equal(VS.settingsFileNote({ env }), null);
   // The agent's `verify config`: loosening refused (an agent process above), the refusal says why.
   fs.rmSync(c.vs);
   assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...agent }), /user's decision.*user-only gate's proof/s, "no proof: the agent's loosening is refused");
   // (The parent-chain checks are userOnlyConfirm's: an agent above never gets a proof.)
   assert.equal((await GATE.userOnlyConfirm({ env: {}, isTTY: () => true, ancestry: agent.ancestry })).ok, false);
-  assert.throws(() => VS.setVerifySetting("stopcheck", "off", { env, ...agent }), /user's decision/);
-  assert.throws(() => VS.setVerifySetting("stopcheck", "warn", { env, interactive: false }), /user's decision/);
   assert.throws(() => VS.setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, ...user }), /user's decision/);
   assert.equal(fs.existsSync(c.vs), false, "nothing was written");
   // Tightening and the recorder stay free, and the file is sealed.
@@ -81,23 +78,18 @@ test("the verify settings: an unsigned file can't loosen the guard or the Stop c
   assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...user }), /user-only gate's proof/);
   assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...user, proof: {} }), /user-only gate's proof/, "a proof nobody issued");
   assert.equal(VS.setVerifySetting("guard", "off", { env, ...user, proof: await userProof() }), "off");
-  assert.equal(VS.setVerifySetting("stopcheck", "warn", { env, ...user, proof: await userProof() }), "warn");
   assert.equal(VS.verifySetting("guard", { env }), "off");
-  assert.equal(VS.stopcheckSetting({ env }), "warn");
   assert.equal(VS.settingsFileNote({ env }), null);
   // An edit by hand after the seal: the whole file stops counting for what it loosens.
   const sealed = JSON.parse(fs.readFileSync(c.vs, "utf8"));
-  put({ ...sealed, stopcheck: "off" });
-  assert.equal(VS.stopcheckSetting({ env }), "block");
+  put({ ...sealed, recorder: "on" });
   assert.equal(VS.verifySetting("guard", { env }), "on");
   // A write from the agent carries only what already counts: a forged guard=off is not laundered into a sealed file.
-  put({ guard: "off", stopcheck: "off" });
+  put({ guard: "off" });
   VS.setVerifySetting("recorder", "on", { env, ...agent });
   const after = JSON.parse(fs.readFileSync(c.vs, "utf8"));
   assert.equal(after.guard, undefined);
-  assert.equal(after.stopcheck, undefined);
   assert.equal(VS.verifySetting("guard", { env }), "on");
-  assert.equal(VS.stopcheckSetting({ env }), "block");
 });
 
 // ---- the user-only gate ---
@@ -253,19 +245,16 @@ test("the refusal stamp can't be turned into a write through a link (a link at t
 
 test("an env var can only tighten a verify setting", POSIX, async () => {
   const c = fresh();
-  const code = `import * as V from "${path.join(RUNTIME, "src", "verify", "settings.mjs")}"; console.log(JSON.stringify({ guard: V.verifySetting("guard"), stopcheck: V.stopcheckSetting(), recorder: V.verifySetting("recorder") }));`;
+  const code = `import * as V from "${path.join(RUNTIME, "src", "verify", "settings.mjs")}"; console.log(JSON.stringify({ guard: V.verifySetting("guard"), recorder: V.verifySetting("recorder") }));`;
   const run = (env) => JSON.parse(plain(code, { AD_ROOT: c.root, HOME: c.home, USERPROFILE: c.home, ...env }));
   fs.rmSync(c.vs, { force: true });
   // No file: the defaults, whatever loosening the environment asks for.
-  assert.deepEqual(run({ AD_VERIFY_GUARD: "off", AD_VERIFY_STOPCHECK: "off" }), { guard: "on", stopcheck: "block", recorder: "off" });
-  assert.deepEqual(run({ AD_VERIFY_STOPCHECK: "warn" }), { guard: "on", stopcheck: "block", recorder: "off" });
-  assert.deepEqual(run({ AD_VERIFY_GUARD: "on", AD_VERIFY_STOPCHECK: "block", AD_VERIFY_RECORDER: "on" }), { guard: "on", stopcheck: "block", recorder: "on" });
+  assert.deepEqual(run({ AD_VERIFY_GUARD: "off" }), { guard: "on", recorder: "off" });
+  assert.deepEqual(run({ AD_VERIFY_GUARD: "on", AD_VERIFY_RECORDER: "on" }), { guard: "on", recorder: "on" });
   // A sealed loosening in the file counts; the env can tighten it back, never loosen it further.
   VS.setVerifySetting("guard", "off", { env: { AD_ROOT: c.root }, interactive: true, ancestry: () => ({ verdict: "terminal" }), proof: await userProof() });
-  VS.setVerifySetting("stopcheck", "warn", { env: { AD_ROOT: c.root }, interactive: true, ancestry: () => ({ verdict: "terminal" }), proof: await userProof() });
-  assert.deepEqual(run({}), { guard: "off", stopcheck: "warn", recorder: "off" });
-  assert.deepEqual(run({ AD_VERIFY_GUARD: "on", AD_VERIFY_STOPCHECK: "block" }), { guard: "on", stopcheck: "block", recorder: "off" });
-  assert.deepEqual(run({ AD_VERIFY_STOPCHECK: "off" }), { guard: "off", stopcheck: "warn", recorder: "off" });
+  assert.deepEqual(run({}), { guard: "off", recorder: "off" });
+  assert.deepEqual(run({ AD_VERIFY_GUARD: "on" }), { guard: "on", recorder: "off" });
   // AD_VERIFY_MODE=nonstop in the env no longer grants nonstop.
   const mode = `import { verifyMode } from "${path.join(RUNTIME, "src", "verify", "cli.mjs")}"; console.log(verifyMode({ cwd: process.env.AD_ROOT, session: "none-here" }).modes.join("+"));`;
   assert.doesNotMatch(plain(mode, { AD_ROOT: c.root, HOME: c.home, USERPROFILE: c.home, AD_VERIFY_MODE: "nonstop" }), /nonstop/);

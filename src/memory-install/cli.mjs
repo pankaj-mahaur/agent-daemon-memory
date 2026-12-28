@@ -21,7 +21,7 @@ Usage: ${name} <command>
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
   uninstall [--host <id> …] [--purge-data [--force]]
-  review [--list | --plain | --accept-all [--with-agent] | --proposals] [--accept <file>] [--global]   decide what waits (in your own terminal)
+  review [--list | --plain | --accept-all [--with-agent] | --proposals] [--accept <file>] [--global] [--yes]   decide what waits (in your own terminal)
   review --wrapup [--kind skills|docs|notes|rules|retire|backlog|evals|memory|hints] [--list | --accept-all]  ·  review undo <id>  ·  review restore <id>   the session-end proposals
   wrapup status | skip | brief [--last] | submit [--file <json>]   the session-end learning loop (writes pending proposals only)
   config wrapup [off|offer|auto] | kinds -<kind> | exclude <path> | backlog <path>|off   the loop's mode and opt-outs
@@ -83,7 +83,7 @@ function parseReviewFlags(argv) {
     else if (argv[i] === "--wrapup") r.wrapup = true;
     else if (argv[i] === "--kind") r.kind = argv[++i];
     else if ((argv[i] === "undo" || argv[i] === "restore") && i === 0 && argv[i + 1]) r[argv[i]] = argv[++i];
-    else if (argv[i] === "--yes" || argv[i] === "-y") r.yes = true; // refused by review itself
+    else if (argv[i] === "--yes" || argv[i] === "-y") r.yes = true; // answers the y/N of an accept
     else return { error: `unknown option ${argv[i]}` };
   }
   return r;

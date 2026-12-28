@@ -67,7 +67,7 @@ test("the fix and project texts hold their promised steps, caps and stops", () =
   for (const s of ["Baseline", "Reproduce", "Find the cause", "Fix", "Prove", "Review once", "services up → data present → cache stale → request correct → code wrong", "never as fixed", "Never loosen a security or validation check", "wrong environment or account"]) assert.ok(fix.includes(s), `fix: ${s}`);
   assert.match(fix, /wave 3, at most 9 agents per run, at most 1 review round/);
   const project = TREE["skills/project/SKILL.md"];
-  for (const s of ["Clarify", "researcher", "Plan v1", "technical", "product", "VERIFIED", "Done-when", "final", "Approve the final plan", "--continue", "/flow:iterate", "folder the user names"]) assert.ok(project.includes(s), `project: ${s}`);
+  for (const s of ["Clarify", "researcher", "Plan v1", "technical", "product", "VERIFIED", "Done-when", "final", "The final plan (shown, not approved)", "assumption", "--continue", "/flow:iterate", "folder the user named"]) assert.ok(project.includes(s), `project: ${s}`);
   assert.match(project, /wave 3, at most 4 agents per round, at most 24 agents per run, at most 5 plan-review rounds/);
   assert.match(project, /\| sonnet \| haiku\/low \| -\/high \|[^\n]*-\/medium \|/, "the full fallback table has the researcher column");
   assert.doesNotMatch(project, /\| sonnet \|[^\n]*opus/);
@@ -196,18 +196,18 @@ test("fix-run: the full path spawns exactly the planned agents, within the cost 
   assert.ok(calls[1].prompt.includes("login fails after the second attempt"), "the bug report reaches the reproducer");
 });
 
-test("fix-run: light depth skips the review; a bug that won't reproduce stops with its reason", async () => {
+test("fix-run: light depth skips the review; a bug that won't reproduce ends unproved with its reason", async () => {
   const light = await run("fix-run", { ...FIX, depth: "light" }, FIX_OK);
   assert.deepEqual(roles(light.calls).slice(-3), ["implementer", "tester", "validator"], "the last step is the verification read");
   assert.equal(light.calls.length, 7);
   const no = await run("fix-run", FIX, (p) => (/Reproduce this bug/.test(p) ? "I tried the login twice.\nREPRODUCED: no" : FIX_OK(p)));
   assert.equal(no.calls.length, 2, "the baseline and the reproduction, then it stops");
-  assert.equal(no.result.state, "needs-input");
+  assert.equal(no.result.state, "unproved");
   assert.equal(no.result.reason, "not-reproduced");
   assert.match(no.result.reproduction, /tried the login/);
 });
 
-test("fix-run: no named root cause, or a fix that doesn't prove, stops and asks instead of patching on", async () => {
+test("fix-run: no named root cause, or a fix that doesn't prove, ends unproved instead of patching on", async () => {
   const unknown = await run("fix-run", FIX, (p) => (/Find the root cause/.test(p) ? "ROOT-CAUSE: unknown" : FIX_OK(p)));
   assert.equal(unknown.result.reason, "no-root-cause");
   assert.deepEqual(roles(unknown.calls), ["tester", "implementer", "scout", "planner"]);
@@ -255,7 +255,7 @@ test("fix-run: a missing baseline snapshot stops the run; a validator without a 
   assert.equal(last.result.open, 3);
 });
 
-test("fix-run: a lowered cap below its seven-agent path is refused before any spawn; a hint reaches the agents after the stop", async () => {
+test("fix-run: a lowered cap below its seven-agent path is refused before any spawn; a hint reaches the agents after that point", async () => {
   const low = await run("fix-run", { ...FIX, caps: { perRun: 6 } }, FIX_OK);
   assert.match(low.error?.message ?? "", /below the seven agents/);
   assert.equal(low.calls.length, 0);
@@ -266,7 +266,7 @@ test("fix-run: a lowered cap below its seven-agent path is refused before any sp
   const eight = await run("fix-run", { ...FIX, caps: { perRun: 8 } }, FIX_OK);
   assert.equal(eight.result.reviewed, false, "a review needs both the reviewer and the validator");
   assert.equal(eight.calls.length, 7);
-  // a user's answer after a stop changes only the prompts from the stop on
+  // what the user adds after an unproved end changes only the prompts from there on
   const first = await run("fix-run", FIX, (p) => (/Reproduce this bug/.test(p) ? "REPRODUCED: no" : FIX_OK(p)));
   const again = await run("fix-run", { ...FIX, hint: "it only fails on the second login" }, FIX_OK);
   assert.deepEqual(first.calls[0].prompt, again.calls[0].prompt, "the baseline prompt is unchanged, so the host replays it");
@@ -291,8 +291,8 @@ test("project-run: the widest path is exactly the cost bound, at most 4 agents p
   assert.equal(calls.length, TABLE.presets.project.perRun, "the planning stage's widest path is the cost line");
   assert.equal(result.spawned, calls.length);
   assert.equal(result.rounds, 5);
-  assert.equal(result.state, "needs-input");
-  assert.equal(result.reason, "plan-not-final", "a critical still open in the last round is shown, not patched around");
+  assert.equal(result.state, "with-risks");
+  assert.equal(result.reason, "plan-not-final", "a critical still open in the last round is named, and the plan never reads as final");
   assert.deepEqual(result.ledger.map((l) => l.blocking), [2, 2, 2, 2, 2]);
   assert.ok(peak <= 3, `peak ${peak}`);
   const perRound = {};
@@ -338,7 +338,7 @@ test("project-run: each round revises the plan the next round reviews; no questi
 test("project-run: a validator without a count is silent, never zero: the plan is not final", async () => {
   for (const reply of ["CONFIRMED BLOCKING: 0", "all fine", "CONFIRMED-BLOCKING: none"]) {
     const r = await run("project-run", PROJECT, (p, o) => (o.label === "validate-1" ? reply : "CONFIRMED-BLOCKING: 0"));
-    assert.equal(r.result.state, "needs-input", reply);
+    assert.equal(r.result.state, "with-risks", reply);
     assert.equal(r.result.reason, "validator-silent");
     assert.equal(r.calls.filter((c) => c.opts.label.startsWith("review-")).length, 2, "stops after the first round");
   }
@@ -349,7 +349,7 @@ test("project-run: a validator without a count is silent, never zero: the plan i
 test("project-run: lowered caps stop the run with the plan so far instead of throwing mid-run", async () => {
   const tight = await run("project-run", { ...PROJECT, caps: { perRun: 9 } }, PROJECT_BLOCKING);
   assert.equal(tight.error, undefined);
-  assert.equal(tight.result.state, "needs-input");
+  assert.equal(tight.result.state, "with-risks");
   assert.equal(tight.result.reason, "cap-reached");
   assert.ok(tight.result.plan, "the plan so far is returned");
   assert.ok(tight.calls.length <= 9);

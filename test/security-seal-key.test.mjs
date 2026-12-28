@@ -180,17 +180,3 @@ test("the wrap-up signer and the seal's creator racing on one fresh root agree o
   assert.equal(new Set(all.map((r) => r.out)).size, 1);
   assert.match(all[0].out, /^[0-9a-f]{64}$/);
 });
-
-test("trusting a repo's commands takes the user-only gate's proof (grantFingerprints, grantRepoTrust), as a verify loosening does", async () => {
-  const { grantFingerprints, grantRepoTrust } = await import("../src/verify/repo-trust.mjs");
-  const { userProof } = await import("../testkit/sealed-settings.mjs");
-  const c = fresh();
-  const env = { AD_ROOT: c.root, HOME: c.home, USERPROFILE: c.home };
-  assert.throws(() => grantFingerprints("/some/repo", ["fp1"], { env }), /user's decision.*proof/s);
-  assert.throws(() => grantFingerprints("/some/repo", ["fp1"], { env, proof: {} }), /proof/, "a proof nobody issued");
-  assert.throws(() => grantRepoTrust({ root: "/some/repo", items: [{ fp: "fp1" }] }, { env }), /proof/);
-  assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false, "nothing was made without the proof");
-  grantFingerprints("/some/repo", ["fp1"], { env, proof: await userProof() });
-  assert.equal(SEAL.readSealKey(c.root)?.length, 64, "past the gate the grant makes the key");
-  grantRepoTrust({ root: "/some/repo", items: [{ fp: "fp2" }] }, { env, proof: await userProof() });
-});

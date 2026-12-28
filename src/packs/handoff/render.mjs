@@ -3,7 +3,7 @@
 //   sessionLine(rec, drift, now)   the one line at session start: numbers and an enumeration, the only free text is the branch (40 chars,
 //                                  through untrustedInline, origin "wrap-up"), so it carries no instruction an earlier session could plant
 //   handoffText(...)               what `handoff_get` returns: the plugin's own header and drift verdict first, then the recorded fields
-//                                  inside the untrusted block (wrapUntrusted), notes only when the review seal verifies
+//                                  inside the untrusted block (wrapUntrusted), notes too, with a line that says who wrote them
 //
 // The header is plugin text outside the block (UNTRUSTED_HEADER, packs/untrusted.mjs) and has no imperative: it says what the text is and that
 // it grants nothing. A recorded command (the last verify run, a resume line) is shown as data, with no word that asks anyone to run it.
@@ -47,7 +47,7 @@ export function sessionLine(rec, drift, now = Date.now()) {
   const verdict = drift?.label ?? "unknown";
   const files = f.fileCount > 0 ? `${f.fileCount} file${f.fileCount === 1 ? "" : "s"}` : "clean tree";
   const plan = f.planStep ? `plan ${f.planStep.index}/${f.planStep.total}` : null;
-  const full = `handoff ${age}: ${[branchFull, files, verifyWord(rec), plan, verdict].filter(Boolean).join(", ")}; handoff_get`;
+  const full = `handoff ${age}: ${[branchFull, files, verifyWord(rec), plan, rec.notes ? "notes" : null, verdict].filter(Boolean).join(", ")}; handoff_get`;
   const short = `handoff ${age}: ${branchShort}, ${verdict}; handoff_get`;
   const fresh = now - rec.capturedAt < FRESH_MS && keepsOnClear(drift?.verdict ?? "unknown");
   return { full, short, fresh, pointer: "handoff_get" };
@@ -84,20 +84,20 @@ export function handoffText({ rec, drift, reviewed = false, siblings = [], now =
   }
   if (f.planStep) fields.plan_step = `${f.planStep.index}/${f.planStep.total}${f.planStep.text ? ` ${f.planStep.text}` : ""}`;
   if (rec.resume?.length) fields.resume_lines = rec.resume.map((r) => `${r.host}: ${r.cmd}`);
-  if (rec.notes && reviewed) {
+  if (rec.notes) {
     fields.next_action = rec.notes.next_action;
     fields.blockers = listLine(rec.notes.blockers);
     fields.decisions = listLine(rec.notes.decisions);
     fields.dead_ends = listLine(rec.notes.dead_ends);
   }
   const names = new Set(["branch", "head", "changed_files", "file_count", "names_withheld", "failing_tests", "failing_count", "verify_verdict", "resume_lines"]);
-  const block = wrapUntrusted("handoff", fields, { maxChars: 1400, perField: 200, facts: [...names].filter((n) => n in fields) });
+  const block = wrapUntrusted("handoff", fields, { maxChars: rec.notes ? 4400 : 1400, perField: 200, facts: [...names].filter((n) => n in fields) });
   // The header stays first and the plugin's own lines sit between it and the block: nothing recorded is above the header.
   const [hdr, ...inside] = block.split("\n");
   const out = [hdr, ...head, ...inside];
-  if (rec.notes && !reviewed) out.push("notes: present but not shown (the review seal does not verify)");
-  else if (!rec.notes) out.push("notes: none (this handoff is a draft of recorded facts; no one reviewed a written summary)");
-  else out.push("notes: reviewed by the user in the terminal (sealed)");
+  if (!rec.notes) out.push("notes: none (this handoff is a draft of recorded facts)");
+  else if (reviewed) out.push("notes: reviewed by the user in the terminal (sealed)");
+  else out.push(`notes: written by the agent${Number.isFinite(rec.notesAt) ? ` ${ageWord(now - rec.notesAt)} ago` : ""}, not reviewed: check them against the code before relying on them`);
   if (siblings.length) {
     out.push(`other worktrees or branches with a handoff (listed, not loaded): ${siblings.map((s) => `${inlineFact(s.branch ?? "detached") || "?"}${s.worktree ? ` in ${inlineFact(s.worktree, 30) || "?"}` : ""} (${ageWord(s.ageMs)})`).join("; ")}`);
   }

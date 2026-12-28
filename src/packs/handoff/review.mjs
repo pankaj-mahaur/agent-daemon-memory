@@ -12,7 +12,7 @@ import { SEAL_PURPOSE, sealRecord } from "../../security/user-seal.mjs";
 import { RECORD_STORES, StoreRefusal, readTextInside, writeRecord } from "../store.mjs";
 import { HANDOFF_STORE, cleanNotes, hashOf, latestAcross, notesHash, projectKeysFor, recordName, repoKeyOf } from "./record.mjs";
 import { identityOf } from "./identity.mjs";
-import { boundVerifies, notesOfProposal } from "./kind.mjs";
+import { notesOfProposal } from "./kind.mjs";
 import { recordPath } from "../store.mjs";
 
 const sha256 = (t) => createHash("sha256").update(t).digest("hex");
@@ -26,8 +26,7 @@ export async function applyReviewed({ cwd, p, env = process.env, now = Date.now(
   const root = adRoot({ env });
   const id = identityOf(cwd, { env });
   if (!id) return { ok: false, why: "this folder is not in a git repository, so there is no handoff to add notes to" };
-  if (n.bound && !boundVerifies(n.bound, env)) return { ok: false, why: "the place this proposal says it was made does not carry the plugin's seal: reject it" };
-  // A proposal made by handoff_propose names the branch and repository it was made on (hashes): notes written on one branch do not go into another's draft.
+  // A proposal an older handoff_propose made names the branch and repository it was made on (hashes): notes written on one branch do not go into another's draft.
   // Strict, null included: a proposal made on a detached HEAD (no branch name, a null hash) is bound to "no branch", so it is not accepted on a branch, and the other way round.
   if (n.bound && n.bound.commonDirHash !== hashOf(id.commonDir)) return { ok: false, why: "this proposal was made in another repository or worktree than this one: reject it, or accept it where it was made" };
   if (n.bound && n.bound.branchHash !== hashOf(id.branch)) return { ok: false, why: "this proposal was made on another branch than the one checked out now: check that branch out to accept it, or reject it" };
@@ -49,7 +48,7 @@ export async function applyReviewed({ cwd, p, env = process.env, now = Date.now(
   } catch {
     return { ok: false, why: "no signing key in ad's folder: run setup in your own terminal first" };
   }
-  const next = { ...rec, notes, review };
+  const next = { ...rec, notes, review, notesAt: now };
   delete next.mac;
   try {
     writeRecord(root, HANDOFF_STORE, projectKey, name, next);
