@@ -285,7 +285,9 @@ function session(answers, { token = true } = {}) {
 const review = (s, opts = {}, extra = {}) => runWrapupReview({ cwd: P, ...s.io, isTTY: true, command: (v) => `review ${v}`, opts, ...extra });
 
 test("review: rows sort handoff, notes, test gaps, docs, skills; --list changes nothing and prints a hint; no TTY lists only", async () => {
-  await submitVia(world, [skillDraft("lighthouse"), readme(), { kind: "test-gap", title: "g", text: "the parser has no test for empty input" }, { kind: "learning", title: "n", text: "parse was renamed to parseText in this repo", evidence: ev }, { kind: "handoff", title: "h", body: hoBody("state") }]);
+  await submitVia(world, [skillDraft("lighthouse"), readme(), { kind: "test-gap", title: "g", text: "the parser has no test for empty input" }, { kind: "handoff", title: "h", body: hoBody("state") }]);
+  // (a clean learning is a note at once now; one an older version left waiting still has its place in the list)
+  await queuedNote(world, { title: "n", text: "parse was renamed to parseText in this repo", evidence: ev });
   const s = session([]);
   assert.equal(await review(s, { list: true }), 0);
   const lines = s.out.filter((l) => /^\[ \]/.test(l)).map((l) => /(handoff|note|test gap|doc edit|new skill)/.exec(l)[1]);
@@ -327,19 +329,19 @@ test("review: --accept-all needs a yes, takes tier A and B only, refuses skills,
   const refused = session([], { token: false });
   assert.equal(await review(refused, { acceptAll: true }), 2);
   assert.equal(listProposals(P, { status: "applied" }).length, 0);
-  const wrong = session(["5"]);
+  const wrong = session(["n"]);
   assert.equal(await review(wrong, { acceptAll: true }), 1);
   assert.match(wrong.text(), /Not confirmed: nothing applied/);
   assert.equal(listProposals(P, { status: "applied" }).length, 0);
-  const skills = session(["1"]);
+  const skills = session(["y"]);
   assert.equal(await review(skills, { acceptAll: true, kind: "skills" }), 1);
   assert.match(skills.text(), /never accepted in a batch/);
-  const ok = session(["2"]);
+  const ok = session(["y"]);
   assert.equal(await review(ok, { acceptAll: true }), 0);
   assert.match(ok.text(), /2 proposals would be applied/);
   assert.match(ok.text(), /2 of 2 applied/);
   assert.deepEqual(listProposals(P, { status: "pending" }).map((p) => p.kind), ["skill-new"], "the skill stays");
-  const docs = session(["1"]);
+  const docs = session(["y"]);
   await submitVia(world, [{ kind: "doc-new", title: "Added", evidence: ev, target: "docs/added.md", body: "# Added\n" }]);
   assert.equal(await review(docs, { acceptAll: true, kind: "docs" }), 0);
   assert.ok(fs.existsSync(path.join(P, "docs", "added.md")));

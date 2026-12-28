@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch } from "../testkit/verify-fixtures.mjs";
 import { verifyMain } from "../src/verify/cli.mjs";
-import { verifyRunTool, verifyTrustTool, verifyStatusTool } from "../src/verify/api.mjs";
+import { verifyTrustTool, verifyStatusTool } from "../src/verify/api.mjs";
 import { childEnv } from "../src/verify/run.mjs";
 import { scrubCommand } from "../src/verify/evidence.mjs";
 import { gitChanges } from "../src/verify/detect.mjs";
@@ -162,7 +162,9 @@ test("a change behind a symlink (outside the repo, or in an ignored folder) move
 
 test("a plain verify_status says stale when the tree is not the one the run started on; only treeBefore counts", async () => {
   const { env, dir } = nodeRepo();
-  assert.match(await verifyRunTool({ session: "s1" }, { projectDir: dir, env }), /^verdict: pass/m);
+  const ran = [];
+  await verifyMain(["run", "--cwd", dir, "--session", "s1"], { out: (l) => ran.push(l), err: () => {}, env });
+  assert.match(ran.join("\n"), /^verdict: pass$/m);
   assert.match(verifyStatusTool({ session: "s1" }, { projectDir: dir, env }), /Tree: unchanged since that run's checks started/);
   touch(dir, "src/math.mjs", "// edited after the run\n");
   const text = verifyStatusTool({ session: "s1" }, { projectDir: dir, env });

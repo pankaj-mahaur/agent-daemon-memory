@@ -92,13 +92,21 @@ test("an id from another project can't be accepted from here", async () => {
   assert.equal(statusOf(h, other).status, "pending");
 });
 
-test("drop: the rules notice names the commands as the caller types them, never a hardcoded ad", async () => {
-  const { h, pending } = await seed();
-  const rule = Number(h.raw.prepare("INSERT INTO rules (learning_id, project_id, scope, kind, decision, pattern, reason, approved_at, source) VALUES (?, 'pid-x', 'project', 'command', 'ask', ?, 'r', ?, 'learning')")
-    .run(pending, JSON.stringify({ type: "command", program: "npm" }), new Date().toISOString()).lastInsertRowid);
+test("drop: a no keeps the note's rule and names the command as the caller types it, never a hardcoded ad; a yes ends the rule", async () => {
+  const { h, pending, injected } = await seed();
+  const ruleOf = (id) => Number(h.raw.prepare("INSERT INTO rules (learning_id, project_id, scope, kind, decision, pattern, reason, approved_at, source) VALUES (?, 'pid-x', 'project', 'command', 'ask', ?, 'r', ?, 'learning')")
+    .run(id, JSON.stringify({ type: "command", program: "npm" }), new Date().toISOString()).lastInsertRowid);
+  const left = (id) => h.raw.prepare("SELECT COUNT(*) AS n FROM rules WHERE id = ?").get(id).n;
+  const rule = ruleOf(pending);
   const c = capture();
-  assert.equal(await memoryHeld("drop", { ref: `L${pending}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io: answer("y"), out: c.out, command: "npx -y pkg@1.0.0" }), 0);
+  // Two questions: drop the note (yes), then end its rule too (no).
+  const io = { ask: async (q) => (/^Drop /.test(q) ? "y" : "n") };
+  assert.equal(await memoryHeld("drop", { ref: `L${pending}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io, out: c.out, command: "npx -y pkg@1.0.0" }), 0);
+  assert.equal(left(rule), 1, "a no keeps the rule");
   const all = c.lines.join("\n");
   assert.match(all, new RegExp(`npx -y pkg@1\\.0\\.0 rules rm ${rule}`), all);
   assert.ok(!/`ad rules/.test(all), all);
+  const other = ruleOf(injected);
+  assert.equal(await memoryHeld("drop", { ref: `L${injected}`, keys: [KEY], handle: h, env: {}, isTTY: tty, ancestry: TERMINAL, io: answer("y"), out: () => {}, command: "npx -y pkg@1.0.0" }), 0);
+  assert.equal(left(other), 0, "a yes ends it");
 });

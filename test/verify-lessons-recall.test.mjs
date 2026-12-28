@@ -1,5 +1,5 @@
-// A lesson verify offered becomes part of the project's memory only when the user accepts
-// it (through the review service, as `review` does), and then a fresh session recalls it.
+// A lesson verify offered is in the project's memory at once: a fresh session gets it, marked unreviewed.
+// Accepted by the user (through the review service, as `review` does), it loses the mark.
 // Temp HOME and AD_ROOT only. (The offer itself: verify-lessons.test.mjs.)
 
 import { test, after } from "node:test";
@@ -50,7 +50,7 @@ function freshSession(project, query) {
   return JSON.parse(r.stdout.trim().split("\n").pop());
 }
 
-test("a verify lesson: unreviewed in a new session's search, not in its recall; accepted by the user, a fresh session recalls it", async () => {
+test("a verify lesson: a new session's search and recent notes have it, marked unreviewed; accepted by the user, the mark is gone", async () => {
   const project = path.join(HOME, "work", "shop");
   fs.mkdirSync(project, { recursive: true });
   const fail = { technique: "unit-tests", id: "unit-tests", stack: "services/api", status: "fail", exitCode: 1, durationMs: 5, commands: [["npm", "test"]], cause: "service-down" };
@@ -61,11 +61,11 @@ test("a verify lesson: unreviewed in a new session's search, not in its recall; 
   const lesson = offered.offered[0];
   assert.match(lesson, /Unit tests in services\/api failed in 2 verify runs because a service it needs/);
 
-  // Before the user accepts: the pull search labels it unreviewed; recall (the accepted notes) has nothing.
+  // Nobody reviewed it: in use, and both pull tools say so.
   let s = freshSession(project, "unit tests service verify");
   assert.match(s.search, /\(unreviewed\)/);
   assert.match(s.search, /service it needs/);
-  assert.doesNotMatch(s.recent, /service it needs/, "not recalled before it is accepted");
+  assert.match(s.recent, /\(unreviewed\).*service it needs/);
 
   // The user accepts it, as the review service does for `review`.
   const handle = await db();
@@ -76,7 +76,7 @@ test("a verify lesson: unreviewed in a new session's search, not in its recall; 
 
   s = freshSession(project, "unit tests service verify");
   assert.match(s.recent, /Unit tests in services\/api failed in 2 verify runs because a service it needs/);
-  assert.doesNotMatch(s.search, /\(unreviewed\)/);
+  assert.doesNotMatch(s.search + s.recent, /\(unreviewed\)/);
   assert.match(s.search, /service it needs/);
   // another project's session doesn't see it
   const other = path.join(HOME, "work", "blog");
