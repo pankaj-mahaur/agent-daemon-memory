@@ -26,7 +26,10 @@ async function askLine(question) {
  */
 export async function catalogGate({ command, data, env = process.env, out = (line) => console.log(line), ask = askLine, isTTY, ancestry, dialog }) {
   const terminal = seam(isTTY, realTTY);
-  if (agentShell(env) || !terminal()) return `catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there. Nothing changed.`;
+  if (agentShell(env) || !terminal()) {
+    const now = agentShell(env) ? "No install is needed to use an item: `catalog show <id> --part body` gives its text, so carry on with that. " : "";
+    return `${now}catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there. Nothing changed.`;
+  }
   const differ = versionRefusal(data);
   if (differ) return differ;
   const got = await reviewToken({ ask, out, env, isTTY, ancestry, dialog });

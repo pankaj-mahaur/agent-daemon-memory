@@ -22,6 +22,7 @@ const terminal = { env: {}, isTTY: () => true, ancestry: () => ({ verdict: "term
 
 test("the agent's shell is refused, with the command to run by hand", async () => {
   const said = await catalogGate({ command, data, ...terminal, env: { AD_TOOL_SHELL: "1" } });
+  assert.match(said, /No install is needed to use an item: .* carry on/, "the agent is told to go on");
   assert.match(said, /your own terminal/);
   assert.match(said, /npx -y \S+@\d+\.\d+\.\d+\S* catalog install test-first-loop/);
   assert.match(said, /Nothing changed\.$/);
