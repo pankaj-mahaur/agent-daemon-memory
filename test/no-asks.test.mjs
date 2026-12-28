@@ -47,3 +47,19 @@ test("--yes is taken by the user's verbs that ask nothing (a script can pass it 
   assert.doesNotMatch(said.join("\n"), /usage/);
   assert.match(said.join("\n"), /Nothing changed/);
 });
+
+test("the sources ask for no typed word or count: every question is one y/N", () => {
+  const hits = [];
+  for (const f of fs.readdirSync(SRC, { recursive: true })) {
+    if (!String(f).endsWith(".mjs")) continue;
+    if (/ask\([`"]Type |Type \$\{[^}]+\} to |to confirm: |PURGE_WORD/.test(fs.readFileSync(path.join(SRC, String(f)), "utf8"))) hits.push(f);
+  }
+  assert.deepEqual(hits, []);
+});
+
+test("a purge asks one y/N; no answer keeps the data, and --yes counts only in the user's own terminal", async () => {
+  const { yesToPurge } = await import("../src/security/user-only.mjs");
+  const env = { AD_TOOL_SHELL: "1" };
+  assert.equal(await yesToPurge({ question: "Delete it?", yes: true, ask: async () => null, env }), false);
+  assert.equal(await yesToPurge({ question: "Delete it?", ask: async (q) => (assert.equal(q, "Delete it? (y/N) "), "y"), env }), true);
+});

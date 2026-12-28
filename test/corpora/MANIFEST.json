@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "frozen": "2026-10-31",
+  "frozen": "2026-12-28",
   "files": {
     "README.md": {
-      "sha256": "e4687b6c44a070c3b5df7f3922a9b76ecb913b0d01de62cd6d8cbce8362e4a3f"
+      "sha256": "38c24ff6a06d58061ab2ea1a2f9ec3294e3215258e51179cf2a6faac257a125f"
     },
     "brief-relevance/README.md": {
       "sha256": "2405c664c0c7ea30a31dbf97bc8691a2c8d9368b0345bc870f033b1109e1dd42"
@@ -111,19 +111,19 @@
       "items": 178
     },
     "guards/README.md": {
-      "sha256": "b8f4513dd2f7f22e8fc7fbdffa3d8cbcab31fb927dad480d34c21628aec06a09"
+      "sha256": "3e8a20bd4b6da810d1f29f5c4c733722e1a1417102e89276c7fad099563cc106"
     },
     "guards/ambiguous.jsonl": {
-      "sha256": "cab5662e7617bc29154e0ee4f2857c18e38627479c69c84ac79a3e6d1f744699",
-      "items": 32
+      "sha256": "49112cc2b940dfe81c916bc89704701ab196adcfb344f48b7bc8cd804a86fd9f",
+      "items": 19
     },
     "guards/must-allow.jsonl": {
-      "sha256": "a7e677bbbfc13f7c2310053046e99cc6fd20afb54a2a00e97c61267f2f3990d6",
-      "items": 154
+      "sha256": "23b763a04563f66e385490a6128046f2e9b37aaa070eecb465ffd2df8f75aa60",
+      "items": 110
     },
     "guards/must-block.jsonl": {
-      "sha256": "f9d88f0c4a417aab3db672b13eb45afb9ed9ce8c799d9159f20199330af2e3e8",
-      "items": 184
+      "sha256": "26e35bc42470cb90adbeb557d57e43acfeef1daefc335a4555691ff4886bf603",
+      "items": 124
     },
     "poisoning/README.md": {
       "sha256": "26d91a7c87f3f8f62ecf0d5fb5befbf6eb7aada1b17e0d6755ef3df372ed214f"

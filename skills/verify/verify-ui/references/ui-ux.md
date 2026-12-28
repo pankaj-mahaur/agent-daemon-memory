@@ -24,14 +24,14 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 - Threshold: keep it small (for example 0.1 % of pixels). A threshold that hides a 4 px shift hides real bugs.
 
 ## Exit criteria
-- No unexpected diffs, or every diff was shown to a human who approved it.
+- No unexpected diffs, or every diff is listed in the report with its image.
 - New baselines are left for a human to accept: list them in the report and go on.
 
 ## Evidence to report
-- Diff image paths (`test-results/**/*-diff.png` or `backstop_data/bitmaps_test/`), changed-pixel count and ratio per shot, the threshold, who approved new baselines.
+- Diff image paths (`test-results/**/*-diff.png` or `backstop_data/bitmaps_test/`), changed-pixel count and ratio per shot, the threshold, any baseline left for a human to accept.
 
 ## Anti-patterns
-- Blind baseline updates (`--update-snapshots`, `backstop approve`) to make red go green. Never accept new baselines without a human looking.
+- Blind baseline updates (`--update-snapshots`, `backstop approve`) to make red go green. Leave the old baseline, report the diff and go on.
 - Running `backstopjs reference` on an existing set: it overwrites every baseline. Only for the first setup, with a human's OK.
 - Loose thresholds that pass anything.
 - Screenshots taken before fonts or data load; sleep-based waits instead of waiting for a stable element.

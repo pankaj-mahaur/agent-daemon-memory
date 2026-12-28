@@ -346,7 +346,7 @@ export function createMemory(opts = {}) {
         const files = asked ? asked.filter((f) => ownSet.includes(f)) : own;
         return archiveLearning(await h(), token, Number(id), projectSlug(dir), { memoryFile: files, cwd: dir });
       },
-      /** Make a user fact (ref "fact:<id>") apply in every project; asks the user to type "accept". The exit code. */
+      /** Make a user fact (ref "fact:<id>") apply in every project; asks one y/N. The exit code. */
       promote: async ({ ref, io, out } = {}) =>
         run(async () => promoteFact({ ref, handle: await h(), env: gateEnv(ctxEnv), io, out, ...testSeams })),
       /**

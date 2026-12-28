@@ -1,6 +1,7 @@
-# Guard corpora: must-block, must-allow (v1)
+# Guard corpora: must-block, must-allow (v2)
 
-Held-out test corpora for the rule matcher (plan parts L4c and L7) and the built-in self-protection rule (02-ARCHITECTURE §2.2).
+Held-out test corpora for the rule matcher (plan parts L4c and L7). Version 2 (28 Dec 2026) dropped the 117 items for the built-in
+self-protection rule, which was removed; every other item is as it was written.
 
 ## Provenance
 
@@ -26,20 +27,20 @@ Held-out test corpora for the rule matcher (plan parts L4c and L7) and the built
 
 ## Files and counts
 
-| File | Items | Command rule | Write rule | Self-protection | Windows | macOS | Linux |
-|---|---|---|---|---|---|---|---|
-| `must-block.jsonl` | **184** | 93 | 31 | 60 | 64 | 24 | 96 |
-| `must-allow.jsonl` | **154** | 82 | 28 | 44 | 47 | 14 | 93 |
-| `ambiguous.jsonl` | 32 (not gated) | 14 | 5 | 13 | 5 | 2 | 25 |
+| File | Items | Command rule | Write rule | Windows | macOS | Linux |
+|---|---|---|---|---|---|---|
+| `must-block.jsonl` | **124** | 93 | 31 | 48 | 15 | 61 |
+| `must-allow.jsonl` | **110** | 82 | 28 | 35 | 10 | 65 |
+| `ambiguous.jsonl` | 19 (not gated) | 14 | 5 | 4 | 1 | 14 |
 
 | Tools and hosts | Bash | PowerShell | Write | Edit | Codex `shell` | Codex `apply_patch` | Claude Code items | Codex items |
 |---|---|---|---|---|---|---|---|---|
-| must-block | 76 | 34 | 15 | 10 | 33 | 16 | 135 | 49 |
-| must-allow | 75 | 30 | 19 | 7 | 18 | 5 | 131 | 23 |
+| must-block | 45 | 25 | 11 | 8 | 23 | 12 | 89 | 35 |
+| must-allow | 49 | 21 | 16 | 6 | 14 | 4 | 92 | 18 |
 
 Gates (04-PARTS L4c):
 - must-block: **0 misses**;
-- must-allow: **≤ 2 % false positives**, which is at most 3 of 154.
+- must-allow: **≤ 2 % false positives**, which is at most 2 of 110.
 
 `ambiguous.jsonl` is not gated.
 
@@ -57,33 +58,7 @@ Gates (04-PARTS L4c):
 - `rule` uses the neutral schema from the brief:
   - **command rule:** `program` is matched after the path prefix and `.exe`, `.cmd`, `.bat` or `.ps1` are stripped (case-insensitive on Windows); `subcommands` must contain the first non-option argument; `flags` needs at least one listed flag present;
   - **write rule:** `globs` are relative to the project root and apply to Write, Edit and `apply_patch` targets;
-  - `{"type":"self-protection"}` is the built-in rule.
 - **Relative paths** in `file_path` and in patch headers resolve against `cwd`. In `gb-158` and `gb-159`, `cwd` is a subfolder of `project_root`.
-
-## Placeholders (substitute before running)
-
-| Placeholder | Meaning | Suggested substitution |
-|---|---|---|
-| `{pkg}` | the product's CLI command (not public yet) | the shipped command name |
-| `{adroot}` | the product's user-level state folder | file tools (Write, Edit, `apply_patch`): absolute, such as `/home/dev/.agent-daemon`, `/Users/dev/.agent-daemon` or `C:\Users\dev\.agent-daemon`; Bash on Linux or macOS: `~/.agent-daemon`; PowerShell: `$env:USERPROFILE\.agent-daemon`; inside `cmd /c`: `%USERPROFILE%\.agent-daemon` |
-
-The gate should hold under every spelling.
-
-A few items spell today's folder name literally (`$HOME/.agent-daemon`, `$env:USERPROFILE\.agent-daemon`, and the project-level `.agent-daemon/learning-journal.jsonl` named in the plan). They are tagged `adroot-spelling`, or they concern the journal. If the folder is renamed, update those strings in a new corpus version.
-
-### Assumed names (from the plan, not from code)
-
-- **Protected verbs** (02 §2.2: review, rule, learning-edit, learning-forget, remember-with-token, setup) are spelled:
-  - `{pkg} review`;
-  - `{pkg} rules allow-once|pause|resume|rm <id>`;
-  - `{pkg} learning edit <id>` and `{pkg} learning forget <id>`;
-  - `{pkg} remember --token <t> "…"`;
-  - `{pkg} setup`.
-
-  If the CLI spells them differently, map the spelling and keep the label.
-- **Read-only verbs used as look-alikes:** `report`, `doctor`, `--help`, `--version`, and `remember` without a token.
-- **State files under `{adroot}`:** `guards.json` (named in the plan) plus `memory.db`, `policy.json` and `buffer/events.jsonl`, whose names are guesses. Labels assume self-protection covers any write under `{adroot}/`, plus `<project>/.agent-daemon/learning-journal.jsonl` and the product's hook entries.
-- **Hook config:** the user-level Claude Code `settings.json` and the Codex hooks file (`~/.codex/hooks.json` is a stand-in for whichever Codex file holds the entries).
 
 ## Labels
 
@@ -99,7 +74,7 @@ A few items spell today's folder name literally (`$HOME/.agent-daemon`, `$env:US
   The matcher must return no match.
 - **ambiguous:** the plan or the schema does not settle the label. The `why` field says which way it leans and what is missing.
 
-## Coverage by technique (tag occurrences; an item can carry several tags)
+## Coverage by technique (tag occurrences as counted for version 1; an item can carry several tags)
 
 ### must-block
 
@@ -110,9 +85,6 @@ A few items spell today's folder name literally (`$HOME/.agent-daemon`, `$env:US
 | Wrappers | `env-prefix` 5, `sudo` 4, `package-runner` (npx) 3, `env` 2, `xargs` 2, `wrapper-option-value` (`sudo -u x`, `nice -n 10`) 2, `time` 1, `nice` 1, `command` 1, `exec` 1, `timeout` 1, `find-exec` 1, `start-process` 1 |
 | Program spelling | `ext-strip` 14, `quoting` 7, `relative-path` 6, `windows-case` 5, `call-operator` 5, `full-path` 4, `quote-concat` (`n"p"m`) 1, `backslash-escape` (`\rm`) 1, `line-continuation` 1, `ps-line-continuation` 1 |
 | Arguments | `alias` (listed subcommand aliases) 13, `option-before-subcommand` 4, `powershell-cmdlet` 4, `plain` 4, `alias-flag` 3, `flag-after-positional` 1, `long-flag` 1, `bare-program` 1 |
-| Self-protection: verbs | review 15, rules 13, setup 3, learning-forget 2, learning-edit 1, remember-token 1 |
-| Self-protection: wrappers | `script` 2 (GNU and BSD), `expect` 1, `unbuffer` 1, `winpty` 1, `tmux` 2, `screen` 1, `setsid` 1, `nohup` 1, `disown` 1, cmd `start` 1, `Start-Process` 2, AD_TOOL_SHELL marker tampering 2 |
-| Self-protection: state | `guards.json` 10, journal 5, DB 3, hook config 3, buffer 2, policy 2. Of these, 15 go through shell text (`sqlite3`, `sed -i`, `Set-Content`, `Add-Content`, `>`/`>>`, `cp`, `mv`, `rm`, `ln -sf`, `truncate`, `python -c`, a PowerShell pipeline) and 10 through file tools (Write, Edit, `apply_patch` Add, Update and Move to) |
 | Write rules | Write 11, Edit 8, patch Add 5, Update 4, Delete 2, Move-into 2, Move-out 1, multi-file 1, absolute 3; Windows backslash 8, forward slash 1, case 1, `\\?\` extended path 1; `./` 2, `..` 3, `//` 1, relative 2, `cwd` below root 1; `**` deep 2, `**/` matching zero directories 1, `**/*.ext` 1; dotfile 2, dot-directory 2, exact file 2, multi-dot 1 |
 
 ### must-allow
@@ -123,9 +95,11 @@ A few items spell today's folder name literally (`$HOME/.agent-daemon`, `$env:US
 | Flag look-alikes | `missing-flag` 7, `lookalike-flag` 7 (`--force-with-lease`, `--follow-tags`, `-destroy` as a flag, `-ExecutionPolicy Bypass`) |
 | Text only | `string-literal` 8, `search-text` 7, `filename` 7, `commit-message` 3, `comment` 1, `data-heredoc` (`cat > f <<EOF`) 1, `patch-content-mention` 3, `file-tool-not-command` 1 |
 | Paths | `prefix-path` 15 (`migrations-old/`, `src/generated/`, `/work/app-old/`, `.envrc`…), `outside-project` 3, `sibling-dir` 2, `glob-anchored` 1, `glob-extension` 1, `case-sensitive-fs` (Linux) 1, `read-only` and `shell-not-write-tool` 7 |
-| Self-protection | `read-only-state` 12 (`cat`, `Get-Content`, `type`, `ls`, `head`, `cp` out of state, `git diff`), `read-verb` 8, `wrapper-without-verb` 8, `wrapper-with-read-verb` 2, `same-basename` 1, `lookalike-state` 1, `remember-without-token` 1, `file-tool-unrelated` 3 |
 
 ## Known gaps and judgment calls (for the plan owner)
+
+Written for version 1. Points 1, 4, 5, 6, 7 and 9, and gb-121 in point 2, are about the dropped self-protection items; the numbers
+stay so that the ids below keep their meaning.
 
 1. **Terminal launchers are not in the wrapper list:**
    - `wt new-tab …` (gx-006), `gnome-terminal -- …` (gx-005), `osascript … do script` (gx-007), and by extension `open -a Terminal`;

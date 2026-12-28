@@ -93,7 +93,7 @@ function cleanPattern(kind, pattern) {
 /** A starter safety policy pattern (L7b): {type:"policy", family} on an ask, all-projects command rule with no learning. */
 export function validPolicyPattern(pattern, { kind, decision, scope, learningId } = {}) {
   if (pattern?.type !== "policy" || !POLICY_FAMILIES.includes(pattern.family)) throw new Error(`rules: not a starter safety policy family: ${JSON.stringify(pattern)}`);
-  if (kind !== "command" || decision !== "ask" || scope !== "all" || learningId != null) throw new Error("rules: the starter safety policy asks, in every project, and has no learning");
+  if (kind !== "command" || decision !== "ask" || scope !== "all" || learningId != null) throw new Error("rules: the starter safety policy is a note, in every project, and has no learning");
   return { type: "policy", family: pattern.family };
 }
 

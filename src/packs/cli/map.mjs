@@ -31,7 +31,7 @@ export const MAP_USAGE = [
   "  check              the state of the map: lint, index, stale sections (read-only)",
   "  index              rebuild the index of anchors and their blob ids",
   "  init               how to have a map written",
-  "  adopt [--check]    turn an existing architecture doc into a map: adds the section markers (--check only shows what it would do)",
+  "  adopt [--check]    turn an existing architecture doc into a map: adds the section markers and asks nothing (--check only shows what it would do; --yes is accepted)",
 ].join("\n");
 
 const place = (p) => `${p.section ? `[${safeId(p.section)}] ` : ""}${p.line ? `line ${p.line}: ` : ""}${p.msg}`;
@@ -49,7 +49,7 @@ export async function mapMain(argv = [], { out: rawOut = (l) => console.log(l), 
   }
   const flags = new Set(rest.filter((a) => a.startsWith("--")));
   const extra = rest.filter((a) => !a.startsWith("--"));
-  const allowed = { lint: ["--json"], adopt: ["--check"] }[verb] ?? [];
+  const allowed = { lint: ["--json"], adopt: ["--check", "--yes"] }[verb] ?? [];
   if (extra.length || [...flags].some((f) => !allowed.includes(f))) {
     err(`packs map ${verb}: unexpected argument\n${MAP_USAGE}`);
     return 2;

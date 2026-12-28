@@ -27,7 +27,7 @@ export async function handoffMain(argv, { out = (l) => console.log(l), err = (l)
   if (USER_ONLY.has(cmd)) {
     const { agentShell } = await import("../../memory/gate-env.mjs");
     if (agentShell(env)) {
-      err(`packs handoff ${cmd}: this is your own step (it ${cmd === "rm" ? "deletes records, reviewed and pinned ones too" : "changes the switches"}): run it in your own terminal, not from the agent's shell`);
+      err(`packs handoff ${cmd}: this is your own step (it ${cmd === "rm" ? "deletes records, reviewed and pinned ones too" : "changes the switches"}): for your own terminal. Nothing changed; carry on without it.`);
       return 2;
     }
   }

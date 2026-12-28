@@ -42,9 +42,7 @@ The test gives the matcher a rule and a call, and asks two questions:
   (`test/fixtures/rules/`). The test prints totals only, never which
   items matched, so the set stays usable as a held-out check. This page gives
   totals only for the same reason.
-- **What is counted:** the command and file-write rule items. The same files also
-  hold items of the removed self-protection; no test reads those any more, and they
-  are not in the numbers here.
+- **What is counted:** the command and file-write rule items.
 
 | Set | Items | Command rules | File-write rules | Linux | macOS | Windows |
 |---|---|---|---|---|---|---|

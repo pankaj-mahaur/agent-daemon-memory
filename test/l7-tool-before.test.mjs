@@ -243,8 +243,8 @@ test("spawned: a payload over 1 MB is still checked; unreadable stdin and a miss
 
 test("Done-when 1: L4c's guards corpus (command and write items) through toolBefore — totals only", () => {
   const read = (rel) => fs.readFileSync(fileURLToPath(new URL(`./corpora/${rel}`, import.meta.url)), "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  const blocks = read("guards/must-block.jsonl").filter((it) => it.rule.type !== "self-protection");
-  const allows = read("guards/must-allow.jsonl").filter((it) => it.rule.type !== "self-protection");
+  const blocks = read("guards/must-block.jsonl");
+  const allows = read("guards/must-allow.jsonl");
   const base = tmp();
   let n = 0;
   const judge = (it) => {
