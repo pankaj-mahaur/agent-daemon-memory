@@ -150,7 +150,7 @@ export function pickQuick(changed, allTests) {
 // "Hook latency (serial)" step; beside other test files they measure the load, not the hooks) and, on a full
 // run, the hook budget files, which are strict there.
 export function splitTests(tests, { partial = false } = {}) {
-  const latency = tests.filter((f) => /^test\/(hook-latency[^/]*|skill-log-latency)\.test\.mjs$/.test(f));
+  const latency = tests.filter((f) => /^test\/(hook-latency[^/]*|skill-log-latency|catalog-detect-cache)\.test\.mjs$/.test(f));
   const budgets = partial ? [] : tests.filter((f) => ["test/startup.test.mjs", "test/l7-latency.test.mjs"].includes(f));
   return { pool: tests.filter((f) => !latency.includes(f) && !budgets.includes(f)), latency, budgets };
 }

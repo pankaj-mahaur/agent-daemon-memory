@@ -129,7 +129,7 @@ jobs:
           # In three shards (of two, the one that drew the slowest files took 16 to 20 minutes on Windows), and six
           # minutes a file: the largest files need over three on the Windows runners.
           # The flows suites run in their own job below (12 v16.2: split to fit the 20/30-minute limits); everything else here.
-          files=$(find test -name '*.test.mjs' -not -name 'flows-*' -not -name 'release-flows-*' -not -name 'hook-latency*' -not -name 'skill-log-latency*' | sort)
+          files=$(find test -name '*.test.mjs' -not -name 'flows-*' -not -name 'release-flows-*' -not -name 'hook-latency*' -not -name 'skill-log-latency*' -not -name 'catalog-detect-cache*' | sort)
           node --test --test-timeout=360000 --test-shard=${{ matrix.shard }} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=test-results.tap $files
 
       - name: Upload TAP output
@@ -146,7 +146,7 @@ jobs:
         if: ${{ !cancelled() && steps.suite.outcome != 'skipped' && matrix.shard == '3/3' }}
         timeout-minutes: 15
         shell: bash
-        run: node --test --test-concurrency=1 --test-timeout=360000 test/hook-latency*.test.mjs test/skill-log-latency.test.mjs
+        run: node --test --test-concurrency=1 --test-timeout=360000 test/hook-latency*.test.mjs test/skill-log-latency.test.mjs test/catalog-detect-cache.test.mjs
 
       - name: Hook budgets (serial)
         if: ${{ !cancelled() && steps.suite.outcome != 'skipped' && matrix.shard == '1/3' }}
