@@ -45,7 +45,8 @@ test("built plugin tree: server/verify.mjs runs the plan on a fixture and prints
   const file = r.stdout.match(/Summary file: (.+)$/m)[1];
   assert.ok(file.startsWith(env.AD_ROOT), file);
   const rep = runNode([entry, "report", "--cwd", dir], { cwd: dir, env });
-  assert.equal(rep.stdout, r.stdout);
+  assert.match(r.stdout, /^verdict: pass\n/);
+  assert.equal(rep.stdout, r.stdout.slice(r.stdout.indexOf("# Verify summary")), "the report is the run's summary, after its verdict lines");
   // The monorepo fixture from the built tree: one package touched, one verified.
   const mono = fixture("monorepo");
   touch(mono, "packages/beta/index.mjs");

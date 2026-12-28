@@ -301,7 +301,8 @@ test("a note an older version only marked for removal is not served by search, r
 
 test("the brief: accepted notes and the user's own words first, at most 2 unreviewed ones", async () => {
   const { selectBrief } = await import("../src/memory/recall-rank.mjs");
-  const at = (d) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const now = Date.now(); // one clock: notes made in the same call must tie
+  const at = (d) => new Date(now - d * 86_400_000).toISOString();
   const agent = Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, text: `checkout refunds alpha${i} beta${i}`, created: at(0), status: "pending", own: false }));
   const ok = [{ id: 1, text: "checkout refunds go through the ledger service", created: at(300), status: "active" }, { id: 2, text: "checkout refunds need two approvals from finance", created: at(200), status: "pending", own: true }];
   const others = Array.from({ length: 40 }, (_, i) => ({ id: 500 + i, text: `unrelated topic${i} word${i} thing${i}`, created: at(400), status: "active" }));
