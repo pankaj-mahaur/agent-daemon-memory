@@ -84,7 +84,7 @@ export async function skillsVerb(rest, d) {
   }
   // scan: the user's own decision, like the other write verbs.
   if (env.AD_TOOL_SHELL === "1" || !isTTY()) {
-    out("flows settings are changed by the user, in their own terminal. Nothing changed.");
+    out("flows settings are changed by the user, in their own terminal. Nothing changed; carry on without it.");
     return 1;
   }
   const v = d.versionsGate({ root, home, env });

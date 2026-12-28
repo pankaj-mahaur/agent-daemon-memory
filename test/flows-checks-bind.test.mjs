@@ -165,7 +165,7 @@ test("F1s gate: checks set and bind are refused from the agent's shell, with or 
     let t = fresh();
     let r = await run(argv, t, { env: { ...t.env, AD_TOOL_SHELL: "1" }, token: TOKEN });
     assert.equal(r.code, 1, `${argv.join(" ")} marker`);
-    assert.match(r.out, /own terminal\. Nothing changed\./);
+    assert.match(r.out, /own terminal\. Nothing changed; carry on without it\./);
     assert.doesNotMatch(r.out, /npx|agent-daemon-memory flows|flows checks|flows bind/);
     assert.equal(fs.existsSync(configPath(t.root)), false);
     t = fresh();

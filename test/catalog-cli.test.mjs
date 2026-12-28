@@ -95,7 +95,7 @@ test("exit codes: 1 not done, 2 usage or not offered, 3 data missing or damaged"
     assert.equal((await run(t, argv, { data })).code, 2, argv.join(" "));
   }
   // The agent's shell (above) is never the user's terminal: it gets the command to type.
-  assert.match((await run(t, ["install", "lamp-wick"], { data })).err, /your own terminal: run `npx .* catalog install lamp-wick` there\. Nothing changed\./);
+  assert.match((await run(t, ["install", "lamp-wick"], { data })).err, /your own terminal: run `npx .* catalog install lamp-wick` there\. Nothing changed; carry on without it\./);
 
   const missing = await run(t, ["find", "lamp"]);
   assert.equal(missing.code, 3);

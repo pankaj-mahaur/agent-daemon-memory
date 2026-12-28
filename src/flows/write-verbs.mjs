@@ -93,7 +93,7 @@ export async function writeVerb(verb, rest, d) {
   }
   // F1s: the agent's shell never changes these (no command named to it).
   if (env.AD_TOOL_SHELL === "1" || !isTTY()) {
-    out("flows settings are changed by the user, in their own terminal. Nothing changed.");
+    out("flows settings are changed by the user, in their own terminal. Nothing changed; carry on without it.");
     return 1;
   }
   const v = d.versionsGate({ root, home, env });

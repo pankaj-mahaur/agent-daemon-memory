@@ -40,7 +40,7 @@ test("no terminal is refused too, with no stand-in armed", async (t) => {
   const w = world(t);
   const got = await run(w, data(t), ["install", "orchard-check"]);
   assert.equal(got.code, 2);
-  assert.match(got.err, /Nothing changed\.$/);
+  assert.match(got.err, /Nothing changed; carry on without it\.$/);
   assert.equal(exists(w.project, ".claude"), false);
 });
 

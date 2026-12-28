@@ -183,7 +183,7 @@ export async function flowsMain(argv = [], o = {}) {
   }
   // F1s: the agent's shell never changes these (no command named to it).
   if (env.AD_TOOL_SHELL === "1" || !isTTY()) {
-    out("flows settings are changed by the user, in their own terminal. Nothing changed.");
+    out("flows settings are changed by the user, in their own terminal. Nothing changed; carry on without it.");
     return 1;
   }
   // With the plugin and memory at different versions, the write verbs refuse.

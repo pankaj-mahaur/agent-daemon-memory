@@ -6,7 +6,7 @@
 import { PRODUCT } from "../product.mjs";
 
 export async function userGate(o, { out, env, isTTY, root, home }) {
-  if (env.AD_TOOL_SHELL === "1" || !isTTY()) return "flows changes are made by the user, in their own terminal. Nothing changed.";
+  if (env.AD_TOOL_SHELL === "1" || !isTTY()) return "flows changes are made by the user, in their own terminal. Nothing changed; carry on without it.";
   const { versionsGate } = await import("./cli.mjs");
   const v = versionsGate({ root, home, env });
   if (v) return `the flows plugin (${v.plugin}) and ${PRODUCT.package} (${v.memory}) differ in version: run \`${v.fix}\` first. Nothing changed.`;
