@@ -222,9 +222,3 @@ test("an accepted copy made for another project, or with repeated profiles, appl
   fs.copyFileSync(acceptedPath(a.root, a.dir), acceptedPath(b.root, b.dir));
   assert.equal(overlayState({ project: b.dir, root: b.root }).state, "invalid");
 });
-
-test("L7: overlay accept and forget need the token from the agent's shell; show and lint read", async () => {
-  const { verbClass } = await import("../src/hooks/self-protect.mjs");
-  for (const s of ["accept", "forget"]) assert.equal(verbClass("ad", ["flows", "overlay", s]).cls, "token", s);
-  for (const s of [[], ["lint"]]) assert.equal(verbClass("ad", ["flows", "overlay", ...s]).cls, "read");
-});

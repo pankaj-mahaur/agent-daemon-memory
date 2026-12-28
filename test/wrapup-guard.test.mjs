@@ -13,7 +13,6 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { SCRUB_ENV } from "../testkit/wrapup-fixtures.mjs";
 import { CASES } from "../testkit/wrapup-mutations.mjs";
-import { verbClass } from "../src/hooks/self-protect.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
@@ -95,14 +94,6 @@ test("every writer to the proposal store's applied state is apply.mjs", () => {
     if (/status:\s*["']applied["']/.test(code)) offenders.push(rel(f));
   }
   assert.deepEqual(offenders, []);
-});
-
-test("self-protect: review undo/restore/--wrapup and config wrapup widening are the token's; wrapup verbs and narrowing are not", () => {
-  const cls = (...a) => verbClass("pkg", a).cls;
-  for (const a of [["review", "undo", "x"], ["review", "restore", "x"], ["review", "--wrapup"], ["review", "--wrapup", "--accept-all"], ["review", "--accept-all", "--kind", "docs"], ["config", "wrapup", "auto"], ["config", "wrapup", "offer"], ["config", "wrapup", "include", "docs/"], ["config", "wrapup", "kinds", "+skill"], ["config", "wrapup", "backlog", "BACKLOG.md"]]) assert.equal(cls(...a), "token", a.join(" "));
-  for (const a of [["review", "--list"], ["review", "--wrapup", "--list"], ["wrapup", "status"], ["wrapup", "submit"], ["wrapup", "brief"]]) assert.equal(cls(...a), "read", a.join(" "));
-  for (const a of [["config", "wrapup", "off"], ["config", "wrapup", "kinds", "-skill"], ["config", "wrapup", "exclude", "docs/"], ["config", "wrapup", "backlog", "off"]]) assert.equal(cls(...a), "variant", a.join(" "));
-  assert.equal(verbClass("ad", ["memory", "review", "undo", "x"]).cls, "read", "unchanged: `ad memory` verbs keep their own rule");
 });
 
 // Mutation checks ----------------------------------------------------------------------------

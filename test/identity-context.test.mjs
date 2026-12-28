@@ -131,28 +131,11 @@ test("excludeRoots add to the package's own folder (a sibling in node_modules st
   assert.equal(scope.neverValid(sibling, { env: {}, home }), null);
 });
 
-test("a registered clone checkout (dists.json route clone) is protected by path, whatever its entry file is called", async () => {
-  const home = tmp("a3-clone-home-");
-  const root = path.join(home, ".agent-daemon");
-  const runtime = path.join(home, "work", "ad", "runtime");
-  fs.mkdirSync(path.join(root, "memory", "launch"), { recursive: true });
-  fs.writeFileSync(path.join(root, "memory", "launch", "dists.json"), JSON.stringify({ dists: [{ path: runtime, version: "1.0.0", route: "clone" }] }));
-  const sp = await import("../src/hooks/self-protect.mjs");
-  assert.deepEqual(sp.cloneTrees({ root }), [runtime]);
-  const entry = path.join(runtime, "src", "full-entry.mjs");
-  const slash = (p) => p.replace(/\\/g, "/");
-  const call = (command) => sp.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: home }, { env: { HOME: home, USERPROFILE: home, AD_ROOT: root }, home, root, platform: process.platform });
-  assert.equal(call(`node ${slash(entry)} memory consolidate --apply-merges`)?.decision, "deny");
-  assert.equal(call(`node ${slash(path.join(home, "elsewhere", "full-entry.mjs"))} memory consolidate --apply-merges`), null);
-});
-
 test("the default context is the standalone product; appId 'ad' only when injected", async () => {
   const def = C.getContext();
   assert.equal(def.appId, "standalone");
   assert.equal(def.viaLauncher, true);
   assert.deepEqual(def.excludeRoots, [C.PACKAGE_ROOT]);
-  assert.ok(def.protect.paths.includes(C.PACKAGE_ROOT));
-  assert.ok(!def.protect.words.cliFiles.includes("cli-full.mjs"));
   assert.throws(() => C.createContext({ appId: "other" }), /unknown appId/);
 
   const inst = await import("../src/memory-install/install.mjs");
@@ -162,22 +145,16 @@ test("the default context is the standalone product; appId 'ad' only when inject
   assert.equal(inst.verbBase(inst.makeContext({ env, home })), `npx -y agent-daemon-memory@${ownVersion()}`);
 
   const adTree = path.join(home, "ad-runtime");
-  const ad = C.createContext({ appId: "ad", env, home, root: path.join(home, "ad-root"), protect: { paths: [adTree], words: { cliFiles: ["cli-full.mjs"] } }, excludeRoots: [adTree] });
+  const ad = C.createContext({ appId: "ad", env, home, root: path.join(home, "ad-root"), excludeRoots: [adTree] });
   await C.withContext(ad, async () => {
     const ctx = inst.makeContext({ env, home });
     assert.equal(ctx.viaLauncher, false);
     assert.equal(ctx.command("setup"), "ad memory setup");
     assert.equal(inst.verbBase(ctx), "ad");
-    const sp = await import("../src/hooks/self-protect.mjs");
-    assert.ok(sp.adFolders({ root: ad.root, home }).includes(adTree));
-    const TB = await import("../src/hooks/tool-before.mjs");
-    assert.equal(TB.selfProtectTriggered({ tool_input: { command: "node lib/cli-full.mjs" } }), true);
     const scope = await import("../src/memory/scope.mjs");
     assert.ok(scope.neverValid(adTree, { env, home }));
   });
   assert.equal(C.getContext().appId, "standalone", "withContext restores the default");
-  const TB = await import("../src/hooks/tool-before.mjs");
-  assert.equal(TB.selfProtectTriggered({ tool_input: { command: "node lib/cli-full.mjs" } }), false);
 });
 
 test("npm-only wording names the pinned package command; ad's wording only for appId ad", async () => {

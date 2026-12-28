@@ -1,7 +1,7 @@
 // F2 "Flows that remember" (plugin-skills-workflows 05 §6): the run ledger (schema v6), the
 // brakes in code on every host (Codex fixtures through `flows runs`), lessons and profile
 // proposals that apply nothing without review, printed-lesson hashes, the `flows` MCP pack's
-// tools/list budget, and FD33 (off by default) with mutations and the 150 ms budget.
+// tools/list budget.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,6 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "./arm-seams.mjs";
-import { refMs, scaleOf } from "../testkit/timing.mjs";
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "ad-flows-f2-"));
 process.env.HOME = ROOT;
@@ -26,10 +25,6 @@ const { FLOW_TOOLS, PACK_BUDGET, callFlowTool } = await import("../src/mcp/flow-
 const { toolsFor, CAPTURE_MODES } = await import("../src/mcp/tools.mjs");
 const { runsMain, STOP_EXIT } = await import("../src/flows/runs-cli.mjs");
 const { flowsMain } = await import("../src/flows/cli.mjs");
-const { compileFlows, allowedModels } = await import("../src/flows/enforce.mjs");
-const { flowsVerdict, validFlows } = await import("../src/hooks/flows-verdict.mjs");
-const { toolBefore } = await import("../src/hooks/tool-before.mjs");
-const { routesFor } = await import("../src/hooks/routes.mjs");
 const { buildSnapshot } = await import("../src/memory/guards-build.mjs");
 const { testReviewToken } = await import("../testkit/memory-trust.mjs");
 
@@ -220,138 +215,4 @@ test("the memory server lists the pack only with --packs flows", async () => {
   assert.ok(plain.length > 0 && !plain.some((n) => n.startsWith("flow_")));
   assert.deepEqual(packed.slice(plain.length), ["flow_start", "flow_step", "flow_finish", "flow_runs", "flow_evolve"]);
   assert.deepEqual(packed.slice(0, plain.length), plain);
-});
-
-// ---- FD33 (off by default; O15 open) ----
-
-const flowsOn = compileFlows({ profile: { value: "budget" }, caps: { wave: 2 } });
-const wf = (args) => ({ tool_name: "Workflow", tool_input: { name: "flow:build-run", args }, permission_mode: "default", cwd: ROOT });
-const agent = (role, model) => ({ tool_name: "Agent", tool_input: { subagent_type: `flow:${role}`, prompt: "x", ...(model === undefined ? {} : { model }) }, permission_mode: "default", cwd: ROOT });
-
-test("FD33 off by default: no entry compiled, the default matcher is unchanged, Codex never gets the matchers", () => {
-  assert.equal(validFlows(flowsOn), true);
-  const tb = (host, steps = []) => routesFor(steps, host).find((r) => r.event === "tool.before");
-  assert.equal(tb("claude").matcher, "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit");
-  assert.equal(tb("claude", ["flows-profile-check"]).matcher, "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Workflow|Agent");
-  assert.equal(tb("codex", ["flows-profile-check"]).matcher, "Bash|Write|Edit");
-  assert.equal(flowsVerdict(wf({ profile: "quality" }), undefined), null, "no entry: nothing to say");
-});
-
-test("FD33 verdicts: a mismatch asks, a match and non-flows calls pass", () => {
-  assert.equal(flowsVerdict(wf({ profile: "budget", caps: { wave: 2 } }), flowsOn), null);
-  assert.equal(flowsVerdict(wf({}), flowsOn), null);
-  assert.match(flowsVerdict(wf({ profile: "quality" }), flowsOn).reason, /saved profile is budget/);
-  assert.match(flowsVerdict(wf({ profile: "budget", caps: { wave: 3 } }), flowsOn).reason, /saved cap is 2/);
-  assert.ok(flowsVerdict(wf({ caps: { wave: 0 } }), flowsOn));
-  assert.equal(flowsVerdict({ tool_name: "Workflow", tool_input: { name: "someone-else", args: { profile: "quality" } } }, flowsOn), null);
-  assert.ok(flowsVerdict({ tool_name: "Workflow", tool_input: { name: "decoy", workflow: "flow:build-run", args: { profile: "quality" } } }, flowsOn), "a decoy field doesn't hide a flows workflow");
-  assert.match(flowsVerdict(agent("constructor", "x"), flowsOn).reason, /no saved tier/);
-  const roles = allowedModels("budget");
-  const scoutModel = roles.scout.models[0];
-  assert.equal(flowsVerdict(agent("scout", scoutModel), flowsOn), null);
-  assert.ok(flowsVerdict(agent("scout", "opus"), flowsOn), "a model the saved profile doesn't give the role asks");
-  assert.equal(flowsVerdict(agent("planner"), flowsOn), roles.planner.none ? null : flowsVerdict(agent("planner"), flowsOn));
-  assert.match(flowsVerdict(agent("ghost", "haiku"), flowsOn).reason, /no saved tier/);
-  assert.equal(flowsVerdict({ tool_name: "Agent", tool_input: { subagent_type: "general-purpose", model: "opus" } }, flowsOn), null);
-  assert.equal(flowsVerdict({ tool_name: "Bash", tool_input: { command: "ls" } }, flowsOn), null);
-});
-
-test("FD33 mutations: every corrupted entry asks for a flows call (never waves it through)", () => {
-  const mutants = [
-    { ...flowsOn, enforce: "true" },
-    { ...flowsOn, profile: "turbo" },
-    { ...flowsOn, wave: 9 },
-    { ...flowsOn, wave: "2" },
-    { ...flowsOn, roles: null },
-    { ...flowsOn, roles: { ...flowsOn.roles, scout: { models: "haiku", none: false } } },
-    { ...flowsOn, roles: { ...flowsOn.roles, scout: { models: [1], none: false } } },
-    { ...flowsOn, roles: { ...flowsOn.roles, scout: { models: [], none: "yes" } } },
-    [],
-    "on",
-    42,
-  ];
-  for (const m of mutants) {
-    assert.equal(validFlows(m), false, JSON.stringify(m).slice(0, 80));
-    assert.match(flowsVerdict(wf({ profile: "budget" }), m)?.reason ?? "", /can't be read/);
-    assert.match(flowsVerdict(agent("scout", "haiku"), m)?.reason ?? "", /can't be read/);
-    assert.equal(flowsVerdict({ tool_name: "Bash", tool_input: { command: "ls" } }, m), null);
-  }
-});
-
-test("FD33 compile: only a review-token rebuild with enforce on writes the entry; a tokenless one keeps the previous entry exactly", async () => {
-  const { dir, h } = await store();
-  const token = testReviewToken();
-  assert.equal(buildSnapshot(h, { root: dir, token }).flows, undefined, "no config: no entry");
-  saveConfig(dir, { profile: { value: "budget" }, enforce: { value: "off" } });
-  assert.equal(buildSnapshot(h, { root: dir, token }).flows, undefined, "enforce off: no entry");
-  saveConfig(dir, { profile: { value: "budget" }, enforce: { value: "on", compiled: flowsOn } });
-  const trusted = buildSnapshot(h, { root: dir, token });
-  assert.deepEqual(trusted.flows, flowsOn);
-  // A forged or broken compiled entry is never copied; the previous one stays.
-  saveConfig(dir, { enforce: { value: "on", compiled: { ...flowsOn, wave: 7 } } });
-  assert.equal(buildSnapshot(h, { root: dir, token }).flows, undefined);
-  assert.deepEqual(buildSnapshot(h, { root: dir, token, previous: { ...trusted, generation: 1 } }).flows, flowsOn);
-  fs.writeFileSync(path.join(dir, "flows", "config.json"), "{broken");
-  assert.deepEqual(buildSnapshot(h, { root: dir, token, previous: { ...trusted, generation: 1 } }).flows, flowsOn, "an unreadable config keeps it");
-  saveConfig(dir, { enforce: { value: "off" } });
-  assert.equal(buildSnapshot(h, { root: dir, token, previous: { ...trusted, generation: 1 } }).flows, undefined, "only off drops it");
-  // Tokenless: the config is not read; the previous entry stays, and none is added.
-  saveConfig(dir, { enforce: { value: "on", compiled: compileFlows({ profile: { value: "quality" } }) } });
-  assert.deepEqual(buildSnapshot(h, { root: dir, previous: { ...trusted, generation: 1 } }).flows, flowsOn);
-  assert.equal(buildSnapshot(h, { root: dir, previous: null }).flows, undefined);
-});
-
-test("FD33 in tool.before: asks through the host's decision, nothing for non-flows calls, within the 150 ms budget", async () => {
-  const { dir } = await store();
-  fs.writeFileSync(path.join(dir, "guards.json"), JSON.stringify({ version: 1, generation: 1, projects: {}, global: { rules: [] }, ruleCount: 0, flows: flowsOn }));
-  const ask = toolBefore(wf({ profile: "quality" }), { host: "claude", root: dir, log: () => {} });
-  assert.equal(ask.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(ask.hookSpecificOutput.permissionDecisionReason, /saved profile is budget/);
-  // A mode that can't show an ask denies (L7 D7).
-  assert.equal(toolBefore({ ...wf({ profile: "quality" }), permission_mode: "bypassPermissions" }, { host: "claude", root: dir, log: () => {} }).hookSpecificOutput.permissionDecision, "deny");
-  assert.equal(toolBefore(wf({ profile: "budget" }), { host: "claude", root: dir, log: () => {} }), null);
-  assert.equal(toolBefore({ tool_name: "Bash", tool_input: { command: "ls" }, cwd: dir }, { host: "claude", root: dir, log: () => {} }), null);
-  // Without the entry (the default), flows calls pass untouched.
-  const off = path.join(dir, "off");
-  fs.mkdirSync(off);
-  fs.writeFileSync(path.join(off, "guards.json"), JSON.stringify({ version: 1, generation: 1, projects: {}, global: { rules: [] }, ruleCount: 0 }));
-  assert.equal(toolBefore(wf({ profile: "quality" }), { host: "claude", root: off, log: () => {} }), null);
-  // The budget: the check (snapshot read included) for one call, median of 21.
-  const times = [];
-  for (let i = 0; i < 21; i++) {
-    const t0 = process.hrtime.bigint();
-    toolBefore(agent("scout", "opus"), { host: "claude", root: dir, log: () => {} });
-    times.push(Number(process.hrtime.bigint() - t0) / 1e6);
-  }
-  times.sort((a, b) => a - b);
-  // (150 ms on the machine this was written on; a shared runner under a parallel run gets it scaled by how much slower a plain linear pass runs there now.)
-  const limit = 150 * scaleOf(refMs());
-  assert.ok(times[10] < limit, `median ${times[10]} ms (limit ${limit.toFixed(0)} ms)`);
-});
-
-test("`flows enforce on|off`: the user's terminal only; on compiles the entry and recompiles on a profile change; off drops it", async () => {
-  const { dir } = await store();
-  const TOKEN = async () => ({ token: { test: true } });
-  const isTok = (t) => Boolean(t?.test);
-  const recompiled = [];
-  const run = async (argv, o = {}) => {
-    const lines = [];
-    const code = await flowsMain(argv, { out: (l) => lines.push(String(l)), env: {}, home: ROOT, root: dir, isTTY: () => true, now: new Date("2026-12-05T00:00:00Z"), cwd: dir, isToken: isTok, recompile: async (a) => recompiled.push(a), ...o });
-    return { code, lines };
-  };
-  const cfg = () => JSON.parse(fs.readFileSync(path.join(dir, "flows", "config.json"), "utf8"));
-  assert.match((await run(["enforce"])).lines[0], /^enforce: off \(not saved\)/);
-  assert.equal((await run(["enforce", "on"], { isTTY: () => false, token: TOKEN })).code, 1, "the agent's shell changes nothing");
-  assert.equal(fs.existsSync(path.join(dir, "flows", "config.json")), false);
-  assert.equal((await run(["enforce", "maybe"], { token: TOKEN })).code, 1);
-  assert.equal((await run(["enforce", "on"], { token: TOKEN })).code, 0);
-  assert.deepEqual(cfg().enforce.compiled, compileFlows({}));
-  assert.equal((await run(["profile", "set", "budget"], { token: TOKEN })).code, 0);
-  assert.equal(cfg().enforce.compiled.profile, "budget");
-  assert.equal(recompiled.length, 2);
-  assert.equal((await run(["enforce", "off"], { token: TOKEN })).code, 0);
-  assert.equal(cfg().enforce.compiled, undefined);
-  assert.equal(recompiled.length, 3, "turning it off recompiles too (the entry leaves guards.json)");
-  assert.equal((await run(["profile", "set", "quality"], { token: TOKEN })).code, 0);
-  assert.equal(recompiled.length, 3, "with enforcement off a profile change compiles nothing");
 });

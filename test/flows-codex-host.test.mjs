@@ -243,16 +243,6 @@ test("allow --write refuses a settings file it can't read", async () => {
   assert.equal(fs.existsSync(flowsLedgerPath(t.root)), false);
 });
 
-test("self-protection: the new write verbs are the review token's; the flows ledger is protected", async () => {
-  const { selfProtect, verbClass } = await import("../src/hooks/self-protect.mjs");
-  for (const v of ["flows allow --write", "flows allow --write --mode acceptEdits", "flows allow --remove", "flows setup --host codex", "flows uninstall --host codex"]) assert.equal(verbClass("pkg", v.split(" ")).cls, "token", v);
-  for (const v of ["flows status --allow", "flows context --host codex --project ."]) assert.equal(verbClass("pkg", v.split(" ")).cls, "read", v);
-  const d = (payload) => selfProtect({ session_id: "s", cwd: "/work/app", ...payload }, { host: "claude", platform: "linux", home: "/home/dev", folders: [], env: {} })?.decision;
-  assert.equal(d({ tool_name: "Bash", tool_input: { command: "agent-daemon-memory flows allow --write" } }), "deny");
-  assert.equal(d({ tool_name: "Write", tool_input: { file_path: "/home/dev/.agent-daemon/flows/ledger.json", content: "{}" } }), "deny");
-  assert.equal(d({ tool_name: "Bash", tool_input: { command: "rm ~/.agent-daemon/flows/ledger.json" } }), "deny");
-});
-
 // ---- in place -------------------------------------------------------------------------------
 
 test("in place: undo restores only the owned files, and keeps one changed after the run", () => {

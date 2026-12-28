@@ -113,7 +113,7 @@ test("upstreamMerge and currentBranch read .git files, also from a linked worktr
   assert.equal(upstreamMerge(wt, "feat/x"), "refs/heads/trunk", "the worktree reads the main repository's config");
 });
 
-test("the hook: a branch rule asks on main and stays quiet on a feature branch", () => {
+test("the hook: a branch rule notes on main and stays quiet on a feature branch", () => {
   const base = path.join(ROOT, "hook");
   const root = path.join(base, "ad");
   const project = path.join(base, "app");
@@ -122,12 +122,12 @@ test("the hook: a branch rule asks on main and stays quiet on a feature branch",
   writeGuards({ projects: { p1: { roots: [project], paused: null, rules: [rule] } }, global: { rules: [] }, pausedAll: null, allowOnce: [], ruleCount: 1, rules_rev: 1, store_id: "b".repeat(32), cmd: "ad" }, { root });
   fs.writeFileSync(activePath(root), JSON.stringify({ ruleCount: 1, store_id: "b".repeat(32) }));
   const bash = (command) => ({ session_id: "s", cwd: project, tool_name: "Bash", tool_input: { command }, permission_mode: "default" });
-  const run = (command, current, up = {}) => toolBefore(bash(command), { root, homes: [base], log: () => {}, gitRead: { currentBranch: () => current, defaultBranches: () => ["main"], upstreamMerge: (_d, b) => up[b] ?? null } })?.hookSpecificOutput?.permissionDecision ?? null;
-  assert.equal(run("git push", "main"), "ask");
+  const run = (command, current, up = {}) => toolBefore(bash(command), { root, homes: [base], log: () => {}, gitRead: { currentBranch: () => current, defaultBranches: () => ["main"], upstreamMerge: (_d, b) => up[b] ?? null } })?.hookSpecificOutput?.additionalContext ? "note" : null;
+  assert.equal(run("git push", "main"), "note");
   assert.equal(run("git push", "feat/x"), null);
-  assert.equal(run("git push origin main", "feat/x"), "ask");
-  assert.equal(run("git push", "feat/x", { "feat/x": "refs/heads/main" }), "ask", "the upstream");
-  assert.equal(run("git push", null), "ask", "detached");
+  assert.equal(run("git push origin main", "feat/x"), "note");
+  assert.equal(run("git push", "feat/x", { "feat/x": "refs/heads/main" }), "note", "the upstream");
+  assert.equal(run("git push", null), "note", "detached");
   const codex = toolBefore({ ...bash("git push"), turn_id: "t" }, { root, homes: [base], host: "codex", log: () => {}, gitRead: { currentBranch: () => "feat/x", defaultBranches: () => ["main"], upstreamMerge: () => null } });
-  assert.equal(codex?.hookSpecificOutput?.permissionDecision, "deny", "Codex hides the folder: the branch is unknown, the rule applies");
+  assert.match(codex?.systemMessage ?? "", /rule 7/, "Codex hides the folder: the branch is unknown, the rule applies");
 });

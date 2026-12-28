@@ -174,7 +174,7 @@ test("a loosening is refused without a terminal and the dialog code, and a refus
   assert.equal(fs.existsSync(path.join(c.root, "memory", "wrapup.key")), false, "a refusal makes no key");
 });
 
-test("F1: the settings live in the guarded memory/ folder, with their epoch in hooks/ (both folders self-protect denies an agent's writes)", () => {
+test("F1: the settings live in the memory/ folder, with their epoch in hooks/", () => {
   const c = fresh();
   assert.equal(packSettingsPath(c), path.join(c.root, "memory", "pack-settings.json"));
   assert.equal(setPackSetting("handoff.draft", "off", c), "off");
@@ -229,7 +229,7 @@ test("F1: a sealed older copy of the file fails (the epoch counter), whether the
   assert.equal(packSettingsFileNote(c), "bad-seal");
   // replay the old epoch record too (both halves of the old pair, in the two folders)
   fs.writeFileSync(c.epochFile, oldEpoch);
-  assert.equal(packSetting("plan.gate", c), "warn", "both halves put back: that is two writes into two guarded folders, which self-protect stops");
+  assert.equal(packSetting("plan.gate", c), "warn", "both halves put back: that is two writes into two guarded folders");
   // the new settings with the old epoch
   sealed(c, { "plan.gate": "warn" }, 3);
   fs.writeFileSync(c.epochFile, oldEpoch);

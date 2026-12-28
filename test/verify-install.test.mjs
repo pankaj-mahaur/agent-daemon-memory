@@ -369,7 +369,7 @@ test("doctor: the guard's hook entry per host, the settings and the recorder's e
   const set = () => find(D.verifyChecks(ctx), "verify.settings")[0];
   assert.match(set().note, /^guard on, recorder off \(change in your own terminal: npx -y agent-daemon-memory@\S+ verify config guard=on\|off recorder=on\|off\)/);
   fs.mkdirSync(path.join(t.adRoot, "verify"), { recursive: true });
-  // (The user's loosening is sealed, as `verify config` writes it; an unsigned file can't loosen: see test/security-self-protect.test.mjs.)
+  // (The user's loosening is sealed, as `verify config` writes it; an unsigned file can't loosen: see test/security-user-settings.test.mjs.)
   writeSealedSettings(t.adRoot, { guard: "off", recorder: "on" });
   assert.deepEqual([set().ok, set().advice], [false, true]);
   assert.match(set().note, /^the trust guard is off \(verify config\): turn it back on with npx -y agent-daemon-memory@\S+ verify config guard=on$/);

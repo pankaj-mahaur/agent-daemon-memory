@@ -16,20 +16,16 @@ export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.
 
 export const APP_IDS = Object.freeze(["standalone", "ad"]);
 
-/** Entry files every app runs from: the package's own CLI. */
-const BASE_CLI_FILES = Object.freeze(["cli.mjs"]);
-
 /**
  * @param {object} [o]
  * @param {"standalone"|"ad"} [o.appId]  "ad" only when a caller injects it.
  * @param {string} [o.root]  The state root (default: AD_ROOT or ~/.agent-daemon).
  * @param {string} [o.home]
  * @param {Record<string,string|undefined>} [o.env]
- * @param {{ paths?: string[], words?: { cliFiles?: string[] } }} [o.protect]  Extra code folders and entry files of the host app (kept for callers; nothing guards them any more).
  * @param {string[]} [o.excludeRoots]  More folders never valid as a project (this package's always is).
  * @param {boolean} [o.allowProjectInstall]  A host that installs from its own project copy on purpose.
  */
-export function createContext({ appId = "standalone", root, home, env, protect = {}, excludeRoots, packageRoot = PACKAGE_ROOT, allowProjectInstall = false } = {}) {
+export function createContext({ appId = "standalone", root, home, env, excludeRoots, packageRoot = PACKAGE_ROOT, allowProjectInstall = false } = {}) {
   if (!APP_IDS.includes(appId)) throw new Error(`unknown appId ${appId}`);
   const ctxEnv = env ?? process.env;
   const ctxHome = home ?? os.homedir();
@@ -43,10 +39,6 @@ export function createContext({ appId = "standalone", root, home, env, protect =
     /** The standalone product's commands are the pinned npx package; ad's are its own CLI. */
     viaLauncher: !ad,
     allowProjectInstall: allowProjectInstall === true,
-    protect: Object.freeze({
-      paths: Object.freeze([packageRoot, ...(protect.paths ?? [])]),
-      words: Object.freeze({ cliFiles: Object.freeze([...new Set([...BASE_CLI_FILES, ...(protect.words?.cliFiles ?? [])])]) }),
-    }),
     excludeRoots: Object.freeze([packageRoot, ...(excludeRoots ?? [])]),
   });
 }

@@ -1,4 +1,4 @@
-// L7 P5: report's rules section (D20, memory/rules-read.mjs), self-protection stops counted in
+// L7 P5: report's rules section (D20, memory/rules-read.mjs), blocked deletes counted in
 // the rule events, doctor's rules rows (D21, memory-install/doctor-rules.mjs) and the
 // rules-check row's rule count. Temp roots only. No output here names a lowering command (S4).
 
@@ -33,14 +33,15 @@ const NOW = Date.parse("2026-11-16T12:00:00Z");
 const ago = (h) => new Date(NOW - h * 3_600_000).toISOString();
 const R = (id, decision = "deny", extra = {}) => ({ id, decision, orphaned_at: null, ...extra });
 
-test("rulesSection: stoppable vs reminded, asked/stopped/passes in the window and project, self-protection everywhere, pauses", () => {
+test("rulesSection: stoppable vs reminded, asked/stopped/passes in the window and project, blocked deletes everywhere, pauses", () => {
   const events = [
     { at: ago(1), decision: "asked", project: "p1" },
     { at: ago(2), decision: "stopped", project: "p1" },
     { at: ago(3), decision: "stopped", project: "p2" },
     { at: ago(4), decision: "passed", project: "p1" },
-    { at: ago(5), decision: "self-protect", outcome: "deny", class: "state" },
-    { at: ago(6), decision: "self-protect", outcome: "ask", class: "host" },
+    { at: ago(2), decision: "noted", project: "p1" },
+    { at: ago(5), decision: "delete-block" },
+    { at: ago(6), decision: "self-protect", outcome: "deny", class: "state" }, // an older version's: not counted
     { at: ago(24 * 40), decision: "stopped", project: "p1" },
     { at: "garbled", decision: "stopped", project: "p1" },
     null,
@@ -49,7 +50,7 @@ test("rulesSection: stoppable vs reminded, asked/stopped/passes in the window an
   // Two rules on learning 10, one on 11, a policy rule (no learning), an orphaned one.
   const rules = [R(1, "deny", { learning_id: 10 }), R(2, "ask", { learning_id: 10 }), R(3, "deny", { learning_id: 11 }), R(4, "ask", { learning_id: null, source: "policy" }), R(5, "deny", { learning_id: null, orphaned_at: ago(1) })];
   const s = RR.rulesSection({ rules, reminded: 5, events, paused, projectId: "p1", days: 30, now: NOW });
-  assert.deepEqual({ ...s, paused: undefined }, { rules: 5, stop: 3, ask: 2, orphaned: 1, stoppable: 2, reminded: 5, paused: undefined, asked: 1, stopped: 1, passes: 1, selfProtect: { stopped: 1, asked: 1 } });
+  assert.deepEqual({ ...s, paused: undefined }, { rules: 5, stop: 3, ask: 2, orphaned: 1, stoppable: 2, reminded: 5, paused: undefined, asked: 2, stopped: 1, passes: 1, deleteBlocks: 1 });
   assert.equal(s.paused.project, new Date(NOW + 3_600_000).toISOString());
   assert.equal(s.paused.all, false);
   const all = RR.rulesSection({ events, all: true, paused: { all: { at: ago(1), until: null }, projects: {} }, now: NOW });
@@ -60,14 +61,14 @@ test("rulesSection: stoppable vs reminded, asked/stopped/passes in the window an
 });
 
 test("rulesLines: the copy line and its limits line, the counts, the pause; never a lowering command", () => {
-  const s = RR.rulesSection({ rules: [R(1, "deny", { learning_id: 7 }), R(2, "ask", { learning_id: null, source: "policy" })], reminded: 3, events: [{ at: ago(1), decision: "self-protect", outcome: "deny" }], paused: { all: { at: ago(1), until: null }, projects: {} }, all: true, now: NOW });
+  const s = RR.rulesSection({ rules: [R(1, "deny", { learning_id: 7 }), R(2, "ask", { learning_id: null, source: "policy" })], reminded: 3, events: [{ at: ago(1), decision: "delete-block" }], paused: { all: { at: ago(1), until: null }, projects: {} }, all: true, now: NOW });
   const text = RR.rulesLines(s).join("\n");
-  assert.match(text, /Rules\s+2 \(stop 1, ask 1\)/);
+  assert.match(text, /Rules\s+2 \(stop 1, note 1\)/);
   assert.match(text, /stoppable \/ reminded\s+1 \/ 3/);
-  assert.match(text, /ad's own files guarded\s+1 stopped, 0 asked/);
+  assert.match(text, /deletes blocked\s+1 /);
   assert.match(text, /paused everywhere until you resume them/);
   assert.ok(text.includes(RR.RULES_COPY) && text.includes(RR.RULES_LIMITS));
-  assert.match(RR.RULES_COPY, /asked about or stopped where the host can; other corrections are recalled and counted/);
+  assert.match(RR.RULES_COPY, /adds a note for the agent, or stops the call; other corrections are recalled and counted/);
   assert.doesNotMatch(text, LOWERING);
   assert.doesNotMatch(RR.rulesLines(s, { share: true }).join("\n"), /paused/, "the shared report says no pause");
 });
@@ -82,8 +83,8 @@ test("report: the rules section from the store and the events log, this project 
     const code = await reportCommand({ handle: h, keys: null, ruleEvents: [{ at: ago(1), decision: "stopped", project: "p1" }], out: (l) => lines.push(l), now: NOW });
     assert.equal(code, 0);
     const text = lines.join("\n");
-    assert.match(text, /Rules\s+1 \(stop 1, ask 0\)/);
-    assert.match(text, /asked \/ stopped\s+0 \/ 1/);
+    assert.match(text, /Rules\s+1 \(stop 1, note 0\)/);
+    assert.match(text, /noted \/ stopped\s+0 \/ 1/);
     assert.doesNotMatch(text, LOWERING);
     const json = [];
     await reportCommand({ handle: h, keys: null, json: true, ruleEvents: [], out: (l) => json.push(l), now: NOW });
@@ -93,23 +94,6 @@ test("report: the rules section from the store and the events log, this project 
   } finally {
     h.close();
   }
-});
-
-test("a self-protection decision is counted in the rule events: its class and outcome, never the command", () => {
-  const root = tmp();
-  const input = { session_id: "s", cwd: "/w", permission_mode: "default", tool_name: "Bash", tool_input: { command: "rm -rf ~/.agent-daemon/secret-words" } };
-  const out = toolBefore(input, { root, env: {}, host: "claude", platform: "linux", selfProtect: { decision: "deny", class: "state", why: "x" } });
-  assert.equal(out.hookSpecificOutput.permissionDecision, "deny");
-  const ev = readRuleEvents({ root });
-  assert.equal(ev.length, 1);
-  assert.deepEqual({ ...ev[0], at: undefined }, { at: undefined, decision: "self-protect", outcome: "deny", class: "state", host: "claude", mode: "default" });
-  assert.doesNotMatch(fs.readFileSync(ruleEventsPath(root), "utf8"), /secret-words|rm -rf/);
-  toolBefore(input, { root, env: {}, host: "codex", platform: "linux", selfProtect: { decision: "ask", class: "host", why: "x" } });
-  assert.equal(readRuleEvents({ root })[1].outcome, "ask");
-  // The log seam (tests, the gate) writes nowhere else.
-  const seen = [];
-  toolBefore(input, { root: tmp(), env: {}, host: "claude", platform: "linux", selfProtect: { decision: "deny", class: "verb", why: "x" }, log: (e) => seen.push(e) });
-  assert.equal(seen[0].class, "verb");
 });
 
 test("hook-doctor's rule count: global and paused rules count", () => {
@@ -185,7 +169,7 @@ test("session start, daily while rules are paused: this project's pause or every
     assert.equal(pausedReminder(h, { projectId: "p1", now }), null, "nothing paused");
     putSetting(h, "rules_paused", JSON.stringify({ all: null, projects: { p1: { at: ago(1), until: new Date(NOW + 3_600_000).toISOString() } } }), { now });
     const line = pausedReminder(h, { projectId: "p1", product: "ad", now });
-    assert.match(line, /^ad: your rules are paused in this project until .* \(self-protection still applies\)$/);
+    assert.match(line, /^ad: your rules are paused in this project until .*$/);
     assert.doesNotMatch(line, LOWERING);
     assert.equal(pausedReminder(h, { projectId: "p1", now: new Date(NOW + 60_000) }), null, "once a day");
     assert.equal(pausedReminder(h, { projectId: "p2", now: new Date(NOW + 120_000) }), null, "another project's live pause isn't this one's");
@@ -196,26 +180,4 @@ test("session start, daily while rules are paused: this project's pause or every
   } finally {
     h.close();
   }
-});
-
-test("the rule step's line prompt: Ctrl-C answers \"\" (no, or no change) instead of ending the run", { timeout: 10_000 }, async () => {
-  const { PassThrough } = await import("node:stream");
-  const { rawInput } = await import("../src/memory/rule-step.mjs");
-  const stdin = new PassThrough();
-  const stdout = new PassThrough();
-  stdout.resume();
-  const input = rawInput(stdin, stdout);
-  const p = input.line("  pattern: ", "git push");
-  setImmediate(() => stdin.write("\u0003"));
-  assert.equal(await p, "");
-  const q = input.line("  y/n ");
-  setImmediate(() => stdin.write("y\r"));
-  assert.equal(await q, "y");
-});
-
-test("self-protection: learnings export/import and report --purge are the review token's from the agent's shell (L8's second layer)", async () => {
-  const SP = await import("../src/hooks/self-protect.mjs");
-  const sp = (command) => SP.selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: "/work/app", session_id: "s" }, { host: "claude", platform: "linux", home: "/home/dev", folders: ["/home/dev/.agent-daemon/memory", "/work/ad/runtime"] })?.decision ?? null;
-  for (const c of ["ad learnings export x.json", "ad learnings import x.json", "ad learnings edit 3", "ad report --purge", "ad memory report --purge", "ad memory learnings import f.json"]) assert.equal(sp(c), "deny", c);
-  for (const c of ["ad learnings list", "ad learnings show 3", "ad report", "ad report --weeks 4", "ad memory report"]) assert.equal(sp(c), null, c);
 });

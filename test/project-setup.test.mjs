@@ -10,7 +10,6 @@ import { PRODUCT, pinnedCommand } from "../src/product.mjs";
 import { packsMain, PACKS_USAGE } from "../src/packs/cli.mjs";
 import { planProjectSetup, projectBlockStatus } from "../src/packs/project-setup.mjs";
 import { renderBlock, findBlocks, readBlock } from "../src/packs/project-block.mjs";
-import { selfProtect } from "../src/hooks/self-protect.mjs";
 import { writeSealedPackSettings } from "../testkit/sealed-settings.mjs";
 import { tempHomeEnv, cleanup, tmpDir } from "../testkit/verify-fixtures.mjs";
 
@@ -420,14 +419,6 @@ test("status for doctor and uninstall: each state by file name", async () => {
   write(f, { "CLAUDE.md": `${START} v99 00000000 -->\n${END}\n` });
   assert.equal(status().state, "newer");
   assert.equal(projectBlockStatus({ cwd: f.home, env: f.env, home: f.home }), null, "no project, no row");
-});
-
-test("self-protect lets an agent's shell run both forms and edit the instruction file", () => {
-  const f = fixture();
-  const ctx = { host: "claude", platform: "linux", home: f.home, root: f.root, folders: [], env: {} };
-  const bash = (command) => selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: f.project, session_id: "s" }, ctx)?.decision ?? "allow";
-  const script = `node "${f.home}/.claude/plugins/cache/x/server/packs.mjs"`;
-  for (const command of [`${script} project-setup`, `${script} project-apply --expect 0123456789ab`, `${script} project-apply --file CLAUDE.local.md --expect 0123456789ab`, pinnedCommand("packs project-apply", "3.5.1") + " --remove --expect 0123456789ab"]) assert.equal(bash(command), "allow", command);
 });
 
 test("uninstall names a folder's block, else says where blocks stay", async () => {

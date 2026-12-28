@@ -191,7 +191,7 @@ export function renderReport(r, { share = false } = {}) {
   if (r.inUse) lines.push(`  In use before review        ${r.inUse}${r.expiringThisWeek ? `, ${r.expiringThisWeek} expiring this week` : ""}`);
   if (r.removedByPrompt) lines.push(`  Removed by a prompt         ${r.removedByPrompt}${share ? "" : `   (restore in ${review})`}`);
   if (Array.isArray(r.weekly) && r.weekly.length) {
-    lines.push("  Week by week                captured  in use  accepted  recalled  repeated  asked  stopped");
+    lines.push("  Week by week                captured  in use  accepted  recalled  repeated  noted  stopped");
     for (const w of r.weekly) {
       const cells = [w.captured, w.provisional, w.accepted, w.recalled, w.repeated, w.asked, w.stopped].map((v, i) => String(v ?? "–").padStart([8, 8, 10, 10, 10, 7, 9][i]));
       lines.push(`    ${`${w.week} (from ${String(w.from).slice(5, 10)})`.padEnd(24)}${cells.join("")}`);

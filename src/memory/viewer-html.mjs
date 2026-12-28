@@ -37,7 +37,7 @@ function learningsTab(rows, command) {
 function rulesTab(rows, command) {
   const body = rows.map((r) => {
     const how = r.source === "policy" ? cmd(command("safety off")) : r.learning ? `forget its learning: ${cmd(command(`learnings forget ${n(r.learning)}`))}` : "its learning is gone";
-    return `<tr><td class="num">${n(r.id)}</td><td>${r.decision === "deny" ? "stops" : "asks"} · ${r.kind === "write" ? "writes" : "commands"} · ${e(r.scope)}${r.source === "policy" ? " · starter policy" : ""}${r.orphaned ? " · orphaned" : ""}</td><td class="mono">${e(r.pattern)}<div class="dim">${e(r.reason)}</div></td><td class="num">${n(r.asked)}</td><td class="num">${n(r.stopped)}</td><td>${how}</td></tr>`;
+    return `<tr><td class="num">${n(r.id)}</td><td>${r.decision === "deny" ? "stops" : "notes"} · ${r.kind === "write" ? "writes" : "commands"} · ${e(r.scope)}${r.source === "policy" ? " · starter policy" : ""}${r.orphaned ? " · orphaned" : ""}</td><td class="mono">${e(r.pattern)}<div class="dim">${e(r.reason)}</div></td><td class="num">${n(r.asked)}</td><td class="num">${n(r.stopped)}</td><td>${how}</td></tr>`;
   });
   return table(["#", "Rule", "Pattern", "Asked", "Stopped", "Remove it (run in your terminal)"], body, "No rules yet.");
 }
