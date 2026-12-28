@@ -134,8 +134,13 @@ test("the flows gate: a call that names its run works in that run's workspace on
   assert.match(await verifyRunTool({ cwd: r.wt, run: "r99999" }, o), /^cwd refused: there is no flows run r99999/);
   setRunState(r, "running", { common: fs.realpathSync.native(os.tmpdir()) });
   assert.match(await tools.run({ cwd: r.wt }), /belongs to another repository/);
-  setRunState(r, "running", { mode: "critique" });
-  assert.match(await tools.run({ cwd: r.wt }), /has no workspace/);
+  // a run with no workspace of its own, in today's record and in one from before `mode` was renamed to `workspace`
+  for (const rec of [{ workspace: "critique" }, { workspace: undefined, mode: "critique" }]) {
+    setRunState(r, "running", rec);
+    assert.match(await tools.run({ cwd: r.wt }), /has no workspace/, JSON.stringify(rec));
+  }
+  setRunState(r, "running", { workspace: undefined, mode: "workspace" });
+  assert.match(await tools.status({ cwd: r.wt }), /^record-verdict: pass$/m, "an older record still names its workspace");
   setRunState(r, "running", { W: path.join(r.wt, "elsewhere") });
   assert.match(await tools.run({ cwd: r.wt }), /is not flows run r00001's workspace/);
   // a run that is not running may be read, never verified again

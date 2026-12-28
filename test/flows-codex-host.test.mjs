@@ -168,14 +168,17 @@ test("a profile change re-renders the skill folders, not the agent files", async
   assert.deepEqual(snapshot(path.join(t.codex, "agents")), agents);
 });
 
-test("write verbs are refused from the agent's shell (marker, no terminal, no token)", async () => {
-  for (const o of [{ env: { AD_TOOL_SHELL: "1" } }, { isTTY: () => false }, { token: async () => ({ refused: "no terminal" }) }]) {
+test("write verbs are refused from the agent's shell (marker, no terminal, an agent above, no token)", async () => {
+  // the third asks the real review service, whose own line is printed as it is
+  const agentAbove = { token: undefined, isToken: undefined, ancestry: () => ({ verdict: "agent", agent: "claude" }) };
+  for (const o of [{ env: { AD_TOOL_SHELL: "1" } }, { isTTY: () => false }, agentAbove, { token: async () => ({}) }, { token: async () => ({ token: "forged" }) }]) {
     for (const argv of [["setup", "--host", "codex"], ["uninstall"], ["allow", "--write"], ["allow", "--remove"]]) {
       const t = setup();
       const before = { codex: snapshot(t.codex), project: snapshot(t.project), root: snapshot(t.root) };
       const r = await run(argv, t, { ...o, env: { ...t.env, ...(o.env ?? {}) } });
       assert.equal(r.code, 1, `${argv.join(" ")}: ${r.text}`);
       assert.match(r.text, /Nothing changed|nothing changed/);
+      if (o === agentAbove) assert.match(r.text, /runs under claude\. Nothing changed; carry on without it\./);
       assert.deepEqual({ codex: snapshot(t.codex), project: snapshot(t.project), root: snapshot(t.root) }, before);
     }
   }

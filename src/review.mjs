@@ -732,8 +732,8 @@ async function skillProposalNamed(entries, name) {
   }
 }
 
-/* F5 (flows "Skills that learn"): an improved copy of a user's skill. The same guard and typed
- * confirmation as a memory accept; accepting writes a NEW folder in the user-level skills folder
+/* F5 (flows "Skills that learn"): an improved copy of a user's skill. The same guard and plain y/N
+ * as a memory accept; accepting writes a NEW folder in the user-level skills folder
  * (skill-copy/copy.mjs), the original stays, and nothing is written without this accept. */
 
 const isCopyText = async (text) => (await import("./skill-copy/copy.mjs")).isCopyProposalText(text);
