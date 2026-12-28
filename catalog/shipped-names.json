@@ -27,13 +27,18 @@
       "flow-command"
     ],
     "catalog-find": [
-      "pack-skill"
+      "pack-skill",
+      "plugin-skill",
+      "typed-command"
     ],
     "catalog-guide": [
-      "pack-skill"
+      "pack-skill",
+      "plugin-skill"
     ],
     "catalog-install": [
-      "pack-skill"
+      "pack-skill",
+      "plugin-skill",
+      "typed-command"
     ],
     "claude-api": [
       "host-bundled",

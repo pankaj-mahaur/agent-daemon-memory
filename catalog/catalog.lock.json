@@ -2,7 +2,7 @@
   "schema": 1,
   "catalog_version": "3.6.0-beta.1",
   "tree_sha": "75b9328caae0bc52828f39211abd328d6aedc246336c12e1e29bacdc6fde9f2e",
-  "data_sha": "9f2ac8cb9b6587b0f760997d675c2feeaeb60a08dd792c6e05e5027412d4a761",
+  "data_sha": "0fd5c0418e0c64a70ea8ebf11fd4a1963adca05ed9d5414e708efbbdc427f039",
   "items": {
     "a11y-wcag-reference": {
       "version": 1,
