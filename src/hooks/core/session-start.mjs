@@ -84,7 +84,7 @@ export async function sessionStart(ctx) {
     const { PRODUCT } = await import("../../product.mjs");
     return (await import("../../memory/reminder.mjs")).pausedReminder(store, { projectId: projectIdOf(path.resolve(cwd)), product: PRODUCT.displayName });
   });
-  const message = [systemMessage ?? pluginNote, reminder, paused, weekly].filter(Boolean).join("\n");
+  const message = [systemMessage ?? pluginNote, paused, weekly].filter(Boolean).join("\n");
   // Recall (plan L6): only into a host that honours it, named by a positive signal.
   const { contextHost } = await import("../host-capabilities.mjs");
   const recallHost = contextHost(input, { flag: hostFlag, plugin });

@@ -356,7 +356,7 @@ async function editVerb(argv, o) {
       out(`${PRODUCT.displayName}: the rules snapshot couldn't be rebuilt (${e.message}); it is rebuilt at the next review.`);
     }
     out(`${PRODUCT.displayName}: #${id} is now #${r.newId}${moved.length ? ` (rule ${moved.join(", rule ")} moved with it)` : ""}. Your agents use the new words from their next session.`);
-    // A rule keeps the reason it was approved with (its own words reach the agent when it asks or stops).
+    // A rule keeps the reason it was approved with (its own words reach the agent when it notes or stops).
     if (moved.length) out(`Rule ${moved.join(", rule ")} keeps the reason it was approved with.`);
     return 0;
   }

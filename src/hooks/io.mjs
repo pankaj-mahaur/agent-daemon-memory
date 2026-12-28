@@ -1,23 +1,13 @@
 // Shared stdin/stdout helpers for hook handlers.
-// Hooks receive a JSON object on stdin describing the event and emit a JSON
-// decision on stdout (or a non-zero exit to block).
-//
-// Decision shape (Claude Code):
-//   { decision: "block",  reason: "..." }   — block with a message shown to the model
-//   {}                                       — pass-through: no objection, the user's
-//                                              own permission rules still decide
-// There is deliberately no allow: Claude Code reads `{decision:"approve"}` on
-// PreToolUse as allow and skips the user's permission prompt. A hook with no
-// objection passes through; one that hits its own error passes through too.
+// Hooks receive a JSON object on stdin describing the event and answer with JSON on
+// stdout. `{}` is a pass-through: no objection, the user's own permission rules still
+// decide. There is deliberately no allow. A note and the one deny are built in
+// hooks/host-capabilities.mjs; a hook that hits its own error passes through.
 //
 // Hosts: handlers are shared between Claude Code and ad's engine. With
 // AD_HOOK_HOST=ad (set by `ad hook … --host ad`; the old value is still
-// read) input and output are adapted, because the engine differs in ways
-// that silently break hooks:
-//   - `{decision:"approve"}` is an unsupported field → the engine marks the hook failed
-//   - context must be wrapped in hookSpecificOutput (top-level additionalContext is ignored)
-//   - PreToolUse denies via hookSpecificOutput.permissionDecision
-//   - apply_patch sends the patch text as tool_input.command, not a file_path
+// read) the input is adapted: apply_patch sends the patch text as
+// tool_input.command, not a file_path.
 
 import path from "node:path";
 // Not product-values.mjs: it imports engine/attribution.mjs, which is in the brand
@@ -29,7 +19,6 @@ const wireHost = (v) => (ENGINE_WIRE_HOSTS.includes(v) ? "ad" : v);
 
 const MAX_STDIN = 1024 * 1024; // 1 MB safety cap
 
-let lastEvent = null;
 
 export const hookHost = () => (wireHost(process.env.AD_HOOK_HOST) === "ad" ? "ad" : "claude");
 
@@ -98,7 +87,6 @@ export function parseWhole(text, { over = false, max = 64 * 1024 * 1024 } = {}) 
     return { input: null, raw: head, why: "the call couldn't be read" };
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) return { input: null, raw: head, why: "the call couldn't be read" };
-  lastEvent = input.hook_event_name ?? null;
   return { input: hookHost() === "ad" ? normalizeEngineInput(input) : input, raw: "", why: null };
 }
 
@@ -126,45 +114,9 @@ export function parseJson(raw) {
       input = {};
     }
   }
-  lastEvent = input?.hook_event_name ?? null;
   return hookHost() === "ad" ? normalizeEngineInput(input) : input;
-}
-
-// The output a decision takes for the current host/event. Exported for tests.
-export function renderDecision(kind, value, { host = hookHost(), event = lastEvent } = {}) {
-  host = wireHost(host);
-  if (host !== "ad") {
-    // "approve" renders as pass-through: never an allow (see the header).
-    if (kind === "block") return { decision: "block", reason: value };
-    if (kind === "advise") return { additionalContext: value };
-    return {};
-  }
-  if (kind === "approve" || kind === "pass") return {};
-  if (kind === "block") {
-    if (event === "PreToolUse") {
-      return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: value } };
-    }
-    return { decision: "block", reason: value };
-  }
-  if (kind === "advise") {
-    return { hookSpecificOutput: { hookEventName: event ?? "UserPromptSubmit", additionalContext: value } };
-  }
-  return {};
-}
-
-export function block(reason) {
-  process.stdout.write(JSON.stringify(renderDecision("block", reason)));
 }
 
 export function passthrough() {
   process.stdout.write("{}");
-}
-
-export function warn(message) {
-  process.stderr.write(`[agent-daemon] ${message}\n`);
-}
-
-/** Inject text into the agent's context without blocking or approving the prompt. */
-export function advise(additionalContext) {
-  process.stdout.write(JSON.stringify(renderDecision("advise", additionalContext)));
 }

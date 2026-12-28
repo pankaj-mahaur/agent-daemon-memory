@@ -285,7 +285,7 @@ a marker and a sha) and its agents as TOML files (`$CODEX_HOME/agents/flow-<role
 line). They run through memory's launcher, so install memory for Codex first. A folder or file of the same
 name that isn't flows', or that you edited, is kept as it is and reported. Workspaces on Codex are not
 guarded by a hook. In the default `workspace-write` sandbox `.git` is read-only, so a run that can't make its
-separate workspace falls back to editing in place and says so in the approval.
+separate workspace falls back to editing in place and says so in the summary.
 
 **doctor** shows rows only when flow is installed:
 

@@ -17,7 +17,7 @@ import { defaultCommandName } from "../memory/command-name.mjs";
 const usage = (name) => `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
 Usage: ${name} <command>
   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup] [--flows | --no-flows] [--catalog | --no-catalog]
-  setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets the automatic wrap-up call its two tools without asking
+  setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets a wrap-up you ask for in your own words call its two tools without asking
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
   uninstall [--host <id> …] [--purge-data [--force]]

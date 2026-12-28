@@ -1,5 +1,5 @@
 // The install's signing key and the seals made with it (security/user-seal.mjs, read-or-create.mjs): sealRecord never makes a key,
-// racing creators agree on one, and a repo's commands are trusted only with the user-only gate's proof.
+// and racing creators agree on one.
 
 import "./arm-seams.mjs";
 import { test, after } from "node:test";
@@ -18,7 +18,6 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retry
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SEAL = await import("../src/security/user-seal.mjs");
 const { protectMain, writeOff } = await import("../src/memory/protect-cli.mjs");
-const { testReviewToken } = await import("../testkit/memory-trust.mjs");
 
 let n = 0;
 function fresh() {
@@ -32,18 +31,17 @@ function fresh() {
 
 test("sealRecord reads the key and never makes one: only setup and the user-only paths call ensureSealKey", async () => {
   const c = fresh();
-  assert.throws(() => SEAL.sealRecord({ v: 1 }, SEAL.SEAL_PURPOSE.protectOff, { root: c.root }), /no signing key/);
+  assert.throws(() => SEAL.sealRecord({ v: 1 }, SEAL.SEAL_PURPOSE.verifySettings, { root: c.root }), /no signing key/);
   assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false, "nothing was made");
-  assert.equal(SEAL.verifySealed({ v: 1, mac: "0".repeat(64) }, SEAL.SEAL_PURPOSE.protectOff, { root: c.root }), false);
-  // `protect on` (anyone may run it) makes no key and writes no epoch.
+  assert.equal(SEAL.verifySealed({ v: 1, mac: "0".repeat(64) }, SEAL.SEAL_PURPOSE.verifySettings, { root: c.root }), false);
+  // `protect on` (anyone may run it) makes no key.
   const lines = [];
   assert.equal(await protectMain(["on"], { out: (l) => lines.push(l), env: {}, isTTY: () => true, root: c.root, command: (v) => `ad ${v}` }), 0);
   assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false);
   assert.deepEqual(fs.readdirSync(path.join(c.root, "memory")), []);
-  // The user-only paths make it: `protect off`, and a verify loosening.
-  writeOff({ root: c.root, until: null, now: new Date() });
-  assert.equal(SEAL.readSealKey(c.root)?.length, 64);
-  assert.equal(SW.readSwitch({ root: c.root }).off, true);
+  // Nor does `protect off`: its switch is a plain file. A verify loosening makes it.
+  writeOff({ root: c.root });
+  assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false);
   const d = fresh();
   const VS = await import("../src/verify/settings.mjs");
   const { userProof } = await import("../testkit/sealed-settings.mjs");

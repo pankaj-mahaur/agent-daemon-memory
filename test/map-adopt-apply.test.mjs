@@ -21,7 +21,7 @@ const DOC = (r) => path.join(r.cwd, "docs", "architecture.md");
 async function run(r, verb, env = r.agentEnv) {
   const out = [];
   const err = [];
-  const code = await mapMain([verb], { out: (l) => out.push(l), err: (l) => err.push(l), env, cwd: r.cwd });
+  const code = await mapMain([verb].flat(), { out: (l) => out.push(l), err: (l) => err.push(l), env, cwd: r.cwd });
   return { code, out: out.join("\n"), err: err.join("\n") };
 }
 
@@ -48,7 +48,7 @@ test("a doc with CRLF line endings keeps them", async () => {
   const r = repo();
   writeDoc(r.cwd, PLAIN.replace(/\n/g, "\r\n"));
   commitAll(r.cwd);
-  assert.equal((await run(r, "adopt")).code, 0);
+  assert.equal((await run(r, ["adopt", "--yes"])).code, 0);
   const text = fs.readFileSync(DOC(r), "utf8");
   assert.equal(text.replace(/\r\n/g, "").includes("\n"), false);
   assert.equal(parseMap(text.replace(/\r\n/g, "\n")).sections.length, 2);

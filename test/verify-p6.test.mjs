@@ -65,10 +65,9 @@ test("modes matrix: every mode runs; all keep the agent budget but nonstop, whic
     assert.ok(j.results.length > 0, `${mode}: ran checks`);
     const t = await run(["run", "--cwd", dir, ...args], menv);
     assert.match(t.out, new RegExp(`Work mode: ${mode}`), `${mode}: the summary names the mode`);
-    if (!runs) assert.match(t.out, /Ran nothing: work mode .* not a pass/);
   }
   const t = await run(["trust", "--cwd", dir, "--mode", "read-only", "--json"], env);
-  assert.match(JSON.parse(t.out).mutation.detail, /runs no repo scripts/);
+  assert.doesNotMatch(JSON.stringify(JSON.parse(t.out).mutation), /work mode|read-only/, "no mode holds the trust gate back");
 });
 
 test("modes: the session's recorded mode is read (by session id, then the project's current session)", () => {

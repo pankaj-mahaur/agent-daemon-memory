@@ -179,9 +179,6 @@ tools and nested agents with their own settings aren't checked.
 - A push is judged by its arguments: a push that relies on git config
   (`push.default=matching`, `remote.<name>.push`) or a `GIT_DIR=` prefix may name
   no branch.
-- The typed code stops a script that runs a lowering command blind in a terminal
-  the agent opened; it doesn't stop a script that drives a terminal (a PTY) or
-  reads the screen.
 - Where Claude Code's settings put ad's check in a group shared with other
   handlers, the group keeps its own matcher, and doctor's "Read included" shows
   what ad asked for, not what the group kept.

@@ -125,7 +125,7 @@ npx agent-daemon-memory status     # what is installed where
 ```sh
 npx agent-daemon-memory install      # updates the copy the hosts start
 npx agent-daemon-memory uninstall         # --host <id> for one host; memory data stays
-npx agent-daemon-memory uninstall --purge-data   # also deletes the memory database (asks you to type it)
+npx agent-daemon-memory uninstall --purge-data   # also deletes the memory database (one y/N)
 ```
 
 `uninstall` removes exactly what `install` and `setup` added, keeps what you
@@ -218,7 +218,7 @@ say "continue".
 | Command | What it does |
 |---|---|
 | `install [--host <id>] [--yes] [--dry-run] [--capture auto\|hooks\|tools] [--no-plugin] [--no-setup]` | add the server to the hosts it finds (backup first), then run `setup` |
-| `setup [--host claude-code\|codex] [--no-plugin] [--allow-wrapup] [--dry-run]` | add the memory hooks to Codex, and to Claude Code with the plugin or `--no-plugin` (in your own terminal); `--allow-wrapup` also lets the automatic wrap-up call its two tools without asking ([session-end](docs/session-end.md)) |
+| `setup [--host claude-code\|codex] [--no-plugin] [--allow-wrapup] [--dry-run]` | add the memory hooks to Codex, and to Claude Code with the plugin or `--no-plugin` (in your own terminal); `--allow-wrapup` also lets a wrap-up you ask for in your own words call its two tools without asking ([session-end](docs/session-end.md)) |
 | `doctor [--json]` | check each host's entry and talk to the server the way the host does; in Codex, whether you trusted the hooks; a Readiness section per host says what works there and what's left to do |
 | `accept --host claude-code\|codex [--surface cli\|desktop\|vscode] [--recall passed\|failed] [--out <file>]` | for beta testers: check the activation path on your host and write one acceptance record (JSON) to attach to a [beta acceptance issue](https://github.com/pankaj-mahaur/Agent-Daemon/issues/new?template=beta-acceptance.yml); it never changes your memory |
 | `repair [--host <id>]` | put back an entry the installer owns |

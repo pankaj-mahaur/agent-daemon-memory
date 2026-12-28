@@ -73,7 +73,7 @@ export async function rulesChecks(ctx, { now = Date.now(), platform = ctx.platfo
   // The snapshot against the store: the store's id and rules the snapshot holds but the store lacks.
   const store = await storeSide(root, openStore, readOnly);
   if (store) {
-    const orphaned = store.orphaned ? `; ${store.orphaned} whose learning is gone (each waits for your review to be removed)` : "";
+    const orphaned = store.orphaned ? `; ${store.orphaned} whose learning is gone (remove one with rules rm)` : "";
     if (snapshot && source === "current") {
       const missing = all.filter((r) => r && r.id !== undefined && !store.ids.has(r.id)).length;
       const otherStore = snapshot.store_id && store.storeId && snapshot.store_id !== store.storeId;

@@ -35,7 +35,7 @@ steering it, and where the limits are. The threat model behind it is in
   read, so one an older version stored is held to the same test. User facts follow the
   same rules: used in the project they were seen in, tagged unreviewed unless you typed them. `ad memory held` lists them (this
   project, or `--all-projects`); `ad memory held accept|release|drop <id>` runs
-  only in your own terminal and asks you to type the id. A note holding a secret
+  only in your own terminal, after one y/N. A note holding a secret
   can be dropped, never released.
 - **Nothing goes global by itself.** A note that sounds global stays in its
   project, marked for promotion, until you decide in `ad review`.
@@ -302,7 +302,7 @@ pre-approves only the plugin's own `skills_insights`, `wrapup_brief` and `wrapup
 https only, a public host name (no localhost, internal or single-label name, no address of any kind, no credentials, no query string, no
 odd port), facts in the agent's own words, **no quotation over 25 words**, a check for common shell command forms (defence in depth, not a proof: fenced, indented and
 HTML code, inline code and plain lines, with look-alike letters and invisible characters normalised first), every url cited in what the proposal adds, no powers, and the secret screen reads the sources like any text. Fetched text is
-data: it grants nothing, and the proposal still waits for your review. Turning the switch down is free and also refuses proposals already
+data: it grants nothing, and the proposal stays a draft until you review it. Turning the switch down is free and also refuses proposals already
 waiting. Retire proposals are accepted only from the vote rules (5 or more fires with a net negative vote in 90 days, no fires in 90 days, or
 the covered code gone), never from the model's opinion or from a web page. The evolve code cannot reach the apply engine, the review or the
 review token (`test/evolve-nothing-autoapplies.test.mjs`). Stated limits: a source's url is judged on its text, so a public name can still resolve to a private address (the host's own fetch tool and your approval of
