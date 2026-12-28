@@ -86,4 +86,8 @@ test("the caller's remainingMs is the budget: a spent one asks git nothing, a lo
   fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh\nsleep 1\nexec ${JSON.stringify(real)} "$@"\n`, { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
   assert.equal(identityIn(wt, { env, remainingMs: 20_000 })?.branch, "feat/budget");
+  // The first read fits the budget and the branch read does not: no identity, never the detached one. (A plain repository's
+  // folders need no git process, so there the only read is the branch.)
+  assert.equal(identityIn(wt, { env, remainingMs: 1_500 }), null);
+  assert.equal(identityIn(dir, { env, remainingMs: 300 }), null);
 });
