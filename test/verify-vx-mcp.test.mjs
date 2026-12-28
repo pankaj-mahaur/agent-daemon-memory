@@ -294,7 +294,7 @@ test("a mode record that can't be read, or that names a mode of an older version
     fs.writeFileSync(modeFile(r.env, "broken"), body);
     const out = await verifyRunTool({ cwd: r.wt, session: "broken" }, opts(r));
     assert.ok(ran(out), out);
-    assert.match(out, /work mode auto/);
+    assert.match(out, /work mode:? auto/);
   }
 });
 

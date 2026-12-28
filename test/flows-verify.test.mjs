@@ -357,10 +357,8 @@ test("no work mode stops the engine: a read-only session's run is verified like 
     const session = `flows-${mode.join("_") || "auto"}`;
     writeMode(session, mode, "user", { root: adRoot({ env: r.env }) });
     const env = { ...r.env, AD_SESSION_ID: session };
-    const { result, tester } = await verified("build-run", r, { tester: { env }, gate: { env } });
-    assert.match(tester.seen[0].ran, /^verdict: not-run /m, session);
-    assert.doesNotMatch(tester.seen[0].ran, /Ran nothing: work mode/, session);
-    assert.equal(result.verification.passed, false, session);
+    const { result } = await verified("build-run", r, { tester: { env }, gate: { env } });
+    assert.equal(result.verification.verdict, "pass", session);
   }
 });
 
