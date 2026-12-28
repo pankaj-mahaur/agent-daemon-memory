@@ -24,7 +24,7 @@ weekly counts, the maintainer's own `report` since install.
 | Times those corrections were typed | same | `[OWNER: N2]` |
 | Days of history read, per host | same (its coverage line) | `[OWNER: N3 days Claude Code, N3b days Codex]` |
 | Of the top 10 repeats, how many could become rules | same | `[OWNER: N4 of 10]` |
-| Calls those rules would have asked before, over that window | same | `[OWNER: N5]` |
+| Calls those rules would have noted, over that window | same | `[OWNER: N5]` |
 | Learnings accepted | `npx agent-daemon-memory report --weeks 4` | `[OWNER: N6]` |
 | Weekly: stopped / asked / said again after accepting | same | `[OWNER: N7 / N7b / N7c, week of DATE]` |
 | Weeks of `report` history | `report --weeks N` | `[OWNER: N8]` |

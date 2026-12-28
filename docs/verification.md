@@ -92,11 +92,9 @@ an edit to a test file is checked before it is applied: Write, Edit, MultiEdit a
 NotebookEdit from the plugin, the same tools plus patches (`*** Update/Add/Delete File:`)
 and shell writes (`sed -i`, redirects, a command that names a test file) from the entry
 setup installs. When the edit adds a skip, only or xfail, drops assertions whose checks
-are gone, or weakens an assertion, the user is asked, with a one-line reason. It never
-denies, and it asks on every distinct weakening and on a retry of a denied edit (the same call
-reaching both entries is one ask). In your session's nonstop mode, and on hosts or
-permission modes that can't show a question, the flag is written into the run's summary instead, with a
-one-line notice. A run's own `--mode nonstop` never loosens the guard. A test file moved to a
+are gone, or weakens an assertion, the guard writes that into the run's summary and shows
+you a one-line notice. It never asks and never denies: the edit goes through. Every distinct
+weakening is recorded, and the same call reaching both entries is recorded once. A run's own `--mode nonstop` never loosens the guard. A test file moved to a
 non-test path counts as deleted.
 
 The run belongs to the session that started it: the `verify-run` command passes the

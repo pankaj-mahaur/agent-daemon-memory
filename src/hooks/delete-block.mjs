@@ -1,7 +1,7 @@
 // The one block that stays for an agent working alone: a deny, never an ask, on deleting, moving away or emptying the
 // host's own folder and the memory folder:
 //
-//   ~/.claude            the folder (or one above it), settings*.json, CLAUDE.md, the whole projects or skills folder
+//   ~/.claude            the folder (or one above it), settings.json, settings.local.json, CLAUDE.md, the whole projects or skills folder
 //   ~/.claude.json       the host's own record
 //   ~/.agent-daemon      the folder (or one above it), its database, its keys, the whole memory folder
 //
@@ -9,7 +9,7 @@
 // ordinary edit pass. It reads a shell line with the rules' parser (rules/shell.mjs): chains, `sh -c`, wrappers, a `cd`
 // before the delete, home spellings, globs, links, the line's own simple variables; and the file tools that delete, move
 // or empty. What it can't read (a target built at run time, a script file) passes: it guards against accidents, it is no
-// sandbox. The user switches it off with `protect off` (delete-block-switch.mjs).
+// sandbox. So does a line that takes too many steps. The user switches it off with `protect off` (delete-block-switch.mjs).
 //
 //   deleteBlock(input, { host, platform, home, root, env, realpath, readFile }) → null | { target, why }
 
@@ -22,37 +22,43 @@ import { callOf } from "./tool-before.mjs";
 
 const DELETE = /^(?:rm|rmdir|unlink|shred|trash|trash-put|rimraf|del|erase|rd|remove-item|ri)$/;
 const MOVE = /^(?:mv|move|move-item|mi|ren|rename-item|rni)$/;
-const CD = /^(?:cd|chdir|pushd|set-location|sl|push-location)$/;
+const CD = /^(?:cd|chdir|pushd|popd|set-location|sl|push-location|pop-location)$/;
 const LISTING = /^(?:get-childitem|gci|get-item|gi|ls|dir)$/;
 // Cheap first look: a word that can delete, move or empty something. Most calls have none.
 const TRIGGER = /\b(?:rm|rmdir|unlink|shred|trash|rimraf|del|erase|rd|ri|mv|move|mi|ren|rni|truncate|rsync|robocopy|rmtree|removedirs|clear-content|clc|set-content|sc|out-file|new-item|ni)\b|remove|rename|delete|move-item|unlinkSync|rm(?:dir)?Sync|\bclean\b|\/dev\/(?:null|zero)|(?<![0-9=-])>(?!>)/i;
 
 const segsOf = (p) => String(p).split(/[\\/]+/).filter(Boolean);
 const isGlob = (x) => /[*?[]/.test(x);
+// The most paths and expansions looked at, and the longest time: past either the call passes.
+const MAX_STEPS = 20_000;
+const MAX_MS = 700;
+const STOP = Symbol("too much to read");
+const step = (c) => {
+  if (++c.steps.n > MAX_STEPS || Date.now() > c.steps.until) throw STOP;
+};
+
+/** Glob against a text, in time that only grows with their lengths: *, ?, [set]. */
+function globMatches(pat, text) {
+  let p = 0, t = 0, star = -1, from = 0;
+  while (t < text.length) {
+    const end = pat[p] === "[" ? pat.indexOf("]", p + 2) : -1;
+    const set = end > 0 ? pat.slice(p + 1, end) : null;
+    const inSet = set !== null && [...set.replace(/^[!^]/, "").matchAll(/(.)-(.)|(.)/gs)].some((m) => (m[3] ? m[3] === text[t] : m[1] <= text[t] && text[t] <= m[2])) !== /^[!^]/.test(set);
+    if (pat[p] === "*") (star = p++), (from = t);
+    else if (p < pat.length && (set !== null ? inSet : pat[p] === "?" || pat[p] === text[t])) (p = set !== null ? end + 1 : p + 1), t++;
+    else if (star < 0) return false;
+    else (p = star + 1), (t = ++from);
+  }
+  while (pat[p] === "*") p++;
+  return p === pat.length;
+}
 
 /** Does a glob part match this name? A leading wildcard skips dot names, as the shell does, unless the part is all stars. */
 function segMatches(pat, name) {
   if (pat === name) return true;
   if (!isGlob(pat) || pat.length > 256) return false;
   if (/^\*+$/.test(pat)) return true;
-  if (name.startsWith(".") && /^[*?]/.test(pat)) return false;
-  let re = "";
-  for (let i = 0; i < pat.length; i++) {
-    const c = pat[i];
-    const e = c === "[" ? pat.indexOf("]", i + 2) : -1;
-    if (c === "*") {
-      if (pat[i - 1] !== "*") re += ".*";
-    } else if (c === "?") re += ".";
-    else if (e > 0) {
-      re += `[${pat.slice(i + 1, e).replace(/^!/, "^").replace(/[\\[]/g, "\\$&")}]`;
-      i = e;
-    } else re += c.replace(/[.+^${}()|\\\][]/g, "\\$&");
-  }
-  try {
-    return new RegExp(`^${re}$`).test(name);
-  } catch {
-    return false;
-  }
+  return !(name.startsWith(".") && /^[*?]/.test(pat)) && globMatches(pat, name);
 }
 
 /** Do the pattern's parts name this path, or a folder above it? (`**` is any number of folders.) */
@@ -106,7 +112,13 @@ function contextOf({ windows, foldCase, home, root, env, realpath }) {
     keep(pm.join(d, "memory"), "folder");
     for (const f of ["episodic.db", "episodic.db-wal", "episodic.db-shm", "memory/wrapup.key", "memory/pack-agent.key"]) keep(pm.join(d, f), "data");
   }
-  return { windows, pm, real, fold, home, env, kept };
+  // One look at the disk per path.
+  const known = new Map();
+  const realOnce = (p) => {
+    if (!known.has(p)) known.set(p, real(p));
+    return known.get(p);
+  };
+  return { windows, pm, real: realOnce, fold, home, env, kept, steps: { n: 0, until: Date.now() + MAX_MS } };
 }
 
 /**
@@ -114,6 +126,7 @@ function contextOf({ windows, foldCase, home, root, env, realpath }) {
  * kinds: only these kinds count; below: `target` is a folder whose contents go.
  */
 function hit(target, c, { kinds = null, slash = false } = {}) {
+  step(c);
   const parts = target.split(/[\\/]/);
   const g = parts.findIndex(isGlob);
   // Through links: the folder the name sits in; the target itself when it ends in a slash or a glob starts below it.
@@ -122,14 +135,14 @@ function hit(target, c, { kinds = null, slash = false } = {}) {
   const realHead = g < 0 && !slash ? c.pm.join(c.real(c.pm.dirname(head)), c.pm.basename(head)) : c.real(head);
   const spelled = [target, g < 0 ? realHead : c.pm.join(realHead, ...parts.slice(g))];
   for (const t of new Set(spelled)) {
-    const pat = segsOf(c.fold(t));
+    // (`**` twice in a row is `**` once; a pattern far longer than any kept path names none.)
+    const pat = segsOf(c.fold(t)).filter((x, i, all) => x !== "**" || all[i - 1] !== "**");
+    if (pat.length > 64) continue;
     for (const k of c.kept) {
       if (kinds && !kinds.includes(k.kind)) continue;
       if (covers(pat, k.segs)) return k.path;
       // Everything in a kept folder: projects/*, skills/**.
       if (k.kind === "folder" && pat.length === k.segs.length + 1 && /^\.?\*+$/.test(pat.at(-1)) && covers(pat.slice(0, -1), k.segs) && !pat.slice(0, -1).includes("**")) return k.path;
-      // Another settings*.json beside a kept one.
-      if (k.path.endsWith("settings.json") && pat.length === k.segs.length && /^settings.*\.json$/.test(pat.at(-1)) && !isGlob(pat.at(-1)) && covers(pat.slice(0, -1), k.segs.slice(0, -1))) return t;
     }
   }
   return null;
@@ -141,7 +154,7 @@ function hit(target, c, { kinds = null, slash = false } = {}) {
 function braces(word) {
   const out = [];
   const go = (w) => {
-    const m = out.length < 64 && w.length < 4096 ? /(?<!\$)\{([^{}]*,[^{}]*)\}/.exec(w) : null;
+    const m = out.length < 64 && w.length < 4096 ? /(?<!\$)\{([^{},]*,[^{}]*)\}/.exec(w) : null;
     if (!m) return void out.push(w);
     for (const x of m[1].split(",")) go(w.slice(0, m.index) + x + w.slice(m.index + m[0].length));
   };
@@ -152,12 +165,14 @@ function braces(word) {
 const unquote = (s) => s.replace(/^(["'])(.*)\1$/s, "$2");
 
 /** The line's own simple variables: name → its values. A name set more than once can't be read (null). */
-function variablesOf(text) {
+function variablesOf(text, bash) {
   const vars = new Map();
+  // A quoted ~ stays a plain character in a POSIX shell.
+  const value = (w) => (bash && /^["']~/.test(w) ? `./${unquote(w)}` : unquote(w));
   const set = (name, values) => vars.set(name, vars.has(name) ? null : values);
   // A `NAME=x command` prefix is that command's environment, not the line's variable.
-  for (const m of text.matchAll(/(?:^|[\s;&|({])(?:([A-Za-z_]\w*)=|\$([A-Za-z_]\w*)[ \t]*=[ \t]*)("[^"\n]*"|'[^'\n]*'|\$\([^()\n]*\)|[^\s;&|()"']*)(?=[ \t]*(?:[;&|)}\r\n]|$))/g)) set(m[1] ?? m[2], [unquote(m[3])]);
-  for (const m of text.matchAll(/\bfor\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*)/g)) set(m[1], m[2].trim().split(/\s+/).map(unquote));
+  for (const m of text.matchAll(/(?:^|[\s;&|({])(?:([A-Za-z_]\w*)=|\$([A-Za-z_]\w*)[ \t]*=[ \t]*)("[^"\n]*"|'[^'\n]*'|\$\([^()\n]*\)|[^\s;&|()"']*)(?=[ \t]*(?:[;&|)}\r\n]|$))/g)) set(m[1] ?? m[2], [value(m[3])]);
+  for (const m of text.matchAll(/\bfor\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*)/g)) set(m[1], m[2].trim().split(/\s+/).map(value));
   for (const m of text.matchAll(/\bforeach\s*\(\s*\$([A-Za-z_]\w*)\s+in\s+([^()\n]*)\)/gi)) set(m[1], m[2].split(",").map((x) => unquote(x.trim())));
   return vars;
 }
@@ -166,6 +181,7 @@ const VAR = /\$\{env:(\w+)\}|\$env:(\w+)|\$\{(\w+)(?::?([-?=])([^{}]*))?\}|\$(\w
 
 /** A word with its variables filled in: every value it can have, or [] when one can't be read. */
 function expand(word, c, vars, cwd, depth = 0) {
+  step(c);
   const m = VAR.exec(word);
   if (!m) return /[$`]/.test(word.replace(/\$$/, "")) ? [] : [word];
   if (depth > 8) return [];
@@ -225,7 +241,9 @@ function cmdletWords(args) {
     const p = /^-([a-z]+)(?::(.*))?$/i.exec(args[i])?.[1]?.toLowerCase();
     if (!p) {
       if (args[i] === "Join-Path" && args.length > i + 2) out[to]?.push(`${args[i + 1]}\\${args[i + 2]}`), (i += 2);
-      else if (to === "value") out.value = args[i];
+      else if (to === "value") (out.value = args[i]), (to = "path");
+      else if (to === "skip") to = "path";
+      else if (to === "dest") out.dest.push(args[i]), (to = "path");
       else if (to) out[to].push(args[i]);
     } else if (/^(?:recurse|r|re\w*|verbose|passthru|nonewline|confirm|append|hidden|file|directory)$/.test(p)) to = "path";
     else if (/^f(?:o\w*)?$/.test(p)) (out.force = true), (to = "path");
@@ -234,34 +252,67 @@ function cmdletWords(args) {
     else if (/^(?:destination|des\w*|newname)$/.test(p)) to = "dest";
     else if (/^(?:value|v|inputobject)$/.test(p)) (out.value = ""), (to = "value");
     else {
+      // Its one value is skipped; Include and Exclude can take a list.
       if (/^(?:include|filter|exclude)$/.test(p)) out.narrowed = true;
-      to = null;
+      to = /^(?:include|exclude)$/.test(p) ? null : "skip";
     }
   }
   return out;
 }
 
-const FIND_NARROWS = /^-(?:i?name|i?path|i?wholename|i?regex|[amc]?newer\w*|[amc]time|[amc]min|size|empty|user|group|perm|links|inum|samefile)$/;
-
-/** What a find that deletes takes: → the first kept path, or null. */
+/** What a find that deletes takes: → the first kept path it surely hits, or null (a test it can't judge passes). */
 function findDeletes(args, c, at) {
   const first = args.findIndex((a) => /^[-(!]/.test(a) && !/^-(?:[HLP]|O\d?)$/.test(a));
   const starts = args.slice(0, first < 0 ? args.length : first).filter((a) => !a.startsWith("-"));
-  const tests = first < 0 ? [] : args.slice(first);
-  const run = tests.findIndex((a) => /^-(?:exec|ok)(?:dir)?$/.test(a));
-  const looks = run < 0 ? tests : tests.slice(0, run);
-  const negated = looks.some((a) => a === "!" || a === "-not");
-  const names = looks.flatMap((a, i) => (/^-i?(?:name|path|wholename)$/.test(a) ? [{ whole: !/name$/.test(a) || /whole/.test(a), pat: c.fold(String(looks[i + 1] ?? "")) }] : []));
-  const narrowed = looks.some((a) => FIND_NARROWS.test(a));
+  const rest = first < 0 ? [] : args.slice(first);
+  const act = rest.findIndex((a) => /^-(?:(?:exec|ok)(?:dir)?|delete)$/.test(a));
+  const looks = act < 0 ? rest : rest.slice(0, act);
+  const tests = []; // each: (path parts, folder?, depth) → true, false or null (can't tell); all of them must hold
+  let min = 0;
+  let max = Infinity;
+  let named = false;
+  for (let i = 0, not = false; i < looks.length; i++) {
+    const a = looks[i];
+    const v = String(looks[i + 1] ?? "");
+    let is = null;
+    if (a === "!" || a === "-not") {
+      not = !not;
+      continue;
+    }
+    if (/^-(?:print0?|depth|d|xdev|mount|follow|noleaf|true|prune|a|and)$/.test(a)) continue;
+    if (a === "-mindepth" || a === "-maxdepth") {
+      if (a === "-mindepth") min = Number(v) || 0;
+      else max = Number(v) || 0;
+      i++;
+      continue;
+    }
+    if (/^-i?(?:name|path|wholename)$/.test(a)) {
+      const pat = a[1] === "i" ? v.toLowerCase() : c.fold(v);
+      const low = (x) => (a[1] === "i" ? x.toLowerCase() : x);
+      is = /name$/.test(a) && !/whole/.test(a) ? (segs) => (/^\*+$/.test(pat) ? true : segMatches(pat, low(segs.at(-1)))) : (segs) => globMatches(pat.slice(0, 1024), low(`/${segs.join("/")}`));
+      if (not || !/^\*+$/.test(pat)) named = true;
+    } else if (a === "-type" || a === "-xtype") is = (segs, folder) => v.split(",").includes(folder ? "d" : "f");
+    else if (!/^-/.test(a) || /^-(?:o|or)$/.test(a)) return null;
+    if (is) i++;
+    else while (looks[i + 1] !== undefined && !/^[-(!]/.test(looks[i + 1])) i++;
+    const flip = not;
+    tests.push(is ? (segs, folder) => is(segs, folder) !== flip : () => null);
+    not = false;
+  }
+  // Every file below goes when nothing but a type or the top level is left out.
+  const typed = looks.findIndex((a) => a === "-type");
+  const all = !named && min < 2 && max > 0 && tests.length === (typed < 0 ? 0 : 1) && (typed < 0 || (looks[typed + 1] === "f" && !looks.includes("!") && !looks.includes("-not")));
   for (const t of (starts.length ? starts : ["."]).flatMap((w) => at(w))) {
+    step(c);
     const start = segsOf(c.fold(c.real(t.path)));
-    const inside = c.kept.filter((k) => covers(start, k.segs));
-    if (!inside.length) continue;
-    if (!narrowed) return inside[0].path;
-    // By name: only when a name can be a kept path's own. By age, size or "not this": when a kept file is in reach.
-    const byName = names.length && !negated;
-    const found = inside.find((k) => (byName ? names.some((n) => (n.whole ? new RegExp(`^${n.pat.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*+/g, ".*").replace(/\?/g, ".")}$`).test(`/${k.segs.join("/")}`) : segMatches(n.pat, k.segs.at(-1)))) : ["file", "data"].includes(k.kind)));
-    if (found) return found.path;
+    for (const k of c.kept) {
+      if (!covers(start, k.segs)) continue;
+      const depth = k.segs.length - start.length;
+      const folder = !["file", "data"].includes(k.kind);
+      if (depth > max) continue;
+      if (depth >= min && tests.every((is) => is(k.segs, folder) === true)) return k.path;
+      if (all && folder && depth < max) return k.path;
+    }
   }
   return null;
 }
@@ -270,11 +321,19 @@ function findDeletes(args, c, at) {
 function codeTargets(code) {
   const Q = String.raw`(?:'([^'\n]*)'|"([^"\n]*)"|\x60([^\x60\n]*)\x60)`;
   let s = String(code).slice(0, 64 * 1024);
-  s = s.replace(/(?:os\.)?homedir\(\)|process\.env\.(?:HOME|USERPROFILE)|(?:pathlib\.)?Path\.home\(\)|os\.environ\[\s*['"]HOME['"]\s*\]|os\.path\.expanduser\(\s*['"]~['"]\s*\)/g, "'~'");
+  s = s.replace(/(?:require\(\s*['"](?:node:)?os['"]\s*\)\.|os\.)?homedir\(\)|process\.env\.(?:HOME|USERPROFILE)|(?:pathlib\.)?Path\.home\(\)|os\.environ\[\s*['"]HOME['"]\s*\]|os\.path\.expanduser\(\s*['"]~['"]\s*\)/g, "'~'");
   s = s.replace(/\$\{\s*'~'\s*\}/g, "~").replace(/(?:os\.path\.)?expanduser\(\s*(['"][^'"\n]*['"])\s*\)|(?:pathlib\.)?Path\(\s*(['"][^'"\n]*['"])\s*\)(?:\.expanduser\(\))?/g, (m, a, b) => a ?? b);
-  s = s.replace(/(?:os\.)?path\.join\(((?:\s*(?:'[^'\n]*'|"[^"\n]*")\s*,?)+)\)/g, (m, list) => `'${[...list.matchAll(/'([^'\n]*)'|"([^"\n]*)"/g)].map((x) => x[1] ?? x[2]).join("/")}'`);
-  s = s.replace(/'~'\s*[+/]\s*['"]\/?([^'"\n]*)['"]/g, "'~/$1'");
-  const calls = [new RegExp(String.raw`\b(?:rmtree|removedirs|rmSync|rmdirSync|unlinkSync|rm|rmdir|remove|unlink|rm_rf|rm_r|renameSync|rename|move|Delete|Move)\s*\(\s*${Q}`, "g"), new RegExp(String.raw`${Q}\s*\.\s*(?:unlink|rmdir|rmtree|rename)\(`, "g")];
+  // A path put in a plain variable first, set once: its value where it is used. Twice, for one built from another.
+  for (let round = 0; round < 3; round++) {
+    s = s.replace(/(?:require\(\s*['"](?:node:)?path['"]\s*\)\.|(?:os\.)?path\.|(?<![\w.]))join\(\s*((?:'[^'\n]*'|"[^"\n]*")(?:\s*,\s*(?:'[^'\n]*'|"[^"\n]*"))*)\s*,?\s*\)/g, (m, list) => `'${[...list.matchAll(/'([^'\n]*)'|"([^"\n]*)"/g)].map((x) => x[1] ?? x[2]).join("/")}'`);
+    s = s.replace(/'~'\s*[+/]\s*['"]\/?([^'"\n]*)['"]/g, "'~/$1'");
+    const vars = new Map();
+    for (const m of s.matchAll(/(?:^|[;\n{(]|\b(?:const|let|var))[ \t]*([A-Za-z_]\w*)[ \t]*=(?!=)[ \t]*(?:(['"])([^'"\n]*)\2[ \t]*(?=[;\n,)]|$))?/g)) vars.set(m[1], vars.has(m[1]) || m[3] === undefined ? null : m[3]);
+    s = s.replace(/([(,][ \t]*)([A-Za-z_]\w*)(?=[ \t]*[,)+/])|\b([A-Za-z_]\w*)(?=\.(?:unlink|rmdir|rmtree|rename)\()/g, (m, lead, a, b) => (vars.get(a ?? b) ? `${lead ?? ""}'${vars.get(a ?? b)}'` : m));
+  }
+  // The delete is the os, shutil or fs one, or a bare name: a list's own remove() deletes no file.
+  const owner = String.raw`(?:\b(?:os|shutil|fs\w*|promises|FileUtils|File|Dir|Deno|rimraf)\.|require\([^()\n]*\)(?:\.promises)?\.|(?<![\w.$)\]]))`;
+  const calls = [new RegExp(String.raw`${owner}(?:rmtree|removedirs|rmSync|rmdirSync|unlinkSync|rm|rmdir|remove|unlink|rm_rf|rm_r|renameSync|rename|move|delete|removeSync|rimraf|Move)\s*\(\s*${Q}`, "g"), new RegExp(String.raw`${Q}\s*\.\s*(?:unlink|rmdir|rmtree|rename)\(`, "g")];
   return calls.flatMap((re) => [...s.matchAll(re)].map((m) => m[1] ?? m[2] ?? m[3])).filter((x) => /^(?:[~/]|[A-Za-z]:[\\/])/.test(x));
 }
 
@@ -284,14 +343,18 @@ function printsNothing(f, text, target) {
   if (!f.argv.length) {
     // `> f` alone (and PowerShell's `$null > f`), not the end of a `{ …; } > f` or a loop.
     const last = segsOf(target).at(-1)?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") ?? "";
-    return new RegExp(String.raw`(?:^|[;&|\n({]|\b(?:do|then|else)\b|\$null|""|'')\s*\d?(?:>\|?|&>)\s*[^\s;&|>]*${last}`).test(text);
+    return new RegExp(String.raw`(?:^|[;&|\n({]|\b(?:do|then|else)\b|\$null|""|'')[ \t]{0,20}\d?(?:>\|?|&>)[ \t]{0,20}[^\s;&|>]{0,300}${last}`).test(text);
   }
   if (prog === ":" || prog === "true") return true;
   if (/^(?:echo|printf|write-output)$/.test(prog)) return !args.some((a, i) => a.trim() && !(i === 0 && /^-[neE]+$/.test(a)));
   return prog === "cat" && args.length > 0 && args.every((a) => a === "/dev/null");
 }
 
-function commandHit(f, c, at, text) {
+/** `[ -e F ] || : > F`: the command before tested the same file, and this one only makes it when it is missing. */
+const makesMissing = (before, at, target, text) =>
+  Boolean(before?.argv.some((a) => /^-[efs]$/.test(a)) && before.argv.some((a) => !a.startsWith("-") && at(a).some((x) => x.path === target))) && (/!\s{1,9}-[efs]\b/.test(text) || text.includes("||"));
+
+function commandHit(f, c, at, text, before) {
   const prog = programName(f.argv[0] ?? "").toLowerCase();
   const args = f.argv.slice(1).map(String);
   const first = (words, o = {}) => {
@@ -307,7 +370,7 @@ function commandHit(f, c, at, text) {
     if (!r.write || /^(?:\d*|&)>>/.test(r.op) || /^2/.test(r.op)) continue;
     for (const t of at(r.target)) {
       const k = hit(t.path, c, EMPTY);
-      if (!k) continue;
+      if (!k || makesMissing(before, at, t.path, text)) continue;
       // An ordinary write passes; one that leaves the file empty (no output, or a command that reads the same file) doesn't.
       const chain = [];
       for (let p = f; p && chain.length < 16; p = p.pipedFrom) chain.push(...(p.argv ?? []).slice(1));
@@ -334,7 +397,8 @@ function commandHit(f, c, at, text) {
   if (MOVE.test(prog)) {
     if (ps) return first(ps.dest.length ? ps.path : ps.path.slice(0, 1));
     const into = args.some((a) => /^(?:-t.*|--target-directory(?:=.*)?)$/.test(a));
-    const words = plainWords(args, ["-t", "--target-directory", "-S", "--suffix"]).filter((a) => !(f.dialect === "cmd" && /^\/[a-z-]/i.test(a)));
+    // (Braces first: `mv x{,.bak}` is two words.)
+    const words = plainWords(args, ["-t", "--target-directory", "-S", "--suffix"]).filter((a) => !(f.dialect === "cmd" && /^\/[a-z-]/i.test(a))).flatMap(braces);
     return first(into ? words : words.slice(0, -1));
   }
   if (prog === "find") {
@@ -374,12 +438,14 @@ function commandHit(f, c, at, text) {
 
 function shellHit(command, call, c) {
   const text = Array.isArray(command) ? command.join(" ") : command;
-  const vars = variablesOf(text);
+  const vars = variablesOf(text, dialectOf(call) === "bash");
   // A line that sets its own HOME (a test's temp home): `~` is that folder, or unknown.
   if (vars.has("HOME")) c = { ...c, home: vars.get("HOME")?.find((h) => c.pm.isAbsolute(h)) ?? null };
   const start = typeof call.cwd === "string" && c.pm.isAbsolute(call.cwd) ? call.cwd : null;
   // Each shell's folder: a cd counts for its own shell and the ones started below it.
   const folders = new Map([["0", start]]);
+  const stacks = new Map();
+  let before = null;
   for (const f of commandsIn(command, { dialect: dialectOf(call), os: call.os })) {
     const scope = f.scope ?? "0";
     if (!folders.has(scope)) {
@@ -388,15 +454,26 @@ function shellHit(command, call, c) {
       folders.set(scope, folders.get(up) ?? null);
     }
     const cwd = folders.get(scope);
-    const at = (w) => pathsOf(w, c, vars, cwd);
-    if (CD.test(programName(f.argv[0] ?? "").toLowerCase())) {
-      const to = f.argv.slice(1).filter((a) => !/^(?:-(?:[LPe@]+|path|literalpath)|--|\/d)$/i.test(a))[0] ?? "~";
-      const next = to === "-" ? [] : at(to);
+    // A shell started with its own HOME (`HOME=/tmp/h bash -c …`): that folder, or unknown.
+    const given = f.env?.findLast((a) => a.startsWith("HOME="));
+    const own = given === undefined ? c : { ...c, home: pathsOf(given.slice(5), c, vars, cwd)[0]?.path ?? null };
+    const at = (w) => pathsOf(f.tildes?.includes(w) ? `./${w}` : w, own, vars, cwd);
+    const prog = programName(f.argv[0] ?? "").toLowerCase();
+    if (CD.test(prog)) {
+      const stack = stacks.get(scope) ?? stacks.set(scope, []).get(scope);
+      if (/^pop/.test(prog)) {
+        folders.set(scope, f.argv.length > 1 ? null : (stack.pop() ?? null));
+        continue;
+      }
+      const words = f.argv.slice(1).filter((a) => !/^(?:-(?:[LPe@]+|path|literalpath)|--|\/d)$/i.test(a));
+      if (/^push/.test(prog)) stack.push(cwd);
+      const next = words[0] === "-" || (/^push/.test(prog) && !words.length) ? [] : at(words[0] ?? "~");
       folders.set(scope, next.length === 1 && !isGlob(next[0].path) ? next[0].path : null);
       continue;
     }
-    const k = commandHit(f, c, at, text);
+    const k = commandHit(f, own, at, text, before);
     if (k) return k;
+    before = f;
   }
   // .NET's own calls in a PowerShell line.
   for (const m of text.matchAll(/\[(?:System\.)?IO\.(?:Directory|File)\]::(?:Delete|Move)\(\s*(?:"([^"\n]*)"|'([^'\n]*)')/gi)) for (const t of pathsOf(m[1] ?? m[2], c, vars, start)) {
@@ -453,6 +530,11 @@ export function deleteBlock(input, { host = "claude", platform = process.platfor
   const windows = platform === "win32";
   const c = contextOf({ windows, foldCase: windows || platform === "darwin", home: home ?? os.homedir(), root, env, realpath });
   const patch = shell && /^\s*apply_patch\b/.test(text) ? text : null;
-  const target = patch ? fileHit("apply_patch", { patch }, call, c, readFile) : shell ? shellHit(Array.isArray(command) ? command.map(String) : command, call, c) : fileHit(tool, call.input ?? {}, call, c, readFile);
+  let target = null;
+  try {
+    target = patch ? fileHit("apply_patch", { patch }, call, c, readFile) : shell ? shellHit(Array.isArray(command) ? command.map(String) : command, call, c) : fileHit(tool, call.input ?? {}, call, c, readFile);
+  } catch (e) {
+    if (e !== STOP) throw e;
+  }
   return target ? { target, why: "this would delete, move away or empty it" } : null;
 }

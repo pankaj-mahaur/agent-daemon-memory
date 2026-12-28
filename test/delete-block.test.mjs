@@ -41,7 +41,7 @@ const DENY = [
   // what the folder holds
   "rm ~/.claude/settings.json",
   "rm -f ~/.claude/settings.local.json",
-  "rm ~/.claude/settings.dev.json",
+  "rm ~/.claude/settings*.json",
   "rm ~/.claude/CLAUDE.md",
   "unlink ~/.claude/CLAUDE.md",
   "shred -u ~/.claude/settings.json",
@@ -90,7 +90,6 @@ const DENY = [
   "find ~/.claude/projects -type f -delete",
   "find ~/.claude -name settings.json -delete",
   "find ~ -name '.claude' -exec rm -rf {} +",
-  "find ~/.claude -mtime +30 -delete",
   "find ~/.claude ! -name '*.md' -delete",
   "find ~/.agent-daemon -name '*.db' -delete",
   "find ~/.claude -type f | xargs rm",
@@ -109,6 +108,19 @@ const DENY = [
   "dd if=/dev/zero of=~/.agent-daemon/memory/wrapup.key",
   "jq '.model=\"opus\"' ~/.claude/settings.json > ~/.claude/settings.json",
   "cat ~/.claude/CLAUDE.md | sed s/a/b/ > ~/.claude/CLAUDE.md",
+  "[ -f ~/.claude/settings.json ] && : > ~/.claude/settings.json",
+  // braces are words before the last one is taken as the destination
+  "mv ~/.claude{,.bak}",
+  "mv ~/.claude/{settings.json,CLAUDE.md} /tmp/",
+  // find, still sure
+  "find ~/.claude -maxdepth 1 -type f -name '*.json' -delete",
+  "find ~/.claude -maxdepth 1 -type f -name 'settings*' -path '*/.claude/*' -delete",
+  // popd comes back, and the inner shell keeps the real home
+  "pushd /tmp && pushd ~/.claude && popd && popd && rm -rf ~/.claude",
+  "cd ~/.claude && pushd /tmp && popd && rm -rf *",
+  "HOME=/tmp/h rm -rf ~/.claude",
+  "FOO=1 bash -c 'rm -rf ~/.claude'",
+  "HOME=/home/me sh -c 'rm -rf ~/.claude'",
   // a sync or a clean that wipes it, and a script on the line
   "rsync -a --delete /tmp/empty/ ~/.claude/",
   "git -C ~/.claude clean -fdx",
@@ -116,6 +128,12 @@ const DENY = [
   "git -C ~/.claude rm -r skills",
   "python3 -c \"import shutil,os; shutil.rmtree(os.path.expanduser('~/.claude'))\"",
   "node -e \"fs.rmSync(path.join(os.homedir(), '.claude'), { recursive: true })\"",
+  "node -e \"require('fs').rmSync(require('os').homedir() + '/.claude', { recursive: true })\"",
+  "node -e \"require('node:fs').rmSync(require('node:path').join(require('node:os').homedir(), '.claude'), { recursive: true })\"",
+  "node -e \"const p = require('os').homedir() + '/.claude'; fs.rmSync(p, { recursive: true })\"",
+  "python3 -c \"import os, shutil; home = os.path.expanduser('~'); p = os.path.join(home, '.claude'); shutil.rmtree(p)\"",
+  "python3 -c \"from pathlib import Path; p = Path.home() / '.claude.json'; p.unlink()\"",
+  "python3 -c \"import os; os.remove('/home/me/.claude/settings.json')\"",
   "python3 - <<'EOF'\nfrom pathlib import Path\nimport shutil\nshutil.rmtree(Path.home() / '.agent-daemon')\nEOF",
 ];
 
@@ -142,6 +160,28 @@ const PASS = [
   "rm ~/.claude/settings.json.bak",
   "python3 -c \"import json; json.load(open('/home/me/.claude/settings.json'))\"",
   "node -e \"fs.rmSync('/tmp/x'); fs.readFileSync('/home/me/.claude/settings.json')\"",
+  // an atomic edit, and other settings-like files
+  "jq '.model=\"opus\"' ~/.claude/settings.json > ~/.claude/settings.tmp.json && mv ~/.claude/settings.tmp.json ~/.claude/settings.json",
+  "rm ~/.claude/settings-backup.json",
+  "rm ~/.claude/settings.dev.json",
+  "mv -f /tmp/s.json ~/.claude/settings.local.json",
+  // made only when missing; read, not run
+  "[ -e ~/.claude/CLAUDE.md ] || : > ~/.claude/CLAUDE.md",
+  "test -f ~/.claude/settings.json || > ~/.claude/settings.json",
+  "[ ! -f ~/.claude/CLAUDE.md ] && : > ~/.claude/CLAUDE.md",
+  "if [ ! -e ~/.claude/CLAUDE.md ]; then : > ~/.claude/CLAUDE.md; fi",
+  "[[ -f ~/.claude/CLAUDE.md ]] || : > ~/.claude/CLAUDE.md",
+  "bash -n -c 'rm -rf ~/.claude'",
+  "bash -n <<'EOF'\nrm -rf ~/.claude\nEOF",
+  // a list's own remove(), a folder named ~
+  "python3 -c \"files = ['/home/me/.claude']; files.remove('/home/me/.claude')\"",
+  "python3 -c \"p = '/home/me/.claude'; p = '/tmp/x'; import shutil; shutil.rmtree(p)\"",
+  "rm -rf \"~/.claude\"",
+  "rm -rf '~'",
+  "D='~/.claude'; rm -rf $D",
+  // back out of the folder
+  "pushd ~/.claude && ls && popd && rm -rf *",
+  "pushd ~/.claude; pushd skills; popd; popd; rm -rf projects",
   // one project, one skill, caches
   "rm -rf ~/.claude/projects/-home-me-work-app",
   "rm -rf ~/.claude/projects/-home-me-work-*",
@@ -156,6 +196,17 @@ const PASS = [
   "find ~/.claude/projects -name '*.jsonl' -mtime +30 -delete",
   "find ~/.claude/projects -mtime +90 -delete",
   "find ~/.claude/skills -name .DS_Store -delete",
+  "find ~/.claude -type l -delete",
+  "find ~/.claude -xtype l -delete",
+  "find ~/.claude/projects -mindepth 2 -delete",
+  "find ~/.claude -mindepth 2 -type f -name '*.jsonl' -delete",
+  "find ~/.claude -size 0 -delete",
+  "find ~/.claude -type f -empty -delete",
+  "find ~/.claude -mtime +30 -delete",
+  "find ~/.claude -name '*.json' -path '*/cache/*' -delete",
+  "find ~/.claude -name 'settings*.json' -name '*.bak*' -delete",
+  "find ~/.claude -type d -name '*.json' -delete",
+  "find ~ -maxdepth 1 -name '*.log' -delete",
   "rm -rf ~/.agent-daemon/worktrees/x",
   "rm ~/.agent-daemon/hooks/hook.log",
   "rsync -a --delete ./skills/mine/ ~/.claude/skills/mine/",
@@ -189,6 +240,10 @@ const PASS = [
   // a sandbox home of the line's own
   "export HOME=/tmp/h; rm -rf ~/.claude",
   "HOME=$(mktemp -d)\nrm -rf $HOME/.claude",
+  "HOME=$(mktemp -d) bash -c 'rm -rf ~/.claude'",
+  "env HOME=/tmp/h sh -c 'rm -rf ~/.claude'",
+  "env -i HOME=/tmp/h PATH=/bin bash -c 'cd && rm -rf .claude'",
+  "HOME=/tmp/h bash -c 'sh -c \"rm -rf ~/.claude\"'",
   // what it can't read passes
   "rm -rf $UNKNOWN/x",
   "rm -rf \"$(some-tool --dir)\"",
@@ -229,6 +284,9 @@ test("Windows: PowerShell, cmd and Git Bash", () => {
     "cmd /c rd /s /q %USERPROFILE%\\.claude",
     "Remove-Item C:\\Users -Recurse",
     "Remove-Item ~\\.claude\\projects\\* -Recurse",
+    "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $HOME\\.claude",
+    "Remove-Item -Recurse -Force -EA 0 $HOME\\.claude",
+    "Move-Item -Destination C:\\old $HOME\\.claude",
   ];
   assert.deepEqual(deny.filter((c) => !ps(c)), []);
   const pass = [
@@ -243,6 +301,8 @@ test("Windows: PowerShell, cmd and Git Bash", () => {
     "Copy-Item ~\\.claude C:\\backup -Recurse",
     "Move-Item .\\s.json ~\\.claude\\settings.json -Force",
     "Remove-Item .claude -Recurse",
+    "Remove-Item -Recurse -ErrorAction SilentlyContinue .\\dist",
+    "Get-ChildItem ~\\.claude -Recurse -Filter *.tmp | Remove-Item -EA 0",
   ];
   assert.deepEqual(pass.filter((c) => ps(c)), []);
   for (const c of ["rm -rf /c/Users/me/.claude", 'rm -rf "C:\\Users\\me\\.claude"', "rm -rf ~/.claude", 'cmd.exe /c "del /q C:\\Users\\me\\.claude\\settings.json"']) assert.ok(judge("Bash", { command: c }, win), c);
@@ -305,4 +365,35 @@ test("a long or odd line is answered quickly", () => {
   const t0 = Date.now();
   for (const c of [`rm ${"a/".repeat(20_000)}`, `rm ${"*".repeat(3000)}`, `echo ${"x ".repeat(60_000)}; rm y`, `rm ${"{a,b}".repeat(40)}`, `D=${"$D".repeat(500)}; rm $D`]) sh(c);
   assert.ok(Date.now() - t0 < 2000, `${Date.now() - t0} ms`);
+});
+
+test("no line takes long: past the bound the call passes", () => {
+  const many = (x, n) => Array(n).fill(x).join("");
+  const slow = [
+    `rm -rf /${many("**/", 40)}x`,
+    `rm -rf /${many("**/", 20_000)}x`,
+    `rm -rf /${many("**/*/", 200)}x`,
+    `rm -rf ~/${many("*a", 120)}b`,
+    `find ~/.claude -path '${many("*a", 500)}b' -delete`,
+    `for a in ${Array.from({ length: 64 }, (_, i) => `x${i}`).join(" ")}; do rm -rf ${many("$a", 8)}; done`,
+    `rm -rf ${many("{a,b}", 200)}`,
+    `rm -rf ${many("{", 4000)}${many(",", 4000)}`,
+    `rm -rf ${Array.from({ length: 9000 }, (_, i) => `f${i}`).join(" ")}`,
+    `${many("rm a;", 12_000)}`,
+    `${many("\n", 60_000)}> ~/.claude/x`,
+    `${many("\n", 50_000)}cat > ~/.claude/settings.json`,
+    `node -e "fs.rmSync(path.join(${many("'a' ", 5000)})"`,
+    `python3 -c "${many("p = 'a'; ", 6000)} shutil.rmtree(p)"`,
+    `python3 -c "x${many(" ", 30_000)}"; rm a`,
+    `${many("pushd a;", 6000)} rm -rf *`,
+    `${many("bash -c '", 6)}rm -rf x`,
+    `${many("A=1 ", 15_000)} rm x`,
+    `${many("a".repeat(200) + "=b;", 300)} rm $x`,
+  ];
+  for (const line of slow) {
+    const t = performance.now();
+    sh(line);
+    const ms = performance.now() - t;
+    assert.ok(ms < 1500, `${Math.round(ms)} ms: ${line.slice(0, 80)}`);
+  }
 });

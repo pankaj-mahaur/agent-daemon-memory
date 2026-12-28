@@ -93,7 +93,7 @@ The delete block has its own switch (below).
 Whatever your rules are, even with none, one check stops an agent's call (a deny, never
 a question): one that would delete, move away or empty
 
-- `~/.claude`: the folder or one above it, `settings*.json`, `CLAUDE.md`, or the whole
+- `~/.claude`: the folder or one above it, `settings.json`, `settings.local.json`, `CLAUDE.md`, or the whole
   `projects` or `skills` folder; and `~/.claude.json`;
 - `~/.agent-daemon`, the memory folder: the folder, its database, its keys.
 

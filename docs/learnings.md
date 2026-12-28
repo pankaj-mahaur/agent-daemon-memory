@@ -9,7 +9,7 @@ commands work as `ad learnings …` and `npx agent-daemon-memory learnings …`.
 | `learnings list --all-projects` | Every project's learnings. | your own terminal |
 | `learnings show <number>` | One learning: its words, where it came from, when it was saved and accepted, how often it was recalled and said again after you accepted it, and its rule. | anywhere |
 | `learnings edit <number>` | Opens the words in your editor (`VISUAL`, `EDITOR`, else Notepad on Windows and `vi` elsewhere), or takes `--text "<new words>"`. | your own terminal |
-| `learnings forget <number>` | Removes a learning for good once you type its number back. | your own terminal |
+| `learnings forget <number>` | Removes a learning for good, after one y/N. | your own terminal |
 | `learnings export [--out <file>] [--force]` | Writes your accepted learnings to a file (`ad-learnings.json` by default) for your own private repository. | your own terminal |
 | `learnings import <file>` | Brings a learnings file in. Every learning arrives not reviewed: used in this project, tagged for the agent. | your own terminal |
 
@@ -32,9 +32,9 @@ its words, and no command that changes a learning.
 ## Forgetting
 
 `learnings forget <number>` is the same as `forget <number>`. An accepted learning goes
-for good only after you type its number back. Its older wordings go with it, and so do the
+for good after one y/N. Its older wordings go with it, and so do the
 lines that hold its words in the capture journals and proposal files (other lines stay). A
-file git tracks is listed, not changed. A rule made from it keeps asking or stopping until
+file git tracks is listed, not changed. A rule made from it keeps noting or stopping until
 you remove the rule.
 
 ## Export and import

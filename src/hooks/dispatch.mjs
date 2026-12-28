@@ -18,7 +18,7 @@
 //
 // Never throws, never exits, never reads stdin: the payload comes in, the exact bytes a
 // host would read on stdout come back (`text`), with `output` their JSON. tool.before
-// answers ask when it can't check a call that a rule may cover. The dispatcher never
+// lets a call run when it can't check it. The dispatcher never
 // migrates the store; jobs that need it run detached.
 //
 // In process it sets AD_HOOK_HOST, AD_HOOK_NO_MIGRATE and AD_HOOK_EVENT for the call (the
@@ -33,9 +33,6 @@ const io = () => import("./io.mjs");
 // about to be stopped by the host and the call to run unchecked. Logged first (unref'd: it
 // never keeps a finished hook alive), so doctor can count it.
 const CHECK_SLOW_MS = 4500;
-
-// The verify engine's run command (plugin copy, launcher verb, npx), as typed in a shell.
-const VERIFY_RUN = /\bverify(?:\.mjs)?["']?\s+run\b/;
 
 const ENV_KEYS = ["AD_HOOK_HOST", "AD_HOOK_NO_MIGRATE", "AD_HOOK_EVENT"];
 let queue = Promise.resolve();
