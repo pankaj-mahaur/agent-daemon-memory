@@ -30,7 +30,7 @@ export const LINES = Object.freeze({
 export const LINE_IDS = Object.freeze(Object.keys(LINES));
 /** Every earlier wording of a line above, the heading or the skip line, as [line id or null, text]: not the user's own. */
 export const PAST_LINES = Object.freeze([
-  ["correct", "- **When the user corrects you**: apply it, then pass it to `memory_record_correction` in their words (where hooks capture, it says so). Notes wait for their review and not every correction is kept: write it into a file if they ask or the project's rules say so."],
+  ["correct", "- **When the user corrects you**: apply it, then pass it to `memory_record_correction` in their words (where hooks capture, it says so). Not every correction is kept: write it into a file if they ask or the project's rules say so."],
   ["wrap-up", "- **When a wrap-up is asked for**: `wrapup_brief`, then `wrapup_submit` once. It stores proposals and applies nothing."],
 ]);
 
