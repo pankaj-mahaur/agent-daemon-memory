@@ -7,7 +7,7 @@ It is part of the next release and is being built in parts; this page says what 
 ## What it does
 
 - **Picks techniques for the diff.** A logic change gets unit tests, a bug fix gets a regression test that was red before the fix, a parser gets a short fuzz run, a build change gets a smoke test.
-- **Runs the repo's own test runner first.** It reads `package.json` scripts, `pyproject.toml`, CI config and the test folders. It adds a dependency, config or CI job only after you say yes.
+- **Runs the repo's own test runner first.** It reads `package.json` scripts, `pyproject.toml`, CI config and the test folders. It adds no dependency, config or CI job you didn't ask for.
 - **Checks that the tests can fail.** Red before the fix and green after; a hand mutation the test must catch; a report of any test that was deleted, skipped or loosened.
 - **Reports evidence.** For each technique: the command, the exit code and the pass/fail/skip counts, plus what was not run and why. "No tests" or "nothing applicable" is said plainly and is never a pass.
 
@@ -21,7 +21,7 @@ It is part of the next release and is being built in parts; this page says what 
 | `/agent-daemon-memory:verify-plan` · `$agent-daemon-memory-verify-plan` | both | shows which techniques fit the diff, which are skipped and why, and the work mode; runs nothing |
 | `/agent-daemon-memory:verify-trust` · `$agent-daemon-memory-verify-trust` | both | the trust gate on the diff: flags weakened, skipped or deleted tests, and mutation-tests changed lines where a mutation tool is already installed (time-boxed, no downloads) |
 
-The everyday case has two parts, and only the second is automatic. The `verify-change` router skill tells the agent to verify after it changes code and before it says it is done, but whether the model reads a skill is its own call: in the 3.4.0 evals it did not, in 0 of 6 runs, even with the plugin loaded (it edited, ran `npm test` and said "done"). So the plugin also checks at the end of the turn, see [the Stop check](#the-stop-check). You can always type the commands above. When the router does run, it runs the engine's plan (`verify.mjs plan`), reads it, and reads the technique skill and reference that carries each technique (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`; a table of all 41 techniques). It also holds the honesty rules: no completion claim without fresh evidence, never a faked pass, your OK for each run against a shared environment and for any download.
+The `verify-change` router skill tells the agent to verify after it changes code and before it says it is done. Whether the model reads a skill is its own call: in the 3.4.0 evals it did not, in 0 of 6 runs, even with the plugin loaded (it edited, ran `npm test` and said "done"). Nothing stops a turn over it. You can always type the commands above, and `verify_status` says whether a run covers the current tree. When the router does run, it runs the engine's plan (`verify.mjs plan`), reads it, and reads the technique skill and reference that carries each technique (`verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`; a table of all 41 techniques). It also holds the honesty rules: no completion claim without fresh evidence, never a faked pass, and no run against a shared environment and no download that you didn't ask for (they are skipped and reported; the agent doesn't stop to ask).
 
 On Claude Code the router may hand each technique's results to the plugin's `verifier` agent (read-only: Read, Grep, Glob), several in parallel, and merge their findings into one summary. On the other command host the agent analyses them one after another. Running the checks themselves is always the engine's job: parallel child processes on both hosts.
 
@@ -60,7 +60,7 @@ No mode lets the agent deploy, shift traffic, or run load or chaos tests against
 - Runs anything against production or reads production credentials. Deploy, release and post-release techniques are written as scripts or manifests and checked locally or as a dry run; a person applies them.
 - Stores raw test output. Summaries keep commands (with secrets removed), exit codes, counts and durations.
 
-## It runs the repo's own tests: trust them first
+## It runs the repo's own tests
 
 Verify runs what the repo says to run: `npm test` runs whatever `package.json` says, a test runner or
 `node_modules/.bin/stryker` is a file the repo ships. That is the repo's code under your account, so
@@ -69,27 +69,13 @@ test and a run that verified nothing; it cannot make a repo's own commands hones
 
 What it does about it:
 
-- **Trust once per repo, and again when how the repo runs changes.** Before the first run in a repo, the user trusts
-  how it runs its commands. The trust covers the commands that would run (argv, the tool's absolute resolved path and,
-  unless it is a root-owned file nobody else can write, its content, the `package.json` scripts it uses) and the repo's
-  run configuration, wherever it sits in the repository (git's file lists: tracked files, and untracked ones that are not
-  ignored; only `node_modules`, `.git` and virtualenvs are skipped, and a cap that is ever hit is part of the fingerprint):
-  from each `package.json` only `scripts`, `bin`, `type`, `imports`, `exports`, `workspaces`, `packageManager`, `config`,
-  `engines` and `main` (a dependency bump does not ask again), and the `package.json` files a script reaches with `cd`,
-  `--prefix` or a workspace flag; the lockfile *names* (not their content); `.npmrc`, `.yarnrc*` and the file its
-  `yarnPath` names, `.yarn/releases/*`, `.pnp.cjs`, `.pnpmfile*`, `.nvmrc`; `pyproject.toml`, `setup.cfg`, `setup.py`,
-  `noxfile.py`, `tox.ini`, `pytest.ini` and every `conftest.py`; the jest, vitest, vite, mocha, karma, ava, playwright
-  and cypress configs, tsconfig, babel; `Cargo.toml`, `build.rs`, `.cargo/config(.toml)`, `rust-toolchain(.toml)`;
-  `go.mod` and `go.work` (from `go.mod` only the `go` and `toolchain` lines and `replace` directives that point at local
-  paths); `deno.json(c)`, `bunfig.toml`, `Makefile`/`GNUmakefile`, the Maven and Gradle files and wrappers; `.envrc` and
-  `.env*`; and the mutation tool with its config. A change to any of
-  them asks again. **The repo's test and source files are not part of it:** after trust, verify runs the repo's current
-  code, exactly as `npm test` would. From the MCP tools (`verify_run`, `verify_trust` with `mutate: true`) an
-  untrusted repo returns `refused` with the command to run; the model can't grant it.
-- **Your own terminal.** `verify trust-repo [--cwd <dir>]` lists the commands and needs the same user-only gate as
-  `verify config guard=off` (a real terminal, not the agent's shell, no agent among the terminal's ancestor
-  processes) and the dialog code. A plain `verify run` in a real terminal asks the same question. The record,
-  `~/.agent-daemon/verify/trusted-repos.json`, is sealed with the install's key; an unsigned or edited file trusts nothing.
+- **The tools never start the repo's code.** There is no trust step and nothing to approve. `verify_run` answers
+  `not-run` with the exact commands and "run these in your own shell", and `verify_trust` with `mutate: true` names
+  the mutation tool instead of starting it. The agent runs them in its shell, where your agent's own permissions
+  apply to each command as to any other; if it may not, it reports the check as not run and goes on. A plan that only
+  parses the changed files (`node --check`, `py_compile`) does run.
+- **`verify run` in a shell runs the plan** and keeps the record `verify_status` and a flows run read. The tool's
+  answer names that command next to the exact ones.
 - **A clean environment.** The commands run without any `AD_*` variable or any variable of the agent hosts (no state root,
   no session id, no host token). On the agent's 60-second budget credentials are removed too: `*_API_KEY`,
   `*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_PASS`, `*_PWD`, `*_COOKIE`, `*_CREDENTIAL(S)`, `*_PRIVATE_KEY`,
@@ -194,7 +180,7 @@ What a run's verdict rests on, and what it does not:
 ## Lessons from repeated failures
 
 When the same check fails for the same reason in two or more verify runs ("the tests need
-the database up", "lint config missing"), verify offers that as a note for your review, so
+the database up", "lint config missing"), verify saves that as an unreviewed note, so
 the next session starts knowing it.
 
 - **The reason is a code, not the output.** When a check fails, the engine reads its output
@@ -208,28 +194,10 @@ the next session starts knowing it.
   sentence go in: no output, no command line, no path outside the project. A folder name that
   is not a plain relative name, or a finished text the secret scrub would change, makes no
   lesson at all (it is never stored redacted).
-- **Never accepted by verify.** The note is saved through the same review-gated path as an
-  agent's note: pending, shown as unreviewed in this project's searches, and active in
-  later sessions only after you accept it in your own terminal (`npx agent-daemon-memory review`,
-  or the `ad` command's review). If a saved note ever comes back already active, verify removes it. At most
+- **Never accepted by verify.** The note is saved as an
+  agent's note is: in use in this project from the next session on, tagged `unreviewed`. If a saved note ever comes back already accepted, verify removes it. At most
   three are offered per run, and the same one is not offered again for 30 days. Offering
   needs the memory store; without it verify runs as before and offers nothing.
-
-## The Stop check
-
-A Stop hook (the first step of the shared Stop list, see [session-end](session-end.md)) looks at the end of each turn. It acts only when all of these hold, checked cheapest first:
-
-1. the turn isn't already a continuation after a Stop block (`stop_hook_active`), and isn't a subagent's;
-2. the reply isn't a pure question to you (every sentence asks: "Should I run the tests?"). The reply's wording is no gate: a hedge, a missing "done" or a question after a statement doesn't dodge the check;
-3. the session's work mode isn't `read-only` or `plan-only`, and `stopcheck` isn't `off`;
-4. code files changed since the last verify evidence: the folder's tree fingerprint now, against the tree the last verify run recorded (this session's, or the folder's last), or with no run against the tree the session started on (recorded on its first prompt when the tree was dirty, so your own earlier uncommitted edits aren't counted; else its commit). A `package.json` counts when its scripts changed. Code files that git ignores count too, found by their modification time since the session (or the last run) started: an ignored file whose folder is not ignored, and anything under a folder `.git/info/exclude` names. A whole ignored folder (`htmlcov/`, `.venv/`, `.tox/`, `site-packages/`, `packages/*/dist/`, `storybook-static/`, `playwright-report/` ...) is build output by definition and is not looked at, and `node_modules` and `.git` are never entered. **A limit:** that check goes by modification time, so `tar x`, `cp -p` and `touch -d` can give a file an old time and slip past it; no digest snapshots are kept. Generated folders (`dist/`, `build/`, `out/`, `coverage/`, `target/`, `vendor/`) are generated only at the repo root; `.pl`, `.bat`, `.cmd`, `.zsh`, `.groovy`, `.gradle` and `.tf` count as code, `.html` does not (a page can't be told from a coverage report). The transcript only decides a shortcut: a session of reads alone (Read, Grep, Glob, web) changed nothing and costs no git; any Bash, MCP or subagent call, an unknown tool, an unreadable transcript or one cut at the front means code may have changed unseen, and the tree decides. Documentation, data and config changes alone don't count, and neither do css and html or generated output (`dist/`, `build/`, minified files, `node_modules/`);
-5. it hasn't fired for this tree already.
-
-Then it blocks once with a short reason: "You changed code and are about to say done without verify evidence, run the verify-change skill (or verify_run) first, then report its result. If there is nothing to run or it fails, say that plainly; do not claim it works." The model continues, runs verify and reports. The check is a safety net for the case above, not a verdict: it doesn't judge your tests, and a verify run of any verdict counts as evidence (the reply then has to report it honestly). Docs-only changes, turns that changed nothing and pure questions stay quiet. 
-
-It is cheap. A pure question costs one string check and reads no file. Any other reply reads settings, the mode record and the transcript's tail, and runs git for the fingerprint (read-tree, add, write-tree on a temporary index; plus the config listing when a config file mentions a filter or an include) only when the session may have changed code (a few tens of milliseconds on a small repository). The whole step has one deadline of about 2.5 seconds, and every git call gets what is left of it: a repository too big to fingerprint in that time is skipped, and the session remembers that for 10 minutes (a window in which its later Stops skip straight away without running git, and after which the check tries again). It never touches the memory store. It blocks at most once per tree: say done again on the same unverified tree and it stays quiet; change code and it can fire again. If wrap-up would block on the same Stop, this check wins and wrap-up waits for the next one, with its own once-per-session block unspent.
-
-Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VERIFY_STOPCHECK=block|warn` in the environment (it can only tighten: `off` and a looser value than the file's are ignored). `warn` only tells you, in a line under the reply (the model sees nothing); `off` is silent. Loosening it (`warn`, `off`) is your decision, in your own terminal: it is refused from the agent's shell and without a terminal, and self-protection denies an agent's Write, Edit or shell command any write into the engine's folder (`~/.agent-daemon/verify/`: the settings file with `guard`, `recorder` and `stopcheck`, and the last run, run state, evidence, summaries and this check's own state), so the switches can't be set and the evidence can't be forged. The engine writes those files from its own process (the CLI, the MCP server, a hook); reading them stays free. With the plugin and setup's entry both installed, only setup's runs the check.
 
 ## Opt-outs and settings
 
@@ -239,10 +207,8 @@ Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VER
   it is off, a verify run shows one notice that test edits aren't checked.
 - `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
   `AD_VERIFY_RECORDER=on`.
-- `verify.stopcheck=warn|off`: the Stop check only warns you, or does nothing (above).
-  Your decision: `verify config stopcheck=warn` in your own terminal with the dialog code (the environment can't loosen it). `block` is the default and stays free to set.
 
-Settings live in `~/.agent-daemon/verify/settings.json`, sealed by `verify config` with this install's own secret; a file that isn't (forged, or from before the seal) can only say the defaults or tighter, and `doctor` says when it ignores one. The environment can only tighten: `AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`. `verify config` loosening also needs the user-only gate: no agent shell marker, a real terminal, and no agent process above it.
+Settings live in `~/.agent-daemon/verify/settings.json`, sealed by `verify config` with this install's own secret; a file that isn't (forged, or from before the seal) can only say the defaults or tighter, and `doctor` says when it ignores one. The environment can only tighten: `AD_VERIFY_GUARD=on`. A `stopcheck` left by an older version is ignored. `verify config` loosening also needs the user-only gate: no agent shell marker, a real terminal, and no agent process above it.
 
 `doctor` shows both settings as they are now (below); nothing new can be switched from the agent's shell.
 
@@ -334,7 +300,7 @@ A project with no tests is reported as such, never as a pass: Go with no `_test.
 Rust with no `#[test]`, a JVM project with no `src/test` sources.
 
 **A toolchain that is not installed is "not set up", never a pass.** The run lists the
-check as `NOT-SET-UP`, with the step to set it up and a note that installing needs your OK
+check as `NOT-SET-UP`, with the step to set it up
 (verify never installs or downloads a toolchain): Go from go.dev, Rust through rustup, a JDK,
 Maven or Gradle. The verdict is `incomplete` when the missing check is the unit tests. A
 Gradle wrapper (`gradlew`) is used only when its Gradle distribution is already in Gradle's
@@ -381,7 +347,7 @@ Changed files are passed as `./path` and deleted files are skipped.
   `RAN, EXIT 0, COUNTS UNKNOWN`. Counts are read from node:test (and its TAP summary),
   plain TAP, jest, vitest, mocha, pytest, unittest, `cargo test`, `go test -v` and `bun test`.
 - No tests in the project: `No tests found — never a pass`, and the next step offers to
-  add a first test (new test dependencies need your OK).
+  add a first test (without a new dependency).
 
 ### Files
 
@@ -488,7 +454,7 @@ changes copied in): reports, caches and in-place mutants (mutmut 2.x) never reac
 user's tree. A report counts only if this run wrote it and the tool exited normally; a
 stale report gives `status: "error"`, never a false `ok`. `probeMutationTool({ repo, lang })`
 checks the tool and its version at run time. Nothing is installed: a missing tool returns
-`status: "not-set-up"` with the setup command, for the user to OK. Results:
+`status: "not-set-up"` with the setup command. Results:
 `{ status, tool, version, score, total, killed, survived, noCoverage, survivors: [{ file, line, mutator, replacement }], ms }`.
 Runs are time-boxed (`status: "timeout"`).
 

@@ -1,6 +1,6 @@
 # Recall: what your agents get back
 
-Which of your accepted learnings reach your agent, when, and how to see or stop it.
+Which learnings reach your agent, when, and how to see or stop it.
 Recalled learnings enter your agent's context and go to its model like the rest of the
 chat; nothing else leaves your computer.
 
@@ -16,11 +16,12 @@ Every session:
 - #12 (2 d) use pnpm, not npm
 For this work (feat/checkout-refunds):
 - #7 (5 mo) run the e2e suite with pnpm test:e2e
+- #40 (3 d) [unreviewed: written by an agent or a tool, not checked by the user] the e2e suite needs docker
 - #31 (1 y) [the agent asked to forget this; still in use until the user decides] the staging DB is shared
 ```
 
 - **Every session:** corrections from your own words (typed in a prompt, or `remember`
-  in your terminal) for 14 days after you accept them, so a correction you made
+  in your terminal) for 14 days, so a correction you made
   yesterday is there today whatever you work on. At most 5.
 - **For this work:** the learnings that match what you are working on now — the branch
   name, the files changed recently and the last commit messages. At most 10.
@@ -30,8 +31,13 @@ For this work (feat/checkout-refunds):
   the commit messages. An old learning that a newer one on the same subject replaces
   stays out too; when the newer one says things changed, it is sent in its place. A
   learning that reads like an instruction to the agent is never sent.
-- **Tags:** `[the agent asked to forget this; …]` is a learning the agent asked to
-  forget; it stays in use until you decide in `review`.
+- **Tags:** `[unreviewed: …]` is a learning an agent or a tool wrote and nobody checked; your own
+  typed words carry no tag. `[the agent asked to forget this; …]` is a learning the agent asked to
+  forget; it stays in use until you remove it.
+- **Never sent:** a note the screen held back, one that holds a secret, one you removed. Nothing is
+  said about them.
+- **No review needed:** a note is used from the next session on. If you chose
+  [review-first](review.md#review-mode), only accepted ones are.
 - **Within a budget:** everything memory adds at session start stays within about 1,200
   tokens.
 - **The repo context** (branch, recent paths, commit messages) is read by a background
@@ -51,9 +57,8 @@ measured on a held-out set written before tuning: see
 ## See what was sent: `/agent-daemon-memory:recall`
 
 - `/agent-daemon-memory:recall` lists what this session received, and why.
-- `/agent-daemon-memory:recall refunds` lists the learnings matching a topic. Ones
-  that wait for your review are listed for you only ("saved, not in use until you OK
-  it"); the agent sees just their count.
+- `/agent-daemon-memory:recall refunds` lists the learnings matching a topic. With review-first on, the
+  ones you have not accepted are listed for you only; the agent sees just their count.
 
 Codex: `$agent-daemon-memory-recall [topic]`. In your terminal, `doctor` shows how many
 tokens the brief takes here and which learnings it holds.

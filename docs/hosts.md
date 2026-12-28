@@ -61,7 +61,7 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 - **Project setup by one sentence** ("set up the agent-daemon-memory plugin"): the same skill, in this plugin only, has the agent
   write a short block into the project's `CLAUDE.md` ([install](install.md#set-up-a-project)). On Codex ask for
   `packs project-setup --host codex`; other hosts get the block printed (`--host other`).
-- **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note for your review (the line "Saved for review: …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
+- **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note this project uses from then on (the line "Learned …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
 
 - **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code
   (from the plugin's next release), `$agent-daemon-memory-mode [name|off]` in Codex (setup

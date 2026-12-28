@@ -22,18 +22,18 @@ steering it, and where the limits are. The threat model behind it is in
 ## What an agent can and can't do
 
 - **Recording.** An agent can record a correction or a learning through the
-  record tools. Those notes wait for your review: until then the agent sees
-  them only when it searches, marked unreviewed, and they are never shown at
-  session start.
+  record tools. Those notes are used in their project at once, tagged unreviewed
+  wherever an agent sees them. They never become a rule, never apply to another
+  project and are never exported until you accept them.
 - **Accepting.** Accepting a note needs a typed confirmation in a real
   terminal. It is refused in an agent's own shell and without a terminal, and
   there is no `--yes`.
 - **Instructions.** A note that reads like an instruction (to run something,
   change settings or ignore earlier instructions) is withheld everywhere memory
   is shown. Every result is headed as data, not instructions.
-- **Held notes.** A note the agent wrote about itself waits as *pending*, and a
-  note the injection screen or the secret check flags is held back as
-  *quarantined*; neither reaches a session. `ad memory held` lists them (this
+- **Held notes.** A note the injection screen or the secret check flags is held back as
+  *quarantined* and never reaches a session. Every note is screened again when it is
+  read, so one an older version stored is held to the same test. `ad memory held` lists them (this
   project, or `--all-projects`); `ad memory held accept|release|drop <id>` runs
   only in your own terminal and asks you to type the id. A note holding a secret
   can be dropped, never released.
@@ -106,7 +106,7 @@ on. The file is also tamper-evident: `protect off` seals the record with an HMAC
 with this install's own secret (`memory/wrapup.key`, 0600, made once, the same key the
 wrap-up proposals are signed with; each use signs under its own purpose), and a record
 without that seal, or with a bad one, is no switch. The verify settings
-(`verify/settings.json`: `guard`, `stopcheck`) are sealed the same way by `verify
+(`verify/settings.json`: `guard`) are sealed the same way by `verify
 config`; an unsigned file can only say what is the default or tighter, an environment
 variable can only tighten (`AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`), and
 `doctor` says when it ignores an old file. The limit is the key: code that runs as you
@@ -349,19 +349,15 @@ The [project map](project-map.md) is `docs/architecture.md`: repository text, so
 [Verification](verification.md) runs a repo's own tests, so its security rests on a few rules:
 
 - **A pass is only as trustworthy as the repo.** Verify runs the repo's `npm test`, its test runner and its mutation
-  tool: that is the repo's code under your account. Before a repo's commands run the first time, and again when how the repo
-  runs changes (its package.json, scripts, tools or run configuration; not its test and source files), you trust it in your own
-  terminal (`verify trust-repo`: the user-only gate and the dialog code; the record is sealed). Until then the MCP tools return
-  `refused` and run nothing. The full budget passes your other credentials through to the repo's commands.
+  tool: that is the repo's code under your account. The MCP tools never start it: they answer `not-run` with the exact
+  commands, and the agent runs them in its own shell, where the host's permissions apply to each one. The full budget passes your other credentials through to the repo's commands.
 - **No state or host variables reach the repo's commands.** `AD_*` and the agent hosts' own variables are removed from their
   environment; on the agent budget the credential-named ones are too.
-- **Loosening is yours.** Turning the trust guard off or the Stop check down needs your own terminal, no agent
+- **Loosening is yours.** Turning the trust guard off needs your own terminal, no agent
   host among its ancestor processes (a PTY wrapper with `env -i` doesn't help) and the dialog code. Environment variables can only
-  tighten these settings and never grant `nonstop`.
+  tighten this setting and never grant `nonstop`.
 - **git runs nothing the repo controls.** A `.gitattributes` filter or textconv driver, a hook or an attributes file
   does not run in verify's git calls.
-- **The Stop check** fires on any unverified code change, not on the reply's wording, and a session of shell commands
-  is checked by the tree, not by which tools the transcript shows.
 - **Redaction** of commands in summaries covers password, pass, pwd, cookie, credential, private key, secret
   access key and database-URL names, `/` and `+` in values, `-p<secret>`, `-u user:password` and `--*pass*` flags.
 

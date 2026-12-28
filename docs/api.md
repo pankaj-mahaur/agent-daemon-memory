@@ -34,7 +34,8 @@ Returns:
   database handle, so no caller can run SQL around the review gate.
 - `record({ text, cwd, category, evidence, origin, provenance, sessionId })` (provenance defaults to `agent`; `user-*` is refused): saves a
   pending note; the new id, or null when it was already there
-- `recall({ cwd, global, includePending })`: `{ rows, pending }`.
+- `recall({ cwd, global, includePending })`: `{ rows, pending }`. `rows` holds unreviewed notes too
+  (`status: "pending"`); `pending` lists every unreviewed one, so a note in use is in both.
   `recall.brief({ cwd, budget })`: read-only, the session brief session start would send
   for the project: `{ text, tokens, ids, notes, fallback, allowed }` (`allowed` false when
   recall is off there; the text is built anyway). Nothing is claimed or recorded and no
@@ -53,7 +54,7 @@ Returns:
   counts as ok, as in ad init), `archive(token, id, { cwd, memoryFile })` (an active note of the project,
   or a global one, stops being served; its memory-file line goes; rows changed),
   `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
-  `accept`; the exit code), `counts({ cwd })` (what waits for review there),
+  `accept`; the exit code), `counts({ cwd })` (what nobody reviewed there),
   `interactive({ cwd, onSkillProposal, offerSafety, afterRules, ...opts })` (the review the
   CLI runs; the exit code; `offerSafety: true` offers the starter safety policy once after the
   rule step, the package's own offer with the run's token; `afterRules({ out, ask })` is the

@@ -55,7 +55,7 @@ path, a recall probe, the date, and for Codex the `/hooks` trust status. The
 server probe uses a throw-away store and project folder, removed afterwards, so
 your memory is never changed. What it can't check from outside a live session
 is listed under `manualSteps`: confirm the tools in the host's `/mcp`, see the
-"saved for review" notice after a correction, and check that a new session
+"Learned …" notice after a correction, and check that a new session
 recalls an accepted learning, then rerun with `--recall passed` (or `failed`).
 
 Attach the file to a [beta acceptance issue](https://github.com/pankaj-mahaur/Agent-Daemon/issues/new?template=beta-acceptance.yml).

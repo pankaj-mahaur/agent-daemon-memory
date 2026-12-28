@@ -155,7 +155,7 @@ costs a second or more per tool call). An ad folder whose path holds `$`, a
 backtick, `%` or `"` gets no Codex hooks (Codex's shell would read them); set
 `AD_ROOT` to a plain path. With the hooks come five commands you type in Codex
 (the model never starts them): `$agent-daemon-memory-remember <text>` saves a
-note for your review, `$agent-daemon-memory-recall <topic>` searches this
+note this project uses from then on, `$agent-daemon-memory-recall <topic>` searches this
 project's notes, `$agent-daemon-memory-report` shows whether memory is
 working, `$agent-daemon-memory-forget <#number or last>` removes a saved
 learning and `$agent-daemon-memory-restore <#number>` brings it back within 7 days (skills in `$CODEX_HOME/skills/`). Setup also copies the verification pack's six skills (`verify-change`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, with their references) into the same folder, with the same marker and sha256 per folder: a later setup replaces only the folders that are ad's and unchanged, uninstall removes only those, and a folder you edited or one of the same name that isn't ad's is kept and named. See [verification](verification.md#install-doctor-and-uninstall). If `include_only` in your `shell_environment_policy`
@@ -409,8 +409,8 @@ have the checklists to run around it for Claude Code, Windows and the beta hosts
 
 ## Reviewing what agents record
 
-In hosts without ad's hooks, the agent saves corrections with the record tools,
-for your review. Accept them in your own terminal:
+In hosts without ad's hooks, the agent saves corrections with the record tools. They are
+used in the project at once, tagged unreviewed. To look through them, in your own terminal:
 
 ```sh
 npx agent-daemon-memory review     # or: ad review

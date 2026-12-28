@@ -7,8 +7,8 @@ Checked on **5 Dec 2026**: these tools change fast, so check their pages too.
 Corrections welcome as an issue.
 
 **What ad's memory does, for reference:** it keeps the corrections you give
-your agents in one local SQLite file; every note waits for your review in your
-own terminal before it is used; an accepted correction that names a command or
+your agents in one local SQLite file and uses them in the same project from the next
+session on, an agent's own notes tagged unreviewed; an accepted correction that names a command or
 a file can become a rule that asks before, or stops, that call; and
 `mistakes` reads your past Claude Code and Codex history to show which
 corrections you keep typing. Hosts and their status: [support matrix](support-matrix.md).
@@ -23,7 +23,7 @@ Its limits: [known limits](known-limits.md).
 - **How it differs:** `/insights` reports on how you work; it doesn't store
   corrections or bring them back. ad's `mistakes` report also reads your
   history, but counts the corrections you typed more than once, in Claude Code
-  and Codex, and `--save` puts them up for review so they can be remembered.
+  and Codex, and `--save` saves them so they are remembered.
   They can be used together.
 
 ## Claude Code auto memory
@@ -34,9 +34,9 @@ Its limits: [known limits](known-limits.md).
   first 200 lines or 25KB of `MEMORY.md` load at session start; it is
   machine-local; `/memory` browses and edits it, and `autoMemoryEnabled` turns
   it off ([memory docs](https://code.claude.com/docs/en/memory)).
-- **How it differs:** auto memory saves without a review step and serves Claude
-  Code. ad's notes wait for your review, can serve several agents from one
-  store, and can become rules that ask before a call. ad's
+- **How it differs:** auto memory serves Claude Code. ad's notes come from your own
+  corrections, can serve several agents from one
+  store, can be looked through in one checklist, and can become rules that ask before a call. ad's
   [recall page](recall.md#other-memory-on-the-same-machine) says how the two
   sit side by side.
 
@@ -47,8 +47,8 @@ Its limits: [known limits](known-limits.md).
   opt-in; works with Claude Code and many other agents; Apache-2.0
   ([repository](https://github.com/thedotmack/claude-mem)).
 - **How it differs:** claude-mem records what happens in a session
-  automatically. ad records corrections and project facts, and each one waits
-  for your review before it is used. ad has no model in the capture path
+  automatically. ad records corrections and project facts only, and tags the ones an
+  agent wrote. ad has no model in the capture path
   (an optional digest can use one, only if you turn it on).
 
 ## Engram
@@ -57,8 +57,8 @@ Its limits: [known limits](known-limits.md).
   through MCP, an HTTP API, a CLI and a terminal UI. The agent saves curated
   memories on purpose; optional sync and cloud; setup targets for many agents;
   MIT ([repository](https://github.com/Gentleman-Programming/engram)).
-- **How it differs:** in Engram the agent decides what to save. In ad, what the
-  hooks capture and what an agent records both wait for your review, and
+- **How it differs:** in Engram the agent decides what to save. In ad, the
+  hooks also capture your own words, what an agent records is tagged unreviewed, and
   accepted corrections can become rules.
 
 ## cass-memory
