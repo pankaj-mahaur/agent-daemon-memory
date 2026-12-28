@@ -252,7 +252,7 @@ test("never a pass: counts-unknown from the real engine reaches the review input
     const r = runRepo(PLAIN);
     const { calls, result, error, tester } = await verified(name, r);
     assert.equal(error, undefined, `${name}: ${error?.message}`);
-    assert.match(tester.seen[0].ran, /^verdict: counts-unknown$/m, `${name}: the engine says counts unknown`);
+    assert.match(tester.seen[0].ran, /^verdict: counts-unknown /m, `${name}: the engine says counts unknown`);
     assert.equal(result.verification.verdict, "counts-unknown", name);
     assert.equal(result.verification.passed, false, name);
     for (const p of reviewInputs(calls)) {

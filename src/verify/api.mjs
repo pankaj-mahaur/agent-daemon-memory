@@ -29,8 +29,8 @@ import { detectProject } from "./detect.mjs";
 import { selectTechniques } from "./select.mjs";
 import { renderSummary } from "./summary.mjs";
 import { notRunText, repoCommands } from "./repo-commands.mjs";
-import { runChecks, trustMain, verifyMode } from "./cli.mjs";
-import { verdictLabel, verifyStatus } from "./status.mjs";
+import { runChecks, runHead, trustMain, verifyMode } from "./cli.mjs";
+import { verifyStatus } from "./status.mjs";
 import { resolveVerifyCwd } from "./worktree.mjs";
 import { resolveFlowsCwd } from "./flows-gate.mjs";
 import { treeOf } from "./fingerprint.mjs";
@@ -63,13 +63,6 @@ function modeFor({ dir, projectDir, session, env }) {
   return verifyMode({ cwd: dir, session, env, also });
 }
 
-const counts = (results) => {
-  const withCounts = results.filter((r) => r.counts);
-  if (!withCounts.length) return null;
-  const sum = (k) => withCounts.reduce((n, r) => n + (r.counts[k] | 0), 0);
-  return { passed: sum("passed"), failed: sum("failed"), skipped: sum("skipped"), total: sum("total") };
-};
-
 /** @returns {Promise<string>} the text a tool call returns */
 export async function verifyRunTool(args = {}, { projectDir, env = process.env } = {}) {
   const where = folderFor(args, projectDir, env, true);
@@ -96,15 +89,7 @@ export async function verifyRunTool(args = {}, { projectDir, env = process.env }
   running.add(where.dir);
   try {
     const ran = await runChecks({ cwd: where.dir, budget: "agent", session: s.session, detection, plan, mode, env });
-    const c = counts(ran.results);
-    const head = [
-      `verdict: ${ran.verdict}${ran.verdict === "pass" ? "" : ` (${verdictLabel(ran.verdict)}; this is not a pass)`}`,
-      `counts: ${c ? `${c.passed} passed, ${c.failed} failed, ${c.skipped} skipped` : "unknown"}`,
-      `folder: ${where.dir}${where.worktree ? " (linked worktree)" : ""}`,
-      `session: ${ran.session}`,
-      `budget: agent (60 s), work mode ${mode.label}`,
-    ];
-    return scrub(`${head.join("\n")}\n\n${ran.text}`);
+    return scrub(`${runHead(ran, { dir: where.dir, worktree: where.worktree, mode, budget: "agent" })}\n\n${ran.text}`);
   } finally {
     running.delete(where.dir);
   }

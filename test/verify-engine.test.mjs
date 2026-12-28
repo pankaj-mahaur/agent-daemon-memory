@@ -152,7 +152,7 @@ test("run: node:test fixture passes with counts; the summary is written to the s
   assert.equal(fs.readFileSync(file, "utf8"), r.out);
   if (process.platform !== "win32") assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   const rep = await run(["report", "--cwd", dir], env);
-  assert.equal(rep.out, r.out);
+  assert.ok(rep.out.length > 100 && r.out.endsWith(rep.out));
   const st = getRunState(dir, "s1", { env });
   assert.equal(st.verdict, "pass");
   const ev = fs.readdirSync(evidenceDir(dir, { env }));
@@ -391,7 +391,7 @@ test("M: report shows this session's summary, not another session's", async () =
   fs.writeFileSync(path.join(dir, "src", "math.mjs"), "export const add = (a, b) => a - b;\n");
   await run(["run", "--cwd", dir, "--session", "B"], env);
   const ra = await run(["report", "--cwd", dir, "--session", "A"], env);
-  assert.equal(ra.out, a.out);
+  assert.ok(ra.out.length > 100 && a.out.endsWith(ra.out), "the run printed its verdict lines, then this summary");
 });
 
 test("L: agent-budget runs strip agent/API tokens from the child env; workspace globs stay inside the root; evidence names are unique", async () => {

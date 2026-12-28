@@ -9,7 +9,7 @@ import { loadSources } from "../src/flows/sources.mjs";
 import { renderClaude } from "../src/flows/render-claude.mjs";
 import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import { verifyMain } from "../src/verify/cli.mjs";
-import { lastRunPath } from "../src/verify/status.mjs";
+import { screenBash } from "../src/flows/bash-screen.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { adRoot } from "../src/ad-root.mjs";
 import { git, tempHomeEnv, tmpDir } from "../testkit/verify-fixtures.mjs";
@@ -19,17 +19,20 @@ export const TREE = renderClaude(SRC);
 export const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 
 /**
- * What an agent does with verify_run: the tool gates the folder and names the commands (it starts none of the repo's own), the agent
- * runs the recorded form in its own shell, and the engine's record says how it went. → the lines a tester reports from.
+ * What a tester does with verify_run, as its brief says: when the tool answers not-run and prints a `verify run --cwd` command, that
+ * command goes through the run guard's screen and then runs (the engine's CLI in this process, for npx). → the text it reports from.
  */
 export async function shellVerify(args, { projectDir, env }) {
   const said = await verifyRunTool(args, { projectDir, env });
-  if (!/^verdict: not-run \(not a pass\)$/m.test(said)) return said; // refused, or a work mode that runs nothing
-  const folder = /^folder: (.*)$/m.exec(said)[1];
-  const dir = folder.replace(/ \(linked worktree\)$/, "");
-  await verifyMain(["run", "--cwd", dir, ...(args.session ? ["--session", args.session] : [])], { out: () => {}, err: () => {}, env });
-  const rec = JSON.parse(fs.readFileSync(lastRunPath(dir, { env }), "utf8"));
-  return `verdict: ${rec.verdict}\nfolder: ${folder}\nsession: ${rec.session}`;
+  const printed = /: (npx -y \S+ verify run --cwd ("[^"]+"))$/m.exec(said);
+  if (!/^verdict: not-run \(not a pass\)$/m.test(said) || !printed) return said; // refused, or a work mode that runs nothing
+  const dir = JSON.parse(printed[2]);
+  const ctx = { writeRoots: [dir], readRoots: [], meta: null, tmp: null, protect: [], home: env.HOME, platform: process.platform, runId: RUN_ID, real: (p) => p, toolchain: [], agentType: "flow:tester" };
+  const why = screenBash(`cd ${printed[2]} && ${printed[1]}`, ctx);
+  if (why) throw new Error(`the run guard refuses the printed command: ${why}`);
+  const lines = [];
+  await verifyMain(["run", "--cwd", dir, ...(args.session ? ["--session", args.session] : [])], { out: (l) => lines.push(l), err: () => {}, env });
+  return lines.join("\n");
 }
 
 /* ---------------------------------------------------------------- the workflows, with the real engine behind the fake tester */
