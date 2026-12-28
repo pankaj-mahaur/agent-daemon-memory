@@ -37,3 +37,13 @@ test("no hook asks: `permissionDecision` is only ever a deny in the sources", ()
 test("a refusal says nothing changed exactly once", () => {
   for (const t of [USER_ONLY_TEXTS.toolShell, USER_ONLY_TEXTS.noTty, USER_ONLY_TEXTS.agent("claude"), undefined, "a reason"]) assert.equal(ownTerminalWhy(t).match(/nothing changed/gi).length, 1, t);
 });
+
+test("--yes is taken by the user's verbs that ask nothing (a script can pass it everywhere)", async () => {
+  const { parseVerifyArgs } = await import("../src/verify/cli.mjs");
+  assert.equal(parseVerifyArgs(["config", "guard=off", "--yes"]).error, undefined);
+  const { safetyMain } = await import("../src/memory/safety-cli.mjs");
+  const said = [];
+  await safetyMain(["off", "--yes"], { env: { AD_TOOL_SHELL: "1" }, out: (l) => said.push(l) });
+  assert.doesNotMatch(said.join("\n"), /usage/);
+  assert.match(said.join("\n"), /Nothing changed/);
+});

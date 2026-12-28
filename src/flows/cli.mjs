@@ -114,7 +114,7 @@ export async function flowsMain(argv = [], o = {}) {
   const cwd = o.cwd ?? process.cwd();
   const now = o.now ?? new Date();
   const name = o.name ?? "memory";
-  const [verb = "status", ...rest] = argv;
+  const [verb = "status", ...rest] = argv.filter((a) => a !== "--yes"); // accepted, nothing is asked
 
   if (["--help", "-h", "help"].includes(verb)) {
     out(USAGE(name));

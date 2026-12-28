@@ -88,12 +88,13 @@ function snapshotPolicyIds(root) {
 
 /**
  * → exit code.
- * @param {string[]} argv  [on|off|status]
+ * @param {string[]} args  [on|off|status] [--yes]
  * @param {{out?:Function, env?:object, isTTY?:Function, handle?:object, root?:string,
  *   token?:Function, command?:(v:string)=>string, now?:Date, version?:string|null,
  *   code?:()=>string, others?:Function}} [o]
  */
-export async function safetyMain(argv = [], o = {}) {
+export async function safetyMain(args = [], o = {}) {
+  const argv = args.filter((a) => a !== "--yes"); // accepted, nothing is asked
   const out = o.out ?? ((l) => console.log(l));
   const env = o.env ?? process.env;
   const isTTY = o.isTTY ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));

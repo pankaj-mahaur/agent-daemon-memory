@@ -97,6 +97,7 @@ export function parseVerifyArgs(argv) {
     else if (a === "--json") o.json = true;
     else if (a === "--session") o.session = argv[++i];
     else if (o.cmd === "config" && /^\w+=\w+$/.test(a)) o.sets.push(a.split("="));
+    else if (o.cmd === "config" && a === "--yes") continue; // accepted, nothing is asked
     else return { error: `unknown option ${a}` };
   }
   if (!["run", "plan", "report", "trust", "trust-repo", "status", "config"].includes(o.cmd)) return { error: o.cmd ? `unknown command ${o.cmd}` : "a command is needed" };
