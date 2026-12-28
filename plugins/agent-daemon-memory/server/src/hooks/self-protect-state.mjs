@@ -203,7 +203,7 @@ const ANCHORED = [
   /^verify(?:\/|$)/,
 ];
 // ad-only names right under any `.agent-daemon` folder (a link or an unknown home still matches).
-const AD_ONLY = /^(?:guards[^/]*\.json|guards\.active|guards-consumed(?:\/.*)?|episodic\.db[^/]*|install-ledger\.json|rule-events\.jsonl|memory\/(?:launch|dist)(?:\/.*)?|memory\/ledger[^/]*\.json|hooks(?:\/.*)?|flows(?:\/.*)?|verify(?:\/.*)?)$/;
+const AD_ONLY = /^(?:guards[^/]*\.json|guards\.active|guards-consumed(?:\/.*)?|episodic\.db[^/]*|install-ledger\.json|rule-events\.jsonl|memory\/(?:launch|dist)(?:\/.*)?|memory\/ledger[^/]*\.json|memory\/catalog-[^/]*(?:\/.*)?|hooks(?:\/.*)?|flows(?:\/.*)?|verify(?:\/.*)?)$/;
 // In any folder: a project's marker, journal and buffer.
 const ANY_FOLDER = /^(?:project\.json|learning-journal[^/]*\.jsonl|buffer[^/]*(?:\/.*)?)$/;
 // F1s: the flows plugin and its two marketplaces (the preview's own, then the launch one).
@@ -323,14 +323,21 @@ export const PROTECTED_WORDS = new RegExp(
   [
     String.raw`\.agent-daemon|agent-~|agent-\{|AD_ROOT|AD_TOOL_SHELL|CLAUDE_ENV_FILE`,
     String.raw`(?<![\w-])(?:memory|hooks|verify|flows|guards[\w.-]{0,40}|episodic[\w.-]{0,40}|install-ledger|projects\.json|projects|locks|buffer|recall|node_modules|policy[\w.-]{0,40}|engine|rule-events|learning-journal[\w.-]{0,40}|project\.json|wrapup(?:\.key)?|self-protect[\w-]{0,40}|user-seal)(?![\w-])`,
+    String.raw`\.ad-catalog\.json|\.catalog-staging`,
     String.raw`settings[\w.-]{0,64}\.json|\.claude|\.codex|hooks\.json|config\.toml|\.mcp\.json|\.gitconfig|refs[\\/]flows|session-env|disableAllHooks`,
   ].join("|"),
   "i",
 );
 
-/** The rule for a write to one spelled path (text only: names under `.agent-daemon` folders). */
+// The catalog's ownership marker and the staging folder of an install, wherever a host keeps its skills.
+const CATALOG_MARKER = ".ad-catalog.json";
+const CATALOG_STAGING = ".catalog-staging";
+const catalogOwned = (segs, s) => segs.at(-1) === s.fold(CATALOG_MARKER) || segs.includes(s.fold(CATALOG_STAGING));
+
+/** The rule for a write to one spelled path (text only: the catalog's names, and names under `.agent-daemon` folders). */
 function byText(text, s) {
   const segs = segsOf(text, s);
+  if (catalogOwned(segs, s)) return DENY(STATE);
   // The user's switch for self-protection: its file name is protected in any folder, so a
   // write from a folder the check can't resolve (a glob or a CDPATH cd) still stops.
   if (segs.at(-1) === s.fold(SWITCH_FILE)) return DENY(STATE);
@@ -539,7 +546,7 @@ const RC_FILES = new Set([".bashrc", ".bash_profile", ".bash_login", ".bash_logo
 const SHIM_NAMES = new Set([...ENTRY_NAMES.map((n) => String(n).toLowerCase()), "npx", "node", "nodejs"]);
 const HOST = (decision, cls, why) => ({ decision, class: cls, why });
 // Bare names checked in any folder (rc files, shims, settings, startup entries).
-const SPECIAL_NAME = (w) => w === SWITCH_FILE || RC_FILES.has(w) || SHIM_NAMES.has(w.toLowerCase().replace(/\.(?:cmd|exe|bat|ps1|com)$/, "")) || /\.desktop$|^settings.*\.json$|^\.claude\.json$|^\.mcp\.json$|^\.gitconfig$|^(?:hooks\.json|config\.toml|config)$/.test(w);
+const SPECIAL_NAME = (w) => w === SWITCH_FILE || w === CATALOG_MARKER || w === CATALOG_STAGING || RC_FILES.has(w) || SHIM_NAMES.has(w.toLowerCase().replace(/\.(?:cmd|exe|bat|ps1|com)$/, "")) || /\.desktop$|^settings.*\.json$|^\.claude\.json$|^\.mcp\.json$|^\.gitconfig$|^(?:hooks\.json|config\.toml|config)$/.test(w);
 
 /** Which host file a path is: "claude-settings" | "claude-json" | "codex" | "mcp" | null. */
 export function hostFile(p, s) {
@@ -963,7 +970,7 @@ export function judgeState(f, s, cwd, cwdKnown, { inlineCode = () => null } = {}
     if (plainCwd && !/[\\/~$%*?[]/.test(String(word)) && String(word) !== ".git" && !/^[A-Za-z]:/.test(String(word)) && !SPECIAL_NAME(String(word))) return;
     const w = pathOf(word, s, cwd, cwdKnown);
     if (!w) return;
-    if (w.path && /[*?[]/.test(w.path)) worst(globRule(w.path, s));
+    if (w.path && /[*?[]/.test(w.path)) worst(globRule(w.path, s) ?? (catalogOwned(segsOf(w.path, s), s) ? DENY(STATE) : null));
     else if (w.path) {
       worst(stateRule(w.path, s));
       worst(hostRule(w.path, s));

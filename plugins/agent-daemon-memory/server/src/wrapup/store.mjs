@@ -38,6 +38,8 @@ export function addProposal(cwd, rec, { now = Date.now() } = {}) {
   return row;
 }
 
+/** Where an applied proposal's signed undo record is kept. */
+export const undoFile = (cwd, id) => path.join(sub(cwd, "undo"), `${String(id).replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
 export const getProposal = (cwd, id) => readJson(fileOf(cwd, id));
 
 export function updateProposal(cwd, id, patch) {

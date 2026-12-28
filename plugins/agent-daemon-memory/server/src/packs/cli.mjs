@@ -1,4 +1,5 @@
 // The packs' command line (packs-2 plan 3.6, decision D8): `agent-daemon-memory packs status|off|config`.
+//   project-setup, project-apply: the block in a project's instruction file (project-setup.mjs)
 // (bin/packs.mjs, the plugin's server/packs.mjs and the launcher's `packs` verb all run this.)
 //
 //   status [--json]        every switch: its value, its default and the command that turns it off; whether the data verifies
@@ -30,6 +31,8 @@ export const PACKS_USAGE = [
   "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
   "  skills seed <skill> [--replace]    build the skill's trigger eval set (synthetic; kept outside the repo)",
   "  skills eval [<skill>]              score the eval set against the skill's description (read-only)",
+  "  project-setup [options]  the short block for this project's CLAUDE.md or AGENTS.md: the file, its state and the text (read-only)",
+  "  project-apply [options] --expect <hash>  write that block; project-setup prints the whole line",
 ].join("\n");
 
 /** The command that turns one switch off, as a user types it in their own terminal. */
@@ -212,6 +215,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
   if (cmd === "handoff") return (await import("./handoff/cli.mjs")).handoffMain(rest, { out, err, env, cwd, gate, packsMain });
   if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, gate, cwd });
   if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
+  if (cmd === "project-setup" || cmd === "project-apply") return (await import("./project-setup.mjs")).projectSetupMain(cmd, rest, { out, err, env, cwd, home });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
 }
@@ -307,5 +311,6 @@ async function setSwitches(sets, { env, gate, out, err }) {
     out(`${k}=${x.value}${x.value === sets.find(([key]) => key === k)[1] ? "" : ` (the ${x.source} says ${x.value}: that is tighter, so it stays)`}`);
   }
   if (sets.some(([k, v]) => k === "packs.enabled" && v === "off")) out("Every pack is off. Turn them back on with: packs config packs.enabled=on");
+  if (sets.some(([k]) => k === "catalog.serve")) out("The server reads this when it starts: reconnect it or start a new session.");
   return 0;
 }

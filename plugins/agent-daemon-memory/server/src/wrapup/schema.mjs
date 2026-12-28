@@ -6,8 +6,10 @@
 import { KINDS, NOT_BUILT, KIND_NAMES, SKILL_NAME, bindKind, schemaLines, augmentsFor, frozenCopy } from "./kinds.mjs";
 import { MAX_BODY, MAX_NONLEARNING_PER_SESSION, MAX_PER_SESSION } from "./util.mjs";
 import { HIDDEN_CHARS } from "./screen.mjs";
+import { checkTemplate } from "./docs.mjs";
 
 export const LIMITS = Object.freeze({ title: 120, why: 400, evidence: 4, quote: 300, edits: 8, editText: 2000, append: 2000, text: 300, target: 200, hardProposals: 12, evalText: 1500, sources: 8, sourceUrl: 300, sourceFacts: 600 });
+export const RETIRE_REASONS = Object.freeze(["cause-gone", "replaced-by-check", "superseded", "wrong"]);
 export const MEMORY_TYPES = Object.freeze(["decision", "constraint", "convention", "pattern"]);
 export const RULE_TARGETS = Object.freeze(["CLAUDE.md", "AGENTS.md", "both"]);
 /** A rule is one plain line: no line break, no HTML comment (a managed block is made of those), no heading. */
@@ -18,7 +20,7 @@ bindKind("schemaText", {
   "skill-update": ` skill-update: "target": "<existing skill-name>", "edits": [{"old": "<text appearing once>", "new": "<text>"}] and/or "append": "<text>"`,
   "skill-lesson": ` skill-lesson: "target": "<existing skill-name>", "append": "<one short lesson, a bullet>"`,
   "doc-update": ` doc-update:   "target": "<project path of an existing doc>", "edits": [...] and/or "append": "<text>"  (say what shipped, never intent)`,
-  "doc-new": ` doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>"`,
+  "doc-new": ` doc-new:      "target": "docs/<file>.md" (an existing docs folder only), "body": "<the doc>", "template": "<catalog template id>" (optional: the body keeps every ## heading of it)`,
   learning: ` learning:     "text": "<one sentence, <=${LIMITS.text} chars>", "type": "pattern|gotcha|decision|tool|correction"`,
   handoff: ` handoff:      "body": "<state, next action, open questions, files touched>"`,
   "test-gap": ` test-gap:     "text": "<one line: what is untested or was fixed without a test>"`,
@@ -30,6 +32,7 @@ bindKind("schemaText", {
   "backlog-item": ` backlog-item: "text": "<one line: a TODO or 'later' said in the session>"`,
   "eval-case": ` eval-case:    "target": "<case-name>" (lower-case, hyphens), "input": "<what was asked>", "expected": "<what should happen>"`,
   "setup-hint": ` setup-hint:   "text": "<one line the user does by hand: a repeated prompt, a missing ignore entry>" (shown only, never applied)`,
+  "rule-retire": ` rule-retire:  "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<the rule line as it is>", "reason": "${RETIRE_REASONS.join(" | ")}" (only a line an accepted rule-suggest added)`,
 });
 
 /** The schema as the brief states it to the model (short, no commands), assembled from the kind registry's schemaText rows. */
@@ -97,6 +100,12 @@ export function parseAnswer(raw) {
 export function validateProposal(raw, { env = process.env } = {}) {
   const v = validateCore(raw);
   if (!v.ok) return v;
+  // A new doc may name the template it follows (the core asks the pack that has templates; with none, the field is not read).
+  if (v.p.kind === "doc-new" && raw.template !== undefined && raw.template !== null && raw.template !== "") {
+    const t = checkTemplate(v.p.body, raw.template, { env });
+    if (t && !t.ok) return t;
+    if (t) v.p.template = raw.template;
+  }
   // An augment judges a frozen copy and may only refuse; a check that throws refuses too.
   for (const check of augmentsFor(v.p.kind, "validate")) {
     let r;
@@ -119,6 +128,18 @@ const bodyOf = (raw, p) => {
 
 // The core kinds' own validation and tidy-up, bound onto their registry rows. A handoff is a body and nothing else (no target).
 bindKind("validate", { handoff: (raw, p) => bodyOf(raw, p) ?? { ok: true, p } });
+bindKind("validate", {
+  "rule-retire": (raw, p) => {
+    if (!isStr(raw.text) || raw.text.trim().length < 8 || raw.text.length > LIMITS.text) return { ok: false, why: `rule-retire: text is the rule line, 8 to ${LIMITS.text} characters` };
+    const target = raw.target === undefined || raw.target === null || raw.target === "" ? "both" : raw.target;
+    if (!RULE_TARGETS.includes(target)) return { ok: false, why: "a rule's target is CLAUDE.md, AGENTS.md or both" };
+    if (!RETIRE_REASONS.includes(raw.reason)) return { ok: false, why: `rule-retire: reason is ${RETIRE_REASONS.join(", ")}` };
+    const text = clean(raw.text).trim();
+    const bad = ruleProblem(text);
+    if (bad) return { ok: false, why: bad };
+    return { ok: true, p: Object.assign(p, { text, target, reason: raw.reason }) };
+  },
+});
 bindKind("normalize", {
   learning: (p, raw) => {
     p.type = ["pattern", "gotcha", "decision", "tool", "correction"].includes(raw.type) ? raw.type : "pattern";

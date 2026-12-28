@@ -104,7 +104,8 @@ export function diffLines(aText, bText) {
   if (script) {
     for (const [op, i, j] of script) out.push(op === "+" ? item("+", B, pre + j) : item(op, A, pre + i));
   } else {
-    // Too different to align usefully: the middle is replaced.
+    // Too different to align usefully: the middle is replaced. A merge must know that (not enumerable, so the ops compare as before).
+    Object.defineProperty(out, "coarse", { value: true });
     for (let i = 0; i < midA.length; i++) out.push(item("-", A, pre + i));
     for (let j = 0; j < midB.length; j++) out.push(item("+", B, pre + j));
   }

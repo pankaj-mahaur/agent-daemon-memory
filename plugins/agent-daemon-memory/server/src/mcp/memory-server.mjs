@@ -24,7 +24,7 @@
 // --allow-cross-project (launch config only) serves every project's notes.
 //
 // Flags: --project <dir>, --host <id>, --capture hooks|tools|auto|off (P5.2),
-// --allow-cross-project, --db <file>.
+// --allow-cross-project, --db <file>, --packs flows,catalog.
 //
 // Register (Claude Code):
 //   claude mcp add agent-daemon-memory -- node <abs path to this file> --host claude-code
@@ -49,6 +49,7 @@ import { hostId } from "../memory/host-ids.mjs";
 import { runMemoryMaintenance } from "../memory/maintenance.mjs";
 import { renderDetailed, renderFacts, renderLearnings, renderProfile, renderTimeline } from "./render.mjs";
 import { PRODUCT } from "../product.mjs";
+import { packSetting } from "../packs/settings.mjs";
 import { createContext, getContext, setDefaultContext } from "../env/context.mjs";
 
 export const UNBOUND_TEXT = "This memory server isn't bound to a project (the host didn't say which folder is open), so it shows nothing. Open a project folder, or pass --project.";
@@ -103,6 +104,15 @@ const HOST = hostId(argValue("--host"));
 // default tools/list is unchanged. Loaded only then.
 const PACKS = String(argValue("--packs") ?? "").split(",").filter(Boolean);
 const FLOWS_PACK = PACKS.includes("flows") ? await import("./flow-tools.mjs") : null;
+// The catalog's tools: `--packs catalog`, or the user's sealed catalog.serve=on with the packs on. Read once, at start.
+const catalogServe = () => {
+  try {
+    return packSetting("catalog.serve") === "on" && packSetting("packs.enabled") === "on";
+  } catch {
+    return false; // settings that can't be read are the defaults: off
+  }
+};
+const CATALOG_PACK = PACKS.includes("catalog") || catalogServe() ? await import("./catalog-tools.mjs") : null;
 const RECORDERS = { memory_record_correction: "correction", memory_record_learning: "learning" };
 
 // The in-flight promise is cached, so concurrent first calls resolve once.
@@ -165,6 +175,7 @@ async function callTool(name, args, { meta = null } = {}) {
     const { adRoot } = await import("../ad-root.mjs");
     return FLOWS_PACK.callFlowTool(h, name, args ?? {}, { root: adRoot(), cwd: s.dir ?? null });
   }
+  if (CATALOG_PACK?.isCatalogTool(name)) return CATALOG_PACK.callCatalogTool(name, args ?? {}, { cwd: s.dir ?? null });
   // Record tools: memory/capture.mjs decides (an unbound server records nothing).
   if (RECORDERS[name]) return (await captureExplicit({ kind: RECORDERS[name], fields: args, scope: s, host: HOST, mode: CAPTURE })).message;
   // The session-end loop's tools (src/wrapup/tools.mjs): they write pending proposals and nothing else.
@@ -241,8 +252,8 @@ async function callTool(name, args, { meta = null } = {}) {
 /* ------------------------------------------------------------------ */
 
 const session = createSession();
-const LISTED = FLOWS_PACK ? [...toolsFor(CAPTURE), ...FLOWS_PACK.FLOW_TOOLS] : toolsFor(CAPTURE);
-const ctx = { serverInfo, instructions: INSTRUCTIONS, listTools: () => LISTED, callTool };
+const LISTED = [...toolsFor(CAPTURE), ...(FLOWS_PACK?.FLOW_TOOLS ?? []), ...(CATALOG_PACK?.CATALOG_TOOLS ?? [])];
+const ctx = { serverInfo, instructions: CATALOG_PACK ? `${INSTRUCTIONS} ${CATALOG_PACK.CATALOG_INSTRUCTIONS}` : INSTRUCTIONS, listTools: () => LISTED, callTool };
 const MAX_LINE_CHARS = 1024 * 1024;
 const pending = new Set();
 
