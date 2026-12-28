@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Fixed: self-protection raises fewer false alarms. Simple Python that edits files named by plain strings may build the
-  text it writes (not Python files, and only when the rest of the line just prints); `timeout 5 /usr/bin/node …`,
-  `command -v /usr/bin/node` and `test -x /usr/bin/node` pass; ad's own launcher runs by its path.
+- **Fewer false alarms from self-protection.** Four kinds of whole command now pass: a Python edit that only opens ordinary
+  files named by plain strings, one look at a path (`test -x`, `[ -f … ]`, `command -v`), `timeout` before `node`, `npx` or
+  `ad` named by its path, and ad's own launcher with `status`, `protect status` or `help`. With anything else on the line,
+  the check judges it as before ([rules](docs/rules.md#self-protection)).
 - Fixed: on Linux, `protect off` and the other commands that ask for a dialog code work through `npx`. They used to
   refuse without showing the dialog.
 - Fixed: `handoff` commands and tools wait for a slow git as long as they are meant to (2 to 3 seconds, not 700 ms), and a
