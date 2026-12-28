@@ -91,7 +91,7 @@ export function handoffText({ rec, drift, reviewed = false, siblings = [], now =
     fields.dead_ends = listLine(rec.notes.dead_ends);
   }
   const names = new Set(["branch", "head", "changed_files", "file_count", "names_withheld", "failing_tests", "failing_count", "verify_verdict", "resume_lines"]);
-  const block = wrapUntrusted("handoff", fields, { maxChars: rec.notes ? 4400 : 1400, perField: 200, facts: [...names].filter((n) => n in fields) });
+  const block = wrapUntrusted("handoff", fields, { maxChars: rec.notes ? 4400 : 1400, perField: 200, lists: ["blockers", "decisions", "dead_ends"], facts: [...names].filter((n) => n in fields) });
   // The header stays first and the plugin's own lines sit between it and the block: nothing recorded is above the header.
   const [hdr, ...inside] = block.split("\n");
   const out = [hdr, ...head, ...inside];

@@ -84,7 +84,7 @@ const looksLikeInstruction = (forms, origin, { screen }) =>
   forms.some((f) => withheldReason(f, { origin }) !== null || (screen && PACK_INSTRUCTION_PATTERNS.some((re) => re.test(f))));
 
 /** → { text, withheld }: the field's lines that stay (one line of text), and how many lines were withheld. */
-function oneField(value, { perField, origin, screen }) {
+function oneField(value, { perField, origin, screen, perItem = false }) {
   const raw = Array.isArray(value) ? value.slice(0, MAX_ITEMS).map((v) => (v == null ? "" : String(v))) : [value == null ? "" : String(value)];
   const keep = [];
   let withheld = 0;
@@ -97,13 +97,13 @@ function oneField(value, { perField, origin, screen }) {
         withheld++; // an instruction-shaped line is not shown, and the count is
         continue;
       }
-      keep.push(line);
+      keep.push(perItem && line.length > perField ? `${line.slice(0, perField - 1).trimEnd()}\u{2026}` : line);
     }
   }
   let text = "";
   if (keep.length) {
     const joined = defangUntrusted(keep.join(" / ")).replace(/</g, "\u{2039}").replace(/>/g, "\u{203a}");
-    text = safeNoteText(joined, { maxChars: perField, origin }).replace(STRIP, " ").replace(/\s+/g, " ").trim();
+    text = safeNoteText(joined, { maxChars: perItem ? (perField + 40) * keep.length : perField, origin }).replace(STRIP, " ").replace(/\s+/g, " ").trim();
   }
   return { text, withheld };
 }
@@ -115,9 +115,9 @@ function oneField(value, { perField, origin, screen }) {
  *   drop from the end); origin, if given, must be the pinned one; facts names the fields the plugin collected itself (a branch, a count,
  *   a file or test name): the instruction patterns are not applied to them (the shared render-safe screen still is), when the value has the
  *   shape of a fact (FACT_SHAPE; numbers and booleans); one that doesn't gets the full screen too. Not allowed for plan and reviewer text. Every other field
- *   is free text and gets both. A line withheld from a field shows as "[N line(s) withheld]" in that field.
+ *   is free text and gets both. lists names the list fields whose cap is per item, not for the joined line. A line withheld from a field shows as "[N line(s) withheld]" in that field.
  */
-export function wrapUntrusted(kind, fields, { maxChars = DEFAULT_MAX, perField = DEFAULT_FIELD, origin, facts = [] } = {}) {
+export function wrapUntrusted(kind, fields, { maxChars = DEFAULT_MAX, perField = DEFAULT_FIELD, origin, facts = [], lists = [] } = {}) {
   if (!Object.hasOwn(UNTRUSTED_ORIGINS, kind)) throw new Error(`wrapUntrusted: unknown kind ${JSON.stringify(String(kind)).slice(0, 40)}`);
   const pinned = UNTRUSTED_ORIGINS[kind];
   if (origin !== undefined && origin !== pinned) throw new Error(`wrapUntrusted: ${kind} text has origin "${pinned}", not ${JSON.stringify(String(origin)).slice(0, 20)}`);
@@ -130,7 +130,7 @@ export function wrapUntrusted(kind, fields, { maxChars = DEFAULT_MAX, perField =
   let cut = 0;
   for (const [name, value] of Object.entries(fields)) {
     if (!FIELD_RE.test(name)) throw new Error(`wrapUntrusted: bad field name ${JSON.stringify(name).slice(0, 40)}`);
-    const one = oneField(value, { perField, origin: pinned, screen: !(factSet.has(name) && isFactValue(value)) }); // a "fact" that doesn't look like one gets the full screen
+    const one = oneField(value, { perField, origin: pinned, perItem: lists.includes(name), screen: !(factSet.has(name) && isFactValue(value)) }); // a "fact" that doesn't look like one gets the full screen
     const mark = one.withheld ? `[${one.withheld} line${one.withheld === 1 ? "" : "s"} withheld]` : "";
     const text = [one.text, mark].filter(Boolean).join(" ");
     if (!text) continue;
@@ -145,6 +145,9 @@ export function wrapUntrusted(kind, fields, { maxChars = DEFAULT_MAX, perField =
   if (cut) lines.push(`[${cut} more field${cut === 1 ? "" : "s"} not shown]`);
   return [kind === "map" ? REPO_UNTRUSTED_HEADER : UNTRUSTED_HEADER, `<untrusted kind="${kind}" origin="${pinned}">`, ...lines, "</untrusted>"].join("\n");
 }
+
+/** How many lines of these free-text values wrapUntrusted would withhold: a writer says so, instead of "saved" alone. */
+export const withheldCount = (kind, values) => values.reduce((n, v) => n + oneField(v, { perField: DEFAULT_FIELD, origin: UNTRUSTED_ORIGINS[kind], screen: true }).withheld, 0);
 
 /**
  * One recorded value for a single line the plugin writes itself (the session-start group: a branch name, a plan title), under the same
