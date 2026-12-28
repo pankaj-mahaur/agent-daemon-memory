@@ -162,18 +162,16 @@ test("code changed through Bash, an MCP tool, a subagent or an unreadable transc
   silent(await claimed({ transcript_path: writeTranscript(world, `rx-${sid}`, [user("x"), assistant([toolUse("Read", { file_path: "x" }, "r1"), { type: "text", text: DONE }])]) }));
 });
 
-test("read-only and plan-only sessions are left alone; a corrupt mode record fails safe; auto and others still fire", async () => {
+test("a read-only session is left alone; a mode record that can't be read is auto; auto and others still fire", async () => {
   editCode();
-  for (const m of ["read-only", "plan-only"]) {
-    sid = `${sid}-${m}`;
-    writeMode(sid, [m], "user", { root: world.root });
-    silent(await claimed());
-  }
+  sid = `${sid}-ro`;
+  writeMode(sid, ["read-only"], "user", { root: world.root });
+  silent(await claimed());
   sid = `${sid}-bad`;
   fs.mkdirSync(path.join(world.root, "state", "work-modes"), { recursive: true });
   const { fileOf } = await import("../src/work-mode-core.mjs");
   fs.writeFileSync(fileOf(sid, world.root), "{ not json");
-  silent(await claimed());
+  assert.ok(blocked(await claimed()));
   sid = `${sid}-nonstop`;
   writeMode(sid, ["nonstop"], "user", { root: world.root });
   assert.ok(blocked(await claimed()));
@@ -482,7 +480,7 @@ test("the deadline is one budget: a fast fingerprint and a slow diff still end t
 
 // The dispatcher starts the fingerprint early, but only through verify-stop's own gates (shouldFingerprint): a Stop that would not
 // fingerprint must run no git at all, so `add -A` writes no loose object for a new file.
-test("no early fingerprint (no git, no loose objects) when stopcheck is off, the mode is read-only or plan-only, or the folder is big", async () => {
+test("no early fingerprint (no git, no loose objects) when stopcheck is off, the mode is read-only, or the folder is big", async () => {
   const { createHash } = await import("node:crypto");
   const looseFor = (text) => {
     const sha = spawnSync("git", ["hash-object", "--stdin"], { cwd: P, input: text, encoding: "utf8", windowsHide: true }).stdout.trim();
@@ -493,7 +491,6 @@ test("no early fingerprint (no git, no loose objects) when stopcheck is off, the
       process.env.AD_VERIFY_STOPCHECK = "off";
     },
     "read-only": () => writeMode(sid, ["read-only"], "user", { root: world.root }),
-    "plan-only": () => writeMode(sid, ["plan-only"], "user", { root: world.root }),
     big: () => {
       const f = path.join(verifyDir(P), "stopcheck", `${createHash("sha256").update(`${sid}\0${path.resolve(P)}`).digest("hex").slice(0, 24)}.json`);
       writePrivate(f, JSON.stringify({ format: STATE_FORMAT, big: true, bigAt: Date.now(), at: Date.now() }) + "\n");

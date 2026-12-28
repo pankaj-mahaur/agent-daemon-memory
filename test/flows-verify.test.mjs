@@ -351,27 +351,15 @@ test("fallback: without the memory server flows says verification was not run an
 
 /* ---------------------------------------------------------------- work modes */
 
-test("read-only and plan-only runs skip verify_run: the engine answers not-run, nothing runs or is written, and it is never a pass", async () => {
-  for (const mode of [["read-only"], ["plan-only"], ["read-only", "nonstop"], ["plan-only", "guided"]]) {
+test("no work mode stops the engine: a read-only session's run is verified like any other", async () => {
+  for (const mode of [["read-only"], ["nonstop"], []]) {
     const r = runRepo(TAP);
-    const session = `flows-${mode.join("_")}`;
+    const session = `flows-${mode.join("_") || "auto"}`;
     writeMode(session, mode, "user", { root: adRoot({ env: r.env }) });
     const env = { ...r.env, AD_SESSION_ID: session };
-    const { calls, result, tester } = await verified("build-run", r, { tester: { env }, gate: { env } });
-    const label = mode.join("+");
-    assert.match(tester.seen[0].ran, /^verdict: not-run /m, label);
-    assert.match(tester.seen[0].ran, /Ran nothing: work mode/, label);
-    assert.equal(result.verification.verdict, "not-run", label);
-    assert.equal(result.verification.passed, false, label);
-    assert.ok(!fs.existsSync(lastRunPath(r.wt, { env: r.env })), `${label}: nothing ran, nothing written`);
-    for (const p of reviewInputs(calls)) assert.match(p, /- verify_run: NOT RUN \(the work mode runs nothing\)\. This is not a pass/, label);
+    const { result } = await verified("build-run", r, { tester: { env }, gate: { env } });
+    assert.equal(result.verification.verdict, "pass", session);
   }
-  // the control: a session with no restricting mode runs
-  const r = runRepo(TAP);
-  writeMode("flows-open", [], "user", { root: adRoot({ env: r.env }) });
-  const env = { ...r.env, AD_SESSION_ID: "flows-open" };
-  const { result } = await verified("build-run", r, { tester: { env }, gate: { env } });
-  assert.equal(result.verification.verdict, "pass");
 });
 
 test("the workflow ask never names a path outside the run, a budget but agent, or a shell route to the memory package", () => {

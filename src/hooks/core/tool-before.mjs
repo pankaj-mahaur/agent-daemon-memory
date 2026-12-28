@@ -122,20 +122,6 @@ async function adRulesCheck(ctx) {
     // Self-protection first, loaded only when the text needs it (D12 fast path).
     selfProtect = tb.selfProtectTriggered(input) ? (await import("../self-protect.mjs")).selfProtect(input, { host, onOff: () => (call.spOff = true) }) : null;
     call.out = tb.toolBefore(input, { host, onWarning: (w) => (call.warning = w), onCheckFail: (w) => (call.checkFail = w), selfProtect });
-    // Work mode read-only (hooks/work-mode.mjs): an ask before a write, only when nothing
-    // else decided. It never relaxes a rule's or self-protection's decision.
-    if (!call.out) {
-      try {
-        const WM = await import("../work-mode.mjs");
-        const why = WM.readOnlyReason(input, tb.callText(input), { host });
-        if (why) {
-          const { toolDecision } = await import("../host-capabilities.mjs");
-          call.out = toolDecision("ask", { host, permissionMode: input?.permission_mode, reason: why, notice: null });
-        }
-      } catch (err) {
-        await log(`couldn't read the work mode: ${err?.message ?? err}`);
-      }
-    }
     // A `tmux new -s <name>` that runs without an ask: recorded before it runs, so keys sent
     // to that session later aren't asked about (D12b). Not recorded → they ask.
     if (!call.out && /\btmux\b/.test(tb.callText(input))) {
@@ -150,27 +136,6 @@ async function adRulesCheck(ctx) {
     call.out = await failed("couldn't check this call against your rules", input);
     // Self-protection ran and decided before the rules failed: its decision stands.
     if (selfProtect) call.out = tb.selfProtectDecision(selfProtect, input, host);
-  }
-}
-
-/**
- * Work mode read-only, the plugin entry's copy (packs-2 P0.1b): the same ask, words and write test as ad's rules check (adRulesCheck),
- * only when nothing decided before it (self-protection wins), and not when ad's own `rules-check` entry runs it. Fails open.
- */
-export async function workModeAsk(ctx) {
-  const { log, pluginSkips } = ctx;
-  const call = ctx.call;
-  const { input, host } = call;
-  if (call.out) return;
-  try {
-    const WM = await import("../work-mode.mjs");
-    const why = WM.readOnlyReason(input, (await import("../tool-before.mjs")).callText(input), { host });
-    if (why && !(await pluginSkips("rules-check", host))) {
-      const { toolDecision } = await import("../host-capabilities.mjs");
-      call.out = toolDecision("ask", { host, permissionMode: input?.permission_mode, reason: why, notice: null });
-    }
-  } catch (err) {
-    await log(`couldn't read the work mode: ${err?.message ?? err}`);
   }
 }
 

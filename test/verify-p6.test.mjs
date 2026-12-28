@@ -51,26 +51,21 @@ test("trust: without a mutation tool, mutation reports not set up, never a pass,
   assert.ok(!fs.existsSync(path.join(dir, "node_modules")), "nothing installed");
 });
 
-test("modes matrix: read-only and plan-only run nothing, auto keeps the agent budget, nonstop runs the full plan", async () => {
+test("modes matrix: every mode runs; all keep the agent budget but nonstop, which runs the full plan", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
   trustRepo(dir, env);
   touch(dir, "src/math.mjs");
-  for (const [mode, runs, budget] of [["read-only", false, "agent"], ["plan-only", false, "agent"], ["auto", true, "agent"], ["nonstop", true, "full"]]) {
+  for (const [mode, budget] of [["read-only", "agent"], ["part-by-part", "agent"], ["auto", "agent"], ["nonstop", "full"]]) {
     // nonstop comes from the user's session mode record, never from the passed --mode or the environment.
     if (mode === "nonstop") writeMode("ns", ["nonstop"], "user", { root: env.AD_ROOT });
     const args = mode === "nonstop" ? ["--session", "ns"] : ["--mode", mode];
     const menv = env;
     const r = await run(["run", "--cwd", dir, ...args, "--json"], menv);
     const j = JSON.parse(r.out);
-    if (runs) {
-      assert.equal(j.mode, mode === "auto" ? "auto" : mode);
-      assert.equal(j.plan.budget, budget, `${mode}: budget`);
-      assert.ok(j.results.length > 0, `${mode}: ran checks`);
-    } else {
-      assert.equal(j.mode.runs, false, `${mode}: runs nothing`);
-      assert.equal(j.results, undefined);
-    }
+    assert.equal(j.mode, mode);
+    assert.equal(j.plan.budget, budget, `${mode}: budget`);
+    assert.ok(j.results.length > 0, `${mode}: ran checks`);
     const t = await run(["run", "--cwd", dir, ...args], menv);
     assert.match(t.out, new RegExp(`Work mode: ${mode}`), `${mode}: the summary names the mode`);
     if (!runs) assert.match(t.out, /Ran nothing: work mode .* not a pass/);
@@ -157,7 +152,7 @@ test("modes: unknown or misspelled names are refused with exit 2", async () => {
   }
 });
 
-test("modes: a corrupt session mode record fails safe (runs nothing, says so)", async () => {
+test("modes: a session mode record that can't be read is auto: the run goes on", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
   trustRepo(dir, env);
@@ -167,9 +162,8 @@ test("modes: a corrupt session mode record fails safe (runs nothing, says so)", 
   for (const body of ["{not json", JSON.stringify({ modes: ["readonly"] })]) {
     for (const f of fs.readdirSync(modeDir)) fs.writeFileSync(path.join(modeDir, f), body);
     const r = await run(["run", "--cwd", dir, "--session", "bad", "--json"], env);
-    assert.equal(JSON.parse(r.out).mode.runs, false, r.out);
-    const t = await run(["run", "--cwd", dir, "--session", "bad"], env);
-    assert.match(t.out, /mode record unreadable/);
+    assert.equal(JSON.parse(r.out).mode, "auto", r.out);
+    assert.ok(JSON.parse(r.out).results.length > 0);
   }
 });
 

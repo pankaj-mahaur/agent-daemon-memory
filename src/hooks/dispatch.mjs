@@ -172,7 +172,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       const [{ shouldFingerprint, DEADLINE_MS }, fp, { stopDeadline }] = await Promise.all([import("../verify/stop.mjs"), import("../verify/fingerprint.mjs"), import("./stop-steps.mjs")]);
       const t0 = Date.now();
       const deadline = Math.min(stopDeadline({ fromProcessStart: processStart }), t0 + DEADLINE_MS);
-      // verify-stop's own gates (stopcheck off, read-only or plan-only, a folder too big, a reads-only session, no time). The cheap
+      // verify-stop's own gates (stopcheck off, read-only, a folder too big, a reads-only session, no time). The cheap
       // input ones decide before any git; the file reads (settings, mode, state, transcript) run while `read-tree HEAD` does, and
       // `add -A` (the call that writes objects) waits for their yes. A Stop that would not fingerprint writes nothing to the repository.
       if (input?.stop_hook_active === true || input?.agent_id || input?.agent_type || !input?.session_id) return;

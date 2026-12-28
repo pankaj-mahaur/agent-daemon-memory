@@ -151,7 +151,7 @@ test("modes: off writes nothing at all; offer only says so; AD_WRAPUP=off; read-
   assert.match(o.systemMessage, /Type \/agent-daemon-memory:wrap-up to save what it learned \(about 4-8k tokens\)/);
 
   assert.ok((await setMode("auto", { token: await realToken() })).ok);
-  for (const [mode, expectBlock] of [["read-only", false], ["guided", false], ["step-through", false], ["nonstop", false], ["part-by-part", true], ["plan-only", true]]) {
+  for (const [mode, expectBlock] of [["read-only", false], ["nonstop", false], ["part-by-part", true]]) {
     sid = `sess-wm-${mode}`;
     const key = (await import("node:crypto")).createHash("sha256").update(sid).digest("hex").slice(0, 32);
     fs.mkdirSync(path.join(world.root, "state", "work-modes"), { recursive: true });

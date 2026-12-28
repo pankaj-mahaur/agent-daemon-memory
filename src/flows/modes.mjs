@@ -15,26 +15,26 @@
 import { HARD_RULE, MODE_NAMES, SOURCES, STRICTNESS, TIGHTENING, combinedMeaning, isTightening, label, strictest } from "../work-mode-core.mjs";
 
 /**
- * Per preset: `first` is the mode until `gate` (the preset's approval or confirm step), `then`
- * the mode after it. `rule` is the sentence the preset carries. Planned presets
- * (session, status-snapshot) are listed so the table stays one place; they have no text yet.
+ * Per preset: `modes`, the default it runs in from start to end, and `rule`, the sentence the preset carries. No default makes a
+ * run wait for the user: a typed preset runs to its end. Planned presets (session, status-snapshot) are listed so the table stays
+ * one place; they have no text yet.
  */
 export const PRESET_MODES = Object.freeze({
-  build: { first: [], then: [], gate: "the plan approval", rule: "With plan-only, run the plan step only and make no workspace." },
-  iterate: { first: ["loop"], then: ["loop"], gate: null, rule: "The exit bar is the stop condition. A loop is never a permission to commit." },
-  critique: { first: ["read-only"], then: ["read-only"], gate: null, rule: "It reports only. --fix leaves read-only only through its own question, and a read-only the user set stays until the user ends it." },
-  parallel: { first: ["plan-only"], then: ["parallel"], gate: "the plan approval", rule: "The parts only edit; plan-only holds until the plan is approved." },
-  fix: { first: [], then: [], gate: null, rule: "With guided, hand each step to the user instead of running it." },
-  project: { first: ["plan-only"], then: ["part-by-part"], gate: "the plan approval", rule: "commit-each applies only as the user's own yes; this package makes no git write." },
-  "ship-it": { first: ["read-only"], then: ["ship"], gate: "the confirm step", rule: "Read-only until the confirm step; each push or deploy still needs its own yes." },
-  "server-change": { first: ["read-only"], then: [], gate: "your go", rule: "Read-only until the user says go." },
-  tidy: { first: ["read-only"], then: [], gate: "the approved list", rule: "Read-only until the user approves a list." },
-  "audit-sweep": { first: ["part-by-part"], then: ["part-by-part"], gate: null, rule: "One concern per part; commit-each only as the user's own yes." },
-  "figma-page": { first: ["part-by-part"], then: ["part-by-part"], gate: null, rule: "One section per part." },
-  refactor: { first: [], then: [], gate: null, rule: "" },
-  "ui-build": { first: [], then: [], gate: null, rule: "" },
-  session: { first: ["read-only"], then: ["read-only"], gate: null, rule: "Planned preset.", planned: true },
-  "status-snapshot": { first: ["read-only"], then: ["read-only"], gate: null, rule: "Planned preset.", planned: true },
+  build: { modes: [], rule: "" },
+  iterate: { modes: ["loop"], rule: "The exit bar is the stop condition. A loop is never a permission to commit." },
+  critique: { modes: ["read-only"], rule: "It reports only; --fix is the user's own word to fix what it confirmed." },
+  parallel: { modes: ["parallel"], rule: "The parts only edit; the run makes no commit." },
+  fix: { modes: [], rule: "" },
+  project: { modes: ["part-by-part"], rule: "commit-each applies only when the user asked for commits; this package makes no git write." },
+  "ship-it": { modes: ["ship"], rule: "The user's request is the permission and its limit: push only if they said push, deploy only if they said deploy or live, and name each one before it runs." },
+  "server-change": { modes: [], rule: "Read the live state first, then change one thing at a time and check it." },
+  tidy: { modes: [], rule: "List what it will tidy, then do it; a deletion follows the user's own rules." },
+  "audit-sweep": { modes: ["part-by-part"], rule: "One concern per part; commit-each only when the user asked for commits." },
+  "figma-page": { modes: ["part-by-part"], rule: "One section per part." },
+  refactor: { modes: [], rule: "" },
+  "ui-build": { modes: [], rule: "" },
+  session: { modes: ["read-only"], rule: "Planned preset.", planned: true },
+  "status-snapshot": { modes: ["read-only"], rule: "Planned preset.", planned: true },
 });
 
 /** The presets the work-mode text is rendered into (every preset that ships). */
@@ -58,13 +58,12 @@ const ORIGIN = Object.freeze({ default: "the preset default", session: "your ses
 const joined = (modes) => (modes.length ? modes.join("+") : "auto");
 
 /**
- * A one-word override must be a mode that only holds the run back (the gates and the paces
- * except nonstop). commit-each and ship say "the user asked to commit or push", and nonstop
- * says "never wait": a word an agent could put in the arguments must never claim those.
+ * A one-word override must be a mode that only narrows the run (read-only, part-by-part).
+ * commit-each and ship say "the user asked to commit or push", and nonstop says "never wait": a word an agent could put in the arguments must never claim those.
  */
 export const isOverrideWord = (w) => typeof w === "string" && isTightening(w);
 
-/** Why a word is no override: "unknown" (no such mode) or "not-tightening" (commit-each, ship, nonstop, auto). */
+/** Why a word is no override: "unknown" (no such mode) or "not-tightening" (commit-each, ship, nonstop, loop, parallel, auto). */
 export const overrideRefusal = (w) => (typeof w === "string" && w !== "" && !isOverrideWord(w) ? (MODE_NAMES.includes(w) ? "not-tightening" : "unknown") : null);
 
 /**
@@ -83,11 +82,10 @@ export function parseOverride(args) {
  * Which origin a mode in the result is credited to: the user's own words (override, then
  * session, then a tool call) before the preset's default.
  */
-function originOf(mode, { session, tool, override, defaults }) {
+function originOf(mode, { session, tool, override }) {
   if (override.includes(mode)) return "override";
   if (session.includes(mode)) return "session";
   if (tool.includes(mode)) return "tool";
-  if (defaults.includes(mode)) return "default";
   return "default";
 }
 
@@ -100,8 +98,7 @@ function originOf(mode, { session, tool, override, defaults }) {
  *   facts block and no tool): the session's mode is unknown and the preset runs on its default.
  *   Only source "user" is acted on in full. A mode set through the tool (source "tool") counts
  *   when it only tightens and is otherwise a suggestion; a detected one is always a suggestion.
- * @returns {{ preset, phases: {name: "first"|"then", modes: string[], label: string, dropped: {mode, why}[]}[], gate: string|null,
- *   origin: Record<string,string>, dropped: {mode, why}[], suggestion: string[]|null, read: boolean,
+ * @returns {{ preset, modes: string[], label: string, origin: Record<string,string>, dropped: {mode, why}[], suggestion: string[]|null, read: boolean,
  *   overrideIgnored: "unknown"|"not-tightening"|null, line: string, suggestionLine: string|null }}
  */
 export function resolveRunMode({ preset, session = { modes: [], source: "none" }, override = null, readable = true } = {}) {
@@ -117,16 +114,9 @@ export function resolveRunMode({ preset, session = { modes: [], source: "none" }
   const toSuggest = source === "detected" ? sessionModes : source === "tool" ? sessionModes.filter((m) => !isTightening(m)) : [];
   const suggestion = toSuggest.length ? toSuggest : null;
   const ov = isOverrideWord(override) ? [override] : [];
-  const phases = [];
-  const origin = {};
-  const dropped = [];
-  for (const [name, defaults] of [["first", def.first], ["then", def.then]]) {
-    const r = strictest([...defaults, ...acted, ...tool, ...ov]);
-    phases.push({ name, modes: r.modes, label: label(r.modes), dropped: r.dropped });
-    for (const m of r.modes) origin[m] = origin[m] && origin[m] !== "default" ? origin[m] : originOf(m, { session: acted, tool, override: ov, defaults });
-    for (const d of r.dropped) if (!dropped.some((x) => x.mode === d.mode)) dropped.push(d);
-  }
-  const res = { preset, phases, gate: def.gate, origin, dropped, suggestion, read, overrideIgnored: overrideRefusal(override), line: "", suggestionLine: null };
+  const { modes, dropped } = strictest([...def.modes, ...acted, ...tool, ...ov]);
+  const origin = Object.fromEntries(modes.map((m) => [m, originOf(m, { session: acted, tool, override: ov })]));
+  const res = { preset, modes, label: label(modes), origin, dropped, suggestion, read, overrideIgnored: overrideRefusal(override), line: "", suggestionLine: null };
   res.line = modeLine(res);
   res.suggestionLine = suggestion ? `Suggestion: ${source === "tool" ? "a tool call set" : "your words sounded like"} ${label(suggestion)}; it is not applied. Set it with the memory plugin's mode command to apply it.` : null;
   return res;
@@ -134,31 +124,16 @@ export function resolveRunMode({ preset, session = { modes: [], source: "none" }
 
 /** The first line of a preset's run: the active mode and where it came from. Enumerated words only. */
 export function modeLine(r) {
-  const [a, b] = r.phases;
-  const same = a.label === b.label;
-  const body = same || !r.gate ? (same ? a.label : `${a.label}, then ${b.label}`) : `${a.label} until ${r.gate}, then ${b.label}`;
-  const active = [...new Set([...a.modes, ...b.modes])];
-  let from;
-  if (!active.length) from = "no preset default and no mode set by you";
-  else {
-    const origins = [...new Set(active.map((m) => r.origin[m]))];
-    from = origins.length === 1 ? `from ${ORIGIN[origins[0]]}` : active.map((m) => `${m} from ${ORIGIN[r.origin[m]]}`).join(", ");
-  }
+  const origins = [...new Set(r.modes.map((m) => r.origin[m]))];
+  const from = !r.modes.length
+    ? "no preset default and no mode set by you"
+    : origins.length === 1 ? `from ${ORIGIN[origins[0]]}` : r.modes.map((m) => `${m} from ${ORIGIN[r.origin[m]]}`).join(", ");
   const notes = [];
-  // What was dropped, per phase: the same list in both is said once, a different one is said for each.
-  const [da, db] = r.phases.map((p) => (p.dropped ?? []).map((d) => d.mode));
-  const say = (list) => `${list.join(" and ")} dropped`;
-  if (da.length || db.length) {
-    if (da.join() === db.join()) notes.push(`${say(da)}, the stricter mode wins`);
-    else {
-      const [x, y] = r.gate ? [`before ${r.gate}`, `after ${r.gate}`] : ["in the first part", "in the second part"];
-      notes.push(`${[da.length ? `${say(da)} ${x}` : null, db.length ? `${say(db)} ${y}` : null].filter(Boolean).join(", ")}, the stricter mode wins`);
-    }
-  }
+  if (r.dropped.length) notes.push(`${r.dropped.map((d) => d.mode).join(" and ")} dropped, the stricter mode wins`);
   if (!r.read) notes.push("the session's mode was not read");
   if (r.overrideIgnored === "unknown") notes.push("an unknown override word was ignored");
   if (r.overrideIgnored === "not-tightening") notes.push("the override word was not applied, an override only tightens and is never commit-each, ship or nonstop");
-  return `Mode: ${body} (${[from, ...notes].join("; ")})`;
+  return `Mode: ${r.label} (${[from, ...notes].join("; ")})`;
 }
 
 /** What the facts block carries: short rows, enumerated tokens only (context.mjs checks them). */
@@ -174,25 +149,23 @@ export function contextRows({ preset, session, override = null }) {
 /** The pattern every work-mode row must match (a subset of what LINE_PATTERNS accepts). */
 export const MODE_ROW_PATTERNS = Object.freeze([
   new RegExp(`^work-mode: session=(?:auto|[a-z-]+(?:\\+[a-z-]+){0,4}) source=(?:user|tool|detected|none) read=(?:yes|no) scope=(?:session|folder)$`),
-  /^work-mode-line: Mode: [a-z+ ,-]{1,120}(?: until [a-z ]{1,30}, then [a-z+ ,-]{1,60})? \([a-z+ ,;'-]{1,400}\)$/,
+  /^work-mode-line: Mode: [a-z+ -]{1,120} \([a-z+ ,;'-]{1,400}\)$/,
   /^work-mode-suggest: [a-z-]+(?:\+[a-z-]+){0,4}$/,
-  /^work-mode-override: (?:refused|plan-only|read-only|guided|part-by-part|step-through|loop|parallel)$/,
+  /^work-mode-override: (?:refused|read-only|part-by-part)$/,
 ]);
 
 /** The variables the work-mode partial (flows/parts/mode.md) and the pack presets read. */
 export function modeVars(preset, { overrideCommand = "" } = {}) {
   const def = PRESET_MODES[preset];
   if (!def) throw new Error(`no work-mode default for preset ${preset}`);
-  const [a, b] = [joined(def.first).replace(/\+/g, " + "), joined(def.then).replace(/\+/g, " + ")];
-  const dflt = a === b ? a : def.gate ? `${a} until ${def.gate}, then ${b}` : `${a}, then ${b}`;
   return {
-    "mode-default": dflt,
-    "mode-rule": def.rule,
+    "mode-default": label(def.modes),
+    "mode-rule": def.rule ? ` ${def.rule}` : "", // with its own leading space: a preset with no rule ends at the full stop
     "mode-order": strictnessText(),
     "mode-hard-rule": HARD_RULE,
     "mode-override-words": TIGHTENING.join(", "),
     "override-command": overrideCommand,
-    "mode-combined": `${combinedMeaning(["plan-only", "loop"])}; ${combinedMeaning(["part-by-part", "commit-each"])}`,
+    "mode-combined": combinedMeaning(["part-by-part", "commit-each"]),
   };
 }
 
@@ -205,9 +178,9 @@ export function packModeBlock(preset) {
   const lines = [
     "## Work mode (read first)",
     "",
-    `This recipe's default work mode: ${v["mode-default"]}.${v["mode-rule"] ? ` ${v["mode-rule"]}` : ""}`,
+    `This recipe's default work mode: ${v["mode-default"]}.${v["mode-rule"]}`,
     "",
-    `Call the \`memory_mode\` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was "set by the agent" counts only if it holds you back more (${TIGHTENING.join(", ")}); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.`,
+    `Call the \`memory_mode\` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, name it in one line, do not act on it and go on. A mode it says was "set by the agent" counts only if it holds you back more (${TIGHTENING.join(", ")}); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.`,
     "",
     `The stricter mode wins (strictest first: ${v["mode-order"]}). The default never loosens a mode the user set, and a mode the user set never loosens the default.`,
     "",

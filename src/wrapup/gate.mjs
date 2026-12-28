@@ -50,7 +50,6 @@ export function decide({ trigger, mode, state = null, facts = {}, session = {}, 
   // trigger "stop": an end phrase was typed and this Stop may block once.
   const modes = new Set(workModes);
   if (modes.has("nonstop") || modes.has("loop")) return skip("unattended-mode");
-  if (modes.has("guided") || modes.has("step-through")) return offer("stepping");
   if (modes.has("read-only")) return offer("read-only");
   if (mode === "offer") return offer("mode-offer");
   if ((queue.autoToday ?? 0) >= 5) return skip("daily-cap");
