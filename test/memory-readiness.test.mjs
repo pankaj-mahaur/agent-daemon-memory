@@ -79,17 +79,17 @@ test("one block per host set up; hooks, enforcement and injection only where the
   assert.match(text, new RegExp(`✗ hooks: [^\\n]+ → ${t.ctx.command("setup --host codex").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n`));
   // Every ✗ line has a fix.
   for (const l of renderReadiness(all).filter((x) => x.includes("✗"))) assert.match(l, / → \S/);
-  // Capture: no host is on the provisional allow-list yet.
-  assert.match(line(all, "cursor", "capture").text, /^review-first/);
+  // Capture: in use at once, with an undo; nothing to review first.
+  assert.match(line(all, "cursor", "capture").text, /^a correction you type is used in this project from then on, and you can undo it$/);
 });
 
-test("doctor: the project row and the all-projects row name their scope, so 'nothing in use' never sits beside 'N in use'", async () => {
+test("doctor: the project row and the all-projects row name their scope, so this project's notes are never taken for all projects'", async () => {
   const t = await home();
   const db = await open({ dbPath: path.join(t.env.AD_ROOT, "episodic.db"), prefer: "node:sqlite" });
   const A = newProjectId();
   const B = newProjectId();
   const mk = (slug, id, text) => writeLearning(db, { projectSlug: slug, projectId: id, category: "correction", text, origin: "user" });
-  // This project: two learnings waiting, none in use. Another project: three in use, one waiting.
+  // This project: two learnings nobody reviewed. Another project: three accepted, one not reviewed.
   mk("proj-a", A, "alpha note one");
   mk("proj-a", A, "alpha note two");
   acceptLearnings(db, [mk("proj-b", B, "beta one"), mk("proj-b", B, "beta two"), mk("proj-b", B, "beta three")]);
@@ -100,9 +100,16 @@ test("doctor: the project row and the all-projects row name their scope, so 'not
   const recall = rows.find((r) => r.code === "recall.tokens").note;
   const all = await readiness(t.ctx, { cwd: t.h, claudeVersion: null, have: () => false });
   const learnings = line(all, "cursor", "learnings").text;
-  // The old output read "nothing in use yet: 2 ... wait" next to "3 learnings in use, 3 waiting".
-  assert.match(recall, /nothing in use yet in this project: 2 learnings here wait for your OK/);
-  assert.equal(learnings, "3 learnings in use, 3 waiting for review (all projects)");
+  // Unreviewed notes are in use here, and only this project's enter its context.
+  assert.match(recall, /enter your agent's context at each session start here, .*; learnings #1, #2 ·/);
+  assert.equal(learnings, "3 learnings accepted, 3 not reviewed (in use in their project) (all projects)");
+  // Under review-first nothing here is in use until it is accepted, and both rows say so.
+  const db2 = await open({ dbPath: path.join(t.env.AD_ROOT, "episodic.db"), prefer: "node:sqlite" });
+  setReviewStrict(db2);
+  db2.close();
+  const strict = (await recallChecks({ cwd: t.h, home: t.h, env: t.env, dbPath: path.join(t.env.AD_ROOT, "episodic.db"), keys: ["proj-a", A] })).find((r) => r.code === "recall.tokens").note;
+  assert.match(strict, /nothing in use yet in this project: you chose review-first, and 2 learnings are not reviewed/);
+  assert.equal(line(await readiness(t.ctx, { cwd: t.h, claudeVersion: null, have: () => false }), "cursor", "learnings").text, "3 learnings accepted, 3 not reviewed (not in use) (all projects)");
 });
 
 test("counts: learnings in use and waiting, rules; the starter policy appears only when the version has it", async () => {
@@ -116,8 +123,8 @@ test("counts: learnings in use and waiting, rules; the starter policy appears on
   addRule(db, testReviewToken(), { learningId: a, projectId: PID, kind: "command", pattern: { type: "command", program: "git", subcommands: ["push"], flags: ["--force"] }, reason: "never force push", decision: "deny" });
   db.close();
   const all = await readiness(t.ctx, { cwd: t.h, claudeVersion: null, have: (id) => id === "rules" });
-  assert.equal(line(all, "cursor", "learnings").text, "1 learning in use, 1 waiting for review (all projects)");
-  assert.equal(line(all, "cursor", "learnings").fix, t.ctx.command("review"));
+  assert.equal(line(all, "cursor", "learnings").text, "1 learning accepted, 1 not reviewed (in use in their project) (all projects)");
+  assert.equal(line(all, "cursor", "learnings").fix, undefined, "nothing to do: no nag to review");
   assert.equal(line(all, "cursor", "rules").text, "1 rule");
   // A version without the starter policy: no policy line, no "from the starter policy" split.
   const noPolicy = { cwd: t.h, claudeVersion: null, have: (id) => id === "rules" };
@@ -198,13 +205,13 @@ test("Claude Code through the plugin: installed, hooks wired, advisory enforceme
   assert.match(line(off, "claude-code", "installed").fix, /\/plugin menu/);
 });
 
-test("strict review mode shows as review-first, strict", async () => {
+test("strict review mode shows as review-first, with the review command as its next step", async () => {
   const t = await home();
   const db = await open({ dbPath: path.join(t.env.AD_ROOT, "episodic.db"), prefer: "node:sqlite" });
   setReviewStrict(db);
   db.close();
   const all = await readiness(t.ctx, { cwd: t.h, claudeVersion: null });
-  assert.match(line(all, "codex", "capture").text, /^review-first, strict/);
+  assert.match(line(all, "codex", "capture").text, /^review-first: you chose that a learning is used only after you accept it$/);
 });
 
 test("golden: Linux, macOS and Windows paths come out redacted; no raw home appears", async () => {

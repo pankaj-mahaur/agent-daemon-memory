@@ -7,7 +7,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, realToken, submitVia } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, queuedNote, realToken, submitVia } from "../testkit/wrapup-fixtures.mjs";
 import { applyProposal, undoProposal } from "../src/wrapup/apply.mjs";
 import { memoryTarget } from "../src/wrapup/places.mjs";
 import { viewText } from "../src/wrapup/review.mjs";
@@ -64,9 +64,15 @@ test("a memory-file proposal does not write through a repo's MEMORY.md link", as
 
 test("a learning does not append through a repo's MEMORY.md link, and its undo takes the file it made away", async () => {
   linkMemoryFile();
-  const { records } = await submitVia(world, [{ kind: "learning", title: "gotcha", evidence: ev, text: "The build needs NODE_OPTIONS set before running the test suite.", type: "gotcha" }]);
+  // A new session's learning is a note in the store at once: no proposal, and no memory file is written.
+  const { records } = await submitVia(world, [{ kind: "learning", title: "gotcha", evidence: ev, text: "The linter must run before every commit in this repo.", type: "gotcha" }]);
+  assert.deepEqual(records, []);
+  assert.equal(read(GLOBAL), GLOBAL_TEXT, "the note went nowhere near the link");
+  assert.equal(fs.existsSync(projectMemoryCandidates(P)[0]), false);
+  // A learning an older version queued is still applied through the checked writer.
+  const rec = await queuedNote(world, { title: "gotcha", evidence: ev, text: "The build needs NODE_OPTIONS set before running the test suite.", type: "gotcha" });
   const token = await realToken();
-  const r = await applyProposal(P, records[0].id, { token });
+  const r = await applyProposal(P, rec.id, { token });
   assert.equal(r.ok, true, r.why);
   assert.equal(read(GLOBAL), GLOBAL_TEXT, "the user's global file is untouched");
   const mine = projectMemoryCandidates(P)[0];
@@ -74,7 +80,7 @@ test("a learning does not append through a repo's MEMORY.md link, and its undo t
   assert.match(r.text, /memory file/i);
   const op = r.ops.find((o) => o.type === "learning");
   assert.equal(op.created, true, "the apply records that it made the file");
-  const u = await undoProposal(P, records[0].id, { token });
+  const u = await undoProposal(P, rec.id, { token });
   assert.equal(u.ok, true, u.why);
   assert.equal(fs.existsSync(mine), false, "the file the apply made, still holding only what it added, is gone again");
   assert.equal(read(GLOBAL), GLOBAL_TEXT);
@@ -84,11 +90,11 @@ test("undo of a learning takes its line out of a memory file that was there befo
   const mine = projectMemoryCandidates(P)[0];
   fs.mkdirSync(path.dirname(mine), { recursive: true });
   fs.writeFileSync(mine, "# Active context\n\nhand-written line\n");
-  const { records } = await submitVia(world, [{ kind: "learning", title: "gotcha", evidence: ev, text: FACT2, type: "gotcha" }]);
+  const rec = await queuedNote(world, { title: "gotcha", evidence: ev, text: FACT2, type: "gotcha" });
   const token = await realToken();
-  assert.equal((await applyProposal(P, records[0].id, { token })).ok, true);
+  assert.equal((await applyProposal(P, rec.id, { token })).ok, true);
   assert.match(read(mine), /docker daemon/);
-  assert.equal((await undoProposal(P, records[0].id, { token })).ok, true);
+  assert.equal((await undoProposal(P, rec.id, { token })).ok, true);
   assert.doesNotMatch(read(mine), /docker daemon/);
   assert.match(read(mine), /hand-written line/);
 });

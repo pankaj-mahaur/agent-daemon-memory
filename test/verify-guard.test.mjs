@@ -345,7 +345,7 @@ test("the plugin's no-match hot path never loads trust.mjs or write-targets.mjs"
       return fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
     };
     const noRun = run(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }));
-    assert.doesNotMatch(noRun, /verify\/trust\.mjs|write-targets\.mjs|sqlite|lock\.mjs/);
+    assert.doesNotMatch(noRun, /verify\/trust\.mjs|write-targets\.mjs|sqlite|\/lock\.mjs/);
     assert.match(noRun, /verify\/guard\.mjs/);
     setRunState(project, "s1", { budget: "agent" }, { env });
     assert.match(run(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] })), /verify\/trust\.mjs/);

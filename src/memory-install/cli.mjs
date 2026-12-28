@@ -31,8 +31,8 @@ Usage: ${name} <command>
   assign <table>:<id> --project <folder>  ·  assign --list   place a note two folders shared (in your own terminal)
   consolidate [--all-projects] [--dry-run] [--apply-merges] [--apply-stale]   near-duplicates, stale notes, contradictions
   config review [strict|auto]   review-first for every learning, or not
-  safety [on|off|status]   a note to the agent on four kinds of catastrophic commands (off by default; in your own terminal)
-  protect [on|off|status]   the block on deleting or emptying ~/.claude and the memory folder (off: in your own terminal)
+  safety [on|status]   a note to the agent on four kinds of catastrophic commands (off by default; in your own terminal)
+  protect [on|status]   the block on deleting or emptying ~/.claude and the memory folder (turn it off: protect off, in your own terminal)
   rules list [--json]   your rules: a note to the agent, or a stop, on commands and file writes (changes: rules --help in your own terminal)
   view [--all-projects]   write a read-only HTML page of your learnings, rules and weekly numbers
   report [--days 30] [--weeks 4] [--all-projects] [--json] [--share] [--share-link] [--purge]   is memory working here

@@ -426,7 +426,7 @@ test("doctor, dry runs, backups, install and the gate's command after P3b's revi
   // The gate's refusal names the command to type here (ad's own from a clone).
   const lines = [];
   await main(["uninstall"], { env: { AD_TOOL_SHELL: "1" }, log: (l) => lines.push(l) });
-  assert.match(lines.join("\n"), /Run it yourself in a terminal: (ad memory uninstall|npx -y agent-daemon-memory@\S+ uninstall)/);
+  assert.match(lines.join("\n"), /\(they run (ad memory uninstall|npx -y agent-daemon-memory@\S+ uninstall) in their terminal\)\. Nothing changed; carry on without it\.$/);
 });
 
 test("L7: memory uninstall keeps the launcher while ad's engine hooks.json runs tool.before through it", async () => {
