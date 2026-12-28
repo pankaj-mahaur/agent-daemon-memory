@@ -338,7 +338,8 @@ test("run: Go, Rust and Java toolchains that are not installed are not-set-up, w
     const text = renderSummary({ plan, results: [r], detection: { root: dir } });
     assert.match(text, /NOT-SET-UP Unit tests/);
     assert.match(text, /to set up: /);
-    assert.match(text, /Ask the user before installing anything/);
+    assert.match(text, /Report the check as not run and go on/);
+    assert.doesNotMatch(text, /ask the user/i);
     assert.match(text, /\*\*Incomplete/);
   }
   // none of the set-up steps downloads or installs by itself: they are text

@@ -13,6 +13,22 @@ import { createHash } from "node:crypto";
 /** The tombstone a deleted capture leaves: a hash of its normalised text, never the text. */
 export const tombstoneHash = (nk) => createHash("sha256").update(String(nk)).digest("hex").slice(0, 32);
 
+/** Did the user delete this note before? nk: normKey(text). projectId null: the slug's one project, as the id trigger resolves it. */
+export function discardedBefore(handle, nk, projectId, slug = null) {
+  if (!nk) return false;
+  try {
+    const id = projectId ?? (slug ? handle.get("SELECT project_id AS id FROM project_keys WHERE slug = ? AND collided = 0", [slug])?.id : null) ?? null;
+    return Boolean(handle.get("SELECT 1 AS ok FROM events WHERE kind = 'discarded' AND detail = ? AND project_id IS ?", [JSON.stringify({ hash: tombstoneHash(nk) }), id]));
+  } catch {
+    return false; // an older store without the tables
+  }
+}
+
+/** Leave the tombstone of a note the user removed. */
+export const recordDiscarded = (handle, nk, { projectId = null, actor = "review", at } = {}) => {
+  if (nk) recordEvent(handle, { kind: "discarded", projectId, actor, detail: { hash: tombstoneHash(nk) }, at });
+};
+
 export const EVENT_KINDS = Object.freeze([
   "captured", "provisional", "hidden", "restored", "marked", "forget-requested", "expired",
   "repeated", "discarded", "strict-on", "strict-off", "reviewed",

@@ -153,6 +153,10 @@ test("the memory package: the tester's one printed `verify run` line passes, and
   const printed = /: (npx .* verify run --cwd .*)$/m.exec(notRunText([{ shown: "npm test", dir: null }], { root: W }))[1];
   assert.equal(screenBash(`cd "${W}" && ${printed}`, tester), null, printed);
   const pkg = printed.split(" ")[2];
+  // A root whose name isn't plain is not in the printed line: it runs in the line's own folder.
+  const odd = { ...tester, writeRoots: [path.join(tmp, "a $(touch X) b")], real: (p) => p };
+  const bare = /: (npx .* verify run)$/m.exec(notRunText([{ shown: "npm test", dir: null }], { root: odd.writeRoots[0] }))[1];
+  assert.equal(screenBash(`cd '${odd.writeRoots[0]}' && ${bare}`, odd), null);
   const refused = {
     "another agent": [`cd "${W}" && ${printed}`, { ...ctx(), agentType: "flow:implementer" }],
     "an agent with no type": [`cd "${W}" && ${printed}`, ctx()],
@@ -160,7 +164,9 @@ test("the memory package: the tester's one printed `verify run` line passes, and
     "the project's folder": [`cd "${W}" && npx -y ${pkg} verify run --cwd "${T}"`],
     "another root of the run": [`cd "${W}" && npx -y ${pkg} verify run --cwd "${P1}"`],
     "a subfolder": [`cd "${W}" && npx -y ${pkg} verify run --cwd "${W}/src"`],
-    "no folder": [`cd "${W}" && npx -y ${pkg} verify run`],
+    "no folder, from a subfolder": [`cd "${W}" && cd src && npx -y ${pkg} verify run`],
+    "no folder, in the meta folder": [`cd "${M}" && npx -y ${pkg} verify run`],
+    "no folder, an option": [`cd "${W}" && npx -y ${pkg} verify run --json`],
     "a relative folder": [`cd "${W}" && npx -y ${pkg} verify run --cwd .`],
     "an option more": [`cd "${W}" && ${printed} --budget full`],
     "a mode": [`cd "${W}" && ${printed} --mode nonstop`],

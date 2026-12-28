@@ -432,9 +432,9 @@ test("4b: the second-opinion and pointer-check lines a `*` rule opens have one e
   assert.equal(unsafeMainLine(`node "${P}/server/flows.mjs" state init --project /p --session s --preset build`), null, "the other flows verbs are untouched");
 });
 
-test("6: the confirm list is closed and includes the hook runners and direnv", () => {
-  for (const p of ["lefthook.yml", "a/.lefthook.yaml", ".pre-commit-config.yaml", "sub/.envrc", ".config/git/hooks/pre-push", "x/.GITHOOKS/y", ".husky/_/h", ".gitmodules"]) assert.ok(configPathReason(p), p);
-  for (const p of ["package.json", ".github/workflows/ci.yml", ".config/git/ignore", "Makefile", ".env", "lefthook.md"]) assert.equal(configPathReason(p), null, `${p} is outside the closed list`);
+test("6: the confirm list is closed and includes the hook runners, direnv and .env", () => {
+  for (const p of ["lefthook.yml", "a/.lefthook.yaml", ".pre-commit-config.yaml", "sub/.envrc", ".config/git/hooks/pre-push", "x/.GITHOOKS/y", ".husky/_/h", ".gitmodules", ".env"]) assert.ok(configPathReason(p), p);
+  for (const p of ["package.json", ".github/workflows/ci.yml", ".config/git/ignore", "Makefile", "lefthook.md"]) assert.equal(configPathReason(p), null, `${p} is outside the closed list`);
 });
 
 test("1: a chain of links can't walk out (a -> . then b -> a/..); targets climb only with leading ..", { skip: !posix }, () => {

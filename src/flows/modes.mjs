@@ -26,7 +26,7 @@ export const PRESET_MODES = Object.freeze({
   parallel: { modes: ["parallel"], rule: "The parts only edit; the run makes no commit." },
   fix: { modes: [], rule: "" },
   project: { modes: ["part-by-part"], rule: "commit-each applies only when the user asked for commits; this package makes no git write." },
-  "ship-it": { modes: ["ship"], rule: "The user's request is the permission and its limit: push only if they said push, deploy only if they said deploy or live, and name each one before it runs." },
+  "ship-it": { modes: ["ship"], rule: "The user's request is the permission and its limit: push only if it says push, deploy only if it says deploy or live, and name each one before it runs." },
   "server-change": { modes: [], rule: "Read the live state first, then change one thing at a time and check it." },
   tidy: { modes: [], rule: "List what it will tidy, then do it; a deletion follows the user's own rules." },
   "audit-sweep": { modes: ["part-by-part"], rule: "One concern per part; commit-each only when the user asked for commits." },

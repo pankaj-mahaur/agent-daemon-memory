@@ -11,8 +11,8 @@
 // Rows that only point at the note (injections, feedback) go with it; correction events
 // keep their counts but lose its text.
 
-import { recordEvent } from "./l5-tables.mjs";
-import { learningContentHash } from "./sqlite.mjs";
+import { latestEvent, recordDiscarded, recordEvent } from "./l5-tables.mjs";
+import { learningContentHash, normKey } from "./sqlite.mjs";
 
 const DAY = 86_400_000;
 export const HIDDEN_DAYS = 7;
@@ -126,10 +126,12 @@ export function retainNotes(handle, { now = Date.now() } = {}) {
   // A hidden note waits for its clock: status_at stays NULL until the user was shown it
   // (L5 decision 12), so a hide nobody saw is never purged.
   const stale = handle.all(
-    "SELECT id FROM learnings WHERE status = 'hidden' AND accepted_by IS NULL AND status_at IS NOT NULL AND status_at < ?",
+    "SELECT id, text, project_id FROM learnings WHERE status = 'hidden' AND accepted_by IS NULL AND status_at IS NOT NULL AND status_at < ?",
     [before(HIDDEN_DAYS)]
-  ).map((r) => r.id);
-  const purged = stale.length ? purgeLearnings(handle, stale, { compact: false }) : 0;
+  );
+  // What the user removed leaves its tombstone, so no agent writes it back. An agent's own removal leaves none.
+  for (const r of stale) if (["user", "review"].includes(latestEvent(handle, "hidden", r.id)?.actor)) recordDiscarded(handle, normKey(r.text), { projectId: r.project_id ?? null, actor: "user", at: now });
+  const purged = stale.length ? purgeLearnings(handle, stale.map((r) => r.id), { compact: false }) : 0;
   const expiring = handle.all(
     "SELECT id, project_id FROM learnings WHERE status = 'provisional' AND accepted_by IS NULL AND status_at IS NOT NULL AND status_at < ?",
     [before(PROVISIONAL_DAYS)]

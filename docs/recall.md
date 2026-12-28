@@ -24,7 +24,8 @@ For this work (feat/checkout-refunds):
   in your terminal) for 14 days, so a correction you made
   yesterday is there today whatever you work on. At most 5.
 - **For this work:** the learnings that match what you are working on now — the branch
-  name, the files changed recently and the last commit messages. At most 10.
+  name, the files changed recently and the last commit messages. At most 10: accepted ones and your
+  own words first, then at most 2 unreviewed ones.
 - **Only what fits:** a learning about another part of the project stays out: one that
   shares only words of the changed files' paths or a commit's scope (`chat: …`) with
   your work needs a much closer match than one that shares a word of the branch name or

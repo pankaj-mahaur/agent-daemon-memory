@@ -603,7 +603,7 @@ export const flowsHooks = () => ({
 function flowsReadme(version) {
   return `# ${FLOWS_LISTED}
 
-Typed presets for Claude Code: ${FLOWS_PRESETS.map((p) => `\`/${FLOWS_PLUGIN}:${p}\``).join(", ")}. A run works in its own git worktree under \`.claude/worktrees/\`, made from a snapshot of your current state; a run you typed goes to its end without a question and applies its result when the checks pass. Apply takes an undo point, writes per file (checked right before each write), skips files you changed meanwhile, leaves out files that git, a hook runner or your shell would run (\`.husky\`, \`.envrc\`, \`.gitmodules\` and similar) and lists both. Undo it with \`/${FLOWS_PLUGIN}:undo\`.
+Typed presets for Claude Code: ${FLOWS_PRESETS.map((p) => `\`/${FLOWS_PLUGIN}:${p}\``).join(", ")}. A run works in its own git worktree under \`.claude/worktrees/\`, made from a snapshot of your current state; a run you typed goes to its end without a question and applies its result when the checks pass. Apply takes an undo point, writes per file (checked right before each write), skips files you changed meanwhile, leaves out files that git, a hook runner, an agent, an editor or your shell would run by itself (hooks, \`.claude/settings.json\`, \`.mcp.json\`, \`.env\` and similar) and lists both. Undo it with \`/${FLOWS_PLUGIN}:undo\`.
 
 Version ${version}. It needs the ${PRODUCT.displayName} plugin (${NAME}), which Claude Code installs with it.
 

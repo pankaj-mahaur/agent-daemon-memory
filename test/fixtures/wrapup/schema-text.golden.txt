@@ -19,4 +19,4 @@ Return ONE JSON object, nothing else: {"brief_id": "<from this brief>", "proposa
  setup-hint:   "text": "<one line the user does by hand: a repeated prompt, a missing ignore entry>" (shown only, never applied)
  rule-retire:  "target": "CLAUDE.md" | "AGENTS.md" | "both", "text": "<the rule line as it is>", "reason": "cause-gone | replaced-by-check | superseded | wrong" (only a line an accepted rule-suggest added)
  catalog-adopt: "id": "<catalog item id>", "version": <its number>, "scope": "project"|"user", "as": "<name>" (optional), "why" 240 at most}
-Rules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.
+Rules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself. A clean learning is in use at once, marked unreviewed; everything else is a draft.

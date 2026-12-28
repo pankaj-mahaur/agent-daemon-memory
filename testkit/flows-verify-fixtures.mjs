@@ -24,11 +24,11 @@ export const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
  */
 export async function shellVerify(args, { projectDir, env }) {
   const said = await verifyRunTool(args, { projectDir, env });
-  const printed = /: (npx -y \S+ verify run --cwd ("[^"]+"))$/m.exec(said);
+  const printed = /: (npx -y \S+ verify run(?: --cwd "[^"]+")?)$/m.exec(said);
   if (!/^verdict: not-run \(not a pass\)$/m.test(said) || !printed) return said; // refused, or a work mode that runs nothing
-  const dir = JSON.parse(printed[2]);
+  const dir = /^folder: (.*?)(?: \(linked worktree\))?$/m.exec(said)[1];
   const ctx = { writeRoots: [dir], readRoots: [], meta: null, tmp: null, protect: [], home: env.HOME, platform: process.platform, runId: RUN_ID, real: (p) => p, toolchain: [], agentType: "flow:tester" };
-  const why = screenBash(`cd ${printed[2]} && ${printed[1]}`, ctx);
+  const why = screenBash(`cd "${dir}" && ${printed[1]}`, ctx);
   if (why) throw new Error(`the run guard refuses the printed command: ${why}`);
   const lines = [];
   await verifyMain(["run", "--cwd", dir, ...(args.session ? ["--session", args.session] : [])], { out: (l) => lines.push(l), err: () => {}, env });
@@ -70,7 +70,7 @@ export function setRunState(r, state, extra = {}) {
   const dir = path.join(adRoot({ env: r.env }), "flows", "runs", "repo0000000001", RUN_ID);
   fs.mkdirSync(dir, { recursive: true });
   const common = fs.realpathSync.native(path.join(r.project, ".git"));
-  fs.writeFileSync(path.join(dir, "run.json"), JSON.stringify({ v: 1, runId: RUN_ID, repo: "repo0000000001", session: "s1", preset: "build", mode: "workspace", state, T: r.project, common, W: r.wt, meta: r.meta, runDir: dir, nonce: "0".repeat(24), ...extra }));
+  fs.writeFileSync(path.join(dir, "run.json"), JSON.stringify({ v: 1, runId: RUN_ID, repo: "repo0000000001", session: "s1", preset: "build", workspace: "workspace", state, T: r.project, common, W: r.wt, meta: r.meta, runDir: dir, nonce: "0".repeat(24), ...extra }));
 }
 /** What a tester's snapshot lines do: a tree of the workspace on a throwaway index, a commit on the base, refs/flows/<run>/<name>. */
 export function snapshot(r, name) {

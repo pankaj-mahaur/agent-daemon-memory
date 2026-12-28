@@ -17,7 +17,8 @@
 //     identity pair on commit-tree, no `--output`, `--ext-diff`, `--textconv`;
 //   - flows' own main-thread verbs (`flows state`, `flows-apply`) are never a run agent's;
 //   - the memory package's commands are never a run agent's, but for one exact line of the tester's: the
-//     `verify run --cwd "<its root>"` that verify_run names when it answers not-run (screenPackage).
+//     `verify run --cwd "<its root>"` that verify_run names when it answers not-run (screenPackage); for a root whose
+//     name isn't plain it prints `verify run` alone, run in that root.
 
 import path from "node:path";
 import { hasDotGit, isGitattributes } from "./dotgit.mjs";
@@ -425,9 +426,10 @@ const PINNED = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 /**
  * The memory package's own commands on a run agent's line. One passes: the command the verify_run tool prints
  * (`npx -y <package>@<version> verify run --cwd "<root>"`, verify/repo-commands.mjs), for the tester, on the root the
- * line is anchored in, with nothing added, no variable set in front and no output sent to a file. → reason or null.
+ * line is anchored in, with nothing added, no variable set in front and no output sent to a file. Without --cwd (a root whose name
+ * isn't plain) it runs in the line's own folder, which must be that root. → reason or null.
  */
-function screenPackage(c, anchor, ctx) {
+function screenPackage(c, { anchor, cwd }, ctx) {
   const spec = runnerPackage(c.argv);
   const bin = c.argv[0]?.replace(/\.(cmd|exe|ps1)$/i, "");
   const direct = OWN_BINS.includes(bin) || (/[\\/]\.bin[\\/]/.test(bin ?? "") && OWN_BINS.includes(bin.split(/[\\/]/).at(-1)));
@@ -436,14 +438,14 @@ function screenPackage(c, anchor, ctx) {
   const never = "the memory package's commands are never a run agent's";
   const [npx, yes, pkg, verb, sub, flag, folder, ...more] = c.argv;
   const at = `${PRODUCT.package}@`;
-  if (npx !== "npx" || yes !== "-y" || !pkg?.startsWith(at) || !PINNED.test(pkg.slice(at.length)) || verb !== "verify" || sub !== "run" || flag !== "--cwd" || !folder || more.length) return `${never} (the tester's one line: the \`verify run --cwd "<its root>"\` that verify_run printed, exactly)`;
+  if (npx !== "npx" || yes !== "-y" || !pkg?.startsWith(at) || !PINNED.test(pkg.slice(at.length)) || verb !== "verify" || sub !== "run" || (flag !== undefined && (flag !== "--cwd" || !folder)) || more.length) return `${never} (the tester's one line: the \`verify run --cwd "<its root>"\` that verify_run printed, exactly)`;
   if (ctx.agentType !== "flow:tester") return `${never}: only the tester runs \`verify run\``;
   if (c.words.length !== c.argv.length || c.redirs.length) return `${never} but as printed: no variable, wrapper or redirect on that line`;
-  const abs = absoluteOf(folder, ctx);
+  const abs = flag === undefined ? cwd : absoluteOf(folder, ctx);
   if (!abs || typeof abs === "object") return "`verify run --cwd` names the run's root by its absolute path";
   const real = ctx.real(abs);
   const same = (r) => inside(real, r, ctx.platform) && inside(r, real, ctx.platform);
-  if (!ctx.writeRoots.some(same) || !same(anchor)) return `\`verify run --cwd ${folder}\` is not the root this line is in`;
+  if (!ctx.writeRoots.some(same) || !same(anchor)) return `\`verify run${flag === undefined ? "" : ` --cwd ${folder}`}\` is not in the root this line is in`;
   return null;
 }
 
@@ -513,7 +515,7 @@ export function screenBash(command, ctx) {
         cwd = next;
         continue;
       }
-      const pkg = isGit(c) ? null : screenPackage(c, anchor, ctx);
+      const pkg = isGit(c) ? null : screenPackage(c, { anchor, cwd }, ctx);
       if (pkg) return pkg;
       if (isGit(c)) {
         const why = screenGit(c.argv, c.assigns, ctx);

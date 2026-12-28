@@ -193,7 +193,7 @@ async function rewordLearning(handle, row, { token, editText, cwd }) {
   if (secret) return { ok: false, text: `Not saved: the new text looks like it contains a secret (${secret.kind}).` };
   if (screenLearning({ text: edited, evidence_quote: "", tags: [] }).verdict === "suspicious") return { ok: false, text: "Not saved: the new text reads like an instruction to an agent, not a lesson." };
   const { insertLearning } = await import("./memory/episodic.mjs");
-  const id = await insertLearning({ projectSlug: row.project_slug, category: row.category, text: edited, evidence: `reworded in ad review (was #${row.id})`, confidence: row.confidence, origin: "user" });
+  const id = await insertLearning({ projectSlug: row.project_slug, category: row.category, text: edited, evidence: `reworded in ad review (was #${row.id})`, confidence: row.confidence, origin: "user", userDecided: true });
   if (!id) return { ok: false, text: `Learning #${row.id}: that wording is already a lesson in this project.` };
   acceptLearning(handle, token, Number(id), { appliedTo: "memory:project" });
   handle.run("UPDATE learnings SET status = 'superseded', superseded_by = ? WHERE id = ?", [Number(id), row.id]);

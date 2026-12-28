@@ -47,12 +47,13 @@ function runRecord(root, runId) {
   return null;
 }
 
-export function resolveFlowsCwd(runId, cwd, projectDir, { env = process.env, live = true } = {}) {
+export function resolveFlowsCwd(runId, cwd, projectDir, { env = process.env, live = true, root = adRoot({ env }) } = {}) {
   if (typeof runId !== "string" || !RUN_ID.test(runId)) return refuse("run is not a flows run id");
   if (cwd === undefined || cwd === null || cwd === "") return refuse(`flows run ${runId} gave no cwd, and a flows call never falls back to the project's folder`);
-  const rec = runRecord(adRoot({ env }), runId);
+  const rec = runRecord(root, runId);
   if (!rec) return refuse(`there is no flows run ${runId}`);
-  if (rec?.runId !== runId || rec.mode !== "workspace" || typeof rec.W !== "string") return refuse(`flows run ${runId} has no workspace`);
+  // `workspace` is where the run's edits go; a record from before the rename calls it `mode`.
+  if (rec?.runId !== runId || (rec.workspace ?? rec.mode) !== "workspace" || typeof rec.W !== "string") return refuse(`flows run ${runId} has no workspace`);
   if (!(live ? LIVE : READABLE).includes(rec.state)) return refuse(`flows run ${runId} is ${rec.state}, not ${live ? "running" : "a run with a workspace"}`);
   const project = projectDir ? real(projectDir) : null;
   const common = project ? commonDir(project, env) : null;

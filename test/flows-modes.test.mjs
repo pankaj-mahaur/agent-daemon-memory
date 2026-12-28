@@ -62,7 +62,7 @@ test("the default work mode per preset, from its start to its end: none waits fo
   }
   // A default is never a permission: only the preset whose name asks for a push carries ship, and none carries commit-each.
   assert.deepEqual(Object.keys(want).filter((p) => want[p].includes("ship") || want[p].includes("commit-each")), ["ship-it"]);
-  assert.match(PRESET_MODES["ship-it"].rule, /push only if they said push, deploy only if they said deploy or live/);
+  assert.match(PRESET_MODES["ship-it"].rule, /push only if it says push, deploy only if it says deploy or live/);
 });
 
 test("every shipped preset has a default, and its text carries it", () => {

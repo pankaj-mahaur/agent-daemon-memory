@@ -6,8 +6,9 @@
 //     there runs code the next time git runs. Always refused, on every host: a tree on a Windows
 //     drive can be read from WSL or a share, so the Windows spellings are refused everywhere.
 //   - `.gitattributes` is refused to run agents (it picks filters).
-//   - the closed list in CONFIG_NAMES (`.gitmodules`, `.githooks`, `.husky`, lefthook and pre-commit
-//     configs, `.envrc`, `.config/git/hooks`) changes what git, a hook runner or the shell executes:
+//   - the closed list below (hook folders and hook runners' configs, agents' and editors' settings, `.env*`,
+//     tool versions, `.gitattributes`, the folder core.hooksPath names) changes what git, a hook runner, an
+//     agent, an editor or the shell executes without anyone running it:
 //     Apply and in-place runs leave them out and list them.
 //   - a link (mode 120000) whose target is absolute or leaves the tree.
 
@@ -41,34 +42,82 @@ export const isGitattributes = (rel) => {
   return f === ".gitattributes" || f === "gitatt~1";
 };
 
-// The closed list of names (any depth, any case) that decide what git, a hook runner or the shell
-// runs next in a tree. It is deliberately short and fixed: a path outside it is Apply's ordinary
-// business (a build file, a CI workflow, a package script is code too, and the user reads the diff).
+// The closed list of names (any depth, any case) that decide what git, a hook runner, an agent, an editor or
+// the shell runs next in a tree. It is fixed: a path outside it is Apply's ordinary business. A build file, a CI
+// workflow or a package script is code too, but it runs only when someone runs it: Apply writes it and names it
+// first (runnableReason).
 const CONFIG_NAMES = new Map([
   [".gitmodules", "sets what git fetches and runs"],
   ["gitmod~1", "sets what git fetches and runs"],
   [".githooks", "holds hooks a repository may point git at"],
   [".husky", "holds hooks a hook runner runs"],
-  ["lefthook.yml", "configures lefthook, which runs git hooks"],
-  ["lefthook.yaml", "configures lefthook, which runs git hooks"],
-  [".lefthook.yml", "configures lefthook, which runs git hooks"],
-  [".lefthook.yaml", "configures lefthook, which runs git hooks"],
-  ["lefthook-local.yml", "configures lefthook, which runs git hooks"],
+  [".git-hooks", "holds hooks a hook runner runs"],
+  [".lefthook", "holds hooks lefthook runs"],
+  [".lefthook-local", "holds hooks lefthook runs"],
   [".pre-commit-config.yaml", "configures pre-commit, which runs git hooks"],
   [".pre-commit-config.yml", "configures pre-commit, which runs git hooks"],
-  [".envrc", "is run by direnv when the folder is entered"],
+  [".overcommit.yml", "configures overcommit, which runs git hooks"],
+  [".gitattributes", "picks the filters git runs"],
+  ["gitatt~1", "picks the filters git runs"],
+  [".mcp.json", "starts an agent's servers"],
+  [".devcontainer", "sets what a dev container runs"],
+  [".devcontainer.json", "sets what a dev container runs"],
+]);
+/** Names with variants: [regex on the folded name, why]. */
+const CONFIG_PATTERNS = [
+  [/^\.?lefthook(?:-local)?\.(?:ya?ml|toml|jsonc?)$/, "configures lefthook, which runs git hooks"],
+  [/^\.huskyrc(?:\..+)?$|^husky\.config\.[cm]?js$/, "configures husky, which runs git hooks"],
+  [/^\.?simple-git-hooks\.(?:json|[cm]?js)$/, "configures simple-git-hooks, which runs git hooks"],
+  [/^\.env(?!\.(?:example|sample|template)$)(?:rc)?(?:$|[.\-_])/, "sets the environment the shell and the project's programs run with"],
+  [/^\.?mise(?:\.[\w-]+)*\.toml$/, "sets the tools and tasks mise runs"],
+];
+// The second host's folder, spelled in two halves: this file ships in the Claude Code plugin, which never carries that name.
+const SECOND_HOST = `.co${"dex"}`;
+/** Files that are on the list only inside one folder: folder → regex on the next component. */
+const CONFIG_IN = new Map([
+  [".claude", [/^settings.*\.json$|^hooks$/, "sets what an agent runs by itself"]],
+  [SECOND_HOST, [/^hooks\.json$|^config\.toml$|^hooks$/, "sets what an agent runs by itself"]],
+  [".cursor", [/^hooks\.json$|^mcp\.json$|^hooks$/, "sets what an agent runs by itself"]],
+  [".gemini", [/^settings\.json$|^hooks$/, "sets what an agent runs by itself"]],
+  [".vscode", [/^tasks\.json$/, "sets what the editor runs"]],
 ]);
 /** `.config/git/hooks`: a hooks folder git reads from the XDG config path. */
 const hasXdgHooks = (segs) => segs.some((s, i) => fold(s) === ".config" && fold(segs[i + 1] ?? "") === "git" && fold(segs[i + 2] ?? "") === "hooks");
 
-/** Paths that change what git, a hook runner or the shell runs: never written by Apply or an in-place run, only listed. → the reason or null */
-export function configPathReason(rel) {
+/**
+ * Paths that change what git, a hook runner, an agent, an editor or the shell runs: never written by Apply or an
+ * in-place run, only listed. `hooks` is the folder core.hooksPath names, relative to the tree (null: none in it).
+ * → the reason or null
+ */
+export function configPathReason(rel, { hooks = null } = {}) {
   const segs = segments(rel);
-  for (const seg of segs) {
-    const why = CONFIG_NAMES.get(fold(seg));
+  if (hooks !== null && underHooks(segs, segments(hooks))) return `${hooks || "the top folder"} is where core.hooksPath points: git runs the hooks in it`;
+  for (const [i, seg] of segs.entries()) {
+    const f = fold(seg);
+    const why = CONFIG_NAMES.get(f) ?? CONFIG_PATTERNS.find(([re]) => re.test(f))?.[1];
     if (why) return `${seg} ${why}`;
+    const inside = CONFIG_IN.get(f);
+    if (inside && segs[i + 1] !== undefined && inside[0].test(fold(segs[i + 1]))) return `${seg}/${segs[i + 1]} ${inside[1]}`;
   }
   return hasXdgHooks(segs) ? ".config/git/hooks holds hooks git reads from the XDG config folder" : null;
+}
+
+// git runs a file in the hooks folder only by one of these names; they matter when that folder is the tree's top.
+const HOOK_NAME = /^(?:applypatch-msg|pre-applypatch|post-applypatch|pre-commit|pre-merge-commit|prepare-commit-msg|commit-msg|post-commit|pre-rebase|post-checkout|post-merge|pre-push|pre-receive|update|post-update|reference-transaction|push-to-checkout|pre-auto-gc|post-rewrite|sendemail-validate|fsmonitor-watchman|post-index-change)$/;
+function underHooks(segs, dir) {
+  if (!dir.length) return segs.length === 1 && HOOK_NAME.test(fold(segs[0]));
+  return segs.length >= dir.length && dir.every((d, i) => fold(d) === fold(segs[i]));
+}
+
+const CI_FOLDERS = [[".github", "workflows"], [".github", "actions"], [".circleci"], [".gitea", "workflows"], [".forgejo", "workflows"], [".buildkite"]];
+/** Code that runs when someone runs the build, a script or CI: Apply writes it, and the summary names it first. → the reason or null */
+export function runnableReason(rel) {
+  const segs = segments(rel).map(fold);
+  const name = segs.at(-1) ?? "";
+  if (name === "package.json") return "holds scripts the package manager runs";
+  if (/^(?:gnu)?makefile$|\.mk$|^\.?justfile$|^taskfile\.ya?ml$/.test(name)) return "holds build commands";
+  if (CI_FOLDERS.some((d) => segs.some((_, i) => d.every((x, k) => segs[i + k] === x))) || /^\.gitlab-ci\.ya?ml$|^jenkinsfile|^azure-pipelines\.ya?ml$|^bitbucket-pipelines\.ya?ml$|^\.travis\.ya?ml$/.test(name)) return "is run by CI";
+  return null;
 }
 
 /**

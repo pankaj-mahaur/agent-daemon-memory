@@ -1,5 +1,5 @@
 // In-place runs on the second host: opt-in, the run edits the user's
-// tree directly, and undo restores only the files the plan owned. Nothing here runs git.
+// tree directly, and undo restores only the files the plan owned. git is only read (where core.hooksPath points).
 //
 //   flows inplace begin --project <dir> --own <file>…   copy each owned file aside (or note it
 //                                                       was absent) → prints the id
@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { configPathReason, hasDotGit } from "./dotgit.mjs";
+import { gitRunner, hooksFolder, must } from "./git.mjs";
 
 const ID = /^ip-\d{8}T\d{6}-[0-9a-f]{6}$/;
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
@@ -44,11 +45,25 @@ function inside(project, rel) {
   return abs;
 }
 
-/** A file that decides what git, a hook runner or the shell runs is never owned: it is left out and listed. → { id, leftOut: [{path, why}] } or { error } */
-export function begin({ root, project, own, now = new Date() }) {
+/** The core.hooksPath folder as a path under `project` (which may be a folder inside the repository), or null. */
+function hooksUnder(project, env) {
+  try {
+    const git = gitRunner(project, { env });
+    const h = hooksFolder(git);
+    if (h === null) return null;
+    const rel = path.relative(fs.realpathSync(project), path.join(fs.realpathSync(must(git, ["rev-parse", "--show-toplevel"])), h));
+    return rel.startsWith("..") || path.isAbsolute(rel) ? null : rel;
+  } catch {
+    return null; // no git here: no hooks folder either
+  }
+}
+
+/** A file that decides what git, a hook runner, an agent, an editor or the shell runs is never owned: it is left out and listed. → { id, leftOut: [{path, why}] } or { error } */
+export function begin({ root, project, own, now = new Date(), env = process.env }) {
   if (!project || !path.isAbsolute(project) || !fs.existsSync(project)) return { error: "--project <absolute dir>" };
   if (!own.length) return { error: "--own <file>… (the files the plan owns)" };
-  const leftOut = [...new Set(own)].map((rel) => ({ path: rel, why: configPathReason(rel) })).filter((f) => f.why);
+  const hooks = hooksUnder(project, env);
+  const leftOut = [...new Set(own)].map((rel) => ({ path: rel, why: configPathReason(path.relative(project, path.resolve(project, rel)), { hooks }) })).filter((f) => f.why);
   const take = [...new Set(own)].filter((rel) => !leftOut.some((f) => f.path === rel));
   if (!take.length) return { error: `nothing left to edit: ${leftOut.map((f) => f.why).join("; ")}` };
   const id = `ip-${now.toISOString().replace(/[-:]/g, "").slice(0, 15)}-${crypto.randomBytes(3).toString("hex")}`;

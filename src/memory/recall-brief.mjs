@@ -9,6 +9,7 @@ import { readContext, jobAllowed } from "./recall-context.mjs";
 import { recallRows } from "./recall.mjs";
 import { selectBrief, contextQuery } from "./recall-rank.mjs";
 import { renderBrief, BRIEF_BUDGET } from "./recall-render.mjs";
+import { withheldReason } from "./render-safe.mjs";
 
 // The FTS prefilter's query from the context's strongest words (used only for very large stores).
 function ftsQueryOf(ctx) {
@@ -40,14 +41,15 @@ export function buildBrief(handle, { cwd, keys, product, budget = BRIEF_BUDGET, 
   }
   const context = { branch: ctx.branch, paths: ctx.paths, commits: ctx.commits };
   const rows = recallRows(handle, keys, { now, ftsQuery: ftsQueryOf(context) });
-  let sel = selectBrief(rows, context, { now });
+  const usable = (n) => withheldReason(n.text, { evidence: n.evidence }) === null;
+  let sel = selectBrief(rows, context, { now, usable });
   // No cache yet (the first session in a repo or on a branch) or a quiet repo (no
   // changed files, no recent commits): the branch alone is a weak signal. When it
   // matches nothing, the freshest notes go instead (decision 5's fallback).
   const weak = !ctx.at || (!ctx.paths.length && !ctx.commits.length);
   if (!sel.fallback && weak && !sel.work.length) {
     // The freshest notes of the whole project, not the branch search's narrowed rows.
-    sel = selectBrief(recallRows(handle, keys, { now, ftsQuery: null }), {}, { now });
+    sel = selectBrief(recallRows(handle, keys, { now, ftsQuery: null }), {}, { now, usable });
   }
   const block = renderBrief({ standing: sel.standing.map((r) => r.note), work: sel.work.map((r) => r.note), branch: ctx.branch, fallback: sel.fallback ? (ctx.root ? true : "no-git") : false, product, budget, now });
   return { text: block?.text ?? null, ids: block?.ids ?? [], tokens: block?.tokens ?? 0, notes: rows.length, fallback: sel.fallback, context: ctx };
