@@ -2,8 +2,7 @@
 // scratch root, throwaway HOME and fixture repo, removed afterwards.
 import { scratch, isolatedEnv } from "./env.mjs";
 import { makeFixture } from "./fixture.mjs";
-import { SimHost, buildRun, critiqueRun, pausedRun, plainChat, undoAfterLater } from "./sim-host.mjs";
-import { defaultScript } from "./dialogs.mjs";
+import { SIM_PLUGIN, SimHost, buildRun, critiqueRun, pausedRun, plainChat, undoAfterLater } from "./sim-host.mjs";
 import { pasteBlock } from "../../../src/flows/paste-block.mjs";
 import { familyOf } from "../../../src/flows/tiers.mjs";
 
@@ -30,8 +29,8 @@ export async function runSim(scn) {
     const fx = needsFx ? makeFixture(s.root, "proj", { dirty: !!scn.dirty, env }) : null;
     const picks = scn.picks ?? [];
     const meta = { scenario: scn.id ?? scn.item ?? scn.kind, kind: scn.kind, preset: scn.preset, depth: scn.depth, profile: scn.profile, arm: scn.arm };
-    const promptModels = fx ? { withAllow: { rules: pasteBlock({ T: fx.T, mode: "default", root: env.AD_ROOT }).rules, mode: "default" }, withoutAllow: { rules: [], mode: "default" } } : null;
-    const host = new SimHost({ root: s.root, env, fx, model: scn.model ?? "sonnet", script: defaultScript({ picks, depth: scn.opts?.depth ?? "Light" }), meta, promptModels, denyRules: scn.denyRules ?? [] });
+    const promptModels = fx ? { withAllow: { rules: pasteBlock({ T: fx.T, mode: "default", root: env.AD_ROOT, pluginRoot: SIM_PLUGIN }).rules, mode: "default" }, withoutAllow: { rules: [], mode: "default" } } : null;
+    const host = new SimHost({ root: s.root, env, fx, model: scn.model ?? "sonnet", meta, promptModels, denyRules: scn.denyRules ?? [] });
     host.trace.meta.family = host.family;
     if (scn.kind === "prompt") promptSession(host, scn);
     else {

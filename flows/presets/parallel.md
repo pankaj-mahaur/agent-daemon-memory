@@ -1,6 +1,6 @@
 ---
 name: parallel
-description: "Plan a change in independent parts, build the parts in parallel workspaces, integrate and review, then apply when you say so. Typed only: /{{f}}:parallel <task>."
+description: "Plan a change in independent parts, build the parts in parallel workspaces, integrate and review, then apply when the checks pass. Typed only: /{{f}}:parallel <task>."
 argument-hint: "<task>"
 context: true
 script: parallel-run
@@ -19,15 +19,15 @@ Task: $ARGUMENTS
 
 {{> size-up}}
 
-{{> start-question}}
-
 ### Plan
 
 Spawn `{{f}}:planner` (`deep`). Parts own files with no overlap, name their dependencies, tier (a part marked high-risk may be `deep`) and skills; parts in one wave are independent; at most 6 parts.
 
-{{> approval}}
+Nobody approves the plan: it goes above the summary, and the work starts.
 
-The approval says parts are edit-only (tests written, not run, until integration), offers **parts run checks** when per-part setup is cheap, and offers **accept the planner's per-part skill map** (repo skills still only when ticked).
+{{> choices}}
+
+The summary also says that parts are edit-only: tests are written, and run at integration.
 
 {{> workspace}}
 
@@ -44,7 +44,7 @@ The approval says parts are edit-only (tests written, not run, until integration
 
 {{> verify-steps}}
 
-With the `ad` runtime, background workers are an alternative the start question may name; print it, never run it:
+With the `ad` runtime, background workers are an alternative for next time; print it, never run it:
 
 ```print
 ad tc <team> && ad sp <team> <part>

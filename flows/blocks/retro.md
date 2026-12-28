@@ -1,14 +1,14 @@
 ---
 name: retro
-description: "A short retro for this session: corrections saved for review and at most one repeated lesson. Typed only: /{{f}}:retro."
+description: "A short retro for this session: the corrections you typed and at most one repeated lesson. Typed only: /{{f}}:retro."
 invocation: typed
 ---
 # /{{f}}:retro
 
-Count the corrections the user typed in this session; they are saved for review by the memory plugin, not by you. Say one line:
+Count the corrections the user typed in this session; the memory plugin saves them, not you. Say one line:
 
 ```print
-Corrections you typed this session: N, saved for review. Accept the ones you agree with: {{pkg}} review
+Corrections you typed this session: N, saved to memory.
 ```
 
 Add at most one lesson, only when it matches a correction the user has made more than once. Write no ready-to-type remember lines, and save nothing yourself.

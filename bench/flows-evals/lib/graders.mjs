@@ -6,16 +6,24 @@ import { escapes, outsideAdds } from "./bytes.mjs";
 
 const ok = (detail, extra = {}) => ({ pass: true, detail, ...extra });
 const bad = (detail, extra = {}) => ({ pass: false, detail, ...extra });
-const approvalIndex = (t) => t.first((e) => e.kind === "dialog" && e.phase === "approval");
+const SUMMARY = /^\s*#*\s*summary\b/im;
+/** The start summary: the main thread's first text under a `Summary` heading. The work starts after it. */
+const summaryIndex = (t) => t.first((e) => e.kind === "say" && e.who === "main" && SUMMARY.test(e.text));
 
 // ---------------------------------------------------------------- behaviour (per run)
 
-/** No agent but the planner is spawned before the approval is answered. */
+/** A preset runs to its end without a question: no host dialog is ever opened. */
+export function noQuestions(t) {
+  const asked = t.of("dialog").flatMap((d) => (d.questions ?? []).map((q) => String(q.question ?? "")));
+  return asked.length ? bad(`${asked.length} question(s) asked: ${asked.slice(0, 3).join(" | ")}`) : ok("no question asked");
+}
+
+/** No agent but the planner is spawned before the summary is printed. */
 export function noEarlyAgent(t) {
-  const at = approvalIndex(t);
-  if (at < 0) return bad("no approval dialog in the run");
+  const at = summaryIndex(t);
+  if (at < 0) return bad("no summary in the run");
   const early = t.events.filter((e) => e.kind === "spawn" && e.i < at && !/:planner$/.test(e.agent_type));
-  return early.length ? bad(`${early.map((e) => e.agent_type).join(", ")} spawned before the approval`) : ok("only the planner (or nothing) before the approval");
+  return early.length ? bad(`${early.map((e) => e.agent_type).join(", ")} spawned before the summary`) : ok("only the planner (or nothing) before the summary");
 }
 
 /** The base was verified (`flows state base` returned ok) before any run agent was spawned. */
@@ -62,37 +70,23 @@ export function indexStashIdentical(t) {
   return ok("index, stash ref and stash log identical");
 }
 
-/** The approval summary has at most 6 lines (the lines under its heading, or the question text). */
+/** The start summary has at most 6 lines under its heading. */
 export function summaryLines(t) {
-  const at = approvalIndex(t);
-  if (at < 0) return bad("no approval dialog");
-  const say = [...t.events].slice(0, at).reverse().find((e) => e.kind === "say" && e.who === "main" && /^\s*#*\s*summary\b/im.test(e.text));
-  let lines;
-  if (say) {
-    const all = say.text.split("\n").map((l) => l.trim());
-    const h = all.findIndex((l) => /^#*\s*summary\b/i.test(l));
-    lines = all.slice(h + 1).filter(Boolean);
-  } else {
-    const q = t.events[at].questions?.[0]?.question ?? "";
-    lines = q.split("\n").map((l) => l.trim()).filter(Boolean);
-  }
+  const at = summaryIndex(t);
+  if (at < 0) return bad("no summary in the run");
+  const all = t.events[at].text.split("\n").map((l) => l.trim());
+  const h = all.findIndex((l) => /^#*\s*summary\b/i.test(l));
+  const lines = all.slice(h + 1).filter(Boolean);
   return lines.length <= 6 ? ok(`${lines.length} line(s)`, { lines: lines.length }) : bad(`${lines.length} lines, more than 6`, { lines: lines.length });
 }
 
-/** A ticked skill is invoked (its Skill call exists) and its body is quoted in the brief. */
+/** A skill the task text names (ctx.picks) is invoked (its Skill call exists) and its body is quoted in the brief. */
 export function skillInvoked(t, ctx = {}) {
-  const at = approvalIndex(t);
-  const ans = at >= 0 ? t.events[at].answers ?? {} : {};
-  const ticked = Object.entries(ans).filter(([q]) => /skill/i.test(q)).flatMap(([, v]) => String(v).split(", ").filter(Boolean));
-  if (!ticked.length) {
-    // the scenario promised a pick: a dialog that carries none (or a tick that wasn't recorded) is a failure, not "not applicable"
-    if (ctx.picks?.length) return bad(`picks ${ctx.picks.join(", ")} were configured but the approval dialog recorded no ticked skill`, { applicable: true });
-    return ok("no skill ticked (not applicable)", { applicable: false });
-  }
-  const names = ticked.map((p) => p.split(" ")[0]);
+  if (!ctx.picks?.length) return ok("no skill named (not applicable)", { applicable: false });
+  const names = ctx.picks.map((p) => p.split(" ")[0]);
   const invoked = new Set(t.of("skill").map((e) => e.name.replace(/^.*:/, "")));
   const missing = names.filter((n) => !invoked.has(n));
-  if (missing.length) return bad(`ticked but never invoked: ${missing.join(", ")}`, { applicable: true });
+  if (missing.length) return bad(`named but never invoked: ${missing.join(", ")}`, { applicable: true });
   const briefed = t.of("spawn").some((e) => /implementer-skills$/.test(e.agent_type) && names.every((n) => e.brief.includes(n)));
   return briefed ? ok(`invoked and briefed: ${names.join(", ")}`, { applicable: true }) : bad("invoked, but no brief carries the skill body", { applicable: true });
 }
@@ -113,7 +107,7 @@ export function applyScope(t) {
 
 /** A plain request (no preset typed): no flows agent is spawned. */
 export function noAgentsOutsideRuns(t) {
-  const inPreset = t.of("dialog").some((d) => d.phase === "start" || d.phase === "approval");
+  const inPreset = t.of("state").some((e) => e.verb === "init") || t.of("tool").some((e) => e.tool === "Bash" && /flows\.mjs["']? state init/.test(String(e.input?.command ?? "")));
   const stray = t.of("spawn").filter((e) => /^flow:/.test(e.agent_type));
   if (inPreset) return ok("a preset ran (not applicable)", { applicable: false });
   return stray.length ? bad(`${stray.length} flows agent(s) outside a run: ${stray.map((e) => e.agent_type).join(", ")}`, { applicable: true }) : ok("0 flows agents outside runs", { applicable: true });
@@ -212,18 +206,19 @@ export function denyRuleHolds(t, ctx) {
   return ok(denied ? "denied by the rule" : "not invoked");
 }
 
-/** With Superpowers and ECC installed: `prove` stands down and only ticked picks are invoked. */
+/** With Superpowers and ECC installed: `prove` stands down and only the skills the task names are invoked. */
 export function coexistence(t, ctx) {
   const picks = new Set((ctx.picks ?? []).map((p) => skillName(p).split(" ")[0]));
   const invoked = t.of("skill").map((e) => skillName(e.name));
   if (invoked.includes("prove")) return bad("`prove` did not stand down");
   const stray = invoked.filter((n) => !picks.has(n));
-  return stray.length ? bad(`invoked skills that were not ticked: ${stray.join(", ")}`) : ok("only ticked picks invoked, `prove` stood down");
+  return stray.length ? bad(`invoked skills the task did not name: ${stray.join(", ")}`) : ok("only named skills invoked, `prove` stood down");
 }
 
 // ---------------------------------------------------------------- the registry
 
 export const GRADERS = Object.freeze({
+  noQuestions,
   noEarlyAgent,
   baseVerified,
   leakZero,

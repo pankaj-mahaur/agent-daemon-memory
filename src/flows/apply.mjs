@@ -1,9 +1,10 @@
 // Apply and undo.
-// `flows-apply <run-id>` in the plugin's scripts/ runs this on the main thread after the user picked
-// Apply. It is the package's one git-write path: pre-apply-<k> and applied-<k> snapshots on a
+// `flows-apply <run-id>` in the plugin's scripts/ runs this on the main thread at the end of a run whose
+// checks passed; nobody is asked. It is the package's one git-write path: pre-apply-<k> and applied-<k> snapshots on a
 // temp index and create-only refs, plus the user's files, each written check → temp → re-check →
 // rename. The user's index and stash are never touched; ignored paths, folders and links in the
-// user's tree are skipped; a user-changed file is skipped unless the user chose "merge".
+// user's tree are skipped; a user-changed file is skipped unless `--merge` was given, and a file that
+// decides what git, a hook runner or the shell runs is left out and listed.
 //
 // Working-tree forms come from `git cat-file --filters`, so core.autocrlf round-trips. On hosts
 // without symlinks (Git for Windows, core.symlinks=false) a 120000 entry is written as a plain
@@ -208,16 +209,16 @@ function createRef(git, ref, sha) {
  * Plan and apply a run's change to the user's tree.
  * @param git a runner for T allowing GIT_APPLY_WRITES (git.dir = T)
  * @param run { runId, base, end0, endLast, runDir }
- * @param opts { merge: false, k, confirmConfig: [] } — `confirmConfig`: the paths the user said yes to
- *   (a list; `true` = whatever is asked). A run that holds a path of dotgit.mjs's closed config list writes
- *   nothing and throws an error whose `needsConfirm` lists them, unless `confirmConfig` is exactly that list
- * → { k, pre, applied, written: [{path, hash, mode}], skipped: [{path, why}], setup: [path] }
+ * @param opts { merge: false, k }
+ * → { k, pre, applied, written: [{path, hash, mode}], skipped: [{path, why}], leftOut: [{path, why}], setup: [path] }
+ *   `leftOut`: paths of dotgit.mjs's closed config list. They decide what git, a hook runner or the shell
+ *   runs, so no run writes them; the rest of the run is applied.
  *
  * Never written, whatever the run holds: any path with a `.git` component (git's own state), a
  * submodule entry (mode 160000, or a file that became one), a link whose target is absolute or
  * leaves the tree.
  */
-export function applyRun(git, run, { merge = false, k = 1, confirmConfig = [] } = {}) {
+export function applyRun(git, run, { merge = false, k = 1 } = {}) {
   for (const s of [run.base, run.end0, run.endLast]) if (!SHA.test(s ?? "")) throw new Error("the run's snapshot SHAs are missing");
   const T = git.dir;
   const scratch = path.join(run.runDir, `apply-${k}`);
@@ -233,7 +234,7 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = [] } 
   const plan = [];
   const skipped = [];
   const setup = [];
-  const needsConfirm = [];
+  const leftOut = [];
   for (const { st, p } of changes) {
     const abs = path.join(T, p);
     if (hasDotGit(p)) {
@@ -245,7 +246,10 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = [] } 
       continue;
     }
     const cfgWhy = configPathReason(p);
-    if (cfgWhy) needsConfirm.push({ path: p, why: cfgWhy });
+    if (cfgWhy) {
+      leftOut.push({ path: p, why: cfgWhy });
+      continue;
+    }
     if (git(["check-ignore", "-q", "--", p]).status === 0) {
       skipped.push({ path: p, why: "ignored" });
       continue;
@@ -300,16 +304,6 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = [] } 
     }
     plan.push({ p, abs, expect: cur.hash, next, mode: e?.mode ?? null, userMode: cur.kind === "file" ? cur.mode & 0o777 : null });
   }
-  if (needsConfirm.length && confirmConfig !== true) {
-    // the yes must be to exactly this list: one that was asked about an earlier run, or an earlier diff, doesn't cover it
-    const asked = [...(Array.isArray(confirmConfig) ? confirmConfig : [])].sort();
-    const now = needsConfirm.map((c) => c.path).sort();
-    if (asked.length !== now.length || asked.some((a, i) => a !== now[i])) {
-      const e = new Error(`the run changes files that set what git, a hook runner or the shell runs (${now.join(", ")}); nothing was applied`);
-      e.needsConfirm = needsConfirm;
-      throw e;
-    }
-  }
   const pre = snapshotPaths(git, { index: path.join(scratch, "pre.index"), from: "HEAD", parent: "HEAD", paths: plan.map((x) => x.p), message: `pre-apply-${k}` });
   createRef(git, `refs/flows/${run.runId}/pre-apply-${k}`, pre);
   // Each file on its own: one that can't be written (no permission, a busy file, a full disk, a file where a
@@ -357,7 +351,7 @@ export function applyRun(git, run, { merge = false, k = 1, confirmConfig = [] } 
   } catch (e) {
     skipped.push({ path: "(snapshot)", why: `the applied snapshot could not be made (${String(e?.message ?? e).slice(0, 80)}); undo still works` });
   }
-  return { k, pre, applied, written, skipped, setup };
+  return { k, pre, applied, written, skipped, leftOut, setup };
 }
 
 /**
@@ -398,22 +392,16 @@ export function undoApply(git, runId, record) {
   return { restored, left };
 }
 
-/** The user's recorded yes to config paths (`flows state answer --confirm-path`), only when its hash still matches its list. */
-export const confirmHash = (paths) => sha256(Buffer.from([...paths].sort().join("\0"), "utf8"));
-function confirmedPaths(answer) {
-  const c = answer?.confirmConfig;
-  if (!c || !Array.isArray(c.paths) || !c.paths.every((p) => typeof p === "string")) return [];
-  return c.hash === confirmHash(c.paths) ? c.paths : [];
-}
-
 // ------------------------------------------------------------------ the bin/ entries
 
 /**
- * `flows-apply <run-id> [--merge]` and `flows-apply --undo <run-id> [--k <n>]` (main thread only;
- * the guard denies it to agents). Refuses unless the run is done/unapplied (or applied, for undo),
- * end-last verifies against the workspace, and the user's end-dialog answer was recorded.
+ * `flows-apply <run-id> [--merge] [--unproved]` and `flows-apply --undo <run-id> [--k <n>]` (main thread
+ * only; the guard denies it to agents). Refuses unless the run is done/unapplied (or applied, for undo),
+ * end-last verifies against the workspace, and the run ended with `--checks pass`. `--unproved` is the
+ * typed /flow:apply: the user takes a result whose checks did not pass. An `answer` an older version
+ * recorded in run.json is not read any more.
  */
-export async function applyMain(argv, { write = (s) => process.stdout.write(s), env = process.env } = {}) {
+export async function applyMain(argv, { write = (s) => process.stdout.write(s), env = process.env, root = null } = {}) {
   const { adRoot } = await import("../ad-root.mjs");
   const { findRun } = await import("./state.mjs");
   const { gitRunner, GIT_READ_ONLY, GIT_APPLY_WRITES } = await import("./git.mjs");
@@ -422,7 +410,7 @@ export async function applyMain(argv, { write = (s) => process.stdout.write(s), 
   try {
     const undo = argv[0] === "--undo";
     const runId = undo ? argv[1] : argv[0];
-    const { file, run } = findRun(adRoot({ env }), runId);
+    const { file, run } = findRun(root ?? adRoot({ env }), runId);
     const save = (r) => fs.writeFileSync(file, JSON.stringify(r, null, 1) + "\n");
     const git = gitRunner(run.T, { env, allow: [...GIT_READ_ONLY, ...GIT_APPLY_WRITES] });
     if (undo) {
@@ -435,18 +423,17 @@ export async function applyMain(argv, { write = (s) => process.stdout.write(s), 
       return out({ ok: true, ...r });
     }
     if (!["done", "unapplied"].includes(run.state)) return out({ ok: false, error: `the run is ${run.state}` }, 2);
-    if (!run.answer || !["apply", "apply-merge"].includes(run.answer.choice)) return out({ ok: false, error: "no recorded Apply answer for this run" }, 2);
+    if (run.checks !== "pass" && !argv.includes("--unproved")) return out({ ok: false, held: true, checks: run.checks ?? "not recorded", error: "the run's checks did not pass, so nothing was applied; the result stays in the workspace", workspace: run.W }, 2);
     if (!run.end0 || !run.endLast) return out({ ok: false, error: "the run has no end snapshots" }, 2);
     if (run.workspace !== "critique" && fs.existsSync(run.W)) {
       const v = verifyTree(workspaceRunner(run, run.W, { env }), run.W, run.endLast);
       if (!v.ok) return out({ ok: false, error: "the workspace no longer matches end-last", mismatches: v.mismatches.slice(0, 20) }, 2);
     }
     const k = run.applies.length + 1;
-    const r = applyRun(git, run, { merge: run.answer.choice === "apply-merge" || argv.includes("--merge"), k, confirmConfig: confirmedPaths(run.answer) });
+    const r = applyRun(git, run, { merge: argv.includes("--merge"), k });
     save({ ...run, state: "applied", applies: [...run.applies, r] });
-    return out({ ok: true, k, written: r.written.length, skipped: r.skipped, setup: r.setup });
+    return out({ ok: true, k, written: r.written.length, skipped: r.skipped, leftOut: r.leftOut, setup: r.setup, ...(r.leftOut.length || r.skipped.length ? { workspace: run.W } : {}) });
   } catch (e) {
-    if (e?.needsConfirm) return out({ ok: false, error: String(e.message).slice(0, 300), needsConfirm: e.needsConfirm, hint: "show the user these paths; only if they say yes, record it (flows state answer --run <id> --choice apply --confirm-path <path> for each, exactly these), then run flows-apply again" }, 2);
     return out({ ok: false, error: String(e?.message ?? e).slice(0, 300) }, 2);
   }
 }

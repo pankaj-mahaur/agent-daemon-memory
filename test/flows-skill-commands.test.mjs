@@ -77,7 +77,7 @@ const HOSTS = {
 };
 // What a skill may call, and who tests it: `context` and `second-opinion` here; the rest are positional,
 // stateful verbs with their own tests (flows-run, flows-f2, flows-apply-safety, flows-f5).
-const VERBS = new Set(["context", "second-opinion", "runs", "inplace", "apply"]);
+const VERBS = new Set(["context", "second-opinion", "runs", "inplace", "apply", "state"]);
 
 for (const [host, { tree, re }] of Object.entries(HOSTS)) {
   const calls = invocations(tree, re);

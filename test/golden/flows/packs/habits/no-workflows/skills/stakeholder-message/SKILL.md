@@ -19,7 +19,7 @@ It writes the text and stops. Sending is your action.
 
 ## Steps
 
-1. **Produce the text immediately** from what the session already knows. Do not re-read files or the commit log first unless a fact is genuinely unknown; if one is, ask for that single fact.
+1. **Produce the text immediately** from what the session already knows. Do not re-read files or the commit log first unless a fact is genuinely unknown; if one still is, leave `[fact to fill in]` in its place.
 2. **Plain language.** Write in the language the recipient uses. No slang, no private shorthand, no mixing languages.
 3. **Plain text.** No markdown, no symbol bullets, no headers, no code fences inside the message. Chat and mail apps show them as clutter.
 4. **Short.** One short paragraph by default, three or four sentences. Longer only if you ask.
@@ -29,7 +29,7 @@ It writes the text and stops. Sending is your action.
    - *reporting a problem:* what happened, the impact, what you need from them
 6. **Keep your content when polishing.** Fix grammar and order. Do not add claims, promises, dates or apologies you did not make.
 7. **Check every fact in it:** names, numbers, branch names, links, dates.
-8. **Deliver it as one block,** so it copies cleanly, with nothing after it except one line if something needs your confirmation.
+8. **Deliver it as one block,** so it copies cleanly, with nothing after it except one line that names what to fill in or check.
 9. **Never send it.** Sending is your action unless you explicitly say to send that message to that person.
 
 ## Example
@@ -40,10 +40,11 @@ You ask for a note to your lead about the chat page:
 Hi, the chat page is complete and pushed to the feature branch. Streaming responses, source citations and the empty and error states all work. Could you review it when you get a chance? Next I plan to start on the history sidebar unless you would prefer something else first.
 ```
 
-## Stop and ask
+## Defaults
 
-- When a fact in the message is unknown and cannot be read from the session.
-- Before sending anything to anyone.
+- A fact is unknown and cannot be read from the session: a `[placeholder]` in the text, named in the line below it.
+- The recipient is not clear: write it for a colleague, plain and polite.
+- Nothing is sent to anyone.
 
 ## Done means
 

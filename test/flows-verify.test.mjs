@@ -279,7 +279,7 @@ test("with the memory server up, anything but a clean pass is not done: fix prov
   // fix: counts-unknown -> proved false, no review
   let r = runRepo(PLAIN);
   let x = await verified("fix-run", r);
-  assert.equal(x.result.state, "needs-input");
+  assert.equal(x.result.state, "unproved");
   assert.equal(x.result.reason, "not-verified");
   assert.equal(x.result.proved, false);
   assert.equal(x.result.verification.verdict, "counts-unknown");
@@ -364,7 +364,8 @@ test("read-only and plan-only runs skip verify_run: the engine answers not-run, 
     assert.equal(result.verification.verdict, "not-run", label);
     assert.equal(result.verification.passed, false, label);
     assert.ok(!fs.existsSync(lastRunPath(r.wt, { env: r.env })), `${label}: nothing ran, nothing written`);
-    for (const p of reviewInputs(calls)) assert.match(p, /- verify_run: NOT RUN \(the work mode runs nothing\)\. This is not a pass/, label);
+    for (const p of reviewInputs(calls)) assert.match(p, /- verify_run: NOT RUN \(the engine ran nothing: .*\)\. This is not a pass/, label);
+    assert.equal(result.notVerified, false, `${label}: nobody is waited for, the plain checks decide`);
   }
   // the control: a session with no restricting mode runs
   const r = runRepo(TAP);

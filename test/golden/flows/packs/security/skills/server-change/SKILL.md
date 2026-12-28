@@ -25,14 +25,14 @@ Target: $ARGUMENTS
 **Use when** something on a server has to change on purpose: a runtime upgrade, a config change, a new service, a resource limit, a cleanup.
 **Not when** the server is already broken for users (stabilise that first as an outage) or it is an application release.
 
-Start read-only (the work mode below). Leave it only when you say go.
+Start read-only. The request that names the change is the go-ahead for that change and nothing beside it; asked only to look, it stops after the audit.
 
 ## Phases
 
 | # | Phase | Do | Gate to pass |
 |---|---|---|---|
 | 1 | Audit, edit nothing | What runs on the box; what shares the thing to be touched (other containers, sites, users, ports, volumes); current versions; disk and memory headroom. Baseline every site: HTTP status and body size | A map of neighbours |
-| 2 | Risks and questions | What can break and how you would know. Numbered questions so you can answer by number | **You say go** |
+| 2 | Risks | What can break and how you would know. For each open point the safer choice, noted as an assumption | The change can be undone with one command, or it is not made |
 | 3 | Back up | The config, the env file, the database or volume. Write the restore command and read it back | Backup named, restore command known |
 | 4 | Change | One change at a time, in a session that survives a dropped connection (tmux or a detached unit), with a progress line for anything long | The change applied and observed |
 | 5 | Verify the neighbours | Every dependent service against the baseline, from outside the box; again a few minutes later | Nothing drifted |
@@ -41,7 +41,8 @@ Start read-only (the work mode below). Leave it only when you say go.
 
 ## Rules
 
-- "Nothing must break" is the brief. If a step cannot be made reversible, say so before doing it.
+- "Nothing must break" is the brief. If a step cannot be made reversible, leave it out and list it with its command.
+- Nothing is asked and nothing is waited for: what can't be done safely is reported as not done.
 - Steps only you can do (a provider console, a DNS panel, a two-factor prompt) are given as a short numbered walkthrough, one step at a time.
 - Connect by hostname or SSH alias, not a raw IPv4 address: on an IPv6-only network a bare literal times out and looks like a firewall block.
 - A failed probe is checked before it is believed: a raw address, or a command that killed its own session, looks like a blocked server.
@@ -53,12 +54,11 @@ Start read-only (the work mode below). Leave it only when you say go.
 - Never paste secrets or internal hostnames into logs, tickets or search queries.
 - Commit only when asked. Anything that would go to a remote is printed for you, never run.
 
-## Stop and ask
+## Defaults
 
-- After the audit, always.
-- Before any restart that affects more than the named service.
-- If the backup cannot be made.
-- If headroom is too low.
+- The backup cannot be made, or headroom is too low: change nothing, and report the audit with that reason.
+- A restart would affect more than the named service: don't restart. Leave the change prepared and list the restart.
+- A check against the baseline fails after the change: put the backup back, check again, and report.
 
 ## Done means
 

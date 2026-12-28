@@ -12,7 +12,7 @@ At the end of any session with several steps, or when the user asks to bring the
 
 ## Procedure
 
-1. **Orient.** Get today's date from the system, never from file names. Find the project's doc system: its instruction file, docs folder, status file, changelog, backlog. If there is none, produce a handoff block in the reply instead. Read every file before editing it.
+1. **Orient.** Get today's date from the system, never from file names. Find the project's doc system: its instruction file, docs folder, status file, changelog, backlog. If there is none, put a handoff block in the reply instead. Read every file before editing it.
 2. **Reconstruct the whole session**, not just the last task. Sort what happened into buckets:
    - Outcomes: what shipped or was sent, with counts and confirmations actually seen
    - Not done or dropped, and why

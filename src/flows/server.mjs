@@ -6,7 +6,7 @@
 //   post                                                            PostToolUse(+Failure) hook
 //   state <sub> …                                                   run state, main thread only (state.mjs)
 //   status --allow --project <dir>                                  the allow-rule paste block
-//   apply <run-id> [--merge] | apply --undo <run-id>                scripts/flows-apply, main thread only
+//   apply <run-id> [--merge] [--unproved] | apply --undo <run-id>                scripts/flows-apply, main thread only
 //   pointer-check --run <id> --root <dir>                           scripts/flows-pointer-check, read-only
 // The host substitutes ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_PROJECT_DIR} only in the command text
 //, so everything arrives as arguments. `context` always exits 0 and prints only lines

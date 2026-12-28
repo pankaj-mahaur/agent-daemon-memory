@@ -23,7 +23,7 @@ A task is complete and about to be committed, merged, deployed or handed over. N
 - "Already correct" is a valid finding. A short report is a good report.
 - **A gate you could not run is a finding, not a pass.** Say which and why. Never bury a risk under passes.
 - Record pre-existing failures and warnings; a run that printed warnings is not "clean". A small, provable pre-existing bug in scope may be fixed, labelled pre-existing.
-- A review-only request does not authorise edits. No commit, merge or deploy without the user's instruction; pushing is printed for the user, never run.
+- A review-only request does not authorise edits. No commit, merge or deploy without the user's instruction; pushing is printed for the user, never run. The review waits for nobody: it reports, fixes what it may, and ends.
 
 **Severity**
 
@@ -55,14 +55,14 @@ A Note may not hide a failed acceptance requirement.
    - Before trusting a green result on anything irreversible, check it against the traps below.
 8. **Label the evidence**: *Agent-run* (you executed it now), *User-confirmed* (the user said they tested it), *Inferred* (follows from reading, not re-run), *Blocked* (could not run, with the reason). Never merge these into one "verified".
 9. **Report.**
-   1. **Verdict**, exactly one: **Ship** (every gate ran and passed), **Ship with notes** (gates passed; named risks remain for the user to decide), **Fix first** (a gate failed or could not be run)
+   1. **Verdict**, exactly one: **Ship** (every gate ran and passed), **Ship with notes** (gates passed; named risks remain), **Fix first** (a gate failed or could not be run)
    2. **State**: local, committed or pushed; whether CI ran on the exact final commit
    3. **Blockers**: `file:line`, what is wrong, the trigger, the fix
    4. **Should-fix**: same format
    5. **Notes**: what was deliberately left alone, and why
    6. **Verified** (with the number or output that proves it), **Not verified** and **Pre-existing**, as separate lists, N/A areas named
-10. **Then fix** only Blockers and Should-fix, if fixes are authorised. Re-run the affected checks, re-read the final diff, and report what changed status.
-11. **Do not commit.** The user says when. After a deploy the review is not over: re-probe the live system with the same markers used locally, plus a control that must still pass.
+10. **Then fix** only Blockers and Should-fix, unless the request was for a review only. Re-run the affected checks, re-read the final diff, and report what changed status.
+11. **Do not commit** unless the request says so; the report names it as not done. After a deploy the review is not over: re-probe the live system with the same markers used locally, plus a control that must still pass.
 
 ## Verification traps: ways a check passes while the thing is broken
 

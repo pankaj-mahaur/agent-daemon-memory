@@ -1022,11 +1022,11 @@
       "reason": "runs every command the rendered flows skills carry, for each host including the user's own Codex CLI"
     },
     {
-      "path": "test/flows-build-inplace.test.mjs",
+      "path": "test/flows-no-questions.test.mjs",
       "rules": [
         "A"
       ],
-      "reason": "checks the build preset's rendered text for each host including the user's own Codex CLI"
+      "reason": "checks that no rendered preset text asks or waits, for each host including the user's own Codex CLI"
     },
     {
       "path": "test/flows-codex*.test.mjs",
