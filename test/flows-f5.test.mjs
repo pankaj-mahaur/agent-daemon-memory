@@ -184,7 +184,7 @@ test("proposing needs evidence and the user's own skill, and writes only a propo
   assert.doesNotMatch("superpowers:brainstorm", new RegExp(evolve.inputSchema.properties.skill.pattern));
 });
 
-test("no write without review: refused from the agent's shell and without a terminal; a wrong confirmation writes nothing", async () => {
+test("no write without review: refused from the agent's shell and without a terminal; anything but a y writes nothing", async () => {
   const { h } = await withEvidence("beta");
   userSkill("beta");
   const work = path.join(HOME, "work-b");
@@ -209,12 +209,15 @@ test("no write without review: refused from the agent's shell and without a term
   r = reviewIO(["a", "y"]);
   assert.equal(await runInteractiveReview({ cwd: work, io: r.io, out: r.out, isTTY: () => false, env: {}, proposals: true }), 0);
   assert.equal(fs.existsSync(dst), false);
-  // a terminal, but the user doesn't type accept
-  r = reviewIO(["a", "yes", "q"]);
-  assert.equal(await runInteractiveReview({ cwd: work, io: r.io, out: r.out, isTTY: () => true, env: {}, ancestry: () => ({ verdict: "terminal" }), proposals: true }), 0, r.lines.join("\n"));
-  assert.equal(fs.existsSync(dst), false);
-  assert.ok(r.lines.some((l) => /beta stays as it is/.test(l)), "the review says the original stays");
-  assert.ok(fs.existsSync(path.join(q, file)), "still queued");
+  // a terminal, but the user doesn't say yes to the one plain y/N
+  for (const said of ["n", "", "accept", "yess"]) {
+    r = reviewIO(["a", said, "q"]);
+    assert.equal(await runInteractiveReview({ cwd: work, io: r.io, out: r.out, isTTY: () => true, env: {}, ancestry: () => ({ verdict: "terminal" }), proposals: true }), 0, r.lines.join("\n"));
+    assert.equal(fs.existsSync(dst), false, JSON.stringify(said));
+    assert.ok(r.lines.some((l) => /beta stays as it is/.test(l)), "the review says the original stays");
+    assert.ok(r.lines.some((l) => /not confirmed/.test(l)), JSON.stringify(said));
+    assert.ok(fs.existsSync(path.join(q, file)), "still queued");
+  }
   fs.rmSync(path.join(q, file));
 });
 
@@ -228,7 +231,7 @@ test("new-copy semantics: accepting writes <skill>-v2 beside the original, which
   const draft = SKILL("gamma", "2. Stop when a check can't run.\n");
   const p = await C.proposeCopy({ skill: "gamma", draft, evidence: S.skillEvidence(h, "gamma"), lines: S.evidenceLines(S.skillEvidence(h, "gamma")), cwd: work, dir: globalProposedDir() });
   assert.ok(p.ok, p.text);
-  const r = reviewIO(["a", "accept", "q"]);
+  const r = reviewIO(["a", "y", "q"]);
   assert.equal(await runInteractiveReview({ cwd: work, io: r.io, out: r.out, isTTY: () => true, env: {}, ancestry: () => ({ verdict: "terminal" }), proposals: true }), 0, r.lines.join("\n"));
   assert.match(r.lines.join("\n"), /^\+2\. Stop when a check can't run\.$/m, "the user read the change before accepting");
   const dst = path.join(HOME, ".claude", "skills", "gamma-v2");
