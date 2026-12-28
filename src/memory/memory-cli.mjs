@@ -182,7 +182,7 @@ export async function memoryVerbMain(verb, argv = [], o = {}) {
     }
     const mode = recallMode(handle, projectId);
     out(mode === "off"
-      ? `Recall is off in this project: agents get none of your learnings. Rules still ask or stop; corrections are still saved. Turn on: ${command("config recall on")}`
+      ? `Recall is off in this project: agents get none of your learnings. Rules still note or stop; corrections are still saved. Turn on: ${command("config recall on")}`
       : `Recall is on in this project: agents get the learnings that fit each session and prompt. Turn off: ${command("config recall off")}`);
     return 0;
   }

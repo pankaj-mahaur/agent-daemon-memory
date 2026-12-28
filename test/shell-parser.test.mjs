@@ -30,3 +30,15 @@ test("the parser says which shell a command runs in: a subshell and a nested scr
   assert.notEqual(at("w"), at("echo"));
   assert.equal(scopes("case $x in a) b;; esac; c").c, "0", "a case pattern's ) closes no subshell");
 });
+
+test("a nested shell's commands carry the environment it was started with; `bash -n` runs nothing; a quoted ~ is marked", () => {
+  const rm = (line) => commandsIn(line).find((f) => f.argv[0] === "rm");
+  assert.deepEqual(rm("A=1 HOME=/tmp/h bash -c 'rm x'").env, ["A=1", "HOME=/tmp/h"]);
+  assert.deepEqual(rm("env -i HOME=/tmp/h sh -c 'rm x'").env, ["HOME=/tmp/h"]);
+  assert.deepEqual(rm("A=1 bash -c \"B=2 sh -c 'rm x'\"").env, ["A=1", "B=2"]);
+  assert.equal(rm("HOME=/tmp/h rm x")?.env, undefined, "a command's own prefix is in its assigns");
+  assert.equal(rm("bash -n -c 'rm x'"), undefined);
+  assert.equal(rm("bash -n <<'EOF'\nrm x\nEOF"), undefined);
+  assert.ok(rm("bash -c 'rm x' -n"), "an argument of the script is no option");
+  assert.deepEqual(rm("rm '~/a' ~/b \"~\"/c ~/'d'").tildes, ["~/a", "~/c"]);
+});

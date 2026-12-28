@@ -48,7 +48,7 @@ steering it, and where the limits are. The threat model behind it is in
 ### Threat model
 
 The review gate stops an agent from accepting notes, or pausing rules, through this
-package's CLI, API or MCP server: none of them accepts without your typed confirmation in
+package's CLI, API or MCP server: none of them accepts without your yes in
 a real terminal, and the API hands out no database handle. It is not a boundary against
 code that runs as you and edits `~/.agent-daemon/episodic.db` (or the rules file)
 directly: anything with your file permissions can do that, as it can edit your shell

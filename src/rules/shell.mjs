@@ -142,6 +142,8 @@ function scanBash(src) {
     cur ??= word();
     cur.text += s;
     cur.started = true;
+    // "~/x" is a folder named ~, not the home folder.
+    if (quoted && s && cur.text === s && s.startsWith("~")) cur.tilde = true;
     if (quoted) cur.quoted = true;
   };
   const n = src.length;
@@ -798,6 +800,8 @@ function resolve(cmd, dialect, os) {
       for (let k = 0; k < args.length; k++) {
         const a = args[k];
         if (a === "--") break;
+        // -n reads the script and runs nothing.
+        if (/^-[a-zA-Z]*n[a-zA-Z]*$/.test(a) || a === "--dry-run") return [...out, { argv, nested: [] }];
         if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(a)) {
           script = args.slice(k + 1).find((x) => !/^-/.test(x)) ?? null;
           break;
@@ -1024,7 +1028,8 @@ function resolve(cmd, dialect, os) {
  * Every command a command line runs.
  * @param {string|string[]} command  the text, or an argv array (Codex's exec form)
  * @param {{dialect?:"bash"|"powershell"|"cmd", os?:"linux"|"macos"|"windows"}} [opts]
- * @returns {{argv:string[], dialect:string, scope:string}[]}
+ * @returns {{argv:string[], dialect:string, scope:string, env?:string[], tildes?:string[]}[]}
+ *   env: the NAME=value words the shells around this command were started with; tildes: its words that begin with a quoted ~.
  *   scope: which shell the command runs in ("0", a subshell "0.1", a nested script "0.n1.0"): a
  *   cd counts for its own scope and the ones below it
  */
@@ -1034,7 +1039,7 @@ export function commandsIn(command, { dialect = "bash", os = "linux" } = {}) {
   // that must not miss anything treats that as "can't tell".
   found.incomplete = false;
   let nestedCount = 0;
-  const visit = (text, d, depth, parent = "") => {
+  const visit = (text, d, depth, parent = "", env = []) => {
     if (typeof text !== "string" || !text.trim()) return;
     if (depth > MAX_DEPTH) {
       found.incomplete = true;
@@ -1043,7 +1048,11 @@ export function commandsIn(command, { dialect = "bash", os = "linux" } = {}) {
     if (text.length > MAX_INPUT) found.incomplete = true;
     const src = text.slice(0, MAX_INPUT);
     const scanned = d === "powershell" ? scanPowerShell(src) : d === "cmd" ? scanCmd(src) : scanBash(src);
-    const inner = (n, at) => visit(n.text, n.dialect, depth + 1, `${at}.n${++nestedCount}.`);
+    const inner = (n, at, given = []) => visit(n.text, n.dialect, depth + 1, `${at}.n${++nestedCount}.`, given.length ? [...env, ...given] : env);
+    const more = (cmd) => {
+      const tildes = cmd.words.filter((w) => w.tilde).map((w) => w.text);
+      return { ...(env.length ? { env } : {}), ...(tildes.length ? { tildes } : {}) };
+    };
     for (const n of scanned.nested) inner(n, `${parent}0`);
     const firstOf = new Map(); // a scanned command → the first command found from it (pipes)
     for (const cmd of scanned.commands) {
@@ -1060,16 +1069,22 @@ export function commandsIn(command, { dialect = "bash", os = "linux" } = {}) {
         continue;
       }
       let any = false;
+      const given = [...assigns];
       for (const r of resolve(cmd, d, os)) {
+        // env NAME=value … sh -c '…'
+        if (programName(r.argv[0] ?? "") === "env") for (const a of r.argv.slice(1)) {
+          if (/^[A-Za-z_]\w*=/.test(a)) given.push(a);
+          else if (!a.startsWith("-")) break;
+        }
         if (r.argv.length) {
           any = true;
-          const f = { argv: r.argv, dialect: d, redirects: cmd.redirects ?? [], assigns, heredocs: cmd.heredocs ?? [], scope };
+          const f = { argv: r.argv, dialect: d, redirects: cmd.redirects ?? [], assigns, heredocs: cmd.heredocs ?? [], scope, ...more(cmd) };
           const from = cmd.pipedFrom ? firstOf.get(cmd.pipedFrom) : undefined;
           if (from) f.pipedFrom = from;
           if (!firstOf.has(cmd)) firstOf.set(cmd, f);
           found.push(f);
         }
-        for (const n of r.nested) inner(n, scope);
+        for (const n of r.nested) inner(n, scope, given);
       }
       // A keyword (done, fi) or an expression that runs nothing, with redirects: they still write.
       if (!any && cmd.redirects?.length) found.push({ argv: [], dialect: d, redirects: cmd.redirects, assigns, heredocs: [], scope });

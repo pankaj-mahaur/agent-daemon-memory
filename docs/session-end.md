@@ -147,7 +147,7 @@ them. Rows are sorted handoff, notes, test gaps, docs, skills. Keys:
 | `v N` | view the diff or the draft, why, the evidence quotes and any flags |
 | `e N` | edit in your editor; the edit is scrubbed and screened again, and is what is applied |
 | `x N` | reject; it is not proposed again |
-| `y` | apply what is picked; asks for the review token first. Tier C rows need their own typed `yes`; a new skill asks where it goes. |
+| `y` | apply what is picked; it needs your own terminal. Tier C rows get one y/N of their own; a new skill asks where it goes. |
 
 Words for `--kind`: `skills`, `docs`, `notes`, plus `rules`, `retire`, `memory`, `stale`, `mistakes`,
 `backlog`, `evals` and `hints`. `a` never picks a rule, a memory line, a retired skill (tier C) or a setup hint. The typed `yes` lists every tier C proposal with its whole text (a rule, a memory line): nothing is cut.

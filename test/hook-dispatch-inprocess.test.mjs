@@ -86,3 +86,12 @@ test("dispatchHook takes a payload object and writes to a given stdout", async (
   assert.equal(written, r.text);
   assert.match(r.text, /pnpm/);
 });
+
+test("a payload that is no object (null, a number, a list) is an empty one: the hook answers and exits 0", async () => {
+  await fixture();
+  for (const event of ["prompt.submit", "session.start", "tool.before", "stop"]) for (const raw of ["null", "7", "[]", ""]) {
+    const r = spawnSync(process.execPath, [HOOK_PATH, event], { input: raw, env, cwd: project, encoding: "utf8" });
+    assert.equal(r.status, 0, `${event} ${raw}: ${r.stderr}`);
+    assert.doesNotThrow(() => JSON.parse(r.stdout || "{}"), `${event} ${raw}`);
+  }
+});

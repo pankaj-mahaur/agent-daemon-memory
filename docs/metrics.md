@@ -44,8 +44,8 @@ For each repeat, ad tells three cases apart:
 | not shown | the session's hooks were tied to it and the lesson wasn't among what memory showed | the lesson ranks a little higher next time (accepted lessons only) |
 | unknown | the correction came through the memory tools, which can't tie it to a session | nothing |
 
-Rewording goes through the same gate as every accept: your own terminal, typed
-confirmation, no `--yes`.
+Rewording goes through the same gate as every accept: your own terminal and one
+y/N (`--yes` answers it).
 
 ## Feedback
 

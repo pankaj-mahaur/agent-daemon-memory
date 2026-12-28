@@ -75,8 +75,8 @@ Other ways in:
 - `review --plain` is a numbered line mode with the same choices (used on its own
   when the terminal can't take raw keys, `TERM=dumb`, or a screen under 12 rows): type numbers to use,
   `x2` to delete, `y4` to use a flagged one, `a` for the new ones.
-- `review --accept-all` accepts the new notes from your prompts after you type their
-  count; `--with-agent` adds the agent's. Flagged notes are never included.
+- `review --accept-all` accepts the new notes from your prompts after one
+  y/N (`--yes` answers it); `--with-agent` adds the agent's. Flagged notes are never included.
 - `review --proposals` opens the older proposal files (cross-project promotions,
   rewordings, skills).
 
@@ -98,7 +98,7 @@ note from your prompts in this session), typed as `/agent-daemon-memory:forget 1
 
 | Asked by | Your own unaccepted note | The agent's unaccepted note | An accepted note |
 |---|---|---|---|
-| your own terminal (`forget 12`) | removed (restore within 7 days) | removed | forgotten for good after you type its number back |
+| your own terminal (`forget 12`) | removed (restore within 7 days) | removed | forgotten for good after one y/N |
 | a prompt (`/…:forget 12`) | removed (restore within 7 days) | removed | unchanged: "forget it in your own terminal" |
 | the agent's shell | refused | removed | marked "agent asked to forget": still used until you decide in review |
 

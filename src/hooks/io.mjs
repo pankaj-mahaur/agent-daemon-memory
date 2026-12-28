@@ -114,6 +114,8 @@ export function parseJson(raw) {
       input = {};
     }
   }
+  // `null`, a number, a list: no payload.
+  if (!input || typeof input !== "object" || Array.isArray(input)) input = {};
   return hookHost() === "ad" ? normalizeEngineInput(input) : input;
 }
 
