@@ -41,9 +41,9 @@ const PROMPT ="Type this code in the terminal where ad asks for it:";
 const WIN_SCRIPT = `$c = [Console]::In.ReadLine(); $w = [Console]::In.ReadLine(); [void][Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms'); [void][System.Windows.Forms.MessageBox]::Show("${PROMPT}" + [Environment]::NewLine + [Environment]::NewLine + $c + [Environment]::NewLine + [Environment]::NewLine + $w, 'ad review')`;
 const DISPLAY_KEYS = ["DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"];
 
-/** Linux: the display of the editor that hosts this terminal, from its own /proc environ; else null. */
+/** Linux: the display of the editor or terminal that hosts this shell (an "unknown" has a host only under npm's runner), from its own /proc environ; else null. */
 export function trustedDisplayEnv(found, { read = (f) => readFileSync(f, "utf8") } = {}) {
-  if (!["editor", "terminal"].includes(found?.verdict) || found.host?.trusted !== true || !Number.isInteger(found.host?.pid)) return null;
+  if (!["editor", "terminal", "unknown"].includes(found?.verdict) || found.host?.trusted !== true || !Number.isInteger(found.host?.pid)) return null;
   try {
     const env = Object.fromEntries(read(`/proc/${found.host.pid}/environ`).split("\0").filter(Boolean).map((kv) => [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)]));
     const picked = Object.fromEntries(DISPLAY_KEYS.filter((k) => env[k]).map((k) => [k, env[k]]));

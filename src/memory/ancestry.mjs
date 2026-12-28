@@ -48,6 +48,12 @@ export const AGENTS = Object.freeze([
 const LAUNCHERS = new Set(["cmd", "pwsh", "powershell", "bash", "sh", "dash", "zsh", "fish", "ksh", "mksh", "tcsh", "csh", "nu", "elvish", "xonsh", "login"]);
 // npm and npx run `ad` and `npx agent-daemon-memory` through node.
 const NPM_RUNNER = /[\\/](npm|npx)-cli\.js|[\\/]npm[\\/]bin[\\/]|[\\/]corepack[\\/]/i;
+// On Linux npm overwrites its command line with a title ("npm exec …"), which any process can do. So the title counts
+// only with what npm leaves in /proc (linuxNode's fromNpm): the process below started with npm's variables, and this one
+// did not (a program npx runs has them, whatever it calls itself). Even then it is never a "terminal" verdict, which
+// passes a review without a code: it only finds the host whose display shows the dialog.
+const NPM_TITLE = /^npm(\s|$)/;
+const titledNpm = (p, child) => exe(p) === "node" && NPM_TITLE.test(cmdOf(p)) && p.fromNpm === false && child.fromNpm === true;
 // Hosts that hand a terminal to whatever started them: never a trusted root.
 const WRAPPERS = new Set(["script", "expect", "unbuffer", "winpty", "tmux", "tmux: server", "screen", "socat", "ssh", "sshd", "sshd-session", "setsid", "nohup", "su", "sudo", "doas", "runas", "launchd", "systemd", "init"]);
 
@@ -69,7 +75,7 @@ export const TERMINALS = Object.freeze(new Set([
 /**
  * Classify a chain [self, parent, grandparent, …]. Each process: { pid, name, cmd,
  * trusted (its executable is in a protected install folder), reused?, created? }.
- * → { verdict, agent? | editor?, host?, root?, why? }
+ * → { verdict, agent? | editor?, host?, root?, why? }; an "unknown" with a host is npm's runner under a terminal or editor.
  */
 export function classifyChain(chain) {
   for (let i = 1; i < chain.length; i++) {
@@ -77,18 +83,26 @@ export function classifyChain(chain) {
     if (agent) return { verdict: "agent", agent: agent[0] };
   }
   let host = null;
+  let titled = false;
   for (let i = 1; i < chain.length; i++) {
     const p = chain[i];
     const child = chain[i - 1];
     // A reused pid: the "parent" started after its child, so the real parent is gone.
     if (p.reused || (p.created && child.created && Date.parse(p.created) > Date.parse(child.created))) return { verdict: "unknown", why: "reused-pid" };
     if (LAUNCHERS.has(exe(p)) || (exe(p) === "node" && NPM_RUNNER.test(cmdOf(p)))) continue;
+    if (titledNpm(p, child)) {
+      titled = true;
+      continue;
+    }
     host = p;
     break;
   }
   if (!host) return { verdict: "unknown", why: "no-host" };
   const name = exe(host);
   if (WRAPPERS.has(name)) return { verdict: "unknown", why: name };
+  if (titled && host.trusted === true && (EDITORS.has(name) || (TERMINALS.has(name) && !freshDetached(chain, host)))) {
+    return Object.defineProperty({ verdict: "unknown", why: "npm, known only by its title" }, "host", { value: host, enumerable: false });
+  }
   if (EDITORS.has(name)) return { verdict: "editor", editor: name, host };
   if (TERMINALS.has(name) && host.trusted === true) {
     // A terminal the desktop itself just started (hyprctl dispatch exec, setsid -f, xdg-open):
@@ -244,11 +258,19 @@ export function linuxNode(pid, { read = (f) => readFileSync(f, "utf8"), link = r
   } catch {
     // a process can end between the reads
   }
+  // Did npm start it? The environment it began with (a later title or setenv doesn't change it); null when unreadable.
+  let fromNpm = null;
+  try {
+    const env = read(`/proc/${pid}/environ`).split("\0");
+    fromNpm = env.some((v) => v.startsWith("npm_command=")) && env.some((v) => /^npm_execpath=.*[\\/]np[mx]-cli\.js$/.test(v));
+  } catch {
+    // another user's process
+  }
   // A terminal still running after a package upgrade replaced its file reads "… (deleted)":
   // trusted when that path is root-owned now (only root could have put a file there).
   const real = file.replace(/ \(deleted\)$/, "");
   // fields[1] is the parent; fields[19] the start time in clock ticks since boot.
-  return { pid, ppid: Number(fields[1]), name: real ? path.posix.basename(real) : comm, cmd, path: real, started: Number(fields[19]), trusted: Boolean(real) && rootOwnedPath(real, stat ? { stat } : {}) };
+  return { pid, ppid: Number(fields[1]), name: real ? path.posix.basename(real) : comm, cmd, path: real, fromNpm, started: Number(fields[19]), trusted: Boolean(real) && rootOwnedPath(real, stat ? { stat } : {}) };
 }
 
 /** `ps` elapsed time ([[dd-]hh:]mm:ss) in seconds. */

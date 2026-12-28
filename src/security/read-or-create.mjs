@@ -150,7 +150,7 @@ export function readOrCreate(file, make, { heal = false, fsx = nodeFs, valid = (
         if (e.code === "EEXIST") return;
         throw e;
       }
-      const mine = fsx.fstatSync(fd);
+      const mine = fsx.fstatSync(fd, { bigint: true }); // bigint: a Windows file id is more than a number holds, and neighbours would compare equal
       try {
         fsx.writeSync(fd, content);
         fsx.fsyncSync(fd);
@@ -161,7 +161,7 @@ export function readOrCreate(file, make, { heal = false, fsx = nodeFs, valid = (
         fd = undefined;
         // Don't leave a part-written value behind, but only if the file at that path is still the one we made (not a rival's by now).
         try {
-          const now = fsx.lstatSync(file);
+          const now = fsx.lstatSync(file, { bigint: true });
           if (now.ino === mine.ino && now.dev === mine.dev) removeQuiet(file, { fsx });
         } catch {}
         throw e;

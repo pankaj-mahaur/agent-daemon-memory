@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Fewer false alarms from self-protection.** Four kinds of whole command now pass: a Python edit that only opens ordinary
+  files named by plain strings, one look at a path (`test -x`, `[ -f … ]`, `command -v`), `timeout` before `node`, `npx` or
+  `ad` named by its path, and ad's own launcher with `status`, `protect status` or `help`. With anything else on the line,
+  the check judges it as before ([rules](docs/rules.md#self-protection)).
+- Fixed: on Linux, `protect off` and the other commands that ask for a dialog code work through `npx`. They used to
+  refuse without showing the dialog.
+- Fixed: `handoff` commands and tools wait for a slow git as long as they are meant to (2 to 3 seconds, not 700 ms), and a
+  git that runs out of time is never read as a detached HEAD.
+- Fixed: on Windows, the signing-key creator could take another process's new key file for its own unfinished one and
+  remove it, when hard links are unavailable and its write failed.
+- Fixed: on Windows, two session starts at the same moment could both show the start banner.
+
 ## 3.6.0-beta.1 (beta)
 
 A beta with no promises: the item catalog, with 665 items (skills, presets, workflows, templates, agents, rules,

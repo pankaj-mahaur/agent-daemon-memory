@@ -153,6 +153,17 @@ would change ad itself:
   variable or a `cd` the check can't follow hides the folder;
 - ad's signing key (`memory/wrapup.key`), to read or write it from the shell.
 
+Four kinds of whole command pass, though a rule above would stop them. Anything else on the
+line, before or after, and the rules judge it as always:
+
+- `python3 - <<'EOF' … EOF` or `python3 -c '…'` (after at most one `cd <absolute folder> &&`) that
+  only opens ordinary files named by plain strings, whatever text it writes: no link, no Python
+  file, nothing in a `PATH` folder, nothing protected (not on Windows);
+- `test -x|-e|-f|-d <path>`, `[ -x <path> ]` and `command -v <path>`;
+- `timeout <time>` before `node`, `npx` or `ad` named by its path in a `PATH` folder, when the same
+  command passes with the bare name (not on Windows);
+- `node ~/.agent-daemon/memory/launch/run.mjs` with `protect status`, `status`, `help` or `--help`.
+
 Calls of tools other than the shell and the Write, Edit and NotebookEdit file tools (an MCP file
 server's `write_file`) are not routed to the check; `doctor` lists this limit. A
 plugin-only install (no `setup`) has the check too: the plugin's PreToolUse entry names the

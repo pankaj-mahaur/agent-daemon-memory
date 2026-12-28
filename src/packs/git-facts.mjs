@@ -230,6 +230,19 @@ export function branch(dir, o) {
   return out && !/[\0\r\n]/.test(out) ? out : null;
 }
 
+/** branch(), but undefined when git had no time to answer: a caller that keys on the branch must not read that as detached. */
+export function branchInTime(dir, o) {
+  const ms = budgetMs(o ?? {});
+  if (!ms) return undefined;
+  if (!isDir(dir)) return null;
+  try {
+    const out = String(safeGit(dir, (o ?? {}).env ?? process.env)(["symbolic-ref", "--short", "-q", "HEAD"], { timeout: ms, maxBuffer: 64 * 1024 })).trim();
+    return out && !/[\0\r\n]/.test(out) ? out : null;
+  } catch (e) {
+    return e?.code === "ETIMEDOUT" || e?.signal ? undefined : null;
+  }
+}
+
 /** Does a local branch of this name exist? true | false | null (git cannot say). */
 export function branchExists(dir, name, o) {
   if (!safeRev(name)) return null;

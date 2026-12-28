@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
-import { parseArgs, filterByPattern, pickQuick, catalogArgs, classify, isolatedEnv, diffMeta, OTHER_HOST_VAR, OTHER_HOST_DIR } from "../scripts/ci-local.mjs";
+import { parseArgs, filterByPattern, pickQuick, catalogArgs, classify, isolatedEnv, diffMeta, splitTests, listTestFiles, OTHER_HOST_VAR, OTHER_HOST_DIR } from "../scripts/ci-local.mjs";
 
 const ALL = ["test/memory-scope.test.mjs", "test/flows-run.test.mjs", "test/flows-verify.test.mjs", "test/startup.test.mjs"];
 
@@ -65,4 +66,19 @@ test("ci-local: the private deny list is required only when the catalog changed"
   assert.equal(owner(["evals/catalog/thresholds.json"]), true);
   // No base to compare with: require it.
   assert.equal(owner(null), true);
+});
+
+test("ci-local: the hook latency files run one at a time, the same files as test.yml's serial step", () => {
+  const all = listTestFiles();
+  const { pool, latency, budgets } = splitTests(all);
+  const yml = fs.readFileSync(new URL("../.github/workflows/test.yml", import.meta.url), "utf8");
+  const globs = yml.match(/--test-concurrency=1 --test-timeout=\d+ (test\/hook-latency.*)/)[1].trim().split(" ");
+  const inStep = all.filter((f) => globs.some((g) => path.posix.matchesGlob(f, g)));
+  assert.ok(inStep.length > 1);
+  assert.deepEqual(latency, inStep);
+  assert.deepEqual(budgets, ["test/l7-latency.test.mjs", "test/startup.test.mjs"]);
+  assert.deepEqual([...pool, ...latency, ...budgets].sort(), all, "every file runs once");
+  // A --quick or --file run keeps them apart too; the strict budgets are for the full run only.
+  const some = ["test/hook-latency.test.mjs", "test/skill-log-latency.test.mjs", "test/startup.test.mjs"];
+  assert.deepEqual(splitTests(some, { partial: true }), { pool: ["test/startup.test.mjs"], latency: some.slice(0, 2), budgets: [] });
 });

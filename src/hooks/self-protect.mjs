@@ -32,6 +32,7 @@ import { dialectOf } from "../rules/match.mjs";
 import { callOf, strongTrigger, isMcpCall, mcpPathStrings } from "./tool-before.mjs";
 import { isOwnTarget, recordNewSession, resolveTmuxCommand, subWords, tmuxGlobals } from "./tmux-sessions.mjs";
 import { stateContext, judgeState, readsState, sealKeyRule, isFilter, judgeFileTool, patchPaths, cdGlobRoot, inAdState, startupDeny, PROTECTED_WORDS, sealKeyInLoops, judgeReadTool, codeDeleteRule } from "./self-protect-state.mjs";
+import { plainLine } from "./self-protect-plain.mjs";
 import { readSwitch } from "./self-protect-switch.mjs";
 import { adRootOverrideAllowed, trustedHome } from "../ad-root.mjs";
 import { ENTRY_NAMES, REPARENTING as REPARENTING_LIST, TERMINALS as TERMINAL_LIST, DESKTOP as DESKTOP_LIST } from "./self-protect-words.mjs";
@@ -2052,6 +2053,8 @@ function commandText(call) {
 }
 
 const SHELL_TOOLS = /^(?:bash|powershell|shell)$/i;
+// Shells that read the plain lines as bash does.
+const PLAIN_SHELL = /^(?:\/(?:usr\/)?bin\/)?(?:ba|z|da)?sh$/;
 
 /**
  * Before a shell call runs: record each `tmux new -s <name>` in it whose name no session of
@@ -2086,7 +2089,7 @@ const MCP_READ = /^(?:read|get|list|search|stat|info|view|show|find|query|fetch|
  * @param {object} input  the hook payload ({tool_name, tool_input, cwd, …})
  * @param {{host?: string, platform?: string, home?: string, root?: string, folders?: string[]}} [opts]
  */
-function selfProtectOne(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff, readScript = readScriptFile } = {}) {
+function selfProtectOne(input, { host = "claude", platform = process.platform, home = os.homedir(), root, folders, env = process.env, uid = process.getuid?.() ?? 0, realpath, now = Date.now(), onOff, onPlain, readScript = readScriptFile } = {}) {
   const call = callOf(input, { host, platform });
   const fileTool = /^(?:write|edit|multiedit|notebookedit|apply_patch)$/i.test(call.tool);
   // Any other tool that takes a path (an MCP file server's write_file): its path-like strings are judged as a file tool's.
@@ -2156,12 +2159,25 @@ function selfProtectOne(input, { host = "claude", platform = process.platform, h
     const paths = call.tool.toLowerCase() === "apply_patch" ? patchPaths(tin.patch ?? tin.input ?? tin.command ?? "") : [tin.file_path, tin.path, tin.notebook_path].filter((x) => typeof x === "string");
     return judgeFileTool(paths, ctx.state, call.cwd, { tool: call.tool, input: tin });
   }
+  // A whole line known to be harmless (self-protect-plain.mjs) passes; the rules judge every other one. Only for a command the shell gets as written,
+  // in the call's own folder.
+  const plain = (line, shell = "sh") => {
+    // (A key that may name another folder, and that this doesn't know: no.)
+    if (Object.keys(call.input ?? {}).some((k) => /dir|path|folder|root/i.test(k) && k !== "workdir")) return false;
+    if (!onPlain || ctx.dialect !== "bash" || !PLAIN_SHELL.test(shell) || ["workdir", "cwd"].some((k) => (call.input?.[k] ?? call.cwd) !== call.cwd)) return false;
+    const ask = (other, state) => judgeText(other, { ...ctx, scripts: new Map(), state: { ...state, callText: other, lineCache: new Map(), links: new Map() } }, [], 0);
+    if (!plainLine(line, { state: ctx.state, cwd: call.cwd, env, ask })) return false;
+    onPlain();
+    return true;
+  };
   // Codex's [shell, -lc, script]: the script is the command line itself.
   const c = call.input?.command;
   if (Array.isArray(c) && c.length >= 3 && SHELL_PROGS.has(lower(programName(String(c[0])))) && isScriptFlag(String(c.at(-2))) && c.slice(1, -2).every((x) => /^[-+]/.test(String(x)) || /^(?:pipefail|errexit|nounset)$/.test(String(x)))) {
     const pwsh = /^(?:pwsh|powershell)$/.test(lower(programName(String(c[0]))));
+    if (!pwsh && plain(String(c.at(-1)), String(c[0]))) return null;
     return judgeText(String(c.at(-1)), { ...ctx, dialect: pwsh ? "powershell" : "bash" }, [], 0);
   }
+  if (!Array.isArray(call.input?.command ?? call.input?.cmd ?? call.input?.action?.command) && plain(text, call.input?.shell)) return null;
   return judgeText(text, ctx, [], 0);
 }
 
@@ -2197,8 +2213,10 @@ export function selfProtect(input, opts = {}) {
 }
 
 function selfProtectChecked(input, opts) {
-  const first = selfProtectOne(input, opts);
-  if (first?.decision === "deny" || !hasExoticBlank(input?.tool_input) || !SHELL_TOOLS.test(callOf(input, { host: opts.host ?? "claude", platform: opts.platform ?? process.platform }).tool)) return first;
+  // (Plain is what the line is as written: one that becomes plain with its blanks replaced is another line.)
+  let plain = false;
+  const first = selfProtectOne(input, { ...opts, onPlain: () => (plain = true) });
+  if (plain || first?.decision === "deny" || !hasExoticBlank(input?.tool_input) || !SHELL_TOOLS.test(callOf(input, { host: opts.host ?? "claude", platform: opts.platform ?? process.platform }).tool)) return first;
   const second = selfProtectOne({ ...input, tool_input: blankStrings(input.tool_input) }, opts);
   return (STRICTNESS[second?.decision] ?? 0) > (STRICTNESS[first?.decision] ?? 0) ? second : first;
 }
