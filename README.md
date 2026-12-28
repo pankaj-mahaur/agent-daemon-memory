@@ -3,7 +3,7 @@
 Local memory for your coding agents.
 
 - One MCP server brings back the lessons and corrections from past sessions in the same project.
-- Hooks capture your corrections as you type them; they wait for your review before an agent sees them at session start.
+- Hooks capture your corrections as you type them, and the next session starts with them. Nothing to approve.
 - Optional rules ask before, or stop, a command or file write you named.
 - One command sets it up in each agent you have, shows what it will change and asks first; `uninstall` takes it back out.
 - Memory stays on your computer in SQLite (`~/.agent-daemon/episodic.db`). No account; the memory server sends nothing anywhere.
@@ -23,9 +23,8 @@ Local memory for your coding agents.
   result, and apply it to your tree when the checks pass, with an undo point first (`/flow:critique` only
   reviews). A preset you typed runs to its end without a question and lists the choices it made. Each starts in
   the stricter of its own default and your work mode. Flows needs the memory plugin. [How presets use modes](#work-modes).
-- **Session-end learning.** At the end of a session that changed something, one pass turns what happened
-  into proposals (a skill, a doc edit, a note, a handoff, a test gap) that wait for your own review.
-  Nothing is applied for you. [Session-end learning](docs/session-end.md).
+- **Session-end learning.** Type the wrap-up command and one pass turns the session into notes this project uses
+  at once, and drafts (a skill, a doc edit, a test gap) that change nothing until you apply them. [Session-end learning](docs/session-end.md).
 - **A protect switch.** Self-protection stops an agent from running review-only commands or editing
   the memory's own files. `protect off`, `protect on` and `protect status` turn it off and on, and `off`
   works only from your own terminal. [Turning self-protection off](docs/security.md#turning-self-protection-off).
@@ -117,7 +116,7 @@ plan and changes nothing.
 
 ```sh
 npx agent-daemon-memory doctor     # each host's entry, the hooks, Codex trust; ends with a Readiness section
-npx agent-daemon-memory report     # week by week: what it captured, what waits, what it recalled
+npx agent-daemon-memory report     # week by week: what it captured, what nobody reviewed, what it recalled
 npx agent-daemon-memory status     # what is installed where
 ```
 
@@ -200,9 +199,8 @@ say "continue".
 
 - Everything is in local SQLite under `~/.agent-daemon/`. The memory server makes
   no network calls; notes shown to an agent go wherever that agent sends its context.
-- Captured notes wait for your review (`npx agent-daemon-memory review`, in your
-  own terminal). Until then an agent sees them only when it searches, marked
-  unreviewed. More: [docs/review.md](docs/review.md), [docs/security.md](docs/security.md).
+- Captured notes are used in their own project at once; one an agent wrote is tagged
+  unreviewed. `npx agent-daemon-memory review`, in your own terminal, is the optional clean-up list. More: [docs/review.md](docs/review.md), [docs/security.md](docs/security.md).
 
 ## Troubleshooting
 
@@ -233,15 +231,15 @@ say "continue".
 | `repair [--host <id>]` | put back an entry the installer owns |
 | `status [--json]` | what is installed where |
 | `uninstall [--host <id>] [--purge-data]` | remove exactly what it and `setup` added, keep what you changed, and list both; memory data stays unless you ask |
-| `review [--list \| --plain \| --accept-all [--with-agent] \| --proposals]` | decide what waits for review in a checklist (run it yourself, in a terminal) |
+| `review [--list \| --plain \| --accept-all [--with-agent] \| --proposals]` | an optional clean-up list of what was saved (run it yourself, in a terminal) |
 | `remember <text>` · `forget <n>` · `restore <n>` | save, remove or bring back a note (accepted or removed at once only in your own terminal) |
 | `learnings list\|show <n>\|edit <n>\|forget <n>\|export\|import <file>` | your learnings: where each came from, edit or forget one (in your own terminal), move them between machines |
-| `config review [strict\|auto]` | every note waits for review, or a typed correction applies at once where a host can prove it |
+| `config review [strict\|auto]` | `strict`: a note is used only after you accept it; `auto` (the default): at once |
 | `rules list [--json]` | the rules that ask before or stop a command or file write; `rules --help` in your own terminal for the rest |
 | `safety [on\|status]` | a starter safety policy, off by default: ask before four kinds of catastrophic commands |
 | `view [--all-projects]` | write a read-only HTML page of your learnings, rules and weekly numbers |
-| `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what waits, what it recalled, how often a rule asked or stopped |
-| `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |
+| `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what nobody reviewed, what it recalled, how often a rule asked or stopped |
+| `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` saves them as notes |
 | `packs status\|off\|config [<key>=<value>]` | the packs' switches: every switch with its default and how to turn it off, whether the stored records verify, whether the session-start lines can show; `off` and a looser value ask for a code in your own terminal. [Details](docs/packs.md) |
 
 

@@ -21,16 +21,16 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 6. Check syntax: `promtool check rules rules.yml`.
 7. Unit-test the logic: `promtool test rules tests.yml` with an input series that should fire and one that should not.
 
-- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, stop and ask.
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, skip the step and report it as not run.
 - Never read or use prod credentials or secrets; DSNs, tokens and keys stay in env and out of logs and reports.
-- If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) needs the user's OK first.
+- If a tool named here is absent, report `not run: tool absent` and go on. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) is skipped and reported, unless the user already asked for it.
 
 ## Trust check
 
 - The test feeds a series that crosses the threshold and asserts the alert fires, and one that stays under and asserts nothing fires.
 - Each paging alert names a runbook that exists.
 - Thresholds come from an SLO or measured baseline, not a guess.
-- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report for the user to see.
 
 ## Exit criteria
 

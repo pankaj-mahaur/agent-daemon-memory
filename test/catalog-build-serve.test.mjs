@@ -33,7 +33,7 @@ test("both builds ship the pack skills with the release stamped in and no channe
     assert.doesNotMatch(text, /agent-daemon-memory@(beta|latest|next)\b/, file);
     if (/catalog-(guide|find|install)[\\/]SKILL\.md$/.test(file)) {
       stamped++;
-      assert.ok(text.includes(`npx -y agent-daemon-memory@${VERSION} catalog `), file);
+      assert.ok(text.includes(`npx -y agent-daemon-memory@${VERSION} catalog`), file);
       // A plugin-only user has no engine path to type: skill text never names one.
       assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT|server\/catalog\.mjs|bin\/catalog\.mjs/, file);
     }

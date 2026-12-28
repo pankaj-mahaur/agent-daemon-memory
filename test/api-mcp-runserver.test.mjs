@@ -51,8 +51,8 @@ function client(child) {
   });
 }
 
-test("SERVER_PATH with --app ad: record replies name ad review; without it the npx form", async () => {
-  for (const [args, want] of [[["--app", "ad"], /\(ad review\)/], [[], /npx -y agent-daemon-memory/]]) {
+test("SERVER_PATH, with --app ad and without: a record is in use at once and nothing is asked", async () => {
+  for (const [args, want] of [[["--app", "ad"], /in use in this project now, marked unreviewed/], [[], /in use in this project now, marked unreviewed/]]) {
     const w = where(`path-${args.length}`);
     const s = startServer({ root: w.root, home: w.home, env: w.env, project: w.project, args });
     await s.request("initialize", INIT);
@@ -74,7 +74,7 @@ test("runServer({ appId: \"ad\" }) serves stdio in the calling process", async (
   const r = await call("tools/call", RECORD);
   child.stdin.end();
   await new Promise((res) => child.on("close", res));
-  assert.match(r.result.content[0].text, /\(ad review\)/);
+  assert.match(r.result.content[0].text, /in use in this project now, marked unreviewed/);
 });
 
 test("runServer: an unknown appId is refused before anything is served", async () => {

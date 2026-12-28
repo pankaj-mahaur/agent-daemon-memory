@@ -5,9 +5,9 @@
 //   report [--cwd <dir>] [--json]                                          the last summary
 //   trust  [--cwd <dir>] [--json] [--base <ref>] [--no-mutate]            the trust gate on the diff
 //   status [--cwd <dir>] [--json]                                          the last verdict, one line
-//   config [guard=on|off] [recorder=on|off] [stopcheck=block|warn|off]    show or change the settings
-//          (loosening guard or stopcheck needs your own terminal and a typed code)
-//   trust-repo [--cwd <dir>]                                              trust this repo's own commands to run (your own terminal)
+//   config [guard=on|off] [recorder=on|off]                               show or change the settings
+// `run` and `trust` start the repo's own commands: whoever typed them did so in a shell, where the host's own
+// permissions apply. The model-callable tools (api.mjs) never start them (repo-commands.mjs).
 // The session's work mode (plan D13) shapes run and trust: read-only and plan-only run no
 // repo scripts (run shows the plan), auto keeps the 60 s agent budget, nonstop runs the full plan.
 // nonstop comes only from the user (the session's mode; an env var may only tighten):
@@ -24,26 +24,24 @@ import { STATE_FORMAT, takeBoundSession, getRunState, readSummary, sessionSummar
 import { writeEvidence } from "./evidence.mjs";
 import { offerLessons } from "./lessons.mjs";
 import { trustReport, resolveCommit } from "./trust.mjs";
-import { mutate, mutationTrustItems } from "./mutate.mjs";
-import { fingerprintTrusted, grantFingerprints, refusalText, repoTrust } from "./repo-trust.mjs";
-import { command as productCommand } from "../product.mjs";
+import { mutate } from "./mutate.mjs";
 import { adRoot } from "../ad-root.mjs";
 import { MODE_NAMES, combine, currentSession, modeRecordState, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
-import { envMayLoosen, loosensSetting, setVerifySetting, stopcheckSetting, verifySetting } from "./settings.mjs";
+import { envMayLoosen, loosensSetting, setVerifySetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
 
-export const VERIFY_USAGE = `verify run|plan|report|trust|trust-repo|status [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
-       verify config [guard=on|off] [recorder=on|off] [stopcheck=block|warn|off]
+export const VERIFY_USAGE = `verify run|plan|report|trust|status [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
+       verify config [guard=on|off] [recorder=on|off]
   run     plan the checks for this diff, run them (agent: 60 s; full: 5 min) and write the summary
   plan    show the plan only (runs nothing)
   report  print the last summary
   trust   the trust gate on the diff: tamper flags, and mutation on changed lines where a tool is installed
-  trust-repo  trust this repo's own commands (its npm scripts, test runner, mutation tool) to run: your own terminal, a typed code. verify runs the repo's own tests, so a pass is only as trustworthy as the repo
   status  the last verdict for this project
-  config  the trust guard (on by default), the test-run recorder (off by default) and the Stop check (block by default: blocks once when the turn says done on changed code with no verify evidence)
+  config  the trust guard (on by default) and the test-run recorder (off by default)
+verify runs the repo's own tests: a pass is only as trustworthy as the repo
   --mode  only tightens the session's work mode (the most restrictive wins); it never grants nonstop`;
 
 // An empty or unfilled session id (a host that left ${CLAUDE_SESSION_ID} as it is) is no session.
@@ -99,7 +97,7 @@ export function parseVerifyArgs(argv) {
     else if (o.cmd === "config" && /^\w+=\w+$/.test(a)) o.sets.push(a.split("="));
     else return { error: `unknown option ${a}` };
   }
-  if (!["run", "plan", "report", "trust", "trust-repo", "status", "config"].includes(o.cmd)) return { error: o.cmd ? `unknown command ${o.cmd}` : "a command is needed" };
+  if (!["run", "plan", "report", "trust", "status", "config"].includes(o.cmd)) return { error: o.cmd ? `unknown command ${o.cmd}` : "a command is needed" };
   if (!BUDGETS[o.budget]) return { error: `unknown budget "${o.budget}" (agent, full)` };
   if (!o.cwd) return { error: "--cwd needs a folder" };
   o.cwd = path.resolve(o.cwd);
@@ -116,7 +114,7 @@ const planJson = (plan) => ({
   notes: plan.notes,
 });
 
-export async function verifyMain(argv = process.argv.slice(2), { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, gate = {} } = {}) {
+export async function verifyMain(argv = process.argv.slice(2), { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env } = {}) {
   if (!argv.length || ["help", "--help", "-h"].includes(argv[0])) {
     out(VERIFY_USAGE);
     return argv.length ? 0 : 2;
@@ -139,13 +137,14 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
         }
         proof = c.proof;
       }
-      for (const [k, v] of o.sets) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY), proof });
+      if (o.sets.some(([k]) => k === "stopcheck")) err("verify config: there is no Stop check any more, so stopcheck sets nothing.");
+      for (const [k, v] of o.sets.filter(([k]) => k !== "stopcheck")) setVerifySetting(k, v, { env, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY), proof });
     } catch (e) {
       err(e.message);
       return 2;
     }
-    const cur = { guard: verifySetting("guard", { env }), recorder: verifySetting("recorder", { env }), stopcheck: stopcheckSetting({ env }) };
-    out(o.json ? JSON.stringify(cur) : `guard=${cur.guard} recorder=${cur.recorder} stopcheck=${cur.stopcheck}${o.sets.some(([k]) => k === "recorder") ? "\nThe recorder's hook is installed by setup: run setup again in your own terminal." : ""}`);
+    const cur = { guard: verifySetting("guard", { env }), recorder: verifySetting("recorder", { env }) };
+    out(o.json ? JSON.stringify(cur) : `guard=${cur.guard} recorder=${cur.recorder}${o.sets.some(([k]) => k === "recorder") ? "\nThe recorder's hook is installed by setup: run setup again in your own terminal." : ""}`);
     return 0;
   }
   if (o.cmd === "status") {
@@ -167,7 +166,6 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     else out(text ?? `No verify summary for ${o.cwd} yet. Run: verify run`);
     return 0;
   }
-  if (o.cmd === "trust-repo") return trustRepoMain(o, { out, err, env, gate });
   let mode;
   try {
     mode = verifyMode({ cwd: o.cwd, session: o.session, override: o.mode, env });
@@ -184,67 +182,16 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     else out(renderSummary({ plan, detection, ran: false, mode }) + (o.cmd === "run" ? `\nRan nothing: work mode ${mode.label} (${mode.note}). This is not a pass.` : ""));
     return 0;
   }
-  let ran;
-  try {
-    ran = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
-  } catch (e) {
-    if (e?.code !== "REPO_UNTRUSTED") throw e;
-    // A real terminal may be asked now; anything else is told how, and nothing runs.
-    const ok = await askRepoTrust(e.trust, { env, gate, out: err });
-    if (!ok.ok) {
-      err(`${ok.text}\nRan nothing: this repo's commands are not trusted yet. This is not a pass. Run \`${productCommand("verify trust-repo")}\` in your own terminal.`);
-      return 2;
-    }
-    ran = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
-  }
-  const { verdict: v, file, results, text, lessons } = ran;
+  const { verdict: v, file, results, text, lessons } = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
   if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, lessonsOffered: lessons.offered.length, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, setup: r.setup, cause: r.cause, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
-  else out(lessons.offered.length ? `${text}\n${lessons.offered.length} lesson${lessons.offered.length === 1 ? "" : "s"} from repeated failures waiting for your review (nothing is saved until you accept it).\n` : text);
+  else out(lessons.offered.length ? `${text}\n${lessons.offered.length} lesson${lessons.offered.length === 1 ? "" : "s"} from repeated failures (\`review\` lists them).\n` : text);
   return v === "fail" ? 1 : 0;
-}
-
-/**
- * Ask the user (own terminal, typed code) to trust what a plan runs, and record it. Anything that is not the user's own
- * terminal gets { ok: false, text } and nothing is recorded.
- */
-async function askRepoTrust(trust, { env, gate = {}, out = () => {}, extra = [] }) {
-  const items = [...trust.items, ...extra];
-  const todo = items.filter((i) => !i.trusted);
-  if (!todo.length) return { ok: true };
-  out(`verify runs this repo's own commands under your account. ${todo.length} not trusted yet in ${trust.root} (hash ${trust.hash}):`);
-  for (const i of todo) out(`  ${i.shown}`);
-  out("Trusted once per repo, and asked again when how the repo runs changes. A pass from verify is only as trustworthy as the repo's own tests.");
-  // The shared user-only gate and the dialog code (security/user-only.mjs), as `protect off` and `verify config` take.
-  const { userOnlyConfirm } = await import("../security/user-only.mjs");
-  const c = await userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog, ask: gate.ask, out });
-  if (!c.ok) return { ok: false, text: `verify: this repo's own commands have not been trusted yet, and ${c.text}` };
-  grantFingerprints(trust.root, items.map((i) => i.fp), { env, proof: c.proof });
-  return { ok: true };
-}
-
-/** verify trust-repo: the whole project's commands (not just this diff's) and its mutation tools; your own terminal. */
-async function trustRepoMain(o, { out, err, env, gate }) {
-  const detection = detectProject(o.cwd, { changed: [] });
-  const plan = selectTechniques(detection, { budget: "full" });
-  const trust = repoTrust(plan, detection.root, { env });
-  const mut = mutationTrustItems({ repo: detection.root, env }).map((i) => ({ ...i, trusted: fingerprintTrusted(detection.root, i.fp, { env }) }));
-  if (trust.nothing && !mut.length) {
-    out(`verify trust-repo: nothing in ${detection.root} runs the repo's own commands (${plan.nothing ?? "no commands in the plan"}).`);
-    return 0;
-  }
-  const r = await askRepoTrust(trust, { env, gate, out, extra: mut });
-  if (!r.ok) {
-    err(r.text);
-    return 2;
-  }
-  out(`verify trust-repo: trusted ${trust.items.length + mut.length} command${trust.items.length + mut.length === 1 ? "" : "s"} in ${detection.root}.`);
-  return 0;
 }
 
 /**
  * Run a plan's checks and write what the engine keeps: the summary (project and session copy),
  * the evidence, the session's run state and last-run.json, both with `worktreeOf` and the tree fingerprint (`tree`, the tree the checks left; `treeBefore`, the one they started on). The mode gate
- * is the caller's: this runs. The session is --session, AD_SESSION_ID, CLAUDE_CODE_SESSION_ID,
+ * is the caller's: this runs, the repo's own commands included (api.mjs sends a plan here only when it holds none). The session is --session, AD_SESSION_ID, CLAUDE_CODE_SESSION_ID,
  * the hook's binding, then "cli".
  * @returns {Promise<{ verdict: string, text: string, file: string, session: string, results: any[], at: number, lessons: { offered: any[] } }>}
  */
@@ -252,11 +199,6 @@ export async function runChecks({ cwd, budget, session = null, detection, plan, 
   // Taken before the run (the binding lasts 2 min), and always: a leftover never reaches a later run.
   const bound = takeBoundSession(cwd, { env });
   const sid = given(session) ?? given(env.AD_SESSION_ID) ?? given(env.CLAUDE_CODE_SESSION_ID) ?? bound ?? "cli";
-  // The repo's own commands run under the user's account: only after the user trusted exactly these (repo-trust.mjs).
-  if (!plan.nothing) {
-    const trust = repoTrust(plan, cwd, { env });
-    if (!trust.trusted) throw Object.assign(new Error(refusalText(trust, { userCommand: productCommand("verify trust-repo") })), { code: "REPO_UNTRUSTED", trust });
-  }
   const kinds = new Set(detection.stacks.map((s) => s.kind));
   const tools = probeTools(["node", ...(kinds.has("js") ? ["npm"] : []), ...(kinds.has("python") ? ["python"] : []), ...(kinds.has("go") ? ["go"] : []), ...(kinds.has("rust") ? ["cargo"] : []), ...(kinds.has("maven") ? ["java", "mvn"] : []), ...(kinds.has("gradle") ? ["java", "gradle"] : [])], { env });
   // The tree the checks start on, and the one they leave: the record's fingerprint (fingerprint.mjs).
@@ -302,7 +244,7 @@ export async function trustMain(o, mode, { out, err = () => {}, env }) {
   else if (!mode.runs) mutation = { status: "skipped", detail: `work mode ${mode.label}: runs no repo scripts` };
   else {
     try {
-      mutation = await mutate({ repo: o.cwd, base: o.base, env, timeoutMs: mode.budget === "full" ? 300000 : 60000, stripSecrets: mode.budget !== "full" });
+      mutation = await mutate({ repo: o.cwd, base: o.base, env, timeoutMs: mode.budget === "full" ? 300000 : 60000, stripSecrets: mode.budget !== "full", repoCode: o.repoCode !== false });
     } catch (e) {
       mutation = { status: "error", detail: redactSecrets(String(e?.message ?? e)).text.slice(0, 300) };
     }

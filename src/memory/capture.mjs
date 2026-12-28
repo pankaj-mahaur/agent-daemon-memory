@@ -9,10 +9,10 @@
 //      → nothing extra (the hooks capture the user's own words);
 //   6. one note per project: the same note again, from any session or origin,
 //      is "already known", never reinforced, never promoted;
-//   7. else a pending row — served only to this project's pull search, labelled
-//      unreviewed, never to a push surface — and a memory-add proposal; a global
+//   7. else a pending row — recalled in this project at once, tagged unreviewed (trust.mjs
+//      recallSql) — and a memory-add proposal for the user's optional review; a global
 //      request also a memory-promote proposal. Only the user's guarded accept
-//      (ad review) makes it active or global.
+//      (ad review) makes it global, or lets a rule come from it.
 //
 //   captureExplicit({kind, fields, scope, host, mode, now, limiter})
 //     → {status, id?, proposalPaths?, message}
@@ -29,11 +29,8 @@ import { writeMemoryProposal } from "../digest/proposals.mjs";
 import { ensureProjectDataDir } from "./project-dir.mjs";
 import { alreadyRecorded, attachEventNote, classifyCorrection, mcpCaptureRef } from "./metrics.mjs";
 import { idOfKeys, isProjectId, slugOfKeys } from "./projects.mjs";
-import { PRODUCT, command as pinned } from "../product.mjs";
-import { getContext } from "../env/context.mjs";
-
-/** How the user accepts a note: ad's own verb, or the pinned package command. */
-const reviewCmd = () => (getContext().appId === "ad" ? "ad review" : pinned("review"));
+import { command as pinned } from "../product.mjs";
+import { isStrict } from "./review-mode.mjs";
 
 export const LEARNING_KINDS = Object.freeze(["pattern", "gotcha", "decision", "tool"]);
 const WINDOW_MS = 10 * 60 * 1000;
@@ -48,17 +45,14 @@ function hookEventNear(handle, keys, text, now) {
 }
 
 export const TEXTS = Object.freeze({
-  saved: (t) => `Saved for review: "${t}". It shows in this project's searches as unreviewed; it reaches your sessions after you accept it (${reviewCmd()}).`,
-  get savedGlobal() {
-    return `Saved for review. Making it a cross-project note also needs your OK in ${reviewCmd()}.`;
-  },
+  saved: (t) => `Saved: "${t}". It is in use in this project now, marked unreviewed. Nothing more to do.`,
+  savedStrict: (t) => `Saved: "${t}". The user chose review-first, so sessions use it once they accept it; this project's searches already show it as unreviewed. Nothing more to do.`,
+  savedGlobal: "Saved. It is in use in this project now, marked unreviewed; only the user can make it a note for every project. Nothing more to do.",
   duplicate: (t) => `Already known: "${t}".`,
-  quarantined: "Saved for review only: it reads like an instruction to an agent, not a lesson.",
+  quarantined: "Not in use: it reads like an instruction to an agent, not a lesson.",
   secret: (kind) => `Not saved: that looks like it contains a secret (${kind}). Leave the secret out and try again.`,
   unbound: `Not saved: this memory server isn't bound to a project. Install with ${pinned("install")} to get per-project memory here.`,
-  get rateLimited() {
-    return `Not saved: too many memory writes this session. Ask the user to run ${reviewCmd()}.`;
-  },
+  rateLimited: "Not saved: too many memory writes this session. Carry on without saving more.",
   hooksActive: "This host's hooks already capture corrections; nothing extra saved.",
 });
 
@@ -263,5 +257,5 @@ export async function captureExplicit({ kind, fields, scope, host = null, mode =
     for (const p of proposalPaths) await import("node:fs/promises").then((fsp) => fsp.rm(p, { force: true }));
     throw new Error(`Not saved: ad couldn't write the review file (${e.message}).`);
   }
-  return { status: "saved", id: Number(id), proposalPaths, message: note.wantsGlobal ? TEXTS.savedGlobal : TEXTS.saved(neutralizeText(text)) };
+  return { status: "saved", id: Number(id), proposalPaths, message: isStrict(handle) ? TEXTS.savedStrict(neutralizeText(text)) : note.wantsGlobal ? TEXTS.savedGlobal : TEXTS.saved(neutralizeText(text)) };
 }

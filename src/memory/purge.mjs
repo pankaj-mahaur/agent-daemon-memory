@@ -12,7 +12,6 @@
 // keep their counts but lose its text.
 
 import { recordEvent } from "./l5-tables.mjs";
-import { projectClause } from "./projects.mjs";
 
 const DAY = 86_400_000;
 export const HIDDEN_DAYS = 7;
@@ -166,16 +165,4 @@ export function pruneEvents(handle, { now = Date.now() } = {}) {
   } catch {
     return 0; // older store without the table
   }
-}
-
-/** Provisional notes of these projects that go back to pending within `days` (L5 decision 19). */
-export function expiringSoon(handle, keys, { days = 7, now = Date.now() } = {}) {
-  if (!Array.isArray(keys) || !keys.length) return 0;
-  const scope = projectClause("", keys);
-  const from = new Date(now - PROVISIONAL_DAYS * DAY).toISOString();
-  const to = new Date(now - (PROVISIONAL_DAYS - days) * DAY).toISOString();
-  return handle.get(
-    `SELECT COUNT(*) AS n FROM learnings WHERE status = 'provisional' AND accepted_by IS NULL AND status_at >= ? AND status_at < ? AND ${scope.sql}`,
-    [from, to, ...scope.params]
-  )?.n ?? 0;
 }

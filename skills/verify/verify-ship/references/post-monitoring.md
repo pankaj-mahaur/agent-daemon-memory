@@ -14,9 +14,9 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
-0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
-0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
-0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first.
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, skip the step and report it as not run. Live-cluster or state commands need a named non-production context that the user's request already allows; without it, skip them and report it.
+0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and go on.
+0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) is skipped and reported, unless the user already asked for it.
 1. Pick 1–3 SLIs that users feel: success rate and latency of the main paths. Write them as ratios of good events to all events.
 2. Set an SLO with a window (for example 99.5% over 28 days). The error budget is 1 − SLO.
 3. Alert on burn rate, not raw errors: a fast pair (1h and 5m windows, burn ≥ 14.4) pages; a slow pair (6h and 30m, burn ≥ 6) opens a ticket.
@@ -26,7 +26,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Trust check
 
-- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval. Deleting or tuning alerts, dashboards or thresholds also needs user approval.
+- Any alert silencing, sampling change or redaction exception in the diff is listed in the report for the user to see. Don't delete or tune alerts, dashboards or thresholds unless the user asked for it.
 - A unit test (or the tool's rule test, such as `promtool test rules`) shows the alert fires at the target burn rate and stays quiet below it.
 - Rule files pass the tool's check command (`promtool check rules`) before merge.
 - The dashboard was opened in the last month (view stats), or it goes.

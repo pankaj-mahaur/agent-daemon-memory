@@ -104,11 +104,12 @@ test("verify-run and verify-report: one engine call each, the plugin's copy or t
   assert.ok(!COMMANDS.includes("verify-tests") && !COMMANDS.includes("verify"), "typed names never collide with the entry skills");
 });
 
-test("remember: points at the receipt and the review, and says not to save it twice", () => {
+test("remember: points at the receipt, asks for no review, and says not to save it twice", () => {
   for (const host of ["claude-code", "codex"]) {
     const t = md(host, "remember");
-    assert.match(t, /Saved for review/);
-    assert.ok(t.includes(`npx -y ${PRODUCT.package}@${VERSION} review`));
+    assert.match(t, /"Learned …" line/);
+    assert.match(t, /nothing has to be approved/);
+    assert.ok(!t.includes(`npx -y ${PRODUCT.package}@${VERSION} review`));
     assert.match(t, /capture isn't running/);
     assert.match(t, /line from agent-daemon memory about the note/, "relays the hook's line, saved or not");
     assert.match(t, /Don't record or save the note again/);

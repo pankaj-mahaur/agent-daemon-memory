@@ -8,13 +8,29 @@ import { execFileSync } from "node:child_process";
 import { loadSources } from "../src/flows/sources.mjs";
 import { renderClaude } from "../src/flows/render-claude.mjs";
 import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
+import { verifyMain } from "../src/verify/cli.mjs";
+import { lastRunPath } from "../src/verify/status.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { adRoot } from "../src/ad-root.mjs";
-import { git, tempHomeEnv, tmpDir, trustRepo } from "../testkit/verify-fixtures.mjs";
+import { git, tempHomeEnv, tmpDir } from "../testkit/verify-fixtures.mjs";
 
 export const SRC = loadSources();
 export const TREE = renderClaude(SRC);
 export const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+
+/**
+ * What an agent does with verify_run: the tool gates the folder and names the commands (it starts none of the repo's own), the agent
+ * runs the recorded form in its own shell, and the engine's record says how it went. → the lines a tester reports from.
+ */
+export async function shellVerify(args, { projectDir, env }) {
+  const said = await verifyRunTool(args, { projectDir, env });
+  if (!/^verdict: not-run \(not a pass\)$/m.test(said)) return said; // refused, or a work mode that runs nothing
+  const folder = /^folder: (.*)$/m.exec(said)[1];
+  const dir = folder.replace(/ \(linked worktree\)$/, "");
+  await verifyMain(["run", "--cwd", dir, ...(args.session ? ["--session", args.session] : [])], { out: () => {}, err: () => {}, env });
+  const rec = JSON.parse(fs.readFileSync(lastRunPath(dir, { env }), "utf8"));
+  return `verdict: ${rec.verdict}\nfolder: ${folder}\nsession: ${rec.session}`;
+}
 
 /* ---------------------------------------------------------------- the workflows, with the real engine behind the fake tester */
 
@@ -43,9 +59,6 @@ export function runRepo(testBody, { withTrustChange = false, files = {} } = {}) 
   fs.appendFileSync(path.join(wt, "index.js"), "// the run's change\n");
   if (withTrustChange) fs.appendFileSync(path.join(wt, "test.js"), "// a test line the run touched\n");
   const r = { env, project: fs.realpathSync.native(project), wt, base, meta: tmpDir("ad-flows-vxmeta-") };
-  // The user trusted this repo's own commands once (verify trust-repo): the project's and the run's workspace.
-  trustRepo(r.project, env);
-  trustRepo(wt, env);
   setRunState(r, "running");
   return r;
 }
@@ -152,7 +165,7 @@ export function faithfulTester(r, { env = r.env, hasTools = true, edit = (l) => 
       else {
         const runArgs = JSON.parse(ask[1]);
         const trustArgs = JSON.parse(ask[2]);
-        const ran = await verifyRunTool(runArgs, { projectDir: r.project, env });
+        const ran = await shellVerify(runArgs, { projectDir: r.project, env });
         const trust = skipTrust ? undefined : await verifyTrustTool(trustArgs, { projectDir: r.project, env });
         seen.push({ runArgs, trustArgs, ran, trust });
         verify = reportOf(ran, trust);

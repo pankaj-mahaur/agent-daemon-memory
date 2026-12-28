@@ -1,7 +1,7 @@
 // `ad memory report` (P5.5): is memory working here? Numbers only, from the
 // local store: corrections captured, how many repeated a lesson memory already
 // had (and whether it was shown first), how much memory showed per session,
-// what feedback said, and what waits for review. Nothing is sent anywhere;
+// what feedback said, and what nobody reviewed. Nothing is sent anywhere;
 // --share prints the same numbers with no project, path, lesson or session.
 //
 //   memoryReport(handle, {keys, days, now}) → data
@@ -186,7 +186,7 @@ export function renderReport(r, { share = false } = {}) {
     `    unknown (pull or hookless) ${r.repeats.unknown}`,
     `  Lessons shown per session   ${r.shown.sessions ? `median ${r.shown.medianLessons}, about ${k(r.shown.medianTokens)} tokens` : "no sessions recorded yet"}`,
     `  Feedback                    useful ${r.feedback.useful}, stale ${r.feedback.stale}, wrong ${r.feedback.wrong}${r.feedback.precision === null ? "" : ` (precision ${r.feedback.precision.toFixed(2)})`}`,
-    `  Waiting for review          ${r.waiting}${share ? "" : r.waiting ? `   (${review})` : ""}`,
+    `  Not reviewed                ${r.waiting}`,
   ];
   if (r.inUse) lines.push(`  In use before review        ${r.inUse}${r.expiringThisWeek ? `, ${r.expiringThisWeek} expiring this week` : ""}`);
   if (r.removedByPrompt) lines.push(`  Removed by a prompt         ${r.removedByPrompt}${share ? "" : `   (restore in ${review})`}`);

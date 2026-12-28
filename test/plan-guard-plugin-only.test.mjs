@@ -16,11 +16,9 @@ test("plan-guard runs on the plugin entry and on ad's, on both hosts, after the 
   }
 });
 
-test("plan-stop is a Stop row after verify-stop, with 800 ms of the shared deadline, before the handoff draft", () => {
+test("plan-stop is a Stop row with 800 ms of the shared deadline, before the handoff draft", () => {
   const ids = STEP_TABLE.stop.map((r) => r.id);
-  assert.ok(ids.indexOf("plan.plan-stop") > ids.indexOf("core.verify-stop"));
   assert.ok(ids.indexOf("plan.plan-stop") < ids.indexOf("handoff.handoff-draft"));
   const row = STEP_TABLE.stop.find((r) => r.id === "plan.plan-stop");
   assert.equal(row.minLeftMs, 800);
-  assert.equal(row.after, false);
 });

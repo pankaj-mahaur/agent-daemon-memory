@@ -4,8 +4,8 @@
 //   Codex        $<package>-recall [topic]
 // With a topic: the recall core on the topic (a lower threshold, up to 5) — the model
 // gets the block, the user (Claude Code) the same list with the command that works for
-// each line. Matching notes that wait for review go only to the user's line; the model
-// gets their count. Without a topic: what this session already received.
+// each line. Under review-first (strict), matching notes nobody accepted go only to the user's
+// line; the model gets their count. Without a topic: what this session already received.
 
 import { PRODUCT, command as pinned } from "../product.mjs";
 
@@ -60,6 +60,7 @@ export async function answerRecall(handle, { keys, topic, sessionId = null, host
   const { renderRecall, ageLabel } = await import("./recall-render.mjs");
   const { recallMode } = await import("./recall-mode.mjs");
   const { isProjectId } = await import("./projects.mjs");
+  const { isStrict } = await import("./review-mode.mjs");
   const { tagOf } = await import("./trust.mjs");
   const cmd = (verb) => pinned(verb, version);
   const product = PRODUCT.displayName;
@@ -75,7 +76,8 @@ export async function answerRecall(handle, { keys, topic, sessionId = null, host
   if (topic) {
     picked = selectPrompt(rows, topic, { opts: TOPIC });
     why = new Map(picked.map((r) => [r.note.id, `matched ${matchedWords(r.note.text, r.shared, terms).join(", ") || "your words"}`]));
-    pendingPicked = selectPrompt(pendingRows(handle, keys), topic, { opts: TOPIC });
+    // Unreviewed notes are among the rows already, unless the user chose review-first.
+    if (isStrict(handle)) pendingPicked = selectPrompt(pendingRows(handle, keys), topic, { opts: TOPIC });
   } else {
     const { injectedThisSession } = await import("../query-retrieve.mjs");
     const sent = injectedThisSession(handle, sessionId);
@@ -87,7 +89,7 @@ export async function answerRecall(handle, { keys, topic, sessionId = null, host
   // The user's own list (Claude Code shows a systemMessage), with the command that works.
   const forgetFor = (n) => {
     const tag = tagOf(n);
-    if (tag === "provisional") return plugin ? `/${PRODUCT.plugin}:forget ${n.id}` : cmd(`forget ${n.id}`);
+    if (tag === "provisional" || n.status === "pending") return plugin ? `/${PRODUCT.plugin}:forget ${n.id}` : cmd(`forget ${n.id}`);
     if (tag === "agent asked to forget") return `decide in ${cmd("review")}`;
     return `forget in your terminal: ${cmd(`forget ${n.id}`)}`;
   };

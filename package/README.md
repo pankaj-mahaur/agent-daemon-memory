@@ -34,27 +34,26 @@ a short block to the project's `CLAUDE.md` that says when to search memory, plan
 | `repair [--host <id>]` | put back an entry the installer owns |
 | `status [--json]` | what is installed where |
 | `uninstall [--host <id>] [--purge-data]` | remove exactly what it and `setup` added, keep what you changed, and list both; memory data stays unless you ask |
-| `review [--list \| --plain \| --accept-all [--with-agent] \| --proposals]` | decide what waits for review in a checklist (run it yourself, in a terminal) |
+| `review [--list \| --plain \| --accept-all [--with-agent] \| --proposals]` | an optional clean-up list of what was saved (run it yourself, in a terminal) |
 | `remember <text>` · `forget <n>` · `restore <n>` | save, remove or bring back a note (accepted or removed at once only in your own terminal) |
 | `learnings list\|show <n>\|edit <n>\|forget <n>\|export\|import <file>` | your learnings: where each came from, edit or forget one (in your own terminal), move them between machines |
-| `config review [strict\|auto]` | every note waits for review, or a typed correction applies at once where a host can prove it |
+| `config review [strict\|auto]` | `strict`: a note is used only after you accept it; `auto` (the default): at once |
 | `rules list [--json]` | the rules that ask before or stop a command or file write; `rules --help` in your own terminal for the rest |
 | `safety [on\|status]` | a starter safety policy, off by default: ask before four kinds of catastrophic commands |
 | `view [--all-projects]` | write a read-only HTML page of your learnings, rules and weekly numbers |
-| `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what waits, what it recalled, how often a rule asked or stopped |
-| `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |
+| `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what nobody reviewed, what it recalled, how often a rule asked or stopped |
+| `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` saves them as notes |
 
 The installer's hosts: `claude-code` (through `claude mcp add`, user scope),
 `codex` (one line in `~/.codex/config.toml`), `cursor` (`~/.cursor/mcp.json`), `vscode`
 (`~/.copilot/mcp-config.json`), `gemini` (`~/.gemini/settings.json`). Which are
 tested live: [the support matrix](https://github.com/pankaj-mahaur/agent-daemon-memory/blob/main/docs/support-matrix.md).
 
-What your hooks capture and what an agent records wait for your review: until
-you accept them with `npx agent-daemon-memory review` (or `ad review`) in your
-own terminal, the agent sees them only when it searches, marked unreviewed, and
-they are never shown at session start. Review is a checklist: `a`, `enter`, `y`
-accepts the new notes from your prompts on the page; flagged notes are decided one at a
-time. It refuses inside an agent's shell. More: [capture, review and forget](https://github.com/pankaj-mahaur/agent-daemon-memory/blob/main/docs/review.md).
+What your hooks capture and what an agent records is used in the same project from the next
+session on; there is nothing to approve. A note an agent wrote is tagged unreviewed, a flagged one is
+held back, and none becomes a rule or leaves its project until you accept it. `npx agent-daemon-memory
+review` (or `ad review`), in your own terminal, is the optional clean-up list. More:
+[capture, review and forget](https://github.com/pankaj-mahaur/agent-daemon-memory/blob/main/docs/review.md).
 
 Part of [agent-daemon](https://github.com/pankaj-mahaur/Agent-Daemon). Needs
 Node 22.16 or newer; no native build.

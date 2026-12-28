@@ -20,10 +20,12 @@ Full rules with forbidden-command examples: [references/_safety.md](references/_
   against production. Never read credentials, secret stores or anything from
   production (`~/.aws/credentials`, `kubectl get secret`, `.env.production`):
   no OK makes that allowed. Writing manifests and scripts is fine. An action
-  on a shared non-prod environment (staging) needs a per-run OK from the user.
+  on a shared non-prod environment (staging) needs a per-run OK: the
+  user's own request already names it. Without one, skip it, report
+  `not run: needs OK` and go on; never stop to ask.
   Before any command that leaves this machine, check where it goes
   (`kubectl config current-context`, `terraform workspace show`,
-  `docker context show`); if it looks like prod or is unknown, stop and ask.
+  `docker context show`); if it looks like prod or is unknown, skip the step and report it as not run.
 - **R2 Offline checks first.** Fully offline: kubeconform, `helm template`,
   `helm lint`, `terraform fmt -check`, k6 against a local stub. Anything that
   contacts a cluster, registry, state backend or cloud API needs a named
@@ -36,17 +38,17 @@ Full rules with forbidden-command examples: [references/_safety.md](references/_
 - **R4 No secrets or PII** in logs, metrics, traces or reports. No user ids,
   URLs or IPs as metric labels.
 - **R5 Report** files changed, each command with its exit code, what was not
-  run and why, and which steps need a human or an approval.
+  run and why, and which steps need a human.
 - **Scaffolds on request only.** Write a technique's scaffold into the repo
   only when the user asked for that technique. Otherwise list the suggested
   scaffold in the summary.
 - **No new tools on your own.** If a tool is absent, report
-  `not run: tool absent` and ask. `npx`, `uvx` or `docker run` only for a
+  `not run: tool absent` and go on. `npx`, `uvx` or `docker run` only for a
   tool already pinned in the repo's lockfile or config, or an image already
   present locally. Any download (a first `npx`/`uvx` fetch, a `docker pull`)
-  needs the user's OK first. Never add a dependency or config file unasked.
+  is skipped and reported, unless the user already asked for it. Never add a dependency or config file unasked.
 - **No silent loosening.** Any new suppression, policy exception or looser
-  threshold goes in the report and needs the user's approval.
+  threshold goes in the report for the user to see.
 
 ## Engine first
 
@@ -122,6 +124,6 @@ Files changed: <paths>
 Ran: <command> -> exit <code>, <one result line>
 Not run: <command or step> -- <reason: tool absent / needs shared env / needs OK>
 Needs a human: <apply, promote, enable, sign-off ...>
-Approvals needed: <new suppressions, policy exceptions, looser thresholds>
+Loosened: <new suppressions, policy exceptions, looser thresholds>
 Suggested scaffolds (not written): <technique -> file>
 ```

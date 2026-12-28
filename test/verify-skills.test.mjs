@@ -189,10 +189,10 @@ test("COVERAGE.md numbers the chart's 41 techniques 1..41, stage counts 19 + 6 +
   for (const h of ["Pre-production (19)", "Deploy (6)", "Release (5)", "Post-release (11)"]) assert.ok(cov.includes(`## ${h}`), h);
 });
 
-test("one download rule across every pack: pinned tools or local images only, downloads need the user's OK", () => {
+test("one download rule across every pack: pinned tools or local images only, downloads are skipped unless asked for", () => {
   const core = read(path.join(PACK, "verify-tests", "references", "_core.md")).replace(/\s+/g, " ");
   assert.match(core, /only for tools already pinned in the repo's lockfile or config, or images already present locally/);
-  assert.match(core, /Any download [^.]*needs the user's OK/);
+  assert.match(core, /Any download [^.]*is skipped and reported/);
   for (const s of skills) {
     if (s === "verify-change") continue; // the router holds no technique of its own
     const dir = path.join(PACK, s, "references");
@@ -220,8 +220,8 @@ test("the router (P6): front-loaded triggers, the plan step, every technique of 
   }
   const rows = body.split("\n").filter((l) => /^\| \d+ \|/.test(l));
   assert.equal(rows.length, 41, "one row per technique");
-  for (const rule of [/fresh evidence/, /Never fake a pass/, /OK for each run/, /Downloads[^\n]*OK/]) assert.match(body, rule);
-  for (const m of ["read-only", "plan-only", "auto", "nonstop"]) assert.ok(body.includes(`\`${m}\``), `mode ${m}`);
+  for (const rule of [/fresh evidence/, /Never fake a pass/, /Shared environments[^\n]*skip the check and report it/, /Downloads[^\n]*skip and report/]) assert.match(body, rule);
+  for (const m of ["read-only", "auto", "nonstop"]) assert.ok(body.includes(`\`${m}\``), `mode ${m}`);
   assert.match(body, /`verifier` agent/);
   assert.match(body, /verify-plan/);
   assert.match(body, /verify-trust/);

@@ -14,9 +14,9 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
-0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
-0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
-0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first.
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, skip the step and report it as not run. Live-cluster or state commands need a named non-production context that the user's request already allows; without it, skip them and report it.
+0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and go on.
+0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) is skipped and reported, unless the user already asked for it.
 1. Emit one JSON object per line. One wide event per request or job: route, status, duration, outcome, and the trace id.
 2. Take the trace id from the active trace context (or the incoming header); create one if missing.
 3. Redact by allowlist: list the keys that may be logged; replace every other value with `[redacted]` (R4). Denylists miss new fields.
@@ -25,7 +25,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Trust check
 
-- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
+- Any alert silencing, sampling change or redaction exception in the diff is listed in the report for the user to see.
 - The redaction test fails if the allowlist is removed (try it once).
 - Every line parses as JSON and has a trace id.
 - Error events keep the error class only; messages can carry PII.

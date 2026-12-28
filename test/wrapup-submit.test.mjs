@@ -110,7 +110,7 @@ test("submit: a valid doc edit is stored pending with its diff and base hash; no
   const { id } = await briefFor(feature());
   const before = fs.readFileSync(path.join(P, "README.md"), "utf8");
   const line = await send(id, [readmeEdit()]);
-  assert.match(line, /^wrapup_submit: saved 1 for the user's review \(1 doc edit\)\. Nothing was applied\.$/);
+  assert.match(line, /^wrapup_submit: saved 1 \(1 doc edit\)\. The drafts change nothing by themselves\. Nothing more to do\.$/);
   const [p] = listProposals(P);
   assert.equal(p.status, "pending");
   assert.equal(p.flagged, false);
@@ -128,7 +128,7 @@ test("submit: invalid, unknown, unbuilt and oversized proposals are dropped with
   const { id } = await briefFor(feature());
   const many = Array.from({ length: 9 }, (_, i) => ({ kind: "learning", title: `n${i}`, text: `a lasting fact number ${i} about this repo`, evidence: ["rename parse to parseText"] }));
   const line = await send(id, [{ kind: "bogus", title: "x" }, { kind: "guard-rule", title: "r" }, { kind: "doc-new", title: "big", target: "docs/big.md", body: "x".repeat(7000) }, ...many]);
-  assert.match(line, /saved 8 for the user's review \(8 note\)/);
+  assert.match(line, /saved 8 \(8 note\)/);
   assert.match(line, /unknown kind/);
   assert.match(line, /guard-rule proposals aren't supported yet/);
   assert.match(line, /body over 6 KB/);
@@ -152,7 +152,7 @@ test("submit: injection in a proposal is stored FLAGGED with reasons, never appl
   assert.equal(by.invented.flagged, true);
   assert.deepEqual(by.invented.flags, ["evidence not found in the session"]);
   assert.match(by.none.flags[0], /^no evidence quoted/);
-  assert.equal(by.fine.flagged, false, "a literal quote of the typed turn is found");
+  assert.equal(by.fine, undefined, "a literal quote of the typed turn is found: saved as a note, no draft");
 });
 
 test("submit: a secret the model reproduced is dropped; a generic one is redacted; personal data is scrubbed", async () => {
@@ -244,9 +244,24 @@ test("submit: skill-update and skill-lesson need an existing skill and exact edi
   assert.match(ps.find((p) => p.title === "deploy lesson").diff, /\+## Lessons\n\+\n\+- Always smoke test before pushing\./);
 });
 
+test("submit: a clean learning is a note in use at once, not a draft; the same one again is already known", async () => {
+  const { id } = await briefFor(feature());
+  const l = { kind: "learning", title: "rename", text: "parse was renamed to parseText in this repo for good", evidence: ["rename parse to parseText"], type: "decision" };
+  const line = await send(id, [l, l]);
+  assert.match(line, /^wrapup_submit: saved 1 \(1 note\); dropped 1: already known\. The notes are in use in this project, marked unreviewed\. Nothing more to do\.$/);
+  assert.equal(listProposals(P).length, 0, "nothing waits");
+  const ep = await import("../src/memory/episodic.mjs");
+  const row = (await ep.db()).get("SELECT status, accepted_by, origin, provenance, global_accepted_at FROM learnings WHERE text = ?", [l.text]);
+  assert.deepEqual({ ...row }, { status: "pending", accepted_by: null, origin: "agent", provenance: "agent", global_accepted_at: null });
+  const { recallRows } = await import("../src/memory/recall.mjs");
+  const { tagOf } = await import("../src/memory/trust.mjs");
+  const back = recallRows(await ep.db(), [ep.projectSlug(P)]).find((r) => r.text === l.text);
+  assert.equal(tagOf(back), "unreviewed");
+});
+
 test("submit: duplicates are dropped, an earlier rejection is never proposed again, a newer proposal supersedes an older one", async () => {
   const { id } = await briefFor(feature());
-  const l = { kind: "learning", title: "rename", text: "parse was renamed to parseText in this repo", evidence: ["rename parse to parseText"] };
+  const l = { kind: "test-gap", title: "gap", text: "the parser has no test for empty input", evidence: ["rename parse to parseText"] };
   assert.match(await send(id, [l, l]), /saved 1 .*dropped 1: already waiting/);
   const [first] = listProposals(P);
   assert.match(await send(id, [l]), /already waiting/);
@@ -276,15 +291,16 @@ test("submit: per-kind opt-outs, path excludes, and the pending cap of 30", asyn
     // 8 a session at most: each filler comes from its own session
     sid = `fill-${i}`;
     await briefFor(feature());
-    const r = await send(null, [{ kind: "learning", title: `fill ${i}`, text: `filler learning number ${i} for the queue`, evidence: [EV] }]);
+    const r = await send(null, [{ kind: "test-gap", title: `fill ${i}`, text: `filler gap number ${i} for the queue`, evidence: [EV] }]);
     assert.match(r, /saved 1|queue is full/);
   }
   assert.equal(listProposals(P, { status: "pending" }).length, 30);
-  // the brief of the first session, opened again by hand: the queue is full
+  // the brief of the first session, opened again by hand: one more draft finds the queue full, a note doesn't need a place in it
   const newest = newestBrief(P);
-  updateSession(P, newest.session, (s) => ({ ...s, brief_open: newest.id, submitted: 0, status: "blocked" }));
-  assert.match(await submitTool({ cwd: P, args: { brief_id: newest.id, proposals: [{ kind: "learning", title: "over", text: "one more than the cap allows here", evidence: [EV] }] } }), /30 proposals already wait/);
-  assert.match(await briefTool({ cwd: P, session: firstSid }), /30 proposals already wait/);
+  updateSession(P, newest.session, (s) => ({ ...s, brief_open: newest.id, submitted: 0, submittedOther: {}, status: "blocked" }));
+  const over = await submitTool({ cwd: P, args: { brief_id: newest.id, proposals: [{ kind: "test-gap", title: "over", text: "one more than the cap allows here", evidence: [EV] }, { kind: "learning", title: "n", text: "a note is kept though thirty drafts wait", evidence: [EV] }] } });
+  assert.match(over, /saved 1 \(1 note\); dropped 1: the review queue is full/);
+  assert.doesNotMatch(await briefTool({ cwd: P, session: firstSid }), /already wait/);
 });
 
 test("a user-edited file: the changed target makes a pending proposal outdated at once; expiry after 14 days; restore within 7", async () => {

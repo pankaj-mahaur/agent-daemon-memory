@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { driveServer, text } from "../testkit/mcp-client.mjs";
-import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch, trustRepo } from "../testkit/verify-fixtures.mjs";
+import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch } from "../testkit/verify-fixtures.mjs";
 import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import { verifyMain, verifyMode } from "../src/verify/cli.mjs";
 import { resolveVerifyCwd, worktreeOf } from "../src/verify/worktree.mjs";
@@ -36,9 +36,7 @@ function repo({ withWorktree = true } = {}) {
     git(project, ["worktree", "add", "-q", "-b", "wt1", wt, "HEAD"]);
     wt = fs.realpathSync.native(wt);
     touch(wt, "src/math.mjs");
-    trustRepo(wt, env);
   }
-  trustRepo(project, env);
   return { env, project, wt };
 }
 const opts = (r) => ({ projectDir: r.project, env: r.env });
@@ -49,6 +47,12 @@ const symlinkOk = (target, link) => {
   } catch {
     return false; // Windows without the privilege
   }
+};
+// The checks themselves, as a shell runs them: a tool call never starts the repo's own commands.
+const cliRun = async (cwd, env, session) => {
+  const lines = [];
+  await verifyMain(["run", "--cwd", cwd, ...(session ? ["--session", session] : [])], { out: (l) => lines.push(l), err: () => {}, env });
+  return lines.join("\n");
 };
 const lastRunFile = (cwd, env) => lastRunPath(cwd, { env });
 const ran = (t) => /^verdict: /m.test(t);
@@ -160,14 +164,19 @@ test("the three tools refuse a foreign cwd before reading or running anything", 
 
 /* ------------------------------------------------------------------ verify_run */
 
-test("verify_run: a run in a linked worktree writes worktreeOf and its own state; status sees it", async () => {
+test("verify_run: in a linked worktree it names the commands and the folder, and starts and records nothing", async () => {
   const r = repo();
   const out = await verifyRunTool({ cwd: r.wt, session: "flow-1" }, opts(r));
-  assert.match(out, /^verdict: pass$/m);
-  assert.match(out, /^counts: \d+ passed, 0 failed, \d+ skipped$/m);
-  assert.match(out, /\(linked worktree\)/);
-  assert.match(out, /^budget: agent \(60 s\)/m);
-  assert.match(out, /^session: flow-1$/m);
+  assert.match(out, /^verdict: not-run \(not a pass\)$/m);
+  assert.match(out, /^folder: .* \(linked worktree\)$/m);
+  assert.match(out, /Run these in your own shell/);
+  assert.equal(getRunState(r.wt, "flow-1", { env: r.env })?.verdict ?? null, null);
+  assert.ok(!fs.existsSync(lastRunFile(r.wt, r.env)));
+});
+
+test("a run in a linked worktree writes worktreeOf and its own state; status sees it", async () => {
+  const r = repo();
+  await cliRun(r.wt, r.env, "flow-1");
   const state = getRunState(r.wt, "flow-1", { env: r.env });
   assert.equal(state.verdict, "pass");
   assert.equal(state.worktreeOf, r.project, "the main work tree of the repo");
@@ -190,7 +199,7 @@ test("verify_run: a run in a linked worktree writes worktreeOf and its own state
 
 test("verify_status: a worktree run whose worktreeOf names another repo is not listed", async () => {
   const r = repo();
-  await verifyRunTool({ cwd: r.wt }, opts(r));
+  await cliRun(r.wt, r.env);
   const f = lastRunFile(r.wt, r.env);
   const run = JSON.parse(fs.readFileSync(f, "utf8"));
   fs.writeFileSync(f, JSON.stringify({ ...run, worktreeOf: path.join(path.dirname(r.project), "elsewhere") }));
@@ -199,15 +208,14 @@ test("verify_status: a worktree run whose worktreeOf names another repo is not l
   assert.doesNotMatch(verifyStatusTool({}, opts(r)), /Latest run in worktree/, "a run from before worktreeOf is not guessed at");
 });
 
-test("verify_run: a project run records worktreeOf as itself, and a non-git project as null", async () => {
+test("a project run records worktreeOf as itself, and a non-git project as null", async () => {
   const r = repo({ withWorktree: false });
   touch(r.project, "src/math.mjs");
-  await verifyRunTool({}, opts(r));
+  await cliRun(r.project, r.env);
   assert.equal(JSON.parse(fs.readFileSync(lastRunFile(r.project, r.env), "utf8")).worktreeOf, r.project);
   const plain = fixture("js-node-test", { commit: false });
   const { env } = tempHomeEnv();
-  trustRepo(plain, env);
-  await verifyRunTool({}, { projectDir: plain, env });
+  await cliRun(plain, env);
   assert.equal(JSON.parse(fs.readFileSync(lastRunFile(plain, env), "utf8")).worktreeOf, null);
 });
 
@@ -216,14 +224,17 @@ test("verify_run: only the agent budget; an unknown or bad budget and session ar
   for (const budget of ["full", "nonstop", 5, {}]) assert.match(await verifyRunTool({ budget }, opts(r)), /agent budget only/);
   assert.match(await verifyRunTool({ session: "a b;rm" }, opts(r)), /^session must be a short id/);
   assert.match(await verifyRunTool({ session: "x".repeat(200) }, opts(r)), /^session must be a short id/);
-  assert.deepEqual(fs.readdirSync(path.join(adRoot({ env: r.env }), "verify")).filter((n) => n !== "trusted-repos.json"), [], "nothing ran (only the trust record is there)");
+  assert.ok(!fs.existsSync(path.join(adRoot({ env: r.env }), "verify")), "nothing ran");
   assert.ok(TOOLS.find((t) => t.name === "verify_run").inputSchema.properties.budget.enum.join() === "agent");
 });
 
 test("session: CLAUDE_CODE_SESSION_ID is read when there is no session argument; the argument and AD_SESSION_ID come first", async () => {
   const r = repo({ withWorktree: false });
   touch(r.project, "src/math.mjs");
-  const run = async (env, args = {}) => /^session: (.+)$/m.exec(await verifyRunTool(args, { projectDir: r.project, env }))[1];
+  const run = async (env, args = {}) => {
+    await cliRun(r.project, env, args.session);
+    return JSON.parse(fs.readFileSync(lastRunFile(r.project, r.env), "utf8")).session;
+  };
   assert.equal(await run({ ...r.env, CLAUDE_CODE_SESSION_ID: "from-claude-code" }), "from-claude-code");
   assert.equal(await run({ ...r.env, CLAUDE_CODE_SESSION_ID: "from-claude-code" }, { session: "from-arg" }), "from-arg");
   assert.equal(await run({ ...r.env, CLAUDE_CODE_SESSION_ID: "from-claude-code", AD_SESSION_ID: "from-ad" }), "from-ad");
@@ -246,7 +257,7 @@ test("session: the CLI reads CLAUDE_CODE_SESSION_ID too", async () => {
 
 /* ------------------------------------------------------------------ the work-mode gate */
 
-test("mode matrix: read-only and plan-only run nothing, however the mode reaches the tool; the others run the agent budget", async () => {
+test("mode matrix: read-only and plan-only give the plan, however the mode reaches the tool; the others name the commands", async () => {
   const channels = {
     "AD_SESSION_ID": (r, s) => ({ env: { ...r.env, AD_SESSION_ID: s }, args: {} }),
     "CLAUDE_CODE_SESSION_ID": (r, s) => ({ env: { ...r.env, CLAUDE_CODE_SESSION_ID: s }, args: {} }),
@@ -270,17 +281,15 @@ test("mode matrix: read-only and plan-only run nothing, however the mode reaches
       const out = await verifyRunTool(args, { projectDir: r.project, env });
       const label = `${channel} / ${list.join("+") || "auto"}`;
       if (runs) {
-        assert.ok(ran(out), `${label}: should run\n${out}`);
-        assert.match(out, /^budget: agent \(60 s\)/m, label);
-        assert.equal(JSON.parse(fs.readFileSync(lastRunFile(r.project, r.env), "utf8")).budget, "agent", `${label}: the run's own budget`);
-        assert.match(out, /^- Budget: agent \(60 s\)$/m, `${label}: the plan is the agent plan`);
-        assert.doesNotMatch(out, /Budget: full/, label);
+        assert.match(out, /^verdict: not-run \(not a pass\)\n/, label);
+        assert.match(out, /Run these in your own shell/, label);
       } else {
-        assert.match(out, /^verdict: not-run /, label);
-        assert.match(out, /This is not a pass\./, label);
-        assert.ok(!fs.existsSync(lastRunFile(r.project, r.env)), `${label}: wrote a run`);
-        assert.ok(!fs.existsSync(path.join(verifyDir(r.project, { env: r.env }), "evidence")), `${label}: wrote evidence`);
+        assert.match(out, /^verdict: not-run \(work mode /, label);
+        assert.doesNotMatch(out, /Run these in your own shell/, label);
       }
+      assert.match(out, /This is not a pass\./, label);
+      assert.ok(!fs.existsSync(lastRunFile(r.project, r.env)), `${label}: wrote a run`);
+      assert.ok(!fs.existsSync(path.join(verifyDir(r.project, { env: r.env }), "evidence")), `${label}: wrote evidence`);
     }
   }
 });
@@ -385,27 +394,22 @@ function plainNodeRepo(testBody) {
   git(dir, ["add", "-A"]);
   git(dir, ["commit", "-q", "-m", "base"]);
   fs.appendFileSync(path.join(dir, "index.js"), "// changed\n");
-  trustRepo(dir, env);
   return { env, dir };
 }
 
 test("a plain `node test.js` with no parsable counts: ran, exit 0, counts unknown; not INCOMPLETE, never a pass", async () => {
   const { env, dir } = plainNodeRepo("require('./index.js'); console.log('all good');\n");
-  const out = await verifyRunTool({ session: "plain" }, { projectDir: dir, env });
-  assert.match(out, /^verdict: counts-unknown /m);
-  assert.match(out, /^counts: unknown$/m);
+  const out = await cliRun(dir, env, "plain");
   assert.match(out, /Ran, exit 0, counts unknown\./);
   assert.match(out, /tests ran, counts unknown, exit 0/);
-  assert.match(out, /This is not a pass\./);
   assert.doesNotMatch(out, /incomplete/i);
   assert.doesNotMatch(out, /All selected checks passed/);
-  assert.doesNotMatch(out, /^verdict: pass/m);
   assert.match(verifyStatusTool({ session: "plain" }, { projectDir: dir, env }), /^Last verify run: RAN, EXIT 0, COUNTS UNKNOWN .*This is not a pass\./);
   // the same program that prints a TAP plan and points is counted
   fs.writeFileSync(path.join(dir, "test.js"), "console.log('TAP version 13');console.log('ok 1 - a');console.log('ok 2 - b');console.log('1..2');\n");
-  const counted = await verifyRunTool({ session: "tap" }, { projectDir: dir, env });
-  assert.match(counted, /^verdict: pass$/m);
-  assert.match(counted, /^counts: 2 passed, 0 failed, 0 skipped$/m);
+  const counted = await cliRun(dir, env, "tap");
+  assert.equal(getRunState(dir, "tap", { env }).verdict, "pass");
+  assert.match(counted, /2 passed/);
 });
 
 test("verdict: counts-unknown is its own verdict; a skipped test step stays incomplete and wins over it", () => {
@@ -439,7 +443,8 @@ test("MCP: the three tools are listed with closed schemas; verify_run is marked 
   const INIT = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } };
   const call = (id, name, args) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
   const args = ["--project", r.project, "--host", "claude-code"];
-  // The run first (calls on one connection overlap), then what reads its state.
+  // The run first (a shell's), then what reads its state.
+  await cliRun(r.wt, r.env, "wire");
   const first = await driveServer(env, [INIT, { jsonrpc: "2.0", id: 2, method: "tools/list" }, call(3, "verify_run", { cwd: other }), call(4, "verify_run", { cwd: r.wt, session: "wire" })], 120000, { args });
   const second = await driveServer(env, [INIT, call(5, "verify_status", { cwd: r.wt, session: "wire" }), call(6, "verify_status", {}), call(7, "verify_trust", { cwd: r.wt }), call(8, "verify_trust", { cwd: other })], 120000, { args });
   const res = { ...first, ...second };
@@ -454,7 +459,7 @@ test("MCP: the three tools are listed with closed schemas; verify_run is marked 
   assert.equal(tools.find((x) => x.name === "verify_trust").annotations.readOnlyHint, false);
   assert.equal(tools.find((x) => x.name === "verify_status").annotations.readOnlyHint, true);
   assert.match(text(res[3]), /^cwd refused: /);
-  assert.match(text(res[4]), /^verdict: pass$/m);
+  assert.match(text(res[4]), /^verdict: not-run \(not a pass\)$/m);
   assert.match(text(res[5]), /^Last verify run: PASS /);
   assert.match(text(res[6]), /^No verify run for .*\nLatest run in worktree /s, "a worktree run is visible from the project");
   assert.match(text(res[7]), /# Verify trust/);

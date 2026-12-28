@@ -14,19 +14,11 @@ export async function sessionStart(ctx) {
       return pluginSessionStart({ input, home: os.homedir(), root: adRoot(), version: ownVersion() });
     });
   }
-  // The wrap-up queue's line (src/wrapup/): ours alone, so it is shown even when ad's entry runs the rest.
-  const wrapupLine = async (cwd) => {
-    const attended = host === "claude" && process.env.CLAUDE_CODE_ENTRYPOINT !== "sdk-cli" && process.env.CLAUDE_CODE_SESSION_ATTENDED !== "0" && process.env.AD_WORKER !== "1" && !process.env.CLAUDE_CODE_CHILD_SESSION;
-    if (!attended) return null;
-    return quietly(async () => {
-      const { ownVersion } = await import("../../memory/own-version.mjs");
-      return (await import("../../wrapup/hooks.mjs")).startLines({ input, cwd, env: process.env, version: ownVersion() });
-    });
-  };
+  // The wrap-up drafts' housekeeping (src/wrapup/): ours alone, so it runs even when ad's entry runs the rest. It says nothing.
+  const wrapupSweep = (cwd) => quietly(async () => (await import("../../wrapup/hooks.mjs")).startStep({ cwd, env: process.env }));
   if (plugin && (await pluginSkips("session-start", host))) {
     const early = String(input?.cwd || projectDir(input, host) || process.cwd());
-    const line = await wrapupLine(early);
-    const both = [pluginNote, line].filter(Boolean).join("\n");
+    await wrapupSweep(early);
     // The pack group (packs-2 3.5): ad's own entry runs the session start, so the plugin renders the group itself and sends it as context
     // (ours alone, like the wrap-up line). A `wx` marker in renderPackGroup keeps a second renderer of this start from adding it again.
     const group = await quietly(async () => {
@@ -43,7 +35,7 @@ export async function sessionStart(ctx) {
         recallOff: await G.packGroupRecallOff({ cwd: early, recall: recallHost !== "unknown" }),
       });
     });
-    print({ ...(both ? { systemMessage: both } : {}), ...(group ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: group } } : {}) });
+    print({ ...(pluginNote ? { systemMessage: pluginNote } : {}), ...(group ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: group } } : {}) });
     return 0;
   }
   // L7 (D3): the rules snapshot's refresh, detached through the launcher, while rules may exist.
@@ -56,6 +48,7 @@ export async function sessionStart(ctx) {
   const path = await import("node:path");
   const { runSessionStart } = await import("../../session-start.mjs");
   const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());
+  await wrapupSweep(cwd);
   // Codex (L3, D22): the marker setup put in config.toml is gone → say how to put it back.
   let systemMessage;
   if (hostFlag === "codex") {
@@ -68,23 +61,9 @@ export async function sessionStart(ctx) {
       return `${PRODUCT.displayName}: AD_TOOL_SHELL is gone from ${gone.file}, so Codex's agent shell isn't marked any more. Run ${cmd} in your own terminal.`;
     });
   }
-  // L5: new learnings from the user's prompts wait for review (daily, then weekly). Only a
-  // Claude Code session someone attends: a headless run, ad's worker or a child session
-  // would use up the day's reminder unseen.
+  // The lines below go only to a Claude Code session someone attends: a headless run, ad's worker
+  // or a child session would use up the week's or the day's line unseen.
   const attended = host === "claude" && process.env.CLAUDE_CODE_ENTRYPOINT !== "sdk-cli" && process.env.CLAUDE_CODE_SESSION_ATTENDED !== "0" && process.env.AD_WORKER !== "1" && !process.env.CLAUDE_CODE_CHILD_SESSION;
-  const reminder = !attended ? null : await quietly(async () => {
-    const ep = await import("../../memory/episodic.mjs");
-    const store = await ep.db();
-    if (!store) return null;
-    const { slugCollides } = await import("../../memory/safety.mjs");
-    if (slugCollides(store, ep.projectSlug(path.resolve(cwd)), path.resolve(cwd))) return null;
-    const { projectIdOf } = await import("../../memory/projects.mjs");
-    const { PRODUCT, pinnedCommand } = await import("../../product.mjs");
-    const { ownVersion } = await import("../../memory/own-version.mjs");
-    const v = ownVersion();
-    const projectId = projectIdOf(path.resolve(cwd));
-    return (await import("../../memory/reminder.mjs")).reviewReminder(store, { keys: [ep.projectSlug(path.resolve(cwd)), projectId].filter(Boolean), projectId, product: PRODUCT.displayName, review: v ? pinnedCommand("review", v) : `npx -y ${PRODUCT.package} review` });
-  });
   // L8 (design decision 14): once a week, last week's numbers, for the same attended session.
   const weekly = !attended ? null : await quietly(async () => {
     const ep = await import("../../memory/episodic.mjs");
@@ -113,16 +92,10 @@ export async function sessionStart(ctx) {
     const { PRODUCT } = await import("../../product.mjs");
     return (await import("../self-protect-switch.mjs")).offNotice({ root: adRoot(), product: PRODUCT.displayName });
   });
-  const message = [systemMessage ?? pluginNote, spNote, reminder, paused, weekly, await wrapupLine(cwd)].filter(Boolean).join("\n");
+  const message = [systemMessage ?? pluginNote, spNote, paused, weekly].filter(Boolean).join("\n");
   // Recall (plan L6): only into a host that honours it, named by a positive signal.
   const { contextHost } = await import("../host-capabilities.mjs");
   const recallHost = contextHost(input, { flag: hostFlag, plugin });
-  const review = await quietly(async () => {
-    const { PRODUCT, pinnedCommand } = await import("../../product.mjs");
-    const { ownVersion } = await import("../../memory/own-version.mjs");
-    const v = ownVersion();
-    return v ? pinnedCommand("review", v) : `npx -y ${PRODUCT.package} review`;
-  });
-  await runSessionStart({ write: ctx.write, cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, recall: recallHost !== "unknown", review });
+  await runSessionStart({ write: ctx.write, cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, recall: recallHost !== "unknown" });
   return 0;
 }

@@ -219,7 +219,7 @@ export function toLearning(e) {
     // the journal, so a missing speaker is never the user (MCP launch plan D3).
     evidence_speaker: e.evidence_speaker === "agent" || e.evidence_speaker === "user" ? e.evidence_speaker : "unknown",
     // Who wrote the words (user-prompt-extract stamps it): an assistant-turn
-    // note is the agent's, and waits for review (apply.mjs originOf).
+    // note is the agent's (apply.mjs originOf).
     ...(e.source_speaker === "user" || e.source_speaker === "agent" ? { source_speaker: e.source_speaker } : {}),
     scope: e.scope === "global" ? "global" : "project",
     confidence: typeof e.confidence === "number" ? Math.max(0, Math.min(1, e.confidence)) : 0.5,

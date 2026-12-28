@@ -445,7 +445,7 @@ test("end to end: a prompt the plan handler does not claim is untouched: capture
     assert.doesNotMatch(r.out, /plan approve takes|no open plan/);
   }
   const w = await typed("always use pnpm, never npm, in this repo", { seed: false });
-  assert.match(w.out, /Saved your correction/, "the words are captured as ever");
+  assert.match(w.out, /Learned #\d+ /, "the words are captured as ever");
 });
 
 test("end to end: snooze is recorded for the session; submit is claimed and answered with nothing", async () => {
@@ -458,7 +458,7 @@ test("end to end: snooze is recorded for the session; submit is claimed and answ
     const r = await typed(line);
     assert.equal(r.json.systemMessage ?? "", "", line);
     assert.equal(r.state.state, "none");
-    assert.doesNotMatch(JSON.stringify(r.files), /Saved your correction/);
+    assert.doesNotMatch(JSON.stringify(r.files), /Learned #\d+ /);
     assert.doesNotMatch(r.files[".agent-daemon/episodic.db"]?.learnings ?? "", /\w/, "no learning row from a typed plan command");
   }
 });

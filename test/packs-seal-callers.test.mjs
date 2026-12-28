@@ -84,7 +84,6 @@ const TABLE = ["hooks/step-table.mjs"];
 const isAgentSide = (r) =>
   r.startsWith("mcp/") ||
   r.startsWith("hooks/") ||
-  r === "verify/stop.mjs" ||
   r === "wrapup/hooks.mjs" ||
   (r.startsWith("packs/") && !USER_ONLY_PACK_MODULES.includes(r) && !TOKEN_GATED_PACK_MODULES.includes(r) && r !== "packs/cli.mjs" && !r.startsWith("packs/cli/"));
 

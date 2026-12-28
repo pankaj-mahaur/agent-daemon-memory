@@ -2,7 +2,7 @@
 // for both CLIs: `<pkg> learnings …` and `ad learnings …`.
 //
 // list, show and export only read. edit and forget are the review service's (D3: your own
-// terminal, typed); import only adds notes that wait for review. Run from the agent's shell
+// terminal, typed); import only adds notes marked not reviewed. Run from the agent's shell
 // (AD_TOOL_SHELL=1, no TTY, an agent among the ancestors) every note's text is neutralised
 // and no command that lowers enforcement is printed (L7 S4).
 
@@ -16,8 +16,8 @@ export const LEARNINGS_VERBS = Object.freeze(["list", "show", "edit", "forget", 
 const LABEL_WORDS = Object.freeze({
   accepted: "accepted",
   "forget-requested": "accepted, agent asked to forget",
-  provisional: "in use before review",
-  pending: "waits for review",
+  provisional: "in use, not reviewed",
+  pending: "not reviewed",
   flagged: "held back",
   hidden: "hidden",
   archived: "archived",
@@ -316,7 +316,7 @@ async function editVerb(argv, o) {
     return 1;
   }
   if (r.status === "edited") {
-    out(`${PRODUCT.displayName}: Changed #${id}. It waits for your review: ${command("review")}`);
+    out(`${PRODUCT.displayName}: Changed #${id}. It is in use in this project, not reviewed.`);
     return 0;
   }
   if (r.status === "replaced") {
@@ -484,7 +484,7 @@ async function exportVerb(argv, o) {
   if (skipped) out(`${skipped} note${skipped === 1 ? " was" : "s were"} left out: still holding a secret-shaped value.`);
   const { insideWorkTree } = await import("./git-tracked.mjs");
   if (insideWorkTree(path.dirname(file))) out("This file is inside a git repository: push it only to a private one.");
-  out(`Bring them into another machine or project with ${command(`learnings import`)} <file> (they wait for your review there).`);
+  out(`Bring them into another machine or project with ${command(`learnings import`)} <file> (they arrive there not reviewed).`);
   return 0;
 }
 
@@ -526,7 +526,7 @@ async function importVerb(argv, o) {
   const projectSlug = slugOfKeys(keys) ?? ep.projectSlug(o.cwd);
   const r = await L.importNotes(handle, parsed.notes, { projectSlug, projectId: idOfKeys(keys), now: o.now ?? new Date() });
   const skipped = [r.same && `${r.same} you already have`, r.deleted && `${r.deleted} you deleted before`, r.secret && `${r.secret} holding a secret-shaped value`].filter(Boolean);
-  out(`${PRODUCT.displayName}: ${r.added + r.flagged} note${r.added + r.flagged === 1 ? "" : "s"} wait for your review${r.flagged ? ` (${r.flagged} held back for a closer look)` : ""}${skipped.length ? `; skipped ${skipped.join(", ")}` : ""}. Review: ${command("review")}`);
+  out(`${PRODUCT.displayName}: ${r.added + r.flagged} note${r.added + r.flagged === 1 ? "" : "s"} added, not reviewed${r.flagged ? ` (${r.flagged} held back for a closer look)` : ""}${skipped.length ? `; skipped ${skipped.join(", ")}` : ""}. Review: ${command("review")}`);
   if (r.rulesHeld) out(`${r.rulesHeld} rule${r.rulesHeld === 1 ? " was" : "s were"} held back: accept the notes, then propose their rules in review.`);
   return 0;
 }

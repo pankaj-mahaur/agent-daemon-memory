@@ -24,7 +24,7 @@ const svc = await import("../src/memory/review-service.mjs");
 const mode = await import("../src/memory/review-mode.mjs");
 const { writeProvisional } = await import("../src/memory/provisional-write.mjs");
 const { recordEvent, latestEvent, EVENT_KINDS } = await import("../src/memory/l5-tables.mjs");
-const { retainNotes, pruneEvents, expiringSoon } = await import("../src/memory/purge.mjs");
+const { retainNotes, pruneEvents } = await import("../src/memory/purge.mjs");
 const { promptSource } = await import("../src/hooks/prompt-source.mjs");
 const { testReviewToken } = await import("../testkit/memory-trust.mjs");
 
@@ -220,7 +220,7 @@ test("events: known kinds and actors only; no text; pruning keeps what later dec
   assert.ok(EVENT_KINDS.includes("discarded"));
 });
 
-test("retention: expiry records an event; a hide nobody was shown (status_at NULL) is kept; expiringSoon counts", async () => {
+test("retention: expiry records an event; a hide nobody was shown (status_at NULL) is kept", async () => {
   const h = await store();
   const now = Date.now();
   const day = 86_400_000;
@@ -232,7 +232,6 @@ test("retention: expiry records an event; a hide nobody was shown (status_at NUL
   h.run("UPDATE learnings SET status_at = ? WHERE id = ?", [new Date(now - 25 * day).toISOString(), soon]);
   h.run("UPDATE learnings SET status_at = ? WHERE id = ?", [new Date(now - 1 * day).toISOString(), fresh]);
   h.run("UPDATE learnings SET status_at = NULL WHERE id = ?", [unseen]);
-  assert.equal(expiringSoon(h, KEYS, { days: 7, now }), 1, "only the one that goes within 7 days");
   const r = retainNotes(h, { now });
   assert.equal(r.expired, 1);
   assert.equal(row(h, exp).status, "pending");

@@ -14,18 +14,18 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
-0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
-0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
-0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first.
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, skip the step and report it as not run. Live-cluster or state commands need a named non-production context that the user's request already allows; without it, skip them and report it.
+0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and go on.
+0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) is skipped and reported, unless the user already asked for it.
 1. One runbook per alert, linked from the alert itself.
 2. Each runbook has: symptom (what users see), dashboard link, first checks, mitigation steps, the rollback command written for a human to run, escalation, and an owner team.
 3. Steps are concrete commands or clicks. "Investigate" is never a step.
 4. The agent writes runbooks; it never runs the mitigation or rollback (R1).
-5. Review alert noise monthly: alerts that fired without action are tuned or deleted. Any alert silencing in a diff is listed and needs user approval. Deleting or tuning alerts, dashboards or thresholds also needs user approval.
+5. Review alert noise monthly: alerts that fired without action are tuned or deleted. Any alert silencing in a diff is listed and never dropped silently. Don't delete or tune alerts, dashboards or thresholds unless the user asked for it.
 
 ## Trust check
 
-- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
+- Any alert silencing, sampling change or redaction exception in the diff is listed in the report for the user to see.
 - A lint check proves every alert has a runbook with all required fields and no bare "investigate".
 - The rollback command is written, never run by the agent. A dry-run (for example `helm rollback --dry-run`) only against a named non-production context with the user's OK for that run; otherwise mark it "not run".
 - The owner exists in the team list.

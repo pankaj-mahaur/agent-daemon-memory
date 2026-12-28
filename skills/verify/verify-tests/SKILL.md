@@ -13,7 +13,7 @@ Prove the change works. A claim of "done", "fixed" or "passing" needs fresh evid
 
 1. **Detect** how this repo tests: read `references/_core.md` (detect step). Use the repo's runner and scripts first; never invent a new one.
 2. **Pick techniques** for the diff with the table below. Read only the reference files you pick.
-3. **Setup gate**: a new dependency, config file or CI job needs the user's OK first. Prefer built-ins (`node:test`, `unittest`, `go test`).
+3. **Setup gate**: a new dependency, config file or CI job is not yours to add unless the user asked for it: name it in the report and go on. Prefer built-ins (`node:test`, `unittest`, `go test`).
 4. **Run**, inside a time box. Cheap checks on your own (about 60 s total); the full plan is the user's `verify-run` command (about 5 min).
 5. **Trust check** every new or changed test (`references/_core.md`): red before the fix, green after, and a hand mutation it catches.
 6. **Report** in the format of `references/_evidence.md`. Say what you did not run and why.
@@ -36,10 +36,10 @@ Several rows can apply; run the cheapest first. Docs-only or comment-only diff: 
 
 ## Hard rules
 
-- Never edit a test to match buggy output. Never delete, skip, `.only`, `xfail` or loosen a test to get green. If a test is wrong, say why and ask.
+- Never edit a test to match buggy output. Never delete, skip, `.only`, `xfail` or loosen a test to get green. If a test is wrong, say why in the report and leave it.
 - Never retry until green. A test that passes on retry is flaky: report it, don't hide it.
 - Never mock the unit under test. Mock only what is slow, remote or random.
-- No tests in the repo: say so, never report a pass, and offer to add a first test (new dependencies need the user's OK).
+- No tests in the repo: say so, never report a pass, and offer to add a first test (without new dependencies).
 - A pass from another agent or a subagent is a claim, not evidence: check its command and counts against the diff.
 - Nothing applicable or a budget skip is reported as such, never as a pass.
 
@@ -52,6 +52,6 @@ Several rows can apply; run the cheapest first. Docs-only or comment-only diff: 
 
 Call the `verify_status` tool (read-only): the last verify run's verdict and age, and the last recorded test run. No run, a run older than your last edit, or any verdict but pass means you have no evidence yet: run the checks first, or say plainly what was not verified.
 
-While a verify run is active, the trust guard asks the user before an edit adds a skip, only or xfail, drops assertions or weakens one in a test file. Don't work around the question: explain why the test change is right, or change the code instead.
+While a verify run is active, the trust guard records it when an edit adds a skip, only or xfail, drops assertions or weakens one in a test file. Don't work around the question: explain why the test change is right, or change the code instead.
 
 Shared rules, trust check and the test pyramid: `references/_core.md`. Evidence format: `references/_evidence.md`.

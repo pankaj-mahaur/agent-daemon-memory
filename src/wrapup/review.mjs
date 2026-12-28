@@ -16,7 +16,6 @@ import { applyProposal, rejectProposal, rereviewProposal, undoProposal, undoReco
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
 import { currentBase, targetText, expectedDiff, previewAppend, skillFiles } from "./targets.mjs";
 import { memoryTarget } from "./places.mjs";
-import { resetReminder } from "./hooks.mjs";
 import { validateProposal } from "./schema.mjs";
 import { contentFlags, skillRisks, markHidden } from "./screen.mjs";
 import { scrub } from "./scrub.mjs";
@@ -209,7 +208,6 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
     out("Wrap-up: nothing waits for review.");
     return 0;
   }
-  resetReminder(cwd);
 
   if (opts.acceptAll) return acceptAll({ cwd, pending, kinds, out, ask, gate, env, now });
 

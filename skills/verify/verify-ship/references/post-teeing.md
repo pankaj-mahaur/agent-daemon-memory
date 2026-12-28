@@ -14,9 +14,9 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
-0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
-0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
-0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first.
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, skip the step and report it as not run. Live-cluster or state commands need a named non-production context that the user's request already allows; without it, skip them and report it.
+0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and go on.
+0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) is skipped and reported, unless the user already asked for it.
 1. Write the tee as code: a copy of each request goes to a sink (shadow service, file, queue). The live response never waits on the sink.
 2. Redact before the copy leaves the process: allowlist the fields that may be copied, drop the rest (auth headers, cookies, bodies with PII).
 3. Make the shadow side read-only: stub or block writes and outbound calls.
@@ -25,7 +25,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Trust check
 
-- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
+- Any alert silencing, sampling change or redaction exception in the diff is listed in the report for the user to see.
 - A test proves the sink gets only allowlisted fields.
 - A test proves a sink failure or a slow sink does not change the live response.
 - The default config has the tee off.

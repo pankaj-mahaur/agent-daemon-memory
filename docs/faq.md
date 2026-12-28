@@ -6,8 +6,8 @@ Most hosts now keep some memory of their own. ad's memory differs in four ways:
 - the same notes in every agent you install it in;
 - corrections captured from your own words where ad's hooks run, and
   recorded by the agent elsewhere;
-- every note waits for your review, in your own terminal, before an agent
-  sees it unprompted;
+- a note an agent wrote is tagged unreviewed, and none becomes a rule or leaves its
+  project until you accept it;
 - notes stay in their project.
 
 Whether it beats a host's own memory, or writing the correction into your rules

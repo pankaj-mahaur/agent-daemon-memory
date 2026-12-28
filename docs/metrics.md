@@ -13,7 +13,7 @@ Memory report — last 30 days, this project
     unknown (pull or hookless) 1
   Lessons shown per session   median 6, about 1.1k tokens
   Feedback                    useful 11, stale 2, wrong 1 (precision 0.79)
-  Waiting for review          4   (ad review)
+  Not reviewed                4
 ```
 
 `--days N` changes the window, `--all-projects` counts every project, `--json`
@@ -31,7 +31,7 @@ path, lesson or session id, for pasting into an issue. Nothing is sent anywhere.
   punctuation aside) or very similar (the search's top result shares at least
   three in five of its content words). A correction repeated within the same session is not a
   repeat; neither is one that matches only another project's lesson, or a note
-  still waiting for your review. One session counts a correction once, and a
+  nobody reviewed. One session counts a correction once, and a
   lesson's repeat once: the hooks and that session's digest often say the same
   thing in different words.
 - **The repeat-correction rate** is repeats ÷ corrections in the window.
@@ -70,7 +70,7 @@ one project can't sink a lesson for every other project.
 ## Week by week, the weekly line and sharing
 
 `report` ends with a `Week by week` table for the last 4 weeks (`--weeks N`, up to 25):
-new learnings captured (from every source), in use before review, accepted, recalled to an
+new learnings captured (from every source), in use, accepted, recalled to an
 agent (each learning once a week), said again after you accepted it, and how often a rule
 asked or stopped. A `–` means the rule log no longer reaches back that far.
 
@@ -79,7 +79,7 @@ asked or stopped. A `–` means the rule log no longer reaches back that far.
 - `report --share-link` prints a prefilled GitHub Discussions post with those counts and
   nothing else. Nothing is sent: you open it and decide.
 - `report --purge` removes what the history import found in this project (its sentences
-  and the learnings from it still waiting for review) and the plan, handoff, map and skill
+  and the learnings from it nobody reviewed) and the plan, handoff, map and skill
   records the packs kept for it, in your own terminal after you type `y`.
   Accepted learnings stay, and so do the packs' key and settings.
 - A week after you install, `doctor` points to the feedback thread.

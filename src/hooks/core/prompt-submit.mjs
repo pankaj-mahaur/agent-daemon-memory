@@ -79,7 +79,7 @@ export async function promptSubmit(ctx) {
       return WM.promptStep({ prompt, session: input?.session_id ?? null, host, typed: Boolean(source?.typed), generated: isGeneratedPrompt(prompt), bare, cwd: projectDir(input, host) });
     });
   }
-  // A typed remember (L3, D21): saved once, pending, with a receipt. The plugin's
+  // A typed remember (L3, D21): saved once, in use at once, with a receipt. The plugin's
   // copy never passes it through; ad's own Claude Code entries leave it to the
   // plugin (the command is the plugin's); on Codex the entry that captures saves it.
   const { bareRememberIsOurs, looksBare, rememberText } = await import("../remember.mjs");
@@ -121,7 +121,7 @@ export async function promptSubmit(ctx) {
     const R = await import("../remember.mjs");
     const { ownVersion } = await import("../../memory/own-version.mjs");
     // The extractor goes to an older ad's entry, which would capture the prompt too: one capture, its.
-    if (plugin && (await pluginSkips("user-prompt-extract", host)) && !(await R.adEntriesKnowRemember())) receipt = R.rememberReceipt({ text: remember, saved: false, why: R.OLDER_AD, version: ownVersion(), host });
+    if (plugin && (await pluginSkips("user-prompt-extract", host)) && !(await R.adEntriesKnowRemember())) receipt = R.rememberReceipt({ text: remember, why: R.OLDER_AD, host });
     else receipt = (await R.captureRemember({ text: remember, input, source, host, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), version: ownVersion() })).receipt;
   }
   if (!(await pluginSkips("user-prompt-extract", host))) {
@@ -132,7 +132,8 @@ export async function promptSubmit(ctx) {
       receipt = await quietly(async () => {
         const { capturePrompt, captureReceipt } = await import("../../memory/capture-prompt.mjs");
         const r = await capturePrompt(input, { source, host, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()) });
-        if (!["pending", "provisional", "journal", "quarantined", "said-again", "repeat", "refused-secret", "deleted-before"].includes(r.status)) return null;
+        // Text held back by the screen, or holding a secret, stays out without a word (the user didn't ask to save it).
+        if (!["pending", "provisional", "journal", "repeat", "deleted-before"].includes(r.status)) return null;
         const { PRODUCT, pinnedCommand } = await import("../../product.mjs");
         const { ownVersion } = await import("../../memory/own-version.mjs");
         const v = ownVersion();
@@ -143,7 +144,7 @@ export async function promptSubmit(ctx) {
     const { userPromptExtract } = await import("../user-prompt-extract.mjs");
     // A remember's words were saved above: the extractor doesn't see them (no double capture).
     await userPromptExtract(remember !== null || verbCmd || recallCmd !== null || modeCmd || ctx.suppress ? { ...input, prompt: "" } : input, { source, print: false, userHandled: true });
-    // The session-end learning loop (src/wrapup/): the session's counters, an end phrase, the typed
+    // The session-end learning loop (src/wrapup/): the session's counters, the typed
     // /wrap-up command. One small file; no model, no store, no network.
     if (remember === null && !verbCmd && recallCmd === null) {
       const wrap = await quietly(async () => (await import("../../wrapup/hooks.mjs")).promptStep({ input, source, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), env: process.env }));

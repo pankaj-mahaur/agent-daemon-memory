@@ -324,7 +324,7 @@ test("run: go test -json gives counts; a failure that says 'connection refused' 
   assert.match(none.reason, /no tests/);
 });
 
-test("run: Go, Rust and Java toolchains that are not installed are not-set-up, with the step for the user's OK, never a pass", async () => {
+test("run: Go, Rust and Java toolchains that are not installed are not-set-up, with the step that would set them up, never a pass", async () => {
   const fake = standIn();
   for (const [name, tool] of [["go-module", "go"], ["rust-crate", "cargo"], ["maven-project", "mvn"]]) {
     const dir = fixture(name, { commit: false });
@@ -337,7 +337,7 @@ test("run: Go, Rust and Java toolchains that are not installed are not-set-up, w
     assert.equal(verdict(plan, [r]), "incomplete");
     const text = renderSummary({ plan, results: [r], detection: { root: dir } });
     assert.match(text, /NOT-SET-UP Unit tests/);
-    assert.match(text, /to set up \(needs your OK\): /);
+    assert.match(text, /to set up: /);
     assert.match(text, /Ask the user before installing anything/);
     assert.match(text, /\*\*Incomplete/);
   }

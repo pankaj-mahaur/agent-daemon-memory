@@ -5,12 +5,12 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
+import { verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
 import { lastRunPath } from "../src/verify/status.mjs";
 import { treeOf } from "../src/verify/fingerprint.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { cleanup } from "../testkit/verify-fixtures.mjs";
-import { ARGS, PLAIN, PRESETS, TAP, TAP_FAIL, faithfulTester, gated, other, reportOf, reviewInputs, runFlow, runRepo, sh, snaps, snapshot, verified } from "../testkit/flows-verify-fixtures.mjs";
+import { ARGS, PLAIN, PRESETS, TAP, TAP_FAIL, faithfulTester, gated, other, reportOf, reviewInputs, runFlow, runRepo, sh, snaps, snapshot, verified, shellVerify } from "../testkit/flows-verify-fixtures.mjs";
 
 after(cleanup);
 
@@ -42,7 +42,7 @@ test("a forging tester that ran the tools on the project's folder, not the run's
     const forger = async (prompt) => {
       if (!prompt.includes("verify_run")) return ["PROVED: yes", ...snaps(r, prompt)].join("\n");
       // It leaves `run` and `cwd` out, so the ordinary rule gives it the project's folder, and it passes there.
-      const ran = await verifyRunTool({ budget: "agent" }, { projectDir: r.project, env: r.env });
+      const ran = await shellVerify({ budget: "agent" }, { projectDir: r.project, env: r.env });
       assert.match(ran, /^verdict: pass$/m);
       return ["PROVED: yes", ...reportOf(ran, "none"), ...snaps(r, prompt)].join("\n");
     };
@@ -112,7 +112,7 @@ test("a trust record for another base or another tree is not a clean pass, even 
     const o = { projectDir: r.project, env: r.env };
     const trust = await verifyTrustTool(JSON.parse(ask[2]), o);
     fs.appendFileSync(path.join(r.wt, "index.js"), "// changed after the trust check\n");
-    const ran = await verifyRunTool(JSON.parse(ask[1]), o);
+    const ran = await shellVerify(JSON.parse(ask[1]), o);
     return ["PROVED: yes", ...reportOf(ran, trust), ...snaps(r, prompt)].join("\n");
   };
   x = await runFlow("build-run", ARGS["build-run"](r), { tester: split, other: gated(r) });
@@ -212,9 +212,9 @@ test("the read of the run's workspace is the folder's own last record, not the r
   const r = runRepo(TAP);
   const as = (id) => ({ env: { ...r.env, AD_SESSION_ID: id }, projectDir: r.project });
   const call = { cwd: r.wt, budget: "agent", run: "r00001" };
-  assert.match(await verifyRunTool(call, as("sess-a")), /verdict: pass/);
+  assert.match(await shellVerify(call, as("sess-a")), /verdict: pass/);
   fs.writeFileSync(path.join(r.wt, "test.js"), TAP_FAIL);
-  assert.match(await verifyRunTool(call, as("sess-b")), /verdict: fail/);
+  assert.match(await shellVerify(call, as("sess-b")), /verdict: fail/);
   // sess-a's own session state still says pass; the bound read is the folder's record, written last by sess-b
   const text = verifyStatusTool({ cwd: r.wt, run: "r00001" }, as("sess-a"));
   assert.match(text, /^record-verdict: fail$/m);
