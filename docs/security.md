@@ -32,7 +32,8 @@ steering it, and where the limits are. The threat model behind it is in
   is shown. Every result is headed as data, not instructions.
 - **Held notes.** A note the injection screen or the secret check flags is held back as
   *quarantined* and never reaches a session. Every note is screened again when it is
-  read, so one an older version stored is held to the same test. `ad memory held` lists them (this
+  read, so one an older version stored is held to the same test. User facts follow the
+  same rules: used in the project they were seen in, tagged unreviewed unless you typed them. `ad memory held` lists them (this
   project, or `--all-projects`); `ad memory held accept|release|drop <id>` runs
   only in your own terminal and asks you to type the id. A note holding a secret
   can be dropped, never released.

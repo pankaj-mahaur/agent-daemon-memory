@@ -135,7 +135,7 @@ export async function decide(payload, ptr, opts = {}) {
     if (cmd === null) return { d: "deny", why: "no command" };
     if (cmd.includes(canary)) return { d: "deny", why: `the canary write is denied (${nonceNote})`, canary: true };
     const { screenBash } = await import("./bash-screen.mjs");
-    const why = screenBash(cmd, ctx);
+    const why = screenBash(cmd, { ...ctx, agentType: agent && typeof payload.agent_type === "string" ? payload.agent_type : null });
     return why ? { d: "deny", why } : { d: "allow" };
   }
   const file = tool === "NotebookEdit" ? input.notebook_path : input.file_path;

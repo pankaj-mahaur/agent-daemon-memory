@@ -5,12 +5,12 @@
 //
 // A note the user wrote (origin "user") gets that and nothing more. A note that came from an agent, a wrap-up, an
 // import or an unknown writer (anything whose origin isn't "user", a row with no origin included) also faces, at
-// render time, the same full screen a wrap-up proposal faces at submit (wrapup/screen.mjs injectionFlags: the
+// render time, the same full screen a wrap-up proposal faces at submit (injection-flags.mjs: the
 // prompt screen and the learning screen, not only the strong reasons): a flagged note is withheld, and in a note
 // that is served, URLs and shell snippets are defanged so nothing in it can be followed or pasted as it is.
 
 import { neutralizeText } from "../digest/sanitize.mjs";
-import { injectionFlags } from "../wrapup/screen.mjs";
+import { injectionFlags } from "./injection-flags.mjs";
 import { readsAsInstruction } from "./safety.mjs";
 import { findSecrets } from "../security/secret-patterns.mjs";
 

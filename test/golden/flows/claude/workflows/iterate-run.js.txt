@@ -165,7 +165,7 @@ const VERIFY_SAYS = {
   'counts-unknown': 'RAN, EXIT 0, COUNTS UNKNOWN',
   nothing: 'NOTHING WAS VERIFIED',
   'no-tests': 'NO TESTS FOUND',
-  'not-run': 'NOT RUN (the engine ran nothing: the project\'s checks are not trusted yet, or the work mode is read-only; the checks ran as plain commands and carry no verify evidence)',
+  'not-run': 'NOT RUN (the engine ran nothing: its command did not run in the shell; the checks ran as plain commands and carry no verify evidence)',
   refused: 'REFUSED (the memory server refused the folder or the call: the run\'s workspace was not verified)',
   unreadable: 'UNREADABLE (the tester\'s VERIFY-RUN line was not exactly one verdict word)',
   unbound: 'NOT CONFIRMED (the tester reported a verdict but the engine has no record for the run\'s workspace; a typed line is a claim, not a result)',
@@ -178,7 +178,7 @@ const VERIFY_SAYS = {
 const CLAIMS = ['pass', 'fail', 'incomplete', 'counts-unknown', 'nothing', 'no-tests', 'not-run', 'refused', 'unavailable']
 const verifyAsk = (root = A.root) => {
   const where = String(root).replace(/\\/g, '/')
-  return ['After the checks, verify with the memory server\'s tools, not the shell: call verify_run with {"cwd": "' + where + '", "budget": "agent", "run": "' + A.runId + '"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '", "run": "' + A.runId + '"}.', 'End your report with the lines VERIFY-RUN: <verdict word>, VERIFY-FOLDER: <the tool\'s folder: line>, VERIFY-SESSION: <the tool\'s session: line>, VERIFY-TRUST: <flags or none> and, when a tool refused, VERIFY-REASON: <its refusal text>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
+  return ['After the checks, verify with the memory server\'s tools: call verify_run with {"cwd": "' + where + '", "budget": "agent", "run": "' + A.runId + '"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '", "run": "' + A.runId + '"}.', 'When verify_run answers not-run and prints a command that ends in verify run --cwd "' + where + '", run that one command in your shell before verify_trust, once and exactly as printed: cd "' + where + '" && <the command>. Its first lines are the verdict:, folder: and session: lines to report. If it cannot run, the verdict word stays not-run.', 'End your report with the lines VERIFY-RUN: <verdict word>, VERIFY-FOLDER: <the folder: line>, VERIFY-SESSION: <the session: line>, VERIFY-TRUST: <flags or none> and, when a tool refused, VERIFY-REASON: <its refusal text>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
 }
 // The read-only step after a verifying tester: the engine's record of the run's workspace, judged against the snapshot the tester just took.
 const gateAsk = (snap, root = A.root) => ['Read the engine\'s record of this run\'s workspace. Call verify_status once with {"cwd": "' + String(root).replace(/\\/g, '/') + '", "run": "' + A.runId + '"' + (snap ? ', "expect": "' + snap + '"' : '') + '}.', 'Print its whole answer, unchanged, between a line VERIFY-STATUS-BEGIN and a line VERIFY-STATUS-END. Add nothing, shorten nothing, judge nothing. Without the tool print VERIFY-STATUS-BEGIN, unavailable, VERIFY-STATUS-END.']

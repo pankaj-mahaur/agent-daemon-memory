@@ -28,7 +28,7 @@ import { adRoot } from "../ad-root.mjs";
 import { MODE_NAMES, combine, currentSession, readMode, label as modeLabel } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { envMayLoosen, loosensSetting, setVerifySetting, verifySetting } from "./settings.mjs";
-import { lastRunPath, verifyStatus } from "./status.mjs";
+import { lastRunPath, verdictLabel, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
 import { worktreeOf } from "./worktree.mjs";
 
@@ -175,10 +175,25 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
     else out(renderSummary({ plan, detection, ran: false, mode }));
     return 0;
   }
-  const { verdict: v, file, results, text, lessons } = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
+  const ran = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
+  const { verdict: v, file, results, lessons } = ran;
+  const text = `${runHead(ran, { dir: o.cwd, worktree: Boolean(worktreeOf(o.cwd, env)), mode, budget: o.budget })}\n\n${ran.text}`;
   if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, lessonsOffered: lessons.offered.length, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, setup: r.setup, cause: r.cause, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
   else out(lessons.offered.length ? `${text}\n${lessons.offered.length} lesson${lessons.offered.length === 1 ? "" : "s"} from repeated failures (\`review\` lists them).\n` : text);
   return v === "fail" ? 1 : 0;
+}
+
+/** The first lines of a run's answer, the same from the tool and the command: a flows tester copies its verdict, folder and session. */
+export function runHead(ran, { dir, worktree, mode, budget }) {
+  const counted = ran.results.filter((r) => r.counts);
+  const sum = (k) => counted.reduce((n, r) => n + (r.counts[k] | 0), 0);
+  return [
+    `verdict: ${ran.verdict}${ran.verdict === "pass" ? "" : ` (${verdictLabel(ran.verdict)}; this is not a pass)`}`,
+    `counts: ${counted.length ? `${sum("passed")} passed, ${sum("failed")} failed, ${sum("skipped")} skipped` : "unknown"}`,
+    `folder: ${dir}${worktree ? " (linked worktree)" : ""}`,
+    `session: ${ran.session}`,
+    `budget: ${budget}${budget === "agent" ? " (60 s)" : ""}, work mode ${mode.label}`,
+  ].join("\n");
 }
 
 /**

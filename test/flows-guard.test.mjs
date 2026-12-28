@@ -147,6 +147,50 @@ test("the screen denies each stray shape", () => {
   for (const [name, line] of DENY) assert.notEqual(screenBash(line, ctx()), null, `${name}: ${line}`);
 });
 
+test("the memory package: the tester's one printed `verify run` line passes, and nothing broader", async () => {
+  const { notRunText } = await import("../src/verify/repo-commands.mjs");
+  const tester = { ...ctx(), agentType: "flow:tester" };
+  const printed = /: (npx .* verify run --cwd .*)$/m.exec(notRunText([{ shown: "npm test", dir: null }], { root: W }))[1];
+  assert.equal(screenBash(`cd "${W}" && ${printed}`, tester), null, printed);
+  const pkg = printed.split(" ")[2];
+  const refused = {
+    "another agent": [`cd "${W}" && ${printed}`, { ...ctx(), agentType: "flow:implementer" }],
+    "an agent with no type": [`cd "${W}" && ${printed}`, ctx()],
+    "no anchor": [printed],
+    "the project's folder": [`cd "${W}" && npx -y ${pkg} verify run --cwd "${T}"`],
+    "another root of the run": [`cd "${W}" && npx -y ${pkg} verify run --cwd "${P1}"`],
+    "a subfolder": [`cd "${W}" && npx -y ${pkg} verify run --cwd "${W}/src"`],
+    "no folder": [`cd "${W}" && npx -y ${pkg} verify run`],
+    "a relative folder": [`cd "${W}" && npx -y ${pkg} verify run --cwd .`],
+    "an option more": [`cd "${W}" && ${printed} --budget full`],
+    "a mode": [`cd "${W}" && ${printed} --mode nonstop`],
+    "a session": [`cd "${W}" && ${printed} --session other`],
+    "a variable in front": [`cd "${W}" && AD_ROOT=x ${printed}`],
+    "env": [`cd "${W}" && env AD_ROOT=x ${printed}`],
+    "a file for its output": [`cd "${W}" && ${printed} > out.txt`],
+    "another version spelling": [`cd "${W}" && npx -y ${pkg.replace(/@.*/, "@latest")} verify run --cwd "${W}"`],
+    "no version": [`cd "${W}" && npx -y ${pkg.replace(/@.*/, "")} verify run --cwd "${W}"`],
+    "verify config": [`cd "${W}" && npx -y ${pkg} verify config guard=off`],
+    "verify trust": [`cd "${W}" && npx -y ${pkg} verify trust --cwd "${W}"`],
+    "another verb": [`cd "${W}" && npx -y ${pkg} remember x`],
+    "another verb, --package": [`cd "${W}" && npx --package=${pkg} agent-daemon-memory review`],
+    "npm exec": [`cd "${W}" && npm exec -- ${pkg} verify run --cwd "${W}"`],
+    "pnpm dlx": [`cd "${W}" && pnpm dlx ${pkg} setup`],
+    "the bin": [`cd "${W}" && agent-daemon-memory verify run --cwd "${W}"`],
+    "a local bin": [`cd "${W}" && node_modules/.bin/agent-daemon-memory setup`],
+    "ad": [`cd "${W}" && ad memory held`],
+    "after the good one": [`cd "${W}" && ${printed} && npx -y ${pkg} uninstall`],
+  };
+  for (const [name, [line, c]] of Object.entries(refused)) assert.notEqual(screenBash(line, c ?? tester), null, `${name}: ${line}`);
+  // Naming the package as a word is no command of it.
+  for (const line of [`cd "${W}" && grep -rn agent-daemon-memory package.json`, `cd "${W}" && npx vitest run agent-daemon-memory`, `cd "${W}" && npm install agent-daemon-memory`]) assert.equal(screenBash(line, tester), null, line);
+  // Through the hook: the payload's agent type decides.
+  const call = (agent_type) => run(payload("Bash", { command: `cd "${W}" && ${printed}` }, { agent_type }), pointer());
+  assert.equal(await call("flow:tester"), "");
+  assert.ok(denied(await call("flow:reviewer")));
+  clearPointer();
+});
+
 test("a read-only root (critique) takes git read lines only", () => {
   const p = pointer({ workspace: "critique", writeRoots: [], readRoots: [T] });
   assert.equal(screenBash(`git -C "${T}" log -3`, ctx(p)), null);
