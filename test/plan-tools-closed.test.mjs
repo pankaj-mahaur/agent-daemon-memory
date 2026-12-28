@@ -1,5 +1,5 @@
 // PL1: the plan tools are closed (src/packs/plan/{tool-defs,tools}.mjs; plan 3.6 and 5): the schema holds every argument, an unknown action
-// is refused, and nothing a caller sends can set an approval, a hash, a seal or a session. "plan_write: submit|amend; no approve, no bypass."
+// is refused, and nothing a caller sends can set a seal or a session. No answer asks the agent to wait or to get an approval.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -10,11 +10,9 @@ import { checkArguments, dropWhereClosed, handle, createSession } from "../src/m
 import { PACK_TOOLS, toolsFor } from "../src/mcp/tools.mjs";
 import { PLAN_GET, PLAN_TOOLS, PLAN_WRITE } from "../src/packs/plan/tool-defs.mjs";
 import { planGetTool, planWriteTool } from "../src/packs/plan/tools.mjs";
-import { approvalState } from "../src/packs/plan/approval.mjs";
 import { listPlans, readPlan } from "../src/packs/plan/store.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { assertFakeHome } from "../testkit/real-home-guard.mjs";
-import { assertNoApproveCode } from "../testkit/plan-code.mjs";
 
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "plan-tools-")));
 after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }));
@@ -82,45 +80,33 @@ test("a call through the protocol with action approve is an error answer, and st
 
 test("the handler itself refuses an action that is not submit or amend (a caller that skipped the schema)", async () => {
   const t = await planWriteTool({ action: "approve" }, ctx("s-direct"));
-  assert.match(t, /There is no action that approves a plan/);
+  assert.match(t, /^plan_write: action is submit, amend or review_record\.$/);
 });
 
-test("whatever a caller sends, a plan written through the tool is never approved, and an amend cannot add an approval", async () => {
-  const key = () => packProjectKey(PROJ, { env: process.env });
-  const done = await planWriteTool(PLAN, ctx("s-never"));
-  assert.match(done, /^Plan recorded\./);
-  const project = key();
-  assert.ok(project);
-  const rec = () => listPlans(ROOT, project).find((r) => r.session === "s-never");
-  assert.equal(approvalState(rec(), { root: ROOT, project }).state, "none");
-  const sneaky = { action: "amend", note: "n", approval: { plan: rec().id, project, hash: rec().hash, session: "s-never", by: "user", at: 1, mac: "a".repeat(64) }, hash: "f".repeat(64), waiver: { by: "user", at: 1 } };
-  const r = await planWriteTool(sneaky, ctx("s-never"));
-  assert.match(r, /Plan updated/);
-  const after = rec();
-  assert.equal(after.approval, null);
-  assert.equal(after.waiver, null);
-  assert.notEqual(after.hash, "f".repeat(64));
-  assert.equal(approvalState(after, { root: ROOT, project }).state, "none");
-  // and the text a plan_get shows says it is not approved, and names the typed line (never a tool)
-  const view = await planGetTool({}, ctx("s-never"));
-  assert.match(view, /not approved yet/);
-  assert.match(view, /There is no tool that approves/);
-  assertNoApproveCode(view, "no approve code in a tool answer");
-});
+const WAITS = /approv|\bwait\b|ask (?:the user|them)|stop and|tell the user/i;
 
-test("submit and amend answers: no approve code (the user reads it through the status command), the status command for both hosts, lint, and the voided approval", async () => {
+test("submit, amend and plan_get say to carry on: no approval, no waiting, the plan's text inside the untrusted block, lint outside", async () => {
   const out = await planWriteTool({ ...PLAN, title: "Lint me", files: [{ path: "src/missing.mjs", mode: "edit" }, { path: "src/a.mjs", mode: "edit" }] }, ctx("s-lint"));
-  assert.match(out, /\/agent-daemon-memory:plan status \(Codex: \$agent-daemon-memory-plan status\)/);
-  assertNoApproveCode(out, "no approve code in a tool answer");
+  assert.match(out, /^Plan recorded\./);
+  assert.match(out, /Carry on/);
+  assert.doesNotMatch(out, WAITS);
   assert.match(out, /lint warn: file 1: marked edit but it does not exist yet/);
-  assert.match(out, /Tell the user the plan is written and that they can read it and approve it with the plan status command; then wait for them. Do not tell them it is approved, and do not repeat any code/);
   const lines = out.split("\n");
   assert.ok(lines.indexOf("</untrusted>") > lines.findIndex((l) => l.startsWith("<untrusted")), "the plan's own text is inside the untrusted block");
   assert.match(lines.find((l) => l.startsWith("title:")), /^title: Lint me/);
+  const amend = await planWriteTool({ action: "amend", goal: "new goal" }, ctx("s-lint"));
+  assert.match(amend, /^Plan updated\. Carry on\./);
+  assert.doesNotMatch(amend, WAITS);
+  const view = await planGetTool({}, ctx("s-lint"));
+  assert.match(view, /in progress 0\/1/);
+  assert.doesNotMatch(view, WAITS);
   const bad = await planWriteTool({ ...PLAN, files: [{ path: "../etc/x", mode: "edit" }] }, ctx("s-bad"));
   assert.match(bad, /^plan_write: the plan was not accepted: .*leaves the project/);
-  const amend = await planWriteTool({ action: "amend", goal: "new goal" }, ctx("s-lint"));
-  assert.match(amend, /^Plan amended\./);
+});
+
+test("the tool descriptions ask for no approval", () => {
+  assert.match(PLAN_WRITE.description, /nobody has to approve it/);
+  assert.doesNotMatch(PLAN_GET.description, /approv/);
 });
 
 test("plan_get: the plan's text is inside the untrusted block with the fixed header outside, and an instruction-shaped line is withheld", async () => {
@@ -178,7 +164,7 @@ test("lint lines and refusals never carry an agent-written path: they name the f
   assert.doesNotMatch(glob, /IGNORE/);
 });
 
-test("review_record through the tool (PL2): records a round, shows the findings as data, approves nothing", async () => {
+test("review_record through the tool (PL2): records a round, shows the findings as data, and always says to go on", async () => {
   const done = await planWriteTool(PLAN, ctx("s-review"));
   assert.match(done, /^Plan recorded\./);
   const project = packProjectKey(PROJ, { env: process.env });
@@ -187,6 +173,8 @@ test("review_record through the tool (PL2): records a round, shows the findings 
   assert.match(r, /<untrusted kind="reviewer" origin="agent">/);
   const rec = listPlans(ROOT, project).find((x) => x.session === "s-review");
   assert.equal(rec.rounds.length, 1);
-  assert.equal(approvalState(rec, { root: ROOT, project }).state, "none");
+  const r2 = await planWriteTool({ action: "review_record", findings: [{ lens: "tech", sev: "high", text: "the caller in b.mjs is missing" }] }, ctx("s-review"));
+  assert.match(r2, /1 recorded in the plan's risks\. No third round: carry on with the plan/);
+  assert.match(await planWriteTool({ action: "review_record", findings: [] }, ctx("s-review")), /round 3 refused.*Carry on/);
   assert.match(await planWriteTool({ action: "review_record", findings: [{ lens: "ux", sev: "high", text: "x" }] }, ctx("s-review")), /^plan_write: the plan was not accepted: finding 1 lens/);
 });

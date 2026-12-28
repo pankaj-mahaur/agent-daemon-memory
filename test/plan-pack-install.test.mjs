@@ -48,12 +48,14 @@ test("the router's listing entry is at most 700 characters", () => {
   assert.ok(size <= 700, `${size} characters`);
 });
 
-test("the skills say what the user does, not what the agent may do: no approve action, the typed line, the cost", () => {
+test("the skills never make the agent wait: no approval, no stop for the user, and the cost is named", () => {
   const text = Object.fromEntries(packSkills().filter((s) => s.pack === "plan").map((s) => [s.name, readPackSkill(path.join(REPO, s.dir))[0].text]));
-  for (const t of Object.values(text)) {
-    assert.match(t, /cannot approve|can't approve|no tool for it|only they can send/i);
-    assert.doesNotMatch(t, /plan_write[^.\n]*action[^.\n]*approve\b(?!s)/i, "no instruction to call an approve action");
+  for (const [name, t] of Object.entries(text)) {
+    assert.doesNotMatch(t, /\bwait for\b|approve code|cannot approve|let them decide|plan-only|escalated/i, name);
   }
+  assert.match(text["plan-change"], /Nobody has to approve it/);
+  assert.match(text["plan-write"], /nothing waits for it/);
+  assert.match(text["plan-review"], /`risks`: .*Go on with the plan/);
   assert.match(text["plan-change"], /Cost:/);
   assert.match(text["plan-write"], /Cost:/);
   assert.match(text["plan-track"], /Cost:/);
@@ -66,9 +68,9 @@ test("the typed plan command renders for Claude Code (with its two tools allowed
   const cc = renderCommandSkill("claude-code", "plan", { version: "1.2.3" })[0].text;
   assert.match(cc, /^name: plan$/m);
   assert.match(cc, /^disable-model-invocation: true$/m);
-  assert.match(cc, /^argument-hint: "\[submit \| status \| approve <code> \| snooze\]"$/m);
+  assert.match(cc, /^argument-hint: "\[submit \| status\]"$/m);
   assert.match(cc, new RegExp(`^allowed-tools: mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__plan_get, mcp__${PRODUCT.mcpServerKey}__plan_get, mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__plan_write, mcp__${PRODUCT.mcpServerKey}__plan_write$`, "m"));
-  assert.match(cc, /Never call a tool to approve \(none exists\)/);
+  assert.match(cc, /there is no approval and no nudge any more/);
   assert.match(cc, /Use when the user types \/agent-daemon-memory:plan /);
   const cx = renderCommandSkill("codex", "plan", { version: "1.2.3", launcher: "/l/run.mjs" });
   assert.equal(cx[0].text.match(/^name: (.*)$/m)[1], `${PRODUCT.package}-plan`);

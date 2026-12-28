@@ -91,7 +91,7 @@ export const TOOLS = Object.freeze([
   {
     name: "memory_mode",
     title: "Work mode",
-    description: "Get or set the work mode for the current session in this project (auto, plan-only, read-only, guided, part-by-part, step-through, nonstop, loop, parallel, commit-each, ship; off returns to auto). Set only when the user asks for a mode. The tool only tightens: it sets plan-only, read-only, guided, part-by-part or step-through (adding to a mode the user set, never replacing or clearing it); nonstop, loop, parallel, commit-each, ship and off over the user's mode are the user's own mode command. No mode grants permission to commit, push, deploy, delete or spend.",
+    description: "Get or set the work mode for the current session in this project (auto, read-only, part-by-part, nonstop, loop, parallel, commit-each, ship; off returns to auto). Set only when the user asks for a mode. The tool only tightens: it sets read-only or part-by-part (adding to a mode the user set, never replacing or clearing it); nonstop, loop, parallel, commit-each, ship and off over the user's mode are the user's own mode command. A mode is guidance; none makes you wait for the user. No mode grants permission to commit, push, deploy, delete or spend.",
     inputSchema: closed({ action: { type: "string", enum: ["get", "set"], description: "default get" }, mode: { type: "string", maxLength: 120, description: "for set: one or more mode names separated by spaces, or off" } }),
     annotations: { title: "Work mode", ...WRITES },
   },
@@ -105,14 +105,14 @@ export const TOOLS = Object.freeze([
   {
     name: "verify_run",
     title: "Run verify",
-    description: "Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts, but only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes); until then it returns refused and runs nothing, and a pass is only as trustworthy as the repo's own tests; read-only and plan-only work modes run nothing, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.",
+    description: "Run the verify engine on a diff: the checks the repo has (syntax, tests), time-boxed to the agent budget (60 s), with the verdict and the pass/fail counts. Runs the repo's own test scripts, but only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes); until then it returns refused and runs nothing, and a pass is only as trustworthy as the repo's own tests, and a run that verified nothing or whose counts are unknown is never a pass. cwd: this project's folder (default) or a linked git worktree of its repository; any other folder is refused.",
     inputSchema: closed({ cwd: CWD, budget: { type: "string", enum: ["agent"], description: "agent only (60 s); default agent" }, session: SESSION, run: RUN }),
     annotations: { title: "Run verify", ...WRITES },
   },
   {
     name: "verify_trust",
     title: "Verify trust",
-    description: "The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded) and only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes), and is skipped in read-only and plan-only work modes. cwd: this project's folder (default) or a linked git worktree of its repository.",
+    description: "The trust gate on a diff: did a changed test get weakened, skipped or deleted since base (a ref or sha, default HEAD)? Mutation testing on the changed lines runs only when mutate is true, with a tool the repo already has (nothing is downloaded) and only once the user has trusted how this repo runs (first run per repo, and again when how the repo runs changes). cwd: this project's folder (default) or a linked git worktree of its repository.",
     inputSchema: closed({ cwd: CWD, base: { type: "string", maxLength: 200, description: "ref or sha to diff against; default HEAD" }, mutate: { type: "boolean", description: "run mutation testing too (default false)" }, run: RUN }),
     annotations: { title: "Verify trust", ...WRITES },
   },

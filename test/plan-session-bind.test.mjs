@@ -8,9 +8,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { driveServer, text } from "../testkit/mcp-client.mjs";
-import { assertNoApproveCode } from "../testkit/plan-code.mjs";
 import { tempHomeEnv, tmpDir, cleanup } from "../testkit/verify-fixtures.mjs";
-import { isSnoozed, readCurrentSession, readPlanPointer, resolveSession, sessionHash, snoozeSession, validSession, writeCurrentSession, writePlanPointer } from "../src/packs/plan/session.mjs";
+import { readCurrentSession, readPlanPointer, resolveSession, sessionHash, validSession, writeCurrentSession, writePlanPointer } from "../src/packs/plan/session.mjs";
 
 after(cleanup);
 const TMP = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "plan-sess-")));
@@ -64,24 +63,20 @@ test("after a /clear or a /resume start newer than the server, the pointer's ses
   assert.deepEqual(readCurrentSession(root, "prj_P").session, "new-session");
 });
 
-test("the state files: plan pointer, current session, snooze; garbage reads as absent", () => {
+test("the state files: plan pointer, current session; garbage reads as absent", () => {
   const root = freshRoot();
   assert.equal(readPlanPointer(root, "s1"), null);
   assert.equal(writePlanPointer(root, "s1", { planId: "p-x", project: "prj_P" }, 5), true);
   assert.deepEqual(readPlanPointer(root, "s1"), { planId: "p-x", project: "prj_P", at: 5 });
   assert.equal(readPlanPointer(root, "s2"), null);
   assert.equal(writePlanPointer(root, "", { planId: "p-x", project: "prj_P" }), false);
-  assert.equal(isSnoozed(root, "s1"), false);
-  assert.equal(snoozeSession(root, "s1"), true);
-  assert.equal(isSnoozed(root, "s1"), true);
-  assert.equal(isSnoozed(root, "s2"), false);
+  if (process.platform !== "win32") assert.equal(fs.statSync(path.join(root, "state", "packs", "current", `${sessionHash("s1")}.json`)).mode & 0o777, 0o600);
   // a damaged pointer file reads as absent
   const f = path.join(root, "state", "packs", "current", `${sessionHash("s1")}.json`);
   fs.writeFileSync(f, "{not json");
   assert.equal(readPlanPointer(root, "s1"), null);
   fs.writeFileSync(f, JSON.stringify({ planId: 5, project: "p" }));
   assert.equal(readPlanPointer(root, "s1"), null);
-  if (process.platform !== "win32") assert.equal(fs.statSync(path.join(root, "state", "packs", "snooze", `${sessionHash("s1")}.json`)).mode & 0o777, 0o600);
 });
 
 /* ------------------------------------------------------------------ the real server */
@@ -105,9 +100,8 @@ test("server, Claude Code: plan_write uses CLAUDE_CODE_SESSION_ID: the plan is t
   const p = project();
   const first = await p.ask("claude-sess-1", [call(2, "plan_write", PLAN)]);
   assert.match(text(first[2]), /^Plan recorded\./);
-  assert.match(text(first[2]), /not approved yet/);
-  assert.match(text(first[2]), /plan status/);
-  assertNoApproveCode(text(first[2]), "the server never tells the model the approve code");
+  assert.match(text(first[2]), /in progress 0\/2/);
+  assert.match(text(first[2]), /Carry on/);
   const same = await p.ask("claude-sess-1", [call(2, "plan_get", {})]);
   assert.match(text(same[2]), /Plan \(id p-/);
   assert.doesNotMatch(text(same[2]), ADOPTED, "bound to this session by its pointer");
@@ -133,7 +127,7 @@ test("server: with no session id plan_write and amend write nothing and say so; 
   await p.ask("claude-sess-1", [call(2, "plan_write", PLAN)]);
   const res = await p.ask(null, [call(2, "plan_write", { ...PLAN, title: "Second plan" }), call(3, "plan_get", {}), call(4, "plan_write", { action: "amend", note: "n" })]);
   assert.match(text(res[2]), /^plan_write: this host gave the server no session id/);
-  assert.match(text(res[2]), /Nothing was written/);
+  assert.match(text(res[2]), /Nothing was written\. Carry on without a stored plan/);
   assert.match(text(res[4]), /no session id/);
   assert.match(text(res[3]), ADOPTED);
   assert.match(text(res[3]), /Rewrite the exporter/);

@@ -14,7 +14,7 @@
 import os from "node:os";
 import { adRoot } from "../ad-root.mjs";
 import { PRODUCT, command as productCommand } from "../product.mjs";
-import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSettingsFileNote, packSettingsView, validValue } from "./settings.mjs";
+import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, RETIRED_SETTINGS, loosensPackSetting, packSettingsFileNote, packSettingsView, validValue } from "./settings.mjs";
 import { CODEX_LIMITS, LINE_CONDITIONS, packGroupSurface } from "./group-state.mjs";
 import { storeIntegrity, uninstallLeftovers } from "./stores.mjs";
 import { mapStatus, mapStatusLines } from "./map/status.mjs";
@@ -24,10 +24,10 @@ export const PACKS_USAGE = [
   "  status [--json]          every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show",
   "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
   "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
-  "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
+  "  plan [list]              this project's plans with their progress (read-only)",
   "  plan review              the review rounds of this project's newest plan: findings and outcome (read-only)",
   "  handoff <command>        the handoff of this folder: list, show, save, pin, unpin, rm, config (packs handoff help)",
-  "  map <command>            the project map: lint, check, index, init, accept, adopt (run `packs map` for the list)",
+  "  map <command>            the project map: lint, check, index, init, adopt (run `packs map` for the list)",
   "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
   "  skills seed <skill> [--replace]    build the skill's trigger eval set (synthetic; kept outside the repo)",
   "  skills eval [<skill>]              score the eval set against the skill's description (read-only)",
@@ -164,11 +164,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       return 2;
     }
     const s = await packsStatus({ env, home, cwd });
-    s.planGateIgnored = await planIgnored({ env, cwd });
     out(a.json ? JSON.stringify(s, null, 2) : renderStatus(s));
-    // (PL3) the plan nudge was ignored in 3 sessions in a row here: offer to turn the gate off (loosening asks for the dialog code)
-    const offer = a.json ? "" : (await import("./plan/gate.mjs")).ignoredOffer(s.planGateIgnored);
-    if (offer) out(offer);
     return 0;
   }
   if (cmd === "off") {
@@ -192,6 +188,10 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       }
       const key = a.slice(0, eq);
       const value = a.slice(eq + 1);
+      if (Object.hasOwn(RETIRED_SETTINGS, key)) {
+        out(`${key}: ${RETIRED_SETTINGS[key]}`);
+        continue;
+      }
       if (!Object.hasOwn(PACK_SETTING_DEFS, key)) {
         err(`packs config: unknown switch ${JSON.stringify(key.slice(0, 40))} (${PACK_SETTING_KEYS.join(", ")})`);
         return 2;
@@ -202,7 +202,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       }
       sets.push([key, validValue(key, value)]);
     }
-    return setSwitches(sets, { env, gate, out, err });
+    return sets.length ? setSwitches(sets, { env, gate, out, err }) : 0;
   }
   if (cmd === "plan") {
     if (rest.length === 1 && rest[0] === "review") return planReview({ env, cwd, out });
@@ -213,22 +213,11 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     return planList({ env, cwd, out });
   }
   if (cmd === "handoff") return (await import("./handoff/cli.mjs")).handoffMain(rest, { out, err, env, cwd, gate, packsMain });
-  if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, gate, cwd });
+  if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, cwd });
   if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
   if (cmd === "project-setup" || cmd === "project-apply") return (await import("./project-setup.mjs")).projectSetupMain(cmd, rest, { out, err, env, cwd, home });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
-}
-
-/** The plan gate's ignored-nudge count for this folder's project (0 when there is none or it cannot be read). */
-async function planIgnored({ env, cwd }) {
-  try {
-    const [{ packProjectKey }, { ignoredCount }] = await Promise.all([import("./project-key.mjs"), import("./plan/gate.mjs")]);
-    const project = packProjectKey(cwd, { env });
-    return project ? ignoredCount(adRoot({ env }), project) : 0;
-  } catch {
-    return 0;
-  }
 }
 
 /** `packs plan review`: the newest plan's review rounds, read-only. The findings are the reviewers' text: each line is cleaned and capped. */
@@ -268,10 +257,9 @@ async function planReview({ env, cwd, out }) {
 
 /** `packs plan`: the project's plans, newest first (at most 10), read-only. A plan is the agent's text: each line is cleaned (render.mjs planSummary). */
 async function planList({ env, cwd, out }) {
-  const [{ packProjectKey }, { listPlans }, { approvalState }, { lintPlan }, { planSummary }] = await Promise.all([
+  const [{ packProjectKey }, { listPlans }, { lintPlan }, { planSummary }] = await Promise.all([
     import("./project-key.mjs"),
     import("./plan/store.mjs"),
-    import("./plan/approval.mjs"),
     import("./plan/lint.mjs"),
     import("./plan/render.mjs"),
   ]);
@@ -282,7 +270,7 @@ async function planList({ env, cwd, out }) {
     out("No plans recorded for this project. A plan is written by your coding agent before a big change (the plan-change skill).");
     return 0;
   }
-  for (const rec of plans) out(planSummary(rec, approvalState(rec, { root, project }), lintPlan(rec, { cwd })).join("\n"));
+  for (const rec of plans) out(planSummary(rec, lintPlan(rec, { cwd })).join("\n"));
   return 0;
 }
 

@@ -64,10 +64,9 @@ test("step-table: OWN_ONLY_STEPS comes from the own rows", () => {
 test("step-table: each row is a step its route serves (ROUTES and the tables agree)", () => {
   const routeSteps = (event) => ROUTES.filter((r) => !r.ad && r.event === event).flatMap((r) => [...r.steps, ...Object.keys(r.stepMatchers ?? {})]);
   // verify-stop is the Stop chain's first step: ROUTES names the chain by its wrap-up step, which also carries the verify check.
-  // work-mode-ask is the plugin entry's copy of the ask ad's rules-check step makes: it is no route of its own.
   // skill-log (the evolve pack) is served by the plugin's own hooks.json entries (a Skill matcher, UserPromptExpansion and a Read with the host's `if` filter),
   // which ROUTES cannot express: test/skill-log-install.test.mjs holds that file to the row.
-  const notRouted = new Set(["verify-stop", "work-mode-ask", "skill-log"]);
+  const notRouted = new Set(["verify-stop", "skill-log"]);
   for (const [event, rows] of Object.entries(STEP_TABLE)) {
     for (const r of rows) {
       if (notRouted.has(r.name)) continue;
@@ -85,7 +84,7 @@ test("step-table: rowsFor filters by host, plugin entry and tool, and an odd eve
   assert.deepEqual(rowsFor("tool.after", { tool: "CronCreate" }).map((r) => r.name), ["scheduled-hashes"]);
   assert.deepEqual(rowsFor("tool.after", { tool: "Bash" }).map((r) => r.name), ["verify-recorder"]);
   assert.deepEqual(rowsFor("tool.after", { tool: "Read" }), []);
-  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "claude" }).map((r) => r.name), ["rules-check", "work-mode-ask", "verify-guard"]);
+  assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "claude" }).map((r) => r.name), ["rules-check", "verify-guard"]);
   assert.deepEqual(rowsFor("tool.before", { plugin: true, host: "other" }).map((r) => r.name), ["rules-check", "verify-guard"], "the plugin's PreToolUse entry is Claude's alone");
   assert.deepEqual(rowsFor("tool.before", { plugin: false }).map((r) => r.name), ["rules-check", "verify-guard"], "ad's entry makes the ask inside its rules check");
   for (const odd of ["constructor", "__proto__", "toString", "hasOwnProperty", "no.such.event", "skill.use"]) assert.deepEqual(rowsFor(odd), []);
@@ -106,7 +105,7 @@ test("runRows: a row the plugin's copy leaves to ad's entry is skipped; selfSkip
 });
 
 test("stop-steps-order: verify's step first, then the wrap-up's, the handoff draft last; a block from the first beats the second", async () => {
-  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop", "plan-stop", "handoff-draft"]);
+  assert.deepEqual(STEPS.map((s) => s.name), ["verify-stop", "wrapup-stop", "handoff-draft"]);
   const ran = [];
   const mk = (name, r) => ({ name, run: async () => (ran.push(name), r) });
   const out = await runStopSteps({ input: { session_id: "x" }, cwd: "/", env: {} }, [mk("a", { systemMessage: "line a" }), mk("b", { decision: "block", reason: "r", systemMessage: "line b" }), mk("c", { decision: "block", reason: "never" })]);
@@ -183,7 +182,7 @@ test("legacy-runs-step-pack-steps: an older `ad` entry never counts as running a
     assert.equal(legacyRunsStep("user-prompt-extract", opts), true);
     assert.equal(legacyRunsStep("session-start", opts), true);
     // pack steps have no legacy name (LEGACY_STEPS): never
-    for (const step of ["plan-guard", "plan-stop", "handoff-draft", "handoff-end", "skill-log", "skill-log-prompt", "map-brief", "evolve-stop", "pack-session-start"]) assert.equal(legacyRunsStep(step, opts), false, step);
+    for (const step of ["handoff-draft", "handoff-end", "skill-log", "skill-log-prompt", "map-brief", "evolve-stop", "pack-session-start"]) assert.equal(legacyRunsStep(step, opts), false, step);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

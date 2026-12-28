@@ -1,9 +1,7 @@
 // The plan pack's registrations (plugin-packs-2 plan, 3.2). The shared files read only these fields, so this pack edits this file and
 // its own new files.
-//   steps, typedHandlers   hook steps (plan-guard and plan-stop come with PL3). The typed approve is the one user-only handler: it is
-//                          loaded by name from the prompt hook (hooks/core/pack-typed.mjs), not through here, because nothing agent-side
-//                          may reach it (test/packs-seal-callers.test.mjs)
-//   typed                  the typed `plan` command (verbs: submit, status, approve, snooze)
+//   steps, typedHandlers   none: a plan has no hook step, and nothing waits for one
+//   typed                  the typed `plan` command (verbs: submit, status)
 //   tools                  [{ def, call }]: the MCP tools and their handlers (loaded when called)
 //   sessionLines           the plan line at session start (slot "plan")
 //   skills                 plan-change (the one model-invocable router), plan-write and plan-track (typed only), plan-review (typed only, Claude Code only: it runs the reviewer agents)
