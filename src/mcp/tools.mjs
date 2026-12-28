@@ -77,7 +77,7 @@ export const TOOLS = Object.freeze([
   {
     name: "user_facts_list",
     title: "User facts",
-    description: "The user facts recorded for this project (preferences and conventions).",
+    description: "The user facts recorded for this project (preferences and conventions). One marked unreviewed was not written by the user.",
     inputSchema: closed({}),
     annotations: { title: "User facts", ...READ_ONLY },
   },

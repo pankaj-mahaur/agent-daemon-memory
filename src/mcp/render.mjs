@@ -3,7 +3,7 @@
 // never split a UTF-8 character.
 
 import { safeNoteText } from "../memory/render-safe.mjs";
-import { tagOf } from "../memory/trust.mjs";
+import { factTagOf, tagOf } from "../memory/trust.mjs";
 import { bodyOf, isRecordOf } from "../catalog/runtime/item.mjs";
 import { resolveTokens } from "../catalog/runtime/links.mjs";
 
@@ -86,7 +86,7 @@ export function renderTimeline(tl) {
 /** user_facts_list. */
 export function renderFacts(rows) {
   if (!rows.length) return "(no user facts recorded yet)";
-  return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text, { origin: r.origin ?? null })}`).join("\n")), MAX_DETAIL_BYTES);
+  return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category}${factTagOf(r) ? ` (${factTagOf(r)})` : ""} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text, { origin: r.origin ?? null })}`).join("\n")), MAX_DETAIL_BYTES);
 }
 
 /** memory_profile, from representationToMarkdown. */

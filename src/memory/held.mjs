@@ -1,7 +1,9 @@
-// `held` (ad memory held): the notes memory is keeping back from sessions, and the
-// user's way to accept, release or drop them (plan P0.8b, D49).
+// `held` (ad memory held): the notes and user facts nobody reviewed or the screen held back,
+// and the user's way to accept, release or drop them (plan P0.8b, D49). Optional: nothing
+// waits for it.
 //
-//   pending      — written by an agent about itself; accept makes it active
+//   pending      — not reviewed, in use in its project already (tagged unreviewed when an agent
+//                  or a tool wrote it); accept takes the tag off
 //   quarantined  — the injection screen or the secret check held it back;
 //                  release makes an injection-held note active (never one
 //                  holding a secret); drop clears its text
@@ -52,9 +54,6 @@ export function heldNotes(handle, keys) {
   return [...learnings, ...facts];
 }
 
-/** command: how the user types this package's verbs ("ad memory" from ad). */
-export const heldLine = (n, command = defaultCommandName()) => `${n} memory notes are waiting or held back. Review: ${command} held`;
-
 /**
  * @param {string|undefined} sub  undefined (list) | "accept" | "release" | "drop"
  * @param {{ ref?: string, keys: string[]|null, handle: any, json?: boolean,
@@ -70,10 +69,10 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
       return 0;
     }
     if (!rows.length) {
-      out("No memory notes are waiting or held back.");
+      out("No memory notes are unreviewed or held back.");
       return 0;
     }
-    out(`${rows.length} memory notes are waiting or held back.`);
+    out(`${rows.length} memory notes are not reviewed (pending: in use in their project) or held back (quarantined: never used).`);
     for (const r of rows) out(`  ${r.ref.padEnd(6)} ${r.status.padEnd(11)} ${String(r.why).padEnd(24)} ${String(r.at ?? "").slice(0, 10)}  ${r.preview}`);
     out(`Accept: ${command} held accept <id> · release: … release <id> · drop: … drop <id>`);
     return 0;
@@ -98,11 +97,11 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     return 1;
   }
   if (sub === "accept" && row.status !== "pending") {
-    out(`Note ${row.ref} is held back (${row.why}), not waiting: use release or drop.`);
+    out(`Note ${row.ref} is held back (${row.why}): use release or drop.`);
     return 1;
   }
   if (sub === "release" && row.status !== "quarantined") {
-    out(`Note ${row.ref} is waiting, not held back: use accept.`);
+    out(`Note ${row.ref} is not held back: use accept.`);
     return 1;
   }
   if (sub === "release" && /^secret:/.test(row.why)) {

@@ -12,6 +12,7 @@
 // keep their counts but lose its text.
 
 import { recordEvent } from "./l5-tables.mjs";
+import { learningContentHash } from "./sqlite.mjs";
 
 const DAY = 86_400_000;
 export const HIDDEN_DAYS = 7;
@@ -102,6 +103,9 @@ export function purgeLearnings(handle, ids, { compact = true } = {}) {
     } catch {
       // older store without the table
     }
+    // The same words kept as a user fact go too, unless the user accepted the fact on its own.
+    const hashes = new Set(handle.all(`SELECT text FROM learnings WHERE id IN (${marks})`, list).map((r) => learningContentHash(r.text)));
+    for (const h of hashes) handle.run("DELETE FROM user_facts WHERE content_hash = ? AND accepted_by IS NULL", [h]);
     handle.run(`UPDATE learnings SET supersedes = NULL WHERE supersedes IN (${marks})`, list);
     handle.run(`UPDATE learnings SET superseded_by = NULL WHERE superseded_by IN (${marks})`, list);
     return handle.run(`DELETE FROM learnings WHERE id IN (${marks})`, list).changes;

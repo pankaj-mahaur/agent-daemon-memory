@@ -14,7 +14,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
-import { acceptedSql, pendingSql, statusSql, unreviewedSql } from "./trust.mjs";
+import { acceptedSql, factTagOf, pendingSql, statusSql, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
+import { isStrict } from "./review-mode.mjs";
+import { withheldReason } from "./render-safe.mjs";
 
 /* ------------------------------------------------------------------ */
 /* Lifecycle                                                           */
@@ -838,7 +840,7 @@ export async function observeUserFact(input) {
     try { projects = JSON.parse(existing.projects || "[]"); } catch { /* reset */ }
     // A fact's projects are where it is served. An accepted fact stays where the user
     // accepted it: seeing it in another project counts, but only review widens it
-    // (ad memory promote). A pending fact isn't served anywhere yet.
+    // (ad memory promote). A fact nobody reviewed is served, tagged, only where it was seen.
     const accepted = existing.status === "active" && existing.accepted_by;
     if (fact.projectSlug && !projects.includes(fact.projectSlug) && !accepted) projects.push(fact.projectSlug);
     handle.run(
@@ -890,34 +892,56 @@ export async function topUserFacts({ limit = 5, projectKeys, projectSlug } = {})
   );
 }
 
-/** Learnings and user facts visible to a reader bound to projectKeys (memory_stats). */
+/**
+ * The user facts a reader bound to `keys` gets: accepted ones, and the ones nobody reviewed that were seen in that
+ * project (labelled by factTagOf). An unreviewed one is judged as it is read, whoever wrote the row: text the screen
+ * holds back, text with a secret, and text the user removed as a note stay out, and nothing is said about them.
+ * With review-first (`config review strict`), and for a reader with no project, accepted ones only.
+ */
+function servedFacts(handle, keys, limit) {
+  const vis = factVisibility("", keys);
+  const open = keys?.length && !isStrict(handle) ? unreviewedFactSql() : "0";
+  const rows = handle.all(
+    `SELECT id, category, text, evidence, confidence, observed_count, last_observed_at, origin, ${statusSql()} AS status
+       FROM user_facts WHERE (${acceptedSql()} OR ${open}) AND ${vis.sql}
+      ORDER BY confidence DESC, observed_count DESC`,
+    vis.params
+  );
+  const removed = (text) => {
+    const p = projectClause("", keys);
+    return Boolean(handle.get(`SELECT 1 AS x FROM learnings WHERE (norm_key = ? OR text = ?) AND status IN ('hidden', 'rejected', 'quarantined') AND ${p.sql} LIMIT 1`, [normKey(text), text, ...p.params]));
+  };
+  const out = [];
+  for (const { evidence, ...r } of rows) {
+    if (out.length >= limit) break;
+    if (r.status === "pending" && (withheldReason(r.text, { evidence, origin: r.origin }) !== null || removed(r.text))) continue;
+    out.push(r);
+  }
+  return out;
+}
+
+/** Learnings and user facts visible to a reader bound to projectKeys (memory_stats): the ones the tools serve. */
 export async function projectStats({ projectKeys }) {
   const handle = await db();
   if (!handle) return null;
   const keys = keysOf({ projectKeys }) ?? [];
   const lv = learningVisibility("", keys);
-  const fv = factVisibility("", keys);
+  const st = servedStatus("", keys, true);
   return {
-    learnings: handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${acceptedSql()} AND ${lv.sql}`, lv.params).n,
-    facts: handle.get(`SELECT COUNT(*) AS n FROM user_facts WHERE ${acceptedSql()} AND ${fv.sql}`, fv.params).n,
+    learnings: handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${st.sql} AND ${lv.sql}`, [...st.params, ...lv.params]).n,
+    facts: servedFacts(handle, keys, Infinity).length,
   };
 }
 
 /**
  * User facts visible to a reader bound to projectKeys (the MCP
- * `user_facts_list` tool): facts observed in one of those projects, or
- * accepted as global.
+ * `user_facts_list` tool): facts observed in one of those projects
+ * (unreviewed ones too, status "pending"), or accepted as global.
  */
 export async function listUserFacts({ projectKeys, limit = 20 } = {}) {
   const handle = await db();
   if (!handle) return [];
-  const vis = factVisibility("", keysOf({ projectKeys }) ?? []);
-  return handle.all(
-    `SELECT id, category, text, confidence, observed_count, last_observed_at, origin
-       FROM user_facts WHERE ${acceptedSql()} AND ${vis.sql}
-      ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
-    [...vis.params, limit]
-  );
+  return servedFacts(handle, keysOf({ projectKeys }) ?? [], limit);
 }
 
 /**
@@ -1000,13 +1024,15 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
 
   // scope "global" (L6): global facts only, and a note the agent asked to forget is never
   // sent untagged here.
-  const fvis = scope === "global" ? { sql: "global_accepted_at IS NOT NULL", params: [] } : factVisibility("", keys);
   const inUse = scope === "global" ? "(status = 'active' AND accepted_by IS NOT NULL)" : acceptedSql();
-  const facts = handle.all(
-    `SELECT category, text, origin FROM user_facts WHERE ${inUse} AND ${fvis.sql}
-      ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
-    [...fvis.params, factLimit]
-  );
+  // This project's unreviewed facts come with their tag in the line (never with scope "global").
+  const facts = scope === "global"
+    ? handle.all(
+        `SELECT category, text, origin FROM user_facts WHERE ${inUse} AND global_accepted_at IS NOT NULL
+          ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
+        [factLimit]
+      )
+    : servedFacts(handle, keys, factLimit).map((f) => (factTagOf(f) ? { ...f, text: `${f.text} [${factTagOf(f)}]` } : f));
 
   const vis = learningVisibility("", keys, scope);
   const where = `${inUse} AND confidence >= 0.6 AND ${vis.sql}`;
