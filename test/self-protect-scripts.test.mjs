@@ -158,6 +158,7 @@ test("A: a folder Python is moved to before it writes is not missed", { skip: WI
 
 test("B: one look at a path passes; beside another command, or in another form, it doesn't", () => {
   all(null, [`test -x ${NODE}`, `test -e ${AD}`, `test -f ${AD} 2>/dev/null`, `test -d ${AD}\n`, `[ -x ${AD} ]`, `[ -f "${NODE}" ] 2>/dev/null`, `command -v ${NODE}`, `command -v ${AD} 2>/dev/null`]);
+  if (WIN) return; // The box's PATH is a Linux one: a drive letter's colon would cut its program folder in two.
   all("deny", [
     `test ${NODE}`, `test ${AD}`, `test -s ${AD}`, `test -R ${AD}`, `test -v ${AD}`, `./test -x ${AD}`, `./test ${AD}`, `bin/test ${AD}`, `alias test=rm; test -x ${AD}`,
     `test -x ${AD} && cp x $_`, `test -x ${AD}; trap 'rm -rf $_' EXIT`, `test -x ${AD} && echo y`, `test -x ${AD} > ${AD}`, `[ a ] > ${AD}`, `test -x ${AD} -o -v x`, `ha''sh -p ./x test; test -x ${AD}`,
