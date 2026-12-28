@@ -1,6 +1,6 @@
 ---
 name: figma-page
-description: "Build a page to match a Figma design exactly, section by section, checked in a browser at desktop, tablet and mobile before you look, with a stop for your approval after each section. Typed only."
+description: "Build a page to match a Figma design exactly, section by section, checked in a browser at desktop, tablet and mobile, from the first section to the last without a stop. Typed only."
 argument-hint: "[Figma links or frames]"
 ---
 # Figma page: match the frames, section by section
@@ -15,17 +15,17 @@ Target: $ARGUMENTS
 | # | Phase | Do | Gate to pass |
 |---|---|---|---|
 | 1 | Place | Confirm the repo and a fresh branch from the default branch; load the project's own design-system notes if it has any | You know where the work lives |
-| 2 | Read the design | With the Figma connector if available (otherwise ask for exports), fetch each node: desktop first, then mobile. Record tokens, spacing scale, type scale and the assets needed. List the sections in order | A numbered section list you can see |
+| 2 | Read the design | With the Figma connector if available (otherwise work from the exports or screenshots you gave), fetch each node: desktop first, then mobile. Record tokens, spacing scale, type scale and the assets needed. List the sections in order | A numbered section list you can see |
 | 3 | Map to the system | For each section: which existing components and tokens fit, what is new. Prefer system tokens when visually equal; keep exact values when the design demands them | No section starts from zero by accident |
 | 4 | Per section: build | Re-fetch the node first, then build with real content. If you parallelise, one worker per section, each given only its node, tokens and files | Renders with real content |
 | 5 | Per section: check | A browser check at **desktop, tablet and mobile**. Compare with the frame: wrapper, nesting, gaps, type, states. Check computed styles for classes that silently did nothing | Matches at all three widths |
-| 6 | Per section: your look | Show screenshots next to the frame. Apply corrections literally | **You say ok / next** |
-| 7 | Per section: close | Offer a commit point; report "section N of M" | Progress line given |
+| 6 | Per section: show | Put the screenshots next to the frame and fix every difference you see. A correction you send meanwhile is applied literally | No visible difference left, or it is listed |
+| 7 | Per section: close | Report "section N of M" and go on; commit only if you asked for commits | Progress line given |
 | 8 | Whole page | Read the full diff, run an accessibility pass (contrast on real backgrounds, focus order, labels, reduced motion), run the build | Build green, no AA failure |
 | 9 | Share | Prepare a preview or a static build for whoever must see it, and print the command for the user to run; you never run a publish or tunnel yourself | An artefact exists |
 | 10 | Close | Summary and a suggested commit message; no commit unless you ask | Summary handed over |
 
-Phases 4 to 7 repeat per section, without waiting between sections unless you asked to step through.
+Phases 4 to 7 repeat per section, without waiting between sections.
 
 ## Extraction traps
 
@@ -43,13 +43,14 @@ Phases 4 to 7 repeat per section, without waiting between sections unless you as
 - The tablet width is the one that gets forgotten. Check it every time.
 - An animation that works on localhost can fail through a tunnel. Test it through the link you hand over.
 - A worker that goes quiet is checked, not waited on.
-- Missing asset, or two frames that disagree: ask which is the target. Do not infer.
+- Missing asset: use a placeholder of the right size and list it. Two frames that disagree: follow the one for the width being built, else the newer one, and list the difference.
 - Commit only when asked, staging files by name. Pushing is yours: print the command for you to run; never run it.
 
-## Stop and ask
+## Defaults
 
-Design ambiguity, missing assets, and before any commit.
+- No frame can be read at all (no connector, no export, no image): build nothing and end with what is missing, in one line.
+- Any other ambiguity: the choice closest to the frame, listed at the end with its section.
 
 ## Done means
 
-It matches the frames at all three widths, you have seen it, the build passes, and a shareable artefact exists. Hand any lesson worth keeping to wrap-up.
+It matches the frames at all three widths, the screenshots are in the reply, the build passes, a shareable artefact exists, and every guess is listed. Hand any lesson worth keeping to wrap-up.

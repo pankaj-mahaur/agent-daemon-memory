@@ -34,16 +34,16 @@ Read-only: a status request starts no work.
 3. **Lead with the answer.** If the answer is "yes, done", the first word is yes.
 4. **Include cost when money is running:** spent, left, and whether anything is still billing.
 5. **Flag what is blocked on you** as its own line, so it is not lost in the table.
-6. **Do not start work.** Offer the next step in one line at most.
+6. **Do not start work.** Name the next step in one line at most. When this comes up in the middle of a run, answer and carry on with the run.
 
 ## Examples
 
 - **During a batch render:** `7 of 12 done, rendering item 8, 34 min used, about 25 min left, 1.90 of 7.15 spent`
 - **On a five-part build:** a table with parts 1 and 2 done (commit hashes), part 3 in progress (review round 2, one medium finding open), parts 4 and 5 left. Below it: "Blocked on you: pick the empty-state copy for part 4."
 
-## Stop and ask
+## Defaults
 
-- Before writing the table to a file that already exists.
+- The file to write to already exists: add a dated section, and overwrite nothing.
 
 ## Done means
 

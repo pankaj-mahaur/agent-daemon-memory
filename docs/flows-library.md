@@ -99,7 +99,7 @@ Two new packs, both typed only, so they add nothing to the model's listing:
 - `flow-playbooks` (10 typed commands): presets `adopt-repo`, `bake-off`, `bearings`, `incident`, `research`, `wrap-up`; workflows `commit-ship`, `nudge-loop`, `recon`, `spike`.
 - `flow-habits` (7 typed commands): `spend-guard`, `long-run-continuity`, `progress-check`, `layman-debrief`, `backlog-grooming`, `competitor-teardown`, `stakeholder-message`. These were skills in the source set. A pack item of kind `skill` is listed to the model, so they ship as the typed `workflow` kind instead.
 
-Each item carries a provenance record in its pack's `pack.json` (`from`, `origin: own`, `license: MIT`, and a note), the same as the existing packs. Each ends with the same fixed sections: when to use, steps, stops, done means and failure modes. Pushes are printed for you to run, never run by the recipe.
+Each item carries a provenance record in its pack's `pack.json` (`from`, `origin: own`, `license: MIT`, and a note), the same as the existing packs. Each has the same fixed sections: when to use, steps, defaults, done means and failure modes. A recipe you typed runs to its end and asks nothing: "Defaults" says what it does where a choice is open. It does what can be undone and lists the rest as not done. It commits, deploys, deletes for good or spends only as far as your request says so. Pushes are printed for you to run, never run by the recipe.
 
 ### Renamed to avoid a clash
 
@@ -133,7 +133,7 @@ Run it with the list before every push that touches `flows/`:
 AD_PRIVATE_DENYLIST=/path/to/untracked/list.txt node scripts/check-flows-personal.mjs
 ```
 
-`test/flows-personal-lint.test.mjs` pins each rule on a named mutation, and `test/flows-library.test.mjs` checks the new packs (front matter, provenance, classes, names, stops, goldens). Goldens live in `test/golden/flows/packs/<pack>/`, each with a `no-workflows/` leg: the skill-only rendering for hosts or plans where workflows are off. These items have no script, so the two legs are the same bytes, and the test asserts they stay that way.
+`test/flows-personal-lint.test.mjs` pins each rule on a named mutation, and `test/flows-library.test.mjs` checks the new packs (front matter, provenance, classes, names, defaults, goldens); `test/flows-no-questions.test.mjs` checks that no preset, block or pack text asks or waits. Goldens live in `test/golden/flows/packs/<pack>/`, each with a `no-workflows/` leg: the skill-only rendering for hosts or plans where workflows are off. These items have no script, so the two legs are the same bytes, and the test asserts they stay that way.
 
 ## Wiring after the port
 

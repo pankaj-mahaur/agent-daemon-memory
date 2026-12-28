@@ -461,21 +461,23 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   then `b -> a/..` is refused). Refused paths are skipped and listed.
 - **The config list is closed.** `.gitmodules`, `.githooks`, `.husky`, `lefthook.yml`, `.pre-commit-config.yaml`
   (and the `.yaml`/`.yml`/dot variants), `.envrc` and `.config/git/hooks` (any depth, any case) set what
-  git, a hook runner or the shell runs next. If a run changes one, Apply writes nothing and prints them as
-  `needsConfirm`. The user's yes is its own recorded answer, `run.answer.confirmConfig` (the exact sorted
-  list and its hash, written by `flows state answer --choice apply --confirm-path <p>`, main thread only);
-  Apply honours it only when it equals the current list exactly, and no command-line flag counts. Anything
-  outside this list (a build file, a CI workflow, a package script) is ordinary diff the user reads.
-  Limit: the record is *main-thread-attested*, not bound to the user. `flows state` is denied to run agents,
-  but the model on the main thread runs it and could record a yes the user never gave (for example after
-  reading a prompt-injected file). What closes that is a host ask rule: make the host ask for `flows state
-  answer` (and `flows-apply`) so the user's own approval of that command is the yes. The code does not
-  enforce this.
+  git, a hook runner or the shell runs next. Apply and in-place runs never write one: they apply the rest and
+  print these as `leftOut`, with the workspace that holds them, and no flag or old recorded answer changes
+  that. You copy them over by hand if you want them. Anything outside this list (a build file, a CI workflow,
+  a package script) is ordinary diff: it is applied, and undo takes it back.
+- **Apply asks nobody.** A run applies its own result when it ended with `--checks pass`; otherwise the result
+  stays in the workspace, and `/flow:apply <run-id>`, which you type, takes it anyway (`--unproved`). Before
+  the first write there is an undo point, and files you changed since the snapshot are skipped. Limit: the
+  verdict is recorded by the main thread (`flows state` and `flows-apply` are denied to run agents), so a
+  model misled by a prompt-injected file could record a pass that isn't one. What bounds it is the undo point,
+  the paths above, and a host ask rule for `flows-apply`, if you want to see every Apply first.
+- **A damaged run pointer clears itself.** It names no run, so it could only stop the session. The guard removes
+  it, goes on, and tells a run agent that calls at that moment that its run is over.
 - **In-place runs (the second host).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`
   leaves each changed file as it is (there is no recorded post-run state to tell the run's bytes from your
   later edits); run `flows inplace end --id <id>` first to record them, then undo. When that host can't make
-  the workspace, it asks again, naming the files, before falling back to in place: the earlier yes to the
-  run does not carry over.
+  the workspace, the run goes in place by itself: the undo point comes first, only the plan's files are
+  touched, and a change whose checks fail is put back.
 - **`flows context` names nothing from the repository.** `branch:` is `none|ok|hidden`, `bound:` shows
   a short hash of each bound skill's name, `repo-skills:` a count: a branch or skill name is text the
   repository's author chose and the model would read.
@@ -484,9 +486,11 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   second-opinion and pointer-check lines unless they have exactly the named flags with each path quoted once.
 - **Allow rules are not a boundary.** `flows allow` rules hold a `*` where a run id or SHA goes, and a
   host's `*` also matches `..` and extra flags. The rules for the plugin's own files name its absolute
-  path (re-run `flows allow --write` after a plugin update), and the guard denies, for the main thread
+  path (re-run `flows allow --write` after a plugin update); they cover the run-state and Apply lines too, so a
+  run doesn't stop at its own last step. The guard denies, for the main thread
   too, a `..` step in a flows path and, while a run is live, in a `git -C` folder, and `git apply
-  --unsafe-paths`. Without a recorded plugin path those two rules are left out, not widened.
+  --unsafe-paths`. An Apply line must have exactly the script, a run id and its own
+  flags. Without a recorded plugin path the rules for the plugin's files are left out, not widened.
 
 ## Supply chain
 

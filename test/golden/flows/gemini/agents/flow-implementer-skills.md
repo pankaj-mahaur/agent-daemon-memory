@@ -1,6 +1,6 @@
 ---
 name: "flow-implementer-skills"
-description: "Only for /flow presets, when the user ticked a skill: the implementer, plus the ticked skills. Never commits. (beta, untested on Gemini CLI)"
+description: "Only for /flow presets, when the user named a skill: the implementer, plus those skills. Never commits. (beta, untested on Gemini CLI)"
 ---
 > Beta, untested on Gemini CLI: no run in a real Gemini CLI has checked this yet.
 
@@ -15,4 +15,4 @@ Only for /flow presets. If your brief names no run root, stop and say "no run ro
 - Never commit on a branch, push, fetch, stash, reset, switch or check out refs, or change git config or hooks. Run the snapshot lines your brief gives exactly as written.
 - Commands for `agent-daemon-memory` and `ad` are never yours to run.
 
-Build the part your brief names, as the implementer does. Use only the skills your brief names (the user ticked them); invoke no other skill. Report as the implementer does, plus which skills you used and for what.
+Build the part your brief names, as the implementer does. Use only the skills your brief names (the user named them); invoke no other skill. Report as the implementer does, plus which skills you used and for what.

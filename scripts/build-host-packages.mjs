@@ -603,7 +603,7 @@ export const flowsHooks = () => ({
 function flowsReadme(version) {
   return `# ${FLOWS_LISTED}
 
-Typed presets for Claude Code: ${FLOWS_PRESETS.map((p) => `\`/${FLOWS_PLUGIN}:${p}\``).join(", ")}. A run works in its own git worktree under \`.claude/worktrees/\`, made from a snapshot of your current state; nothing reaches your files until you pick **Apply**, which writes per file (checked right before each write) and can be undone with \`/${FLOWS_PLUGIN}:undo\`.
+Typed presets for Claude Code: ${FLOWS_PRESETS.map((p) => `\`/${FLOWS_PLUGIN}:${p}\``).join(", ")}. A run works in its own git worktree under \`.claude/worktrees/\`, made from a snapshot of your current state; a run you typed goes to its end without a question and applies its result when the checks pass. Apply takes an undo point, writes per file (checked right before each write), skips files you changed meanwhile, leaves out files that git, a hook runner or your shell would run (\`.husky\`, \`.envrc\`, \`.gitmodules\` and similar) and lists both. Undo it with \`/${FLOWS_PLUGIN}:undo\`.
 
 Version ${version}. It needs the ${PRODUCT.displayName} plugin (${NAME}), which Claude Code installs with it.
 
@@ -615,7 +615,7 @@ Version ${version}. It needs the ${PRODUCT.displayName} plugin (${NAME}), which 
 ## Needs
 
 - Claude Code 2.1.314 or later (the plugin's hooks use exec form; below it every edit or shell call shows a hook error).
-- git 2.31 or later, a repository with a first commit, and \`.claude/worktrees\` git-ignored (the preset offers the \`.git/info/exclude\` line).
+- git 2.31 or later, a repository with a first commit, and \`.claude/worktrees\` git-ignored (the preset adds the line to \`.git/info/exclude\` and says so).
 - Windows: Git Bash (all run agents use the Bash tool).
 
 ## The run guard
@@ -626,13 +626,13 @@ It is screening, not a sandbox: reads (Read, Grep, Glob) are not screened, a pro
 
 ## Allow rules
 
-\`node "<plugin>/server/flows.mjs" status --allow --project <your repo>\` prints narrow rules to paste into \`.claude/settings.local.json\`: the run's git lines in \`git -C\` form, one \`Workflow(flow:<preset>-run)\` rule per preset and, in default mode, one Edit/Write pair for \`.claude/worktrees\`. \`flows-apply\` is never in it: its prompt is your yes to writing your files.
+\`node "<plugin>/server/flows.mjs" status --allow --project <your repo>\` prints narrow rules to paste into \`.claude/settings.local.json\`: the run's git lines in \`git -C\` form, one \`Workflow(flow:<preset>-run)\` rule per preset and, in default mode, one Edit/Write pair for \`.claude/worktrees\`. The rules also cover the run-state lines and \`flows-apply\`, so a run doesn't stop at its last step; leave the \`flows-apply\` rule out if you want your host to ask before each Apply.
 
 ## Known limits
 
 - Git for Windows: with \`core.symlinks=false\` a link is a plain file holding its target; the snapshot keeps it as a link. With \`core.filemode=false\` a run's \`chmod\` isn't seen, so its changes carry no mode changes there.
 - macOS with Claude Code's sandbox: the sandbox blocks writes to \`.git/config\` and \`.git/hooks\`; no run line writes either.
-- Ignored files are never copied, changed or deleted, except setup links you approve.
+- Ignored files, \`.env\` included, are never copied, changed or deleted.
 
 ${LICENSE_LINE}
 `;

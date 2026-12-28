@@ -94,14 +94,15 @@ test("the server path is substituted where setup passes it", () => {
   assert.ok(Object.values(t).every((x) => !x.includes(SERVER_PLACEHOLDER)));
 });
 
-test("S-FB: on Codex a read-only .git asks again before falling back to in place, with a note, and only parallel calls the part counter", () => {
+test("S-FB: on Codex a read-only .git falls back to in place after an undo point, with a note, and only parallel calls the part counter", () => {
   for (const s of CODEX_PRESETS) {
     const t = TREE[`skills/flow-${s.name}/SKILL.md`];
     if (/### Snapshot and workspace/.test(t)) {
       assert.match(t, /default `workspace-write` sandbox keeps `\.git` read-only/, s.name);
-      assert.match(t, /don't fall back by yourself/, s.name);
-      assert.match(t, /Edit your tree in place instead\?/, s.name);
-      assert.match(t, /in place: you agreed after the sandbox kept \.git read-only/, s.name);
+      assert.match(t, /in place: the sandbox kept \.git read-only/, s.name);
+      const [begin, edit, undo] = [t.indexOf("inplace begin --project"), t.indexOf("Then edit those files"), t.indexOf("inplace undo --id")];
+      assert.ok(begin > 0 && begin < edit && edit < undo, `${s.name}: the undo point comes before the first edit`);
+      assert.ok(t.includes(`${SERVER_PLACEHOLDER} state init --project "$PWD" --preset ${s.name}`), s.name);
     }
     if (/step <run-id> spawn/.test(t)) {
       assert.match(t, /in `parallel` only \(the one preset with a part cap\)/, s.name);
@@ -116,11 +117,12 @@ test("S-FB: no rendered Codex file points at the Claude plugin's server, and the
   for (const s of CODEX_PRESETS) assert.ok(t[`skills/flow-${s.name}/SKILL.md`].includes('node "/x/run.mjs" flows context --host codex --project "$PWD"'), s.name);
 });
 
-test("M5: Codex asks again before going in place, names the files, and the earlier yes doesn't carry over", async () => {
+test("M5: Codex goes in place without asking, only for the plan's files, and takes the change back when the checks fail", async () => {
   const { default: data } = await import("../src/flows/codex-sources-data.mjs");
   const text = data.codexParts.workspace;
-  assert.match(text, /don't fall back by yourself/);
-  assert.match(text, /Edit your tree in place instead\?.*These files would change: <the plan's files>/s);
-  assert.match(text, /earlier yes to the run does not carry over/);
-  assert.doesNotMatch(text, /The user's yes to the run is then the yes to in place/);
+  assert.match(text, /First the undo point: .*begin --project/);
+  assert.match(text, /If it fails, edit nothing and end the run with the reason/);
+  assert.match(text, /edit those files, and no others/);
+  assert.match(text, /If the checks don't pass, copy the changed files to a temp folder, run .*undo --id <id>/);
+  assert.doesNotMatch(text, /Stop and ask|\byes\b|instead\?/);
 });

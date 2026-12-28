@@ -8,13 +8,14 @@
 // It runs no git write: git reads only (git.mjs); the snapshot lines themselves are the host's
 // (templates.mjs). Output: one JSON line; an error is `flows-state: error <text>`, exit 2.
 //
-//   init     --project <dir> --session <id> --preset <p> [--workspace workspace|critique|main-thread]
+//   init     --project <dir> [--session <id>] --preset <p> [--workspace workspace|critique|main-thread]
+//            (a host without a session id leaves --session out)
 //   base     --run <id> --sha <base>        check the base ref, verify it, take fingerprint 0
 //   pointer  --run <id> [--part <dir>]…     set the session's pointer: the run is live
 //   canary   --run <id> [--check <path>]    a wave's canary path, or check it hit the guard
 //   reconcile --run <id>                    post-hook calls the guard never decided
-//   end      --run <id> [--state done|paused|interrupted]   clear the pointer, the leak check
-//   answer   --run <id> --choice apply|apply-merge|show|not-now [--confirm-path <p>…]   (the paths: the user's yes to config files)
+//   end      --run <id> [--state done|paused|interrupted] [--checks pass|fail]   clear the pointer, the leak
+//            check; Apply goes ahead on its own only after `--checks pass`
 //   models   --run <id> --transcripts <dir> --session <family>   the run table's used models
 //   verify   --run <id> --ref <end-N|part-N> [--root <dir>]
 
@@ -23,8 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { gitRunner, must, STATUS_ARGS, workspaceGitDir, workspaceRunner } from "./git.mjs";
-import { canaryName, flowsDir, pointerFile, RUN_ID, SESSION_ID, checkPointer, realOf, workspaceOf } from "./guard.mjs";
-import { confirmHash } from "./apply.mjs";
+import { canaryName, clearBrokenPointer, flowsDir, pointerFile, RUN_ID, SESSION_ID, checkPointer, realOf, workspaceOf } from "./guard.mjs";
 import { META_DIR, baseLines } from "./templates.mjs";
 import { diffFingerprints, fingerprint, verifyTree } from "./verify.mjs";
 import { usedModels } from "./transcripts.mjs";
@@ -123,7 +123,7 @@ function load(root, runId) {
 const verbs = {
   init(args, { root, env, now }) {
     const project = opt(args, "--project");
-    const session = opt(args, "--session");
+    const session = args.includes("--session") ? opt(args, "--session") : `s-${crypto.randomBytes(8).toString("hex")}`;
     const preset = opt(args, "--preset");
     if (args.includes("--mode")) fail("--mode is now --workspace: flows state init --workspace workspace|critique|main-thread (where the run's edits go; a work mode is a different setting)");
     const workspace = opt(args, "--workspace") ?? (preset === "critique" || preset === "project" ? "critique" : "workspace");
@@ -139,12 +139,13 @@ const verbs = {
     if (fs.existsSync(active)) {
       const other = fs.readFileSync(active, "utf8").trim();
       try {
-        if (LIVE.includes(findRun(root, other).run.state)) fail(`run ${other} is already running in this repository`);
+        if (LIVE.includes(findRun(root, other).run.state)) fail(`run ${other} is already running in this repository; if its session is gone, end it first: flows state end --run ${other} --state interrupted`);
       } catch (e) {
         if (e instanceof StateError && /already running/.test(e.message)) throw e;
       }
     }
-    if (fs.existsSync(pointerFile(root, session))) fail("this session already has a live run");
+    clearBrokenPointer(root, session);
+    if (fs.existsSync(pointerFile(root, session))) fail("this session already has a live run; end it first: flows state end --run <id> --state interrupted");
     const runId = `r${new Date(now).toISOString().slice(2, 10).replaceAll("-", "")}-${crypto.randomBytes(4).toString("hex")}`;
     const nonce = crypto.randomBytes(12).toString("hex");
     const runDir = path.join(runsDir(root, repo), runId);
@@ -154,7 +155,7 @@ const verbs = {
     const W = path.join(anchor, ".claude", "worktrees", `flows-${runId}`);
     const ignored = git(["check-ignore", "-q", "--no-index", "--", path.relative(T, path.join(anchor, ".claude", "worktrees", "flows-probe")).replaceAll("\\", "/")]).status === 0;
     const index = must(git, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
-    const run = { v: 1, runId, repo, session, preset, workspace, state: "preparing", created: new Date(now).toISOString(), T, gitDir: realOf(gitDir), common: realOf(common), W, meta: workspace === "critique" ? path.join(runDir, "meta") : path.join(W, META_DIR), runDir, nonce, worktreesIgnored: ignored, base: null, end0: null, endLast: null, parts: [], answer: null, applies: [] };
+    const run = { v: 1, runId, repo, session, preset, workspace, state: "preparing", created: new Date(now).toISOString(), T, gitDir: realOf(gitDir), common: realOf(common), W, meta: workspace === "critique" ? path.join(runDir, "meta") : path.join(W, META_DIR), runDir, nonce, worktreesIgnored: ignored, base: null, end0: null, endLast: null, parts: [], checks: null, applies: [] };
     writeJson(path.join(runDir, "run.json"), run);
     fs.writeFileSync(active, runId + "\n");
     const lines = baseLines({ T, stateDir: runDir, index, W, emptyHooks: path.join(runDir, "empty-hooks"), runId, worktreesIgnored: ignored });
@@ -183,6 +184,7 @@ const verbs = {
     const { run, save } = load(root, opt(args, "--run"));
     if (run.state !== "preparing" || !run.base) fail("set the base first (flows state base)");
     const pf = pointerFile(root, run.session);
+    clearBrokenPointer(root, run.session);
     if (fs.existsSync(pf)) fail("the session's pointer is already set");
     const parts = opts(args, "--part");
     for (const p of parts) if (!path.isAbsolute(p) || !path.basename(p).startsWith(`flows-${run.runId}-p`)) fail(`--part ${p} isn't this run's part worktree`);
@@ -237,6 +239,8 @@ const verbs = {
     const { run, save } = load(root, opt(args, "--run"));
     const to = opt(args, "--state") ?? "done";
     if (!["done", "paused", "interrupted"].includes(to)) fail("--state done|paused|interrupted");
+    const checks = args.includes("--checks") ? opt(args, "--checks") : null;
+    if (![null, "pass", "fail"].includes(checks)) fail("--checks pass|fail");
     fs.rmSync(pointerFile(root, run.session), { force: true });
     let leak = null;
     if (to !== "paused" && run.base) {
@@ -255,21 +259,8 @@ const verbs = {
         if (fs.readFileSync(active, "utf8").trim() === run.runId) fs.rmSync(active);
       } catch {}
     }
-    save({ ...run, state: to === "done" ? "unapplied" : to, ...(opt(args, "--end0") ? { end0: opt(args, "--end0") } : {}), ...(opt(args, "--end-last") ? { endLast: opt(args, "--end-last") } : {}) });
-    return { ok: true, state: to === "done" ? "unapplied" : to, leak: leak && { added: leak.added.length, removed: leak.removed.length, changed: leak.changed.length, keys: [...leak.added, ...leak.removed, ...leak.changed].slice(0, 40) } };
-  },
-
-  answer(args, { root }) {
-    const { run, save } = load(root, opt(args, "--run"));
-    const choice = opt(args, "--choice");
-    if (!["apply", "apply-merge", "show", "not-now"].includes(choice)) fail("--choice apply|apply-merge|show|not-now");
-    if (!["unapplied", "done"].includes(run.state)) fail(`the run is ${run.state}`);
-    // the user's yes to config paths (.gitmodules, hooks…) is its own answer: the exact list, and its hash
-    const paths = [...new Set(opts(args, "--confirm-path"))].sort();
-    if (paths.some((p) => typeof p !== "string" || !p || p.includes("\0"))) fail("--confirm-path <path>");
-    if (paths.length && !["apply", "apply-merge"].includes(choice)) fail("--confirm-path goes with --choice apply|apply-merge");
-    save({ ...run, answer: { choice, at: new Date().toISOString(), ...(paths.length ? { confirmConfig: { paths, hash: confirmHash(paths), at: new Date().toISOString() } } : {}) } });
-    return { ok: true };
+    save({ ...run, state: to === "done" ? "unapplied" : to, checks, ...(opt(args, "--end0") ? { end0: opt(args, "--end0") } : {}), ...(opt(args, "--end-last") ? { endLast: opt(args, "--end-last") } : {}) });
+    return { ok: true, state: to === "done" ? "unapplied" : to, checks, leak: leak && { added: leak.added.length, removed: leak.removed.length, changed: leak.changed.length, keys: [...leak.added, ...leak.removed, ...leak.changed].slice(0, 40) } };
   },
 
   models(args, { root }) {

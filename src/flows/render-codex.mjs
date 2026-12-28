@@ -74,6 +74,7 @@ export function renderCodex(src, { profile = "default", server = SERVER_PLACEHOL
     f: PREFIX,
     "second-opinion": `${server} second-opinion run --from codex`,
     "apply-cmd": `${server} apply`,
+    "state-cmd": `${server} state`,
     "pointer-check-cmd": `${server} pointer-check`,
     profile,
     "fallback-table": codexTierTable(table, "default"),
@@ -99,7 +100,7 @@ export function renderCodex(src, { profile = "default", server = SERVER_PLACEHOL
       const script = s.front.script ?? "";
       const preset = script.replace(/-run$/, "");
       const section = s.front.context === true || !s.front.context ? "" : ` --section ${s.front.context}`;
-      const vars = { ...base, script, caps: table.presets[preset] ? capsText(table, preset) : "", "context-command": `${server} context --host ${CODEX_HOST} --project "$PWD"${section}${CORE_PRESETS.includes(preset) ? ` --preset ${preset}` : ""}`, ...(MODE_PRESETS.includes(preset) ? modeVars(preset, { overrideCommand: CORE_PRESETS.includes(preset) ? `${server} context --host ${CODEX_HOST} --project "$PWD" --preset ${preset} --override <name>` : "" }) : {}) };
+      const vars = { ...base, script, "init-cmd": `${server} state init --project "$PWD" --preset ${preset}`, caps: table.presets[preset] ? capsText(table, preset) : "", "context-command": `${server} context --host ${CODEX_HOST} --project "$PWD"${section}${CORE_PRESETS.includes(preset) ? ` --preset ${preset}` : ""}`, ...(MODE_PRESETS.includes(preset) ? modeVars(preset, { overrideCommand: CORE_PRESETS.includes(preset) ? `${server} context --host ${CODEX_HOST} --project "$PWD" --preset ${preset} --override <name>` : "" }) : {}) };
       const name = `${PREFIX}-${s.front.name}`;
       const typed = kind === "preset" || s.front.invocation === "typed";
       const desc = toCodex(compose(s.front.description ?? "", { parts: {}, vars }));

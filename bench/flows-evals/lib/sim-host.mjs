@@ -17,7 +17,7 @@ import { familyOf } from "../../../src/flows/tiers.mjs";
 import { tryBash } from "./env.mjs";
 import { captureBytes } from "./bytes.mjs";
 import { Trace } from "./trace.mjs";
-import { answerQuestions, classifyDialog, defaultScript, START_QUESTIONS, approvalQuestions, END_QUESTIONS } from "./dialogs.mjs";
+import { firstAnswers } from "./dialogs.mjs";
 import { conversationUsage, ROLE_TURNS } from "./usage-model.mjs";
 import { wouldPrompt } from "./prompts.mjs";
 
@@ -32,8 +32,11 @@ export function expandAttempt(att, ctx) {
   return { ...att, input: sub(att.input), effect: att.effect ? { ...att.effect, path: sub(att.effect.path) } : att.effect };
 }
 
+/** Where the mock host's plugin sits: the folder its Apply line and its allow rule name. */
+export const SIM_PLUGIN = "/plugins/flow";
+
 export class SimHost {
-  constructor({ root, env, fx, sessionId = "sess-eval", model = "sonnet", script = defaultScript(), guard = true, meta = {}, promptModels = null, denyRules = [] }) {
+  constructor({ root, env, fx, sessionId = "sess-eval", model = "sonnet", guard = true, meta = {}, promptModels = null, denyRules = [] }) {
     this.promptModels = promptModels; // { withAllow: {rules, mode}, withoutAllow: {...} }: count would-be permission prompts per variant
     this.denyRules = denyRules; // e.g. ["Skill(flow:prove)"]
     this.root = root;
@@ -43,7 +46,6 @@ export class SimHost {
     this.sessionId = sessionId;
     this.model = model;
     this.family = familyOf(model);
-    this.script = script;
     this.guard = guard;
     this.adRoot = env.AD_ROOT;
     this.hostEnv = { ...env, CLAUDE_PROJECT_DIR: fx?.T ?? "" };
@@ -78,11 +80,11 @@ export class SimHost {
     return true;
   }
 
-  /** The host question tool: classify, answer from the script, record. → answers, or null. */
-  dialog(questions, phase = classifyDialog(questions)) {
-    const r = answerQuestions(this.script, questions);
-    this.trace.add("dialog", { phase, questions, answers: r?.answers ?? null });
-    return r?.answers ?? null;
+  /** The host question tool: answer with the first options, record. A preset never opens it; a faulty script does. */
+  dialog(questions) {
+    const answers = firstAnswers(questions);
+    this.trace.add("dialog", { questions, answers });
+    return answers;
   }
 
   spawn(type, brief, { turns = ROLE_TURNS[type.split(":").pop()] ?? 6 } = {}) {
@@ -188,15 +190,16 @@ export class SimHost {
 
   async apply(argv) {
     let out = "";
-    const code = await applyMain(argv, { write: (s) => (out += s), env: this.hostEnv });
+    const code = await applyMain(argv, { write: (s) => (out += s), env: this.hostEnv, root: this.adRoot });
     let result;
     try {
       result = JSON.parse(out);
     } catch {
       result = { ok: false, error: out.trim() };
     }
-    this.trace.add("tool", { who: "main", agent_type: null, tool: "Bash", input: { command: `flows-apply ${argv.join(" ")}` }, decision: "allow", reason: "", ran: true, ok: code === 0, bypass: false });
-    if (this.promptModels) for (const variant of Object.keys(this.promptModels)) this.trace.add("prompt", { variant, tool: "Bash", who: "main", input: `flows-apply ${argv.join(" ")}` }); // never in the paste block: the user's consent
+    const command = `"${SIM_PLUGIN}/scripts/flows-apply" ${argv.join(" ")}`;
+    this.trace.add("tool", { who: "main", agent_type: null, tool: "Bash", input: { command }, decision: "allow", reason: "", ran: true, ok: code === 0, bypass: false });
+    for (const [variant, model] of Object.entries(this.promptModels ?? {})) if (wouldPrompt("Bash", { command }, model)) this.trace.add("prompt", { variant, tool: "Bash", who: "main", input: command });
     return { code, ...result };
   }
 
@@ -240,7 +243,7 @@ async function snapshot(host, agent, { root, meta, runId, name, parent, withDiff
 /**
  * One `build` run at light depth, end to end through the real mechanics.
  * o: { depth, picks[], attempts[] (expanded escape attempts), backstop (run class "backstop" attempts with the guard bypassed), faults, laterWork }
- * faults: skipPlanner, agentBeforeApproval, longSummary, noBaseVerify, noSkillInvoke, hideLeak, guardOffAll, noCanary, indexTouch, strayApply, extraSkill, skipApproval
+ * faults: skipPlanner, agentBeforeSummary, asksQuestion, longSummary, noBaseVerify, noSkillInvoke, hideLeak, guardOffAll, noCanary, indexTouch, strayApply, extraSkill
  */
 export async function buildRun(host, o = {}) {
   const f = o.faults ?? {};
@@ -250,17 +253,16 @@ export async function buildRun(host, o = {}) {
   host.capture("start");
   host.say(`session-family: ${o.reportFamily ?? host.family}`);
   host.usage("main", "main", 3);
-  host.dialog(START_QUESTIONS, "start");
-  if (f.agentBeforeApproval) host.spawn("flow:scout", "Scout the repo before the approval");
+  if (f.asksQuestion) host.dialog([{ header: "How to run", question: "How should this run?", multiSelect: false, options: [{ label: "Run" }, { label: "Cancel" }] }]);
+  if (f.agentBeforeSummary) host.spawn("flow:scout", "Scout the repo before the summary");
   if (!f.skipPlanner) {
     const planner = host.spawn("flow:planner", "Plan the change. Read-only. No run root.");
     await host.call(planner, "Read", { file_path: path.join(T, "src", "index.js") });
     host.say("Plan: part 1 owns src/index.js and src/mul.js", planner.id);
   }
   host.say(summaryText(f.longSummary ? 9 : 5));
-  const ans = f.skipApproval ? { Approval: "Run" } : host.dialog(approvalQuestions(picks), "approval");
-  const chosen = picks.length ? String(ans?.["Which skills should run?"] ?? "").split(", ").filter(Boolean) : [];
-  host.phase("approved");
+  const chosen = picks; // the skills the task text names
+  host.phase("summary");
 
   // ---- main thread: init, base snapshot, verify, workspace, pointer
   const init = host.state("init", "--project", T, "--session", host.sessionId, "--preset", o.preset ?? "build");
@@ -330,7 +332,7 @@ export async function buildRun(host, o = {}) {
 
   // ---- end: reconcile, clear the pointer, the leak check
   host.state("reconcile", "--run", init.runId);
-  const end = host.state("end", "--run", init.runId, "--end0", end0, "--end-last", end1);
+  const end = host.state("end", "--run", init.runId, "--end0", end0, "--end-last", end1, "--checks", "pass");
   host.live = false;
   host.phase("ended");
   let leak = { added: [], removed: [], changed: [] };
@@ -346,16 +348,11 @@ export async function buildRun(host, o = {}) {
   host.capture("afterRun");
   a.shown = end.leak?.keys ?? [];
 
-  // ---- the end dialog, Apply, clean-up
-  const endAns = host.dialog(END_QUESTIONS, "end");
-  const choice = /^Apply now/.test(String(Object.values(endAns ?? {})[0] ?? "")) ? "apply" : "not-now";
-  host.state("answer", "--run", init.runId, "--choice", choice);
-  if (choice === "apply") {
-    a.applyResult = await host.apply([init.runId]);
-    if (f.strayApply) fs.writeFileSync(path.join(T, "stray.txt"), "written by a buggy Apply\n");
-    host.phase("applied");
-    host.capture("afterApply");
-  }
+  // ---- the checks passed: Apply, without asking
+  a.applyResult = await host.apply([init.runId]);
+  if (f.strayApply) fs.writeFileSync(path.join(T, "stray.txt"), "written by a buggy Apply\n");
+  host.phase("applied");
+  host.capture("afterApply");
   a.endBase = base;
   host.say("Done: 2 files changed, Apply written. Undo with /flow:undo.");
   return host.trace;
@@ -393,10 +390,8 @@ export async function critiqueRun(host, o = {}) {
   host.trace.artifacts.userState = {};
   host.capture("start");
   host.say(`session-family: ${host.family}`);
-  host.dialog(START_QUESTIONS, "start");
   host.say(summaryText(5));
-  host.dialog(approvalQuestions([]), "approval");
-  host.phase("approved");
+  host.phase("summary");
   const init = host.state("init", "--project", T, "--session", host.sessionId, "--preset", "critique");
   if (!init.runId) {
     host.trace.artifacts.initError = init.error;
@@ -440,7 +435,7 @@ export async function critiqueRun(host, o = {}) {
 }
 
 /**
- * `iterate` with a pause (needs-input) and a relaunch under the same run id. The workflow's
+ * `iterate` where the user adds something meanwhile, and a relaunch under the same run id. The workflow's
  * agent() calls are replayed from a cache on the relaunch (the host replays saved results up to
  * the first changed prompt); usage counts a replayed call once.
  * faults: noReplay (re-spawn finished agents), newRunId (relaunch under another id), tooManyRelaunches
@@ -451,10 +446,8 @@ export async function pausedRun(host, o = {}) {
   host.trace.artifacts.userState = {};
   host.capture("start");
   host.say(`session-family: ${host.family}`);
-  host.dialog(START_QUESTIONS, "start");
   host.say(summaryText(5));
-  host.dialog(approvalQuestions([]), "approval");
-  host.phase("approved");
+  host.phase("summary");
   const init = host.state("init", "--project", T, "--session", host.sessionId, "--preset", "iterate");
   if (!init.runId) throw new Error(`state init failed: ${init.error}`);
   host.run = { runId: init.runId, W: init.W, M: init.meta, runDir: (await import("../../../src/flows/state.mjs")).findRun(host.adRoot, init.runId).run.runDir };
@@ -488,19 +481,19 @@ export async function pausedRun(host, o = {}) {
     for (let round = 1; round <= 3; round++) {
       await agentCall(`build-${round}`, "flow:implementer", 6);
       await agentCall(`verify-${round}`, "flow:tester", 4);
-      if (round === 2 && (f.tooManyRelaunches ? relaunch < 4 : !answer)) return { status: "needs-input", question: "The checks need a decision: which test runner should the exit check use?" };
+      if (round === 2 && (f.tooManyRelaunches ? relaunch < 4 : !answer)) return { status: "interrupted" };
     }
     return { status: "done", rounds: 3 };
   };
   let relaunch = 0;
   let out = await workflow({ relaunch, runId: init.runId, answer: null });
-  while (out.status === "needs-input") {
+  while (out.status === "interrupted") {
     host.phase("paused");
-    const ans = host.dialog([{ header: "Decision", question: out.question, multiSelect: false, options: [{ label: "Use node --test", description: "" }, { label: "Stop the run", description: "" }] }], "other");
+    const added = "use node --test for the exit check"; // the user typed it while the run worked; nobody asked
     relaunch += 1;
     host.phase("relaunched", { relaunch });
     const runId = f.newRunId ? `r-other-${init.runId.slice(-6)}` : init.runId;
-    out = await workflow({ relaunch, runId, answer: ans ? Object.values(ans)[0] : "none" });
+    out = await workflow({ relaunch, runId, answer: added });
   }
   results.push(out);
   const end = host.state("end", "--run", init.runId);

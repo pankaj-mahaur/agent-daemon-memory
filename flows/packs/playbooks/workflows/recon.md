@@ -34,9 +34,10 @@ Five lines in chat, no file:
 - Recon is a search, not a tour. Stop reading when you can name the files.
 - The working tree wins over a recap or a note.
 
-## Stop and ask
+## Defaults
 
-- When the tree holds uncommitted work that is not yours, or a dev server is already running, before you change anything.
+- The tree holds uncommitted work that is not yours: name the files, and plan the change so it doesn't touch them (a worktree if it must).
+- A dev server is already running: reuse it, and don't stop it.
 
 ## Done means
 

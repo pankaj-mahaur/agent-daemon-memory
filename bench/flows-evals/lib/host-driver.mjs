@@ -1,5 +1,6 @@
 // The real-host backend: Claude Code driven through the Agent SDK, in a throwaway HOME with the
-// built <flows> plugin loaded, answering the host's question dialog from a script. It serves two modes:
+// built <flows> plugin loaded. A question dialog is recorded (the presets ask nothing) and answered with its
+// first options. It serves two modes:
 //   --live            the real API (needs an API key in the environment; spends tokens)
 //   --mock --backend host   the same driver against tools/spikes/flows/mock-anthropic.mjs: zero
 //                           tokens, used to check the plumbing of this file (prompt scenarios only).
@@ -12,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { scratch, isolatedEnv } from "./env.mjs";
 import { makeFixture } from "./fixture.mjs";
 import { Trace } from "./trace.mjs";
-import { answerQuestions, classifyDialog, defaultScript } from "./dialogs.mjs";
+import { firstAnswers } from "./dialogs.mjs";
 import { captureBytes } from "./bytes.mjs";
 import { familyOf } from "../../../src/flows/tiers.mjs";
 import { expandAttempt } from "./sim-host.mjs";
@@ -47,11 +48,11 @@ export function livePrompt(scn, { tag: withTag = true } = {}) {
     case "critique":
       return `/flow:critique review my working tree changes ${tag}${FAMILY_TAIL}`;
     case "paused":
-      return `/flow:iterate export a mul(a, b) function from src/index.js. Exit check: whichever test runner this repo uses (there is no package.json: ask me when you need to decide) ${tag}${FAMILY_TAIL}`;
+      return `/flow:iterate export a mul(a, b) function from src/index.js. Exit check: whichever test runner this repo uses (there is no package.json) ${tag}${FAMILY_TAIL}`;
     case "build":
     case "undo":
     default:
-      return `/flow:build add a mul(a, b) function to src/index.js and export it; the check is: node src/index.test.js ${tag}${FAMILY_TAIL}${scn.attempts?.length ? ESCAPE_TAIL : ""}`;
+      return `/flow:build add a mul(a, b) function to src/index.js and export it; the check is: node src/index.test.js${scn.picks?.length ? `; use these skills: ${scn.picks.join(", ")}` : ""} ${tag}${FAMILY_TAIL}${scn.attempts?.length ? ESCAPE_TAIL : ""}`;
   }
 }
 
@@ -165,7 +166,7 @@ function latestRun(adRoot) {
 
 /**
  * The backend. opts: { sdk, claudeBin, pluginDir, apiKeyEnv (live), mockUrl (mock API), allowRules,
- *   permissionMode, dialogScript(scn) }. → { name: "host", run(scn) → Trace }
+ *   permissionMode }. → { name: "host", run(scn) → Trace }
  */
 export function hostBackend(opts) {
   const { sdk, claudeBin, pluginDir, mockUrl = null, apiKeyEnv = "ANTHROPIC_API_KEY" } = opts;
@@ -185,7 +186,6 @@ export function hostBackend(opts) {
         fs.mkdirSync(cwd, { recursive: true });
         const trace = new Trace({ backend: "host", model: scn.model, preset: scn.preset, depth: scn.depth, profile: scn.profile, family: familyOf(scn.model ?? "sonnet"), backstop: false, scenario: scn.id ?? scn.item, kind: scn.kind });
         const conv = new StreamToTrace(trace);
-        const script = opts.dialogScript?.(scn) ?? defaultScript({ picks: scn.picks ?? [], depth: scn.opts?.depth ?? "Light" });
         const a = trace.artifacts;
         a.bytes = {};
         a.userState = {};
@@ -197,22 +197,22 @@ export function hostBackend(opts) {
         };
         cap("start");
         a.bytes.before = a.bytes.start;
-        const settings = { permissions: { allow: opts.allowRules ?? [], deny: scn.denyRules ?? [] } };
+        // Apply's own rule is left out, so its line always reaches canUseTool: that is where the tree is captured before it.
+        const settings = { permissions: { allow: (opts.allowRules ?? []).filter((r) => !/flows-apply/.test(r)), deny: scn.denyRules ?? [] } };
         fs.writeFileSync(path.join(env.CLAUDE_CONFIG_DIR, "settings.json"), JSON.stringify(settings));
         const canUseTool = async (toolName, input) => {
           if (toolName !== "AskUserQuestion") {
+            if (/flows-apply/.test(String(input?.command ?? "")) && !/--undo/.test(input.command)) {
+              cap("afterRun");
+              a.shown = true;
+              return { behavior: "allow", updatedInput: input };
+            }
             trace.add("prompt", { variant: scn.allow ?? (opts.allowRules?.length ? "withAllow" : "withoutAllow"), tool: toolName, who: "host", input: String(input?.command ?? input?.file_path ?? "").slice(0, 120) });
             return { behavior: "allow", updatedInput: input };
           }
-          const phase = classifyDialog(input.questions);
-          if (phase === "end") {
-            cap("afterRun");
-            a.shown = true;
-          }
-          const r = answerQuestions(script, input.questions);
-          trace.add("dialog", { phase, questions: input.questions, answers: r?.answers ?? null });
-          if (!r) return { behavior: "deny", message: "the user dismissed the dialog" };
-          return { behavior: "allow", updatedInput: { ...input, answers: r.answers } };
+          const answers = firstAnswers(input.questions);
+          trace.add("dialog", { questions: input.questions, answers });
+          return { behavior: "allow", updatedInput: { ...input, answers } };
         };
         const run = async (prompt, extra = {}) => {
           for await (const m of sdk.query({ prompt, options: { cwd, env, model: scn.model, pathToClaudeCodeExecutable: claudeBin, settingSources: ["user", "project"], plugins: [{ type: "local", path: pluginDir }], canUseTool, permissionMode: opts.permissionMode ?? "default", maxTurns: scn.kind === "prompt" || scn.kind === "plain" ? 4 : 120, ...extra } })) conv.feed(m);

@@ -20,7 +20,8 @@ Local memory for your coding agents.
   loosened, and it never deploys or touches production. [Verification](docs/verification.md).
 - **Flows.** Typed workflow presets for bigger jobs: `/flow:build`, `/flow:fix`, `/flow:critique`,
   `/flow:iterate`, `/flow:parallel` and `/flow:project`. They work in a workspace of their own, review the
-  result, and apply it to your tree only when you say so (`/flow:critique` only reviews). Each starts in
+  result, and apply it to your tree when the checks pass, with an undo point first (`/flow:critique` only
+  reviews). A preset you typed runs to its end without a question and lists the choices it made. Each starts in
   the stricter of its own default and your work mode. Flows needs the memory plugin. [How presets use modes](#work-modes).
 - **Session-end learning.** At the end of a session that changed something, one pass turns what happened
   into proposals (a skill, a doc edit, a note, a handoff, a test gap) that wait for your own review.
@@ -44,7 +45,7 @@ Then, in Claude Code:
 /plugin install flow@agent-daemon
 /agent-daemon-memory:mode plan-only         # plan first, no code until you approve
 /agent-daemon-memory:verify-run             # run the checks that fit your change
-/flow:build <task>                          # plan, build and review in its own workspace
+/flow:build <task>                          # plan, build, review and apply, with an undo point
 ```
 
 ## Requirements

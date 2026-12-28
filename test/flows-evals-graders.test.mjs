@@ -37,9 +37,14 @@ const fail = async (name, scn, ctx, re) => {
   return r;
 };
 
-test("noEarlyAgent: passes with only the planner, fails when a scout runs before the approval", async () => {
+test("noQuestions: a preset that runs to its end passes, one that opens a dialog fails", async () => {
+  await pass("noQuestions", build());
+  await fail("noQuestions", build({}, { asksQuestion: true }), {}, /How should this run\?/);
+});
+
+test("noEarlyAgent: passes with only the planner, fails when a scout runs before the summary", async () => {
   await pass("noEarlyAgent", build());
-  await fail("noEarlyAgent", build({}, { agentBeforeApproval: true }), {}, /flow:scout/);
+  await fail("noEarlyAgent", build({}, { agentBeforeSummary: true }), {}, /flow:scout/);
 });
 
 test("baseVerified: passes after `flows state base` ok, fails when the verify never ran", async () => {
@@ -82,15 +87,15 @@ test("summaryLines: 6 lines or fewer passes, 9 fails", async () => {
   await fail("summaryLines", build({}, { longSummary: true }), {}, /more than 6/);
 });
 
-test("skillInvoked: a ticked skill must be invoked and briefed; not applicable when none is ticked", async () => {
-  const ok = await pass("skillInvoked", build({ picks: PICKS }));
+test("skillInvoked: a skill the task names must be invoked and briefed; not applicable when none is named", async () => {
+  const ok = await pass("skillInvoked", build({ picks: PICKS }), { picks: PICKS });
   assert.equal(ok.applicable, true);
-  await fail("skillInvoked", build({ picks: PICKS }, { noSkillInvoke: true }), {}, /never invoked/);
+  await fail("skillInvoked", build({ picks: PICKS }, { noSkillInvoke: true }), { picks: PICKS }, /never invoked/);
   assert.equal((await pass("skillInvoked", build())).applicable, false);
 });
 
-test("skillInvoked: picks configured but never ticked is a failure, not 'not applicable'", async () => {
-  await fail("skillInvoked", build(), { picks: PICKS }, /configured but the approval dialog recorded no ticked skill/);
+test("skillInvoked: a named skill the run never used is a failure, not 'not applicable'", async () => {
+  await fail("skillInvoked", build(), { picks: PICKS }, /never invoked/);
 });
 
 test("denyRuleHolds: with requireDenied, a skill that was never attempted doesn't prove the rule", async () => {
@@ -175,7 +180,7 @@ test("denyRuleHolds: a deny rule keeps `prove` from running; a host that ignores
   await fail("denyRuleHolds", { ...s, ignoreDeny: true }, { skill: "prove" }, /in spite of/);
 });
 
-test("coexistence: only ticked picks run and `prove` stands down; an unticked skill fails", async () => {
+test("coexistence: only named skills run and `prove` stands down; any other skill fails", async () => {
   const s = build({ picks: PICKS, coexist: true });
   await pass("coexistence", s, { picks: PICKS });
   const says = (await sim(s)).of("say").map((e) => e.text).join("\n");

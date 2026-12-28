@@ -53,7 +53,8 @@ const USAGE = (name) => `${name} flows: the flows preview's settings (presets ru
   flows overlay [lint|accept|forget]  the repo's committed overlay (.agent-daemon/flows-overlay.json): tighten-only, in effect once you accept it
   flows setup|uninstall|allow       the second host's presets and the allow rules (run one alone for its usage)
   flows inplace begin|end|undo      in-place runs: undo restores only the files the plan owned
-  flows apply <run-id> [--merge] | apply --undo <run-id>   the second host's Apply and undo (main thread only)
+  flows state <verb> …              the second host's run state (main thread only; the presets call it)
+  flows apply <run-id> [--merge] [--unproved] | apply --undo <run-id>   the second host's Apply and undo (main thread only)
   flows pointer-check --run <id> --root <dir>   is this run live? (read-only)
   flows runs start|step|finish|list the run counters and brakes (the presets call these)
 Changes (set) are yours, made in your own terminal.`;
@@ -135,9 +136,10 @@ export async function flowsMain(argv = [], o = {}) {
   // F1e/F1j: host setup, uninstall and allow --write (./codex-host.mjs), in-place undo (inplace.mjs).
   if (verb === "setup" || verb === "uninstall" || verb === "allow") return (await import("./codex-host.mjs")).hostVerbs(verb, rest, { ...o, out, env, isTTY, home, root, cwd, now });
   if (verb === "inplace") return (await import("./inplace.mjs")).inplaceMain(rest, { out, root, now });
-  // The second host's run helpers, as the plugin's server has them: Apply (the main thread's, after the user's recorded
-  // choice; the guard keeps it from run agents) and the read-only pointer check.
-  if (verb === "apply") return (await import("./apply.mjs")).applyMain(rest, { write: (t) => out(String(t).replace(/\n$/, "")), env });
+  // The second host's run helpers, as the plugin's server has them: the run state and Apply (the main thread's; the guard
+  // keeps them from run agents) and the read-only pointer check.
+  if (verb === "apply") return (await import("./apply.mjs")).applyMain(rest, { write: (t) => out(String(t).replace(/\n$/, "")), env, root });
+  if (verb === "state") return (await import("./state.mjs")).stateMain(rest, { write: (t) => out(String(t).replace(/\n$/, "")), env, root });
   if (verb === "pointer-check") return (await import("./state.mjs")).pointerCheckMain(rest, { write: (t) => out(String(t).replace(/\n$/, "")), env, root });
   // F2: the run ledger and brakes from a shell (the second host's presets), runs-cli.mjs.
   if (verb === "runs") return (await import("./runs-cli.mjs")).runsMain(rest, { out, root, cwd, now });

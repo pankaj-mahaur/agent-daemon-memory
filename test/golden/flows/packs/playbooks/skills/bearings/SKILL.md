@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Entry point: $ARGUMENTS
 
-Pick the entry by what you said. Read-only throughout: this recipe reports and offers, it never starts work and never commits or pushes.
+Pick the entry by what you said. Read-only throughout: this recipe reports, it never starts work and never commits or pushes.
 
 ## Open: "where did we leave off", "what's next today"
 
@@ -17,7 +17,7 @@ Pick the entry by what you said. Read-only throughout: this recipe reports and o
 | 1 | Read the last handoff and the project's status notes | The latest handoff file, the status or progress file, today's and yesterday's notes if the project keeps them |
 | 2 | Check the live state against them | Branch, working tree status, the last few commits. **Trust the tree over the notes** |
 | 3 | Reply in eight lines at most | Project and folder first, then: last done, in progress, next up (ordered), blocked on you, and anything that changed since the notes |
-| 4 | Offer one next step | One recommended item you can accept in a word. Opening never starts work on its own |
+| 4 | Name one next step | One recommended item. When your words already ask to go on, start it; otherwise the recap is the answer |
 
 ## Status: "where are we", "what is left", "is it done?"
 
@@ -37,18 +37,19 @@ Answer from the state files and the working tree, not from memory of the convers
 | 1 | State of the tree: committed, uncommitted, pushed or not |
 | 2 | Anything still running or billing: dev servers, background agents, rented machines |
 | 3 | Write the handoff: goal, done, decisions and why, the exact next step, and what is blocked |
-| 4 | Harvest lessons: a correction you made, a gotcha, a procedure done twice. Propose them, save nothing yourself |
+| 4 | Harvest lessons: a correction you made, a gotcha, a procedure done twice. List them; the memory plugin saves what you typed |
 | 5 | Reply in four lines: what changed, what is verified, what is left, what is running |
 
 ## Rules
 
-- Closing does not commit or push. It reports the state and offers a message.
+- Closing does not commit or push. It reports the state and gives a commit message.
 - Do not write long logs or new skills for a session that did trivial work.
 - A recap that disagrees with the working tree is wrong. Say which one you believed.
 
-## Stop and ask
+## Defaults
 
-- Before creating or overwriting a handoff or status file that already exists.
+- A handoff or status file already exists: add a dated section on top, and overwrite nothing.
+- The project keeps no handoff file: put the handoff in the reply.
 
 ## Done means
 
