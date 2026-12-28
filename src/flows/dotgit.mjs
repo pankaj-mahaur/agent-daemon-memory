@@ -68,7 +68,7 @@ const CONFIG_PATTERNS = [
   [/^\.?lefthook(?:-local)?\.(?:ya?ml|toml|jsonc?)$/, "configures lefthook, which runs git hooks"],
   [/^\.huskyrc(?:\..+)?$|^husky\.config\.[cm]?js$/, "configures husky, which runs git hooks"],
   [/^\.?simple-git-hooks\.(?:json|[cm]?js)$/, "configures simple-git-hooks, which runs git hooks"],
-  [/^\.env(?:rc)?(?:$|[.\-_])/, "sets the environment the shell and the project's programs run with"],
+  [/^\.env(?!\.(?:example|sample|template)$)(?:rc)?(?:$|[.\-_])/, "sets the environment the shell and the project's programs run with"],
   [/^\.?mise(?:\.[\w-]+)*\.toml$/, "sets the tools and tasks mise runs"],
 ];
 // The second host's folder, spelled in two halves: this file ships in the Claude Code plugin, which never carries that name.

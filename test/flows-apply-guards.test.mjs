@@ -98,7 +98,7 @@ const RUNS_CODE = [
 
 test("the list: every file that git, a hook runner, an agent, an editor or the shell runs by itself is on it; ordinary files are not", () => {
   for (const p of RUNS_CODE) assert.ok(configPathReason(p), p);
-  for (const p of ["src/index.js", "package.json", "Makefile", ".github/workflows/ci.yml", ".claude/agents/x.md", ".vscode/settings.json", "environment.md", "src/env.js", "hooks/use-x.js", "config.toml", "settings.json", "tasks.json"]) assert.equal(configPathReason(p), null, p);
+  for (const p of ["src/index.js", "package.json", "Makefile", ".github/workflows/ci.yml", ".claude/agents/x.md", ".vscode/settings.json", ".env.example", "environment.md", "src/env.js", "hooks/use-x.js", "config.toml", "settings.json", "tasks.json"]) assert.equal(configPathReason(p), null, p);
   for (const p of ["package.json", "web/package.json", "Makefile", "build/rules.mk", ".github/workflows/ci.yml", ".github/actions/x/action.yml", ".gitlab-ci.yml", "Jenkinsfile", ".circleci/config.yml"]) assert.ok(runnableReason(p), p);
   for (const p of ["src/index.js", "docs/package.json.md", "workflows/x.yml"]) assert.equal(runnableReason(p), null, p);
 });
