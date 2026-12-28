@@ -22,7 +22,7 @@ import { probeAncestry } from "./ancestry.mjs";
 import { confirmByDialog, dialogCommand, trustedDisplayEnv } from "./dialog-code.mjs";
 import { agentShell, seam, realTTY } from "./gate-env.mjs";
 import { reviewableSql, openSql, acceptedSql } from "./trust.mjs";
-import { putSetting, recordEvent, tombstoneHash } from "./l5-tables.mjs";
+import { putSetting, recordDiscarded, recordEvent } from "./l5-tables.mjs";
 import { writeLearning, sameNote } from "./episodic.mjs";
 import { scrubForgotten } from "./scrub.mjs";
 import { gitTracked } from "./git-tracked.mjs";
@@ -309,6 +309,8 @@ export function forgetAccepted(handle, token, id, { memoryFile, onScrub, tracked
   const chain = supersededChain(handle, id);
   const texts = [row.text, ...chain.map((r) => r.text)];
   const purged = purgeLearnings(handle, [id, ...chain.map((r) => r.id)]);
+  // Forgotten for good: an agent or a digest that still has the words can't write them back.
+  if (purged && row.project_slug) for (const t of texts) recordDiscarded(handle, normKey(t), { projectId: row.project_id ?? null });
   for (const t of texts) dropFromMemoryFile(memoryFile, t, cwd ?? row.project_path);
   // L8 (design decision 16): and from the journals and proposal files (best effort).
   if (purged) {
@@ -379,7 +381,7 @@ export function rememberAccepted(handle, token, row, { keys, now } = {}) {
   must(token);
   if (!Array.isArray(keys) || !keys.length) return { id: null, status: "no-project" };
   return handle.transaction(() => {
-    let id = writeLearning(handle, { ...row, status: "pending", origin: "user", provenance: "user-cli" });
+    let id = writeLearning(handle, { ...row, status: "pending", origin: "user", provenance: "user-cli", userDecided: true });
     if (id == null) id = sameNote(handle, row.projectSlug, row.text, undefined, row.projectId)?.id ?? null;
     if (id == null) return { id: null, status: "none" };
     id = Number(id);
@@ -432,7 +434,7 @@ export function discardReviewed(handle, token, id, { keys, now } = {}) {
   const row = handle.get(`SELECT id, text, project_id FROM learnings WHERE id = ? AND (${openSql()} OR (status = 'hidden' AND accepted_by IS NULL)) AND ${scope.sql}`, [id, ...scope.params]);
   if (!row) return 0;
   const nk = normKey(row.text);
-  if (nk) recordEvent(handle, { kind: "discarded", projectId: row.project_id ?? null, actor: "review", detail: { hash: tombstoneHash(nk) }, at: now });
+  recordDiscarded(handle, nk, { projectId: row.project_id ?? null, at: now });
   return purgeLearnings(handle, [row.id]);
 }
 

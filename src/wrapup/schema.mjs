@@ -41,7 +41,7 @@ export function schemaText() {
 {"kind": one of ${KIND_NAMES.join(" | ")}, "title": "<=${LIMITS.title} chars", "why": "<=${LIMITS.why} chars: what in this session shows it", "confidence": 0..1,
  "evidence": ["<=${LIMITS.evidence} LITERAL quotes (<=${LIMITS.quote} chars each) copied from the typed turns, the final message or the git stat in this brief"], plus by kind:
 ${schemaLines().join("\n")}}
-Rules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself; the user reviews everything.`;
+Rules: propose only what this session shows; no secrets, no personal data; never name hooks, settings, CI, package scripts or .env files; do not edit any file yourself. A clean learning is in use at once, marked unreviewed; everything else is a draft.`;
 }
 export const SCHEMA_TEXT = schemaText();
 

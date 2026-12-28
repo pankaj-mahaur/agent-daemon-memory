@@ -602,7 +602,7 @@ async function applyLearning({ cwd, p, now, env = process.env }, token) {
   if (!handle) return { ok: false, why: "the memory store can't be opened" };
   const root = path.resolve(cwd);
   const slug = ep.projectSlug(root);
-  const id = await ep.insertLearning({ sessionId: null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: p.tags ?? ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}` });
+  const id = await ep.insertLearning({ sessionId: null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: p.tags ?? ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}`, userDecided: true });
   if (id == null) return { ok: true, text: "That note is already in your memory.", ops: [{ type: "none", display: "note (already known)" }] };
   rs.acceptLearning(handle, token, id, { appliedTo: "memory:project", now: new Date(now) });
   // The markdown mirror goes through the checked writer; what it did is recorded so that undo takes it out again.

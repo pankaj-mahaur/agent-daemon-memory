@@ -28,8 +28,8 @@ Restart your agents after install. Details: [install](install.md),
 2. **Use, with no approval step.**
    - A note is used in its own project from the next session on: your typed words as
      they are, a note an agent wrote tagged `unreviewed`. A hook can't prove that you
-     typed a prompt, so nothing becomes a rule, leaves its project or is exported on
-     its word.
+     typed a prompt, so nothing becomes a rule, leaves its project or goes into a
+     learnings export on its word.
    - Text aimed at the agent, and anything that looks like a secret, is held back.
    - Review is optional: `npx agent-daemon-memory review` (or `ad review`), in your own
      terminal, is a checklist to clean up and to accept what you want to keep. Keys,

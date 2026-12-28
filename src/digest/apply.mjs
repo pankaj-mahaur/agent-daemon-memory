@@ -182,7 +182,8 @@ export async function applyLearnings(opts) {
           confidence: l.confidence,
           sessionId: opts.sessionId,
           projectSlug: slug,
-          origin
+          origin,
+          provenance: rowProvenance
         });
         result.userFactsObserved = (result.userFactsObserved || 0) + 1;
       } catch { /* user-fact observation is best-effort */ }
