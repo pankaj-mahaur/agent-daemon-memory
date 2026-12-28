@@ -146,6 +146,15 @@ export function pickQuick(changed, allTests) {
   return [...picked].sort();
 }
 
+// What runs beside other files and what runs alone, after them: the hook latency files (the ones of test.yml's
+// "Hook latency (serial)" step; beside other test files they measure the load, not the hooks) and, on a full
+// run, the hook budget files, which are strict there.
+export function splitTests(tests, { partial = false } = {}) {
+  const latency = tests.filter((f) => /^test\/(hook-latency[^/]*|skill-log-latency)\.test\.mjs$/.test(f));
+  const budgets = partial ? [] : tests.filter((f) => ["test/startup.test.mjs", "test/l7-latency.test.mjs"].includes(f));
+  return { pool: tests.filter((f) => !latency.includes(f) && !budgets.includes(f)), latency, budgets };
+}
+
 function git(args) {
   const r = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
   return r.status === 0 ? r.stdout.split("\n").filter(Boolean) : null;
@@ -285,10 +294,10 @@ async function main() {
 
   if (tests.length === 0) console.log("\n== tests: no matching test files");
   else {
-    // The hook budget files are timing-sensitive: they run alone, after the parallel pool.
-    const serial = partial ? [] : ["test/startup.test.mjs", "test/l7-latency.test.mjs"].filter((f) => tests.includes(f));
-    await testStep(`tests (${tests.length - serial.length} files, ${cpus} at a time)`, tests.filter((f) => !serial.includes(f)), cpus, {}, results);
-    if (serial.length) await testStep("hook budgets (serial)", serial, 1, { AD_HOOK_LATENCY: "strict" }, results);
+    const { pool, latency, budgets } = splitTests(tests, { partial });
+    if (pool.length) await testStep(`tests (${pool.length} files, ${cpus} at a time)`, pool, cpus, {}, results);
+    if (latency.length) await testStep(`hook latency (${latency.length} files, serial)`, latency, 1, {}, results);
+    if (budgets.length) await testStep("hook budgets (serial)", budgets, 1, { AD_HOOK_LATENCY: "strict" }, results);
   }
 
   console.log("\n== summary");
