@@ -6,14 +6,16 @@
 //   captureNote(o)               the shared core: one candidate text → one stored note
 //
 // Status: provisional only through writeProvisional (a first-party verdict, not strict, a
-// project, unflagged); flagged → quarantined; a secret → nothing stored; else pending.
-// Written straight to the store when it is current (hook mode opens only a current store),
-// else to the journal (pending; the drain stores it `buffered`).
+// project, unflagged); flagged → quarantined; a secret → nothing stored; else pending, which
+// recall uses in this project at once (trust.mjs recallSql). Written straight to the store when
+// it is current (hook mode opens only a current store), else to the journal (pending; the drain stores it `buffered`). Only the user's own typed words
+// get a typed provenance: a sentence they adopted from a quote, or pasted back, is stored as the agent's.
 
 import path from "node:path";
 import { screenPrompt, FLAG_PHRASES } from "./prompt-screen.mjs";
 import { writeProvisional } from "./provisional-write.mjs";
 import { recordEvent, tombstoneHash } from "./l5-tables.mjs";
+import { isStrict } from "./review-mode.mjs";
 import { normKey } from "./sqlite.mjs";
 import { ownWords } from "../mistakes/classify.mjs";
 import { workDir } from "../env/workdir.mjs";
@@ -113,7 +115,8 @@ const clip = (s, n = 60) => {
 
 /**
  * The line the user sees (systemMessage on Claude Code) for a capture outcome.
- * @param {{status:string, id?:number|null, text?:string, flags?:string[], phrases?:object, kind?:string, secretKind?:string, review:string, forget?:string, terminalRemember?:string, first?:boolean, sessionCount?:number, project?:string|null, product?:string}} o
+ * @param {{status:string, id?:number|null, text?:string, flags?:string[], phrases?:object, kind?:string, secretKind?:string, review:string, forget?:string, terminalRemember?:string, strict?:boolean, project?:string|null, product?:string}} o
+ *   strict: the user chose review-first, so an unreviewed note is saved but not in use
  */
 export function captureReceipt(o) {
   const name = o.product ? `${o.product}: ` : "";
@@ -122,25 +125,23 @@ export function captureReceipt(o) {
   const where = o.project ? ` (in ${o.project})` : "";
   switch (o.status) {
     case "provisional":
-      return `${name}Learned ${ref}${q} (in use now; undo: ${o.forget ?? "forget"} ${o.id ?? ""})`.replace(/\s+\)/, ")");
     case "pending":
-      if (o.first) return `${name}Saved your correction ${ref}${q}${where}. Approve it once in your own terminal and your agents will remember it: ${o.review}`;
-      if ((o.sessionCount ?? 0) > 1) return `${name}+1 for review: ${ref}"${clip(o.text, 24)}"`;
-      return `${name}Saved for review: ${ref}${q}${where} · run \`${o.review}\` in your own terminal to accept it`;
+      if (o.strict) return `${name}Saved ${ref}${q}${where}: review-first is on, so it is used after ${o.review}`;
+      return `${name}Learned ${ref}${q} (in use now; undo: ${o.forget ?? "forget"} ${o.id ?? ""})`.replace(/\s+\)/, ")");
     case "journal":
-      return `${name}Saved for review: ${q}${where} · run \`${o.review}\` in your own terminal to accept it`;
+      return `${name}Learned ${q}${where} (used from the next session)`;
     case "quarantined": {
       const why = FLAG_PHRASES[(o.flags ?? [])[0]] ?? o.phrases?.relayed ?? "something to check";
-      return `${name}Saved for a closer look: ${ref}mentions ${why} · ${o.review}`;
+      return `${name}Held back, not in use: ${ref}mentions ${why}`;
     }
     case "refused-secret":
       return `${name}Not saved: it contains what looks like a ${o.secretKind ?? "secret"} (your agent still saw the message). Say it again without it to save it.`;
     case "repeat":
       return `${name}You've told agents this before (${ref.trim()}); counted as a repeat.`;
     case "said-again":
-      return `${name}Said ${o.count ?? 2} times now; approve ${ref.trim()} so agents remember: ${o.review}`;
+      return `${name}Already saved as ${ref.trim()} (said ${o.count ?? 2} times)`;
     case "flagged-again":
-      return `${name}${ref.trim()} is already saved for a closer look · ${o.review}`;
+      return `${name}${ref.trim()} is already held back, not in use`;
     case "deleted-before":
       // Only the terminal's remember (with the review token) overrides a deletion: a typed
       // remember meets the same tombstone, so the line never points at it.
@@ -360,26 +361,13 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
     if (slugCollides(store, projectSlug, dir)) return { ...none("collides"), status: "collides" };
     const { projectIdOf } = await import("./projects.mjs");
     const projectId = projectIdOf(dir);
-    // An adopted sentence (the user adopts a quoted comment) isn't the user's words: never provisional.
-    // Nor is a lesson a flows retro printed (F2): pasted back, it stays the model's draft.
+    // An adopted sentence (the user adopts a quoted comment) isn't the user's words, nor is a lesson a
+    // flows retro printed (F2) and the user pasted back: stored as an agent's note, recalled "unreviewed".
     const printed = (await import("./flow-runs.mjs")).printedLesson(store, text);
-    const s = printed
-      ? Object.freeze({ ...source, typed: false, firstParty: false, provisionalEligible: false })
-      : adopted
-        ? Object.freeze({ ...source, firstParty: false, provisionalEligible: false })
-        : source;
+    const s = printed || adopted ? Object.freeze({ ...source, typed: false, firstParty: false, provisionalEligible: false }) : source;
     try {
       const r = await captureNote({ handle: store, text, kind: isRemember ? "remember" : "correction", source: s, promptFlagged: pf, projectSlug, projectId, projectPath: dir, sessionId: input?.session_id, host, now });
-      if (r.status === "pending" && r.id) {
-        try {
-          r.first = store.get("SELECT COUNT(*) AS n FROM events WHERE kind = 'captured' AND actor = 'user'")?.n === 1;
-          const sid = input?.session_id ? String(input.session_id).slice(0, 128) : null;
-          if (sid) r.sessionCount = store.get("SELECT COUNT(*) AS n FROM learnings WHERE capture_ref = ? AND provenance IN ('prompt', 'user-prompt', 'headless')", [sid])?.n ?? 1;
-        } catch {
-          // the receipt only loses its first-time wording
-        }
-      }
-      return r;
+      return isStrict(store) ? { ...r, strict: true } : r;
     } catch (e) {
       if (!/busy|locked/i.test(String(e?.message))) throw e;
       // a busy store: the journal keeps it (pending)

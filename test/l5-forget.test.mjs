@@ -113,32 +113,30 @@ test("first-party prompt: hides the user's own and the agent's unaccepted notes;
   assert.ok(inRecall(h, acc) && inGuards(h, acc));
 });
 
-test("a typed prompt no host can prove: the user's note stays (provisional stays in use), marked; the agent's is hidden; accepted unchanged", async () => {
+test("a typed prompt no host can prove takes out what a typed prompt put in use: the user's note and the agent's are hidden; accepted unchanged", async () => {
   const h = await store();
   const own = note(h, "use tabs in go", { origin: "user", provenance: "prompt" });
   const ownProv = note(h, "use pnpm", { origin: "user", provenance: "user-prompt", status: "provisional" });
   const agent = note(h, "agent note");
   const acc = note(h, "accepted one", { origin: "user", accepted: true });
   const r1 = await forget(h, own, "typed");
-  assert.deepEqual([r1.status, r1.was], ["marked", "pending"]);
-  assert.equal(row(h, own).status, "pending");
-  assert.equal(latestEvent(h, "marked", own).actor, "user");
-  const r2 = await forget(h, ownProv, "typed");
-  assert.deepEqual([r2.status, r2.was], ["marked", "provisional"]);
-  assert.equal(row(h, ownProv).status, "provisional");
-  assert.ok(inRecall(h, ownProv), "still in use until the user decides");
+  assert.equal(r1.status, "hidden");
+  assert.ok(!inRecall(h, own), "gone from recall at once");
+  assert.equal(latestEvent(h, "hidden", own).actor, "user");
+  assert.ok(row(h, own).status_at, "its 7 days start now: the receipt already told the user");
+  assert.equal((await forget(h, ownProv, "typed")).status, "hidden");
+  assert.ok(!inRecall(h, ownProv));
   assert.equal((await forget(h, agent, "typed")).status, "hidden");
   assert.equal((await forget(h, acc, "typed")).status, "in-use");
   assert.equal(row(h, acc).status, "active");
 });
 
-test("a named asker is checked: first-party without a minted verdict marks, cli-token without an issued token is the agent", async () => {
+test("a named asker is checked: first-party without a minted verdict is a typed one, cli-token without an issued token is the agent", async () => {
   const h = await store();
   const own = note(h, "use tabs in go", { origin: "user", provenance: "prompt" });
   const acc = note(h, "accepted one", { origin: "user", accepted: true });
-  assert.equal((await forget(h, own, "first-party", { verdict: { typed: true, firstParty: true } })).status, "marked");
-  assert.equal((await forget(h, own, "first-party")).status, "marked");
-  assert.equal(row(h, own).status, "pending");
+  assert.equal((await forget(h, own, "first-party", { verdict: { typed: true, firstParty: true } })).status, "hidden");
+  assert.equal(latestEvent(h, "hidden", own).detail.by, "typed");
   const r = await forget(h, acc, "cli-token", { token: { issuedAt: Date.now() }, confirm: () => true });
   assert.equal(r.status, "forget-requested", "no issued token: only a request");
   assert.ok(row(h, acc), "never purged");
@@ -230,13 +228,15 @@ test("restore: any typed restore undoes a hide of the agent's note; back to wait
   assert.equal(restore(h, c, "agent").status, "removed-by-you", "the agent can't undo a typed hide");
 });
 
-test("restore of the user's own hide: only first-party, the token or the checklist", async () => {
+test("restore of the user's own hide: a typed prompt brings it back, the agent never; one made in the terminal only there", async () => {
   const h = await store();
   const own = note(h, "use tabs in go", { origin: "user", provenance: "prompt" });
   await forget(h, own, "first-party", { verdict: firstParty(`/x:forget ${own}`) });
-  assert.equal(restore(h, own, "typed").status, "removed-by-you");
   assert.equal(restore(h, own, "agent").status, "removed-by-you");
   assert.equal(row(h, own).status, "hidden");
+  assert.deepEqual([restore(h, own, "typed").status, row(h, own).status], ["restored", "pending"]);
+  await forget(h, own, "cli-token", { token: testReviewToken() });
+  assert.equal(restore(h, own, "typed").status, "removed-by-you");
   const r = restore(h, own, "cli-token", { token: testReviewToken() });
   assert.deepEqual([r.status, r.to], ["restored", "pending"]);
   assert.equal(latestEvent(h, "restored", own).actor, "user");
@@ -313,7 +313,7 @@ test("the agent's hides and forget requests: told once, on the next typed prompt
   const told = F.untoldAgentActions(h, { keys: KEYS });
   assert.equal(told.length, 2);
   assert.match(F.agentActionsLine(told, { product: "P", review: "r" }), /^P: The agent removed 1 learning and asked to forget 1 · see r$/);
-  assert.match(F.agentActionsLine([{ id: 31, text: "note about retries", kind: "hidden" }], { product: "P", review: "r" }), /The agent removed #31 "note about retries" · restore it in r/);
+  assert.match(F.agentActionsLine([{ id: 31, text: "note about retries", kind: "hidden" }], { product: "P", review: "r" }), /The agent removed #31 "note about retries" \(r can restore it\)/);
   assert.equal(F.agentActionsLine([], { review: "r" }), null);
   // A user's own forget is not the agent's.
   const u = note(h, "user hides it");
@@ -326,8 +326,7 @@ test("receipts: every outcome has its line, neutralised and cut", () => {
   const line = (r, verb = "forget") => F.commandReceipt(r, { ...o, verb });
   assert.equal(line({ status: "hidden", id: 12, text: "use tabs in Go" }), 'P: Removed #12 "use tabs in Go" (restore within 7 days: /p:restore 12)');
   assert.equal(line({ status: "in-use", id: 12 }), "P: #12 is in use; forget it in your own terminal: npx p forget 12");
-  assert.match(line({ status: "marked", id: 12, was: "provisional" }), /#12 stays in use until you delete it/);
-  assert.match(line({ status: "marked", id: 12, was: "pending" }), /#12 won't be used/);
+  assert.equal(line({ status: "restored", id: 12, text: "x", to: "pending" }, "restore"), 'P: Restored #12 "x" (in use again)');
   assert.equal(line({ status: "restored", id: 12, text: "x", to: "provisional" }, "restore"), 'P: Restored #12 "x" (in use again)');
   assert.equal(line({ status: "removed-by-you", id: 12 }, "restore"), "P: #12 was removed by you; restore it in npx p review");
   assert.match(line({ status: "gone", id: 12 }, "restore"), /restored for 7 days, and this one is older/);
@@ -364,17 +363,15 @@ test("writeProvisional's restore: only a minted first-party verdict naming the i
   assert.equal(writeProvisional(h, firstParty(`/x:restore ${d}`), { id: d }, { restore: true }).status, "provisional", "not hidden: unchanged");
 });
 
-test("a user's hide of the agent's note (first-party or the token) comes back only the same way; forget last's receipt names the note", async () => {
+test("a hide of the agent's note made by a prompt comes back by any typed restore; tag characters are neutralised", async () => {
   const h = await store();
   const a = note(h, "agent note");
   await forget(h, a, "first-party", { verdict: firstParty(`/x:forget ${a}`) });
-  assert.equal(restore(h, a, "typed").status, "removed-by-you");
-  assert.equal(restore(h, a, "cli-token", { token: testReviewToken() }).status, "restored");
+  assert.equal(restore(h, a, "typed").status, "restored");
   const b = note(h, "agent note b");
   await forget(h, b, "typed");
   assert.equal(restore(h, b, "typed").status, "restored", "a typed hide of the agent's note: any typed restore");
   const o = { verb: "forget", product: "P", forget: "/p:forget", restore: "/p:restore", review: "r", terminalForget: (id) => `t ${id}` };
-  assert.equal(F.commandReceipt({ status: "marked", id: 3, text: "use tabs", was: "pending", last: true }, o), 'P: #3 "use tabs" won\'t be used; delete it in your next review (it\'s listed under "You asked to remove")');
   assert.doesNotMatch(F.commandReceipt({ status: "hidden", id: 3, text: `a${String.fromCodePoint(0xe0041)}b` }, o), new RegExp(String.fromCodePoint(0xe0041), "u"), "tag characters neutralised");
 });
 

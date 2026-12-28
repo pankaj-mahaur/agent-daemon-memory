@@ -118,7 +118,7 @@ function resolve(handle, ref, { keys, sessionId }) {
  * @param {{ref:object|null, asker:string, keys:string[], verdict?:object, token?:object,
  *   sessionId?:string, confirm?:(row)=>Promise<boolean>|boolean, memoryFile?:string|string[], now?:Date}} o
  * @returns {Promise<{status:string, id?:number, text?:string, project?:string, was?:string}>}
- *   status: hidden | marked | in-use | forgotten | not-confirmed | forget-requested |
+ *   status: hidden | in-use | forgotten | not-confirmed | forget-requested |
  *           refused-own | already-removed | nothing-last | unknown | other-project | bad-ref | none
  */
 export async function forgetLearning(handle, o) {
@@ -152,12 +152,7 @@ export async function forgetLearning(handle, o) {
   if (!row.open) return { status: "none", ...base };
   const own = usersOwn(handle, row);
   if (own && asker === "agent") return { status: "refused-own", ...base };
-  if (own && asker === "typed") {
-    // Not proven typed: the note stays as it is (in use when provisional), marked for review.
-    recordEvent(handle, { kind: "marked", learningId: row.id, projectId: row.project_id, actor: "user", at: o.now });
-    return { status: "marked", was: row.status, ...base };
-  }
-  // Hidden. A prompt's hide of the user's own note waits for the checklist to show it
+  // Hidden. A typed prompt puts a note in use at once, so a typed prompt takes it out again. A prompt's hide of the user's own note waits for the checklist to show it
   // (status_at NULL); any other hide starts its 7 days now.
   const statusAt = own && asker === "first-party" ? null : iso(o.now);
   const from = row.flagged ? "quarantined" : row.status === "provisional" ? "provisional" : "pending";
@@ -174,8 +169,8 @@ export async function forgetLearning(handle, o) {
 
 /**
  * Restore a hidden learning (within 7 days of its hide being shown).
- * Any typed restore undoes a hide of the agent's note; a hide of the user's own note comes
- * back only through a first-party prompt, the CLI with the token or the checklist. Back to
+ * Any typed restore undoes a hide, but one made in the user's own terminal comes back only
+ * there or in the checklist. Back to
  * provisional only for a first-party restore, through writeProvisional.
  * @returns {{status:string, id?:number, text?:string, to?:string, project?:string}}
  *   status: restored | not-removed | removed-by-you | gone | unknown | other-project | bad-ref | none
@@ -195,16 +190,17 @@ export function restoreLearning(handle, o) {
   const owner = hid?.detail?.owner ?? (usersOwn(handle, row) ? "user" : "agent");
   const hider = hid?.actor ?? "system";
   // Who may undo it.
-  // A hide the user made (of their own note, or by a first-party prompt or the token) comes back only the same way.
+  // A hide the user made never comes back through the agent, and one made in the user's terminal only there.
   const userHide = owner === "user" || ["first-party", "cli-token"].includes(hid?.detail?.by);
-  if (userHide && !["first-party", "cli-token"].includes(asker)) return { status: "removed-by-you", ...base };
+  if (userHide && asker === "agent") return { status: "removed-by-you", ...base };
+  if (hid?.detail?.by === "cli-token" && asker === "typed") return { status: "removed-by-you", ...base };
   if (asker === "agent" && hider !== "agent") return { status: "removed-by-you", ...base };
   const from = hid?.detail?.from ?? (row.flagged ? "quarantined" : "pending");
   if (from === "provisional" && asker === "first-party") {
     const r = writeProvisional(handle, o.verdict, { id: row.id }, { now, restore: true });
     return { status: r.status === "hidden" ? "none" : "restored", to: r.status, ...base };
   }
-  // A literal CASE: back to waiting (held back when it was flagged), never in use.
+  // A literal CASE: back to unreviewed (held back when it was flagged), never accepted.
   const changed = handle.transaction(() => {
     const c = handle.run(
       "UPDATE learnings SET status = CASE WHEN ? = 'quarantined' THEN 'quarantined' ELSE 'pending' END, status_at = ? WHERE id = ? AND status = 'hidden' AND accepted_by IS NULL",
@@ -263,14 +259,7 @@ export function commandReceipt(r, o) {
     case "already-removed":
       return `${name}${ref} is already removed (restore within ${HIDDEN_DAYS} days: ${o.restore} ${r.id})`;
     case "restored":
-      return `${name}Restored ${ref}${q}${r.to === "provisional" ? " (in use again)" : r.to === "quarantined" ? " (saved for a closer look)" : " (waits for review)"}`;
-    case "marked": {
-      // `forget last` always names the note, so a wrong target is visible (decision 12).
-      const which = r.last ? `${ref}${q}` : ref;
-      return r.was === "provisional"
-        ? `${name}${which} stays in use until you delete it in your next review (listed under "You asked to remove")`
-        : `${name}${which} won't be used; delete it in your next review (it's listed under "You asked to remove")`;
-    }
+      return `${name}Restored ${ref}${q}${r.to === "provisional" ? " (in use again)" : r.to === "quarantined" ? " (saved for a closer look)" : " (in use again)"}`;
     case "in-use":
       return `${name}${ref} is in use; forget it in your own terminal: ${o.terminalForget(r.id)}`;
     case "forget-requested":
@@ -309,8 +298,8 @@ export function agentActionsLine(actions, { product, review }) {
   if (actions.length === 1) {
     const a = actions[0];
     return a.kind === "hidden"
-      ? `${name}The agent removed #${a.id} "${clip(a.text, 40)}" · restore it in ${review}`
-      : `${name}The agent asked to forget #${a.id} "${clip(a.text, 40)}" · it stays in use until you decide in ${review}`;
+      ? `${name}The agent removed #${a.id} "${clip(a.text, 40)}" (${review} can restore it)`
+      : `${name}The agent asked to forget #${a.id} "${clip(a.text, 40)}"; it stays in use (${review} can remove it)`;
   }
   const hidden = actions.filter((a) => a.kind === "hidden").length;
   const asked = actions.length - hidden;

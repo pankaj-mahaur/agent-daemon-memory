@@ -86,8 +86,8 @@ test("the plugin: a typed remember → one pending row (journaled, drained `buff
   // The extractor alone would capture "actually we use pnpm …" as a correction.
   const said = "actually we use pnpm for installs, not npm";
   const r = out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, hook_event_name: "UserPromptSubmit", prompt: `${CC} ${said}` }));
-  assert.match(r.systemMessage, new RegExp(`^${PRODUCT.displayName}: Saved for review: "${said}" · run \`npx -y ${PRODUCT.package}@${version.replace(/\./g, "\\.")} review\``));
-  assert.match(r.hookSpecificOutput?.additionalContext ?? "", /saved the note .* for review/, "the skill's model reads that it was saved");
+  assert.equal(r.systemMessage, `${PRODUCT.displayName}: Learned "${said}" (used from the next session)`);
+  assert.match(r.hookSpecificOutput?.additionalContext ?? "", /saved the note .* uses it from the next session\. Once: don't record it again\./, "the skill's model reads that it was saved");
   const j = journal(w);
   assert.equal(j.length, 1, JSON.stringify(j));
   assert.deepEqual([j[0].text, j[0].remember, j[0].provenance, j[0].provisional_eligible], [said, true, undefined, false]);
@@ -107,7 +107,7 @@ test("Codex: the prompt captured from the pinned engine, through the launcher's 
   const w = world();
   const payload = { ...codexFixture.hooks.find((h) => h.label === "UserPromptSubmit").payload, cwd: w.repo, transcript_path: "" };
   const r = out(codexHook("prompt.submit", w, payload));
-  assert.match(r.systemMessage ?? "", /^\S[^:]*: Saved for review: "use pnpm, not npm"/);
+  assert.match(r.systemMessage ?? "", /^\S[^:]*: Learned "use pnpm, not npm"/);
   assert.equal(journal(w).length, 1);
   await storeReady(w);
   out(codexHook("session.start", w, { session_id: payload.session_id, cwd: w.repo, hook_event_name: "SessionStart", source: "startup" }));
@@ -120,7 +120,7 @@ test("the Claude Code payload captured through the installed plugin → one pend
   assert.equal(ccFixture.version, "2.1.319");
   assert.equal(payload.prompt, `${CC} use pnpm, not npm`);
   const r = out(pluginHook("prompt.submit", w, payload));
-  assert.match(r.systemMessage ?? "", /^\S[^:]*: Saved for review: "use pnpm, not npm"/);
+  assert.match(r.systemMessage ?? "", /^\S[^:]*: Learned "use pnpm, not npm"/);
   await storeReady(w);
   out(pluginHook("session.start", w, { session_id: payload.session_id, cwd: w.repo, source: "startup" }));
   assert.deepEqual(await rows(w), [{ text: "use pnpm, not npm", status: "pending", accepted_by: null, provenance: "buffered", origin: "user" }]);
@@ -137,7 +137,7 @@ test("the short /remember (Claude Code runs the plugin's skill by it): ours only
   const proj = path.join(w.repo, ".claude", "settings.json");
   fs.mkdirSync(path.dirname(proj), { recursive: true });
   fs.writeFileSync(proj, JSON.stringify({ enabledPlugins: { [`${PRODUCT.plugin}@${PRODUCT.marketplace}`]: true } }));
-  assert.match(ask().systemMessage ?? "", /^\S[^:]*: (?:Saved for review: (?:#\d+ )?|Saved your correction #\d+ )"actually we use pnpm, not npm"/);
+  assert.match(ask().systemMessage ?? "", /^\S[^:]*: Learned (?:#\d+ )?"actually we use pnpm, not npm"/);
   assert.equal(journal(w).length + (await rows(w)).length, 1, "one remember, no double capture");
   // Turned off locally for this project: not ours.
   fs.writeFileSync(path.join(w.repo, ".claude", "settings.local.json"), JSON.stringify({ enabledPlugins: { [`${PRODUCT.plugin}@${PRODUCT.marketplace}`]: false } }));
@@ -147,12 +147,12 @@ test("the short /remember (Claude Code runs the plugin's skill by it): ours only
   fs.writeFileSync(settings, JSON.stringify({ enabledPlugins: { [`${PRODUCT.plugin}@${PRODUCT.marketplace}`]: true } }));
   // The first remember was journaled (no store yet) and started the detached store
   // creation; whether the second lands in the journal or the new store depends on that
-  // job's speed (on Windows it won: "Saved your correction #1", the store's first
+  // job's speed (on Windows it won: "Learned #1", the store's first
   // capture). As a real next session would, wait for the store and drain the journal:
   // then the same words are a repeat of that one note.
   await storeReady(w);
   out(pluginHook("session.start", w, { session_id: "s2", cwd: w.repo, source: "startup" }));
-  assert.match(ask().systemMessage ?? "", /^\S[^:]*: Said 2 times now; approve #\d+/, "a second remember of the same words is a repeat (L5 dedupe)");
+  assert.match(ask().systemMessage ?? "", /^\S[^:]*: Already saved as #\d+ \(said 2 times\)/, "a second remember of the same words is a repeat (L5 dedupe)");
   assert.equal((await rows(w)).filter((r) => r.text === "actually we use pnpm, not npm").length, 1, "one note");
   // A user command of that name: Claude Code may run that one, so the plugin leaves it.
   for (const own of [path.join(w.h, ".claude", "commands", "remember.md"), path.join(w.repo, ".claude", "skills", "remember", "SKILL.md")]) {
@@ -199,7 +199,7 @@ test("one capture with ad init's own route there too: the plugin saves it, ad's 
   assert.equal(a.systemMessage, undefined, "ad's own entry shows no receipt");
   assert.equal(journal(w).length + (await rows(w)).length, 0, "and saves nothing: the command is the plugin's");
   const p = out(pluginHook("prompt.submit", w, payload));
-  assert.match(p.systemMessage ?? "", /^\S[^:]*: (?:Saved for review|Saved your correction)/);
+  assert.match(p.systemMessage ?? "", /^\S[^:]*: Learned /);
   // The journal, or the store when a current one exists (ad's entry may have started its upgrade).
   assert.equal(journal(w).length + (await rows(w)).length, 1, "exactly one capture across both entries");
 });
@@ -245,10 +245,10 @@ test("the racing order: a remember journaled before the store existed and the sa
   fs.writeFileSync(path.join(w.h, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [`${PRODUCT.plugin}@${PRODUCT.marketplace}`]: true } }));
   const said = "we deploy from the release branch only";
   const ask = (sid) => out(pluginHook("prompt.submit", w, { session_id: sid, cwd: w.repo, prompt: `${CC} ${said}` }));
-  assert.match(ask("s1").systemMessage ?? "", /Saved for review: "we deploy/, "no store yet: journaled");
+  assert.match(ask("s1").systemMessage ?? "", /Learned "we deploy/, "no store yet: journaled");
   assert.equal(journal(w).length, 1);
   await storeReady(w); // the detached creation the first hook started
-  assert.match(ask("s2").systemMessage ?? "", /Saved your correction #\d+ "we deploy/, "the new store's first capture");
+  assert.match(ask("s2").systemMessage ?? "", /Learned #\d+ "we deploy/, "the new store's first capture");
   out(pluginHook("session.start", w, { session_id: "s3", cwd: w.repo, source: "startup" }));
   assert.equal((await rows(w)).filter((r) => r.text === said).length, 1, "the drained journal copy dedupes against the store's note");
 });

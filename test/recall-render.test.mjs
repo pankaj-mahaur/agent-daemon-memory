@@ -60,23 +60,14 @@ test("an empty tier leaves out its title; nothing at all gives no block", () => 
   assert.equal(R.renderBrief({ product: "p", now: NOW }), null);
 });
 
-test("the expiring line: alone when no note shows, singular for one, names the review command", () => {
-  const b = R.renderBrief({ expiring: 2, review: "npx -y p@1.2.3 review", product: "p", now: NOW });
-  assert.ok(b.text.includes(R.UNTRUSTED_LINE));
-  assert.match(b.text, /\n2 provisional learnings stop being used within 7 days; only the user can keep them, in their own terminal \(don't run it yourself\): npx -y p@1\.2\.3 review$/);
-  const one = R.renderBrief({ standing: [note(1, "x", "provisional")], expiring: 1, review: "ad review", product: "p", now: NOW });
-  assert.match(one.text, /\n1 provisional learning stops being used within 7 days; only the user can keep it, in their own terminal \(don't run it yourself\): ad review$/);
-});
-
-test("the brief stays within its budget, keeps header and expiring line, and drops work notes before standing ones", () => {
+test("the brief stays within its budget, keeps its header, and drops work notes before standing ones", () => {
   const long = (i) => `note ${i}: ${"lorem ipsum dolor sit amet ".repeat(9)}`;
   const standing = Array.from({ length: 4 }, (_, i) => note(100 + i, long(100 + i), i % 2 ? "provisional" : "active"));
   const work = Array.from({ length: 60 }, (_, i) => note(i + 1, long(i + 1)));
-  const b = R.renderBrief({ standing, work, expiring: 3, review: "npx -y agent-daemon-memory@9.9.9 review", product: "agent-daemon-memory", now: NOW });
+  const b = R.renderBrief({ standing, work, product: "agent-daemon-memory", now: NOW });
   assert.ok(b.tokens <= R.BRIEF_BUDGET, `${b.tokens} tokens`);
   assert.equal(R.estimateTokens(b.text), b.tokens);
   assert.ok(b.text.includes(R.UNTRUSTED_LINE));
-  assert.match(b.text, /3 provisional learnings stop being used/);
   for (const s of standing) assert.ok(b.ids.includes(s.id), `standing #${s.id} kept`);
   const keptWork = b.ids.filter((id) => id < 100);
   assert.ok(keptWork.length > 0 && keptWork.length < 60);

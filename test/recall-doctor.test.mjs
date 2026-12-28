@@ -99,9 +99,13 @@ test("nothing in use in this project names its scope, so another project's accep
   S.add({ text: "Posts are drafted in Markdown first", status: "pending", accepted_by: null });
   S.add({ text: "Drafts live in the content folder", status: "pending", accepted_by: null });
   for (let i = 0; i < 250; i++) S.add({ text: `Waiting note ${i}`, status: "pending", accepted_by: null });
+  const { setReviewStrict } = await import("../src/memory/review-mode.mjs");
   S.close();
-  const rows = await recallChecks({ cwd: Q, home: ROOT, env: process.env, keys: S.keys });
-  const note = rows.find((r) => r.code === "recall.tokens").note;
+  const tokens = async () => (await recallChecks({ cwd: Q, home: ROOT, env: process.env, keys: S.keys })).find((r) => r.code === "recall.tokens").note;
+  assert.match(await tokens(), /tokens of your learnings enter your agent's context/, "notes nobody reviewed are in use");
+  const again = await H.projectStore(Q);
+  setReviewStrict(again.handle);
+  again.close();
   // The shop project (other tests in this file) has accepted learnings in the same store.
-  assert.match(note, /nothing in use yet in this project: 252 learnings here wait for your OK/);
+  assert.match(await tokens(), /nothing in use yet in this project: you chose review-first, and 252 learnings are not reviewed/);
 });

@@ -52,7 +52,7 @@ test("legacy and 2026-07-28 clients both record; the note comes back unreviewed 
     { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "memory_record_correction", arguments: { wrong: "npm test", right: "run the suite with pnpm test -- --runInBand", user_words: "no, use pnpm test with runInBand" } } },
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "memory_record_correction", arguments: { wrong: "npm test", right: "run the suite with pnpm test -- --runInBand" } } },
   ], 8000, { args: ["--project", PROJ, "--capture", "tools", "--host", "cursor"] });
-  assert.match(text(legacy[2]), /^Saved for review: "run the suite with pnpm test -- --runInBand \(not: npm test\)"/);
+  assert.match(text(legacy[2]), /^Saved: "run the suite with pnpm test -- --runInBand \(not: npm test\)"\. It is in use in this project now, marked unreviewed\./);
   assert.match(text(legacy[3]), /^Already known: /);
   assert.equal(legacy[2].result.isError, undefined);
   const modern = await driveServer(ENV, [
@@ -61,7 +61,7 @@ test("legacy and 2026-07-28 clients both record; the note comes back unreviewed 
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "memory_record_learning", arguments: { text: "short", kind: "gotcha" }, _meta: META } },
   ], 8000, { args: ["--project", PROJ, "--capture", "tools"] });
   assert.equal(modern[1].result.resultType, "complete");
-  assert.match(text(modern[1]), /^Saved for review: /);
+  assert.match(text(modern[1]), /^Saved: .*Nothing more to do\.$/);
   assert.match(text(modern[2]), /\(unreviewed\)/);
   assert.match(text(modern[2]), /docker daemon running/);
   assert.equal(modern[3].result.isError, true, "bad input is the tool's error");

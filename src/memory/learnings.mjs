@@ -11,7 +11,7 @@ import { projectClause } from "./projects.mjs";
 import { acceptedSql, pendingSql, provisionalSql, flaggedSql } from "./trust.mjs";
 
 export const LABELS = Object.freeze(["accepted", "forget-requested", "provisional", "pending", "flagged", "hidden", "archived", "rejected", "superseded"]);
-// What `list` shows without --status: what is in use or waits for the user.
+// What `list` shows without --status: what is in use, and what is held back.
 export const DEFAULT_LABELS = Object.freeze(["accepted", "forget-requested", "provisional", "pending", "flagged"]);
 
 /** One label per row, in the order the trust predicates decide it. */

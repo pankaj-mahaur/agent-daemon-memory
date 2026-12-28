@@ -26,7 +26,9 @@ beforeEach(async () => {
 
 const handoff = (i) => ({ kind: "handoff", title: `h${i}`, body: hoBody(`state number ${i}`) });
 const gap = (i) => ({ kind: "test-gap", title: `g${i}`, text: `the parser has no test for case number ${i}` });
-const note = (i) => ({ kind: "learning", title: `n${i}`, evidence: [EV], text: `a lasting fact number ${i} about this repo` });
+// (the memory store outlives a test here, so every note says something new)
+let said = 0;
+const note = (i) => ({ kind: "learning", title: `n${i}`, evidence: [EV], text: `a lasting fact number ${i} about this repo, told ${++said}` });
 const send = (proposals, session) => submitVia(world, proposals, { session, chunk: false });
 
 test("the cap is 3 and learnings are not counted by it", () => {
@@ -40,7 +42,7 @@ test("the cap is 3 and learnings are not counted by it", () => {
 test("the 4th non-learning proposal in a session is refused with a reason; the first three are kept", async () => {
   const { records, line } = await send([handoff(1), gap(2), handoff(3), gap(4), handoff(5)], "cap-a");
   assert.deepEqual(records.map((r) => r.title), ["h1", "g2", "h3"]);
-  assert.match(line, /saved 3 for the user's review/);
+  assert.match(line, /saved 3 \(/);
   assert.match(line, /dropped 2: over the 3 non-learning proposals per session \(learnings and recurring mistakes do not count; the lowest-risk are kept, and the order breaks ties within a tier\) x2/);
 });
 
@@ -58,20 +60,21 @@ test("a handoff is a non-learning kind and counts: after 3 handoffs a 4th non-le
   assert.match(lines[1], /test-gap: g4/);
   // a note is still kept: only the non-learning kinds are capped
   const note4 = await send([note(5)], "cap-ho");
-  assert.equal(note4.records.length, 1);
+  assert.match(note4.line, /saved 1 \(1 note\)/);
 });
 
 test("learnings do not count: 3 non-learning and 5 notes fill the global 8, in any order", async () => {
   const a = await send([note(1), note(2), handoff(1), note(3), gap(2), note(4), handoff(3), note(5)], "cap-b");
-  assert.equal(a.records.length, 8, a.line);
-  assert.equal(a.records.filter((r) => r.kind === "learning").length, 5);
+  assert.match(a.line, /saved 8 \(/);
+  assert.match(a.line, /5 note/);
+  assert.equal(a.records.length, 3, "only the drafts are records");
   // and the global 8 still holds on top of it
   const more = await send([note(6)], "cap-b");
   assert.equal(more.records.length, 0);
   assert.match(more.line, /this session already has 8 proposals saved/);
   // a session of only notes is limited by the 8 alone
   const only = await send(Array.from({ length: 8 }, (_, i) => note(10 + i)), "cap-c");
-  assert.equal(only.records.length, 8);
+  assert.match(only.line, /saved 8 \(8 note\)/);
 });
 
 test("the count is per session and across submits: a second submit in the session starts from what the first stored", async () => {

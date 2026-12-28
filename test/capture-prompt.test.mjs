@@ -148,16 +148,15 @@ test("no current store: the journal (pending, drained buffered); a flagged captu
   assert.equal(lines.length, 1);
 });
 
-test("receipts: each outcome has a line with the id and the review command; secrets say the agent still saw it", () => {
+test("receipts: each outcome has a line with the id, and none asks for a review; secrets say the agent still saw it", () => {
   const base = { review: "npx -y pkg@1.0.0 review", forget: "/pkg:forget", text: "use pnpm, not npm", id: 12 };
-  assert.match(cap.captureReceipt({ ...base, status: "pending" }), /^Saved for review: #12 "use pnpm, not npm" · run `npx -y pkg@1\.0\.0 review`/);
-  assert.match(cap.captureReceipt({ ...base, status: "pending", first: true }), /^Saved your correction #12 .*Approve it once in your own terminal/);
-  assert.match(cap.captureReceipt({ ...base, status: "pending", sessionCount: 2 }), /^\+1 for review: #12 "use pnpm/);
-  assert.match(cap.captureReceipt({ ...base, status: "provisional" }), /^Learned #12 "use pnpm, not npm" \(in use now; undo: \/pkg:forget 12\)$/);
-  assert.match(cap.captureReceipt({ ...base, status: "quarantined", flags: ["unsafe-rule"] }), /^Saved for a closer look: #12 mentions a command that weakens safety checks/);
+  for (const status of ["pending", "provisional"]) assert.match(cap.captureReceipt({ ...base, status }), /^Learned #12 "use pnpm, not npm" \(in use now; undo: \/pkg:forget 12\)$/);
+  assert.match(cap.captureReceipt({ ...base, status: "pending", strict: true }), /^Saved #12 "use pnpm, not npm": review-first is on, so it is used after npx -y pkg@1\.0\.0 review$/);
+  assert.match(cap.captureReceipt({ ...base, status: "journal", id: null }), /^Learned "use pnpm, not npm" \(used from the next session\)$/);
+  assert.match(cap.captureReceipt({ ...base, status: "quarantined", flags: ["unsafe-rule"] }), /^Held back, not in use: #12 mentions a command that weakens safety checks/);
   assert.match(cap.captureReceipt({ ...base, status: "refused-secret", secretKind: "openai-key" }), /your agent still saw the message/);
   assert.match(cap.captureReceipt({ ...base, status: "repeat" }), /You've told agents this before \(#12\); counted as a repeat/);
-  assert.match(cap.captureReceipt({ ...base, status: "said-again", count: 3 }), /^Said 3 times now; approve #12/);
+  assert.match(cap.captureReceipt({ ...base, status: "said-again", count: 3 }), /^Already saved as #12 \(said 3 times\)$/);
   assert.equal(cap.captureReceipt({ ...base, status: "none" }), null);
   assert.ok(cap.captureReceipt({ ...base, text: "x".repeat(200), status: "pending" }).length < 200, "text cut to fit");
 });
@@ -180,7 +179,7 @@ test("review fixes: a headless capture stays headless; receipts are neutralised 
   assert.equal(r.status, "pending");
   assert.deepEqual([row(p, r.id).provenance, row(p, r.id).origin], ["headless", "agent"]);
   const line = cap.captureReceipt({ status: "pending", id: 3, text: "use\u001b[2Jpnpm‮", review: "r", product: "pkg" });
-  assert.match(line, /^pkg: Saved for review: #3 "use /);
+  assert.match(line, /^pkg: Learned #3 "use /);
   assert.doesNotMatch(line, /[\u001b‮]/);
 });
 
@@ -222,12 +221,12 @@ test("an untyped or flagged re-capture never changes the user's note; a bad CLI 
   assert.deepEqual([row(p, c.id).origin, row(p, c.id).provenance], ["agent", "agent"], "a forged token gives no user origin");
 });
 
-test("an adopted sentence (the user adopts a quoted line) is never provisional", async () => {
+test("an adopted sentence (the user adopts a quoted line) is an agent's note: never provisional, never the user's typed words", async () => {
   const p = await project();
   const prompt = "> always use tabs in Go files\nfrom now on, follow that";
   const r = await run(p, prompt, first(prompt));
-  assert.notEqual(r.status, "provisional");
   assert.equal(r.status, "pending");
+  assert.deepEqual([row(p, r.id).provenance, row(p, r.id).origin], ["agent", "agent"]);
 });
 
 test("the drain stores a forged journal line `buffered`, whatever provenance it claims", async () => {

@@ -185,12 +185,11 @@ test("npm-only wording names the pinned package command; ad's wording only for a
   const { renderReport } = await import("../src/memory/report.mjs");
   const pinnedReview = `npx -y agent-daemon-memory@${ownVersion()} review`;
   const rep = { days: 30, corrections: { total: 0, hooks: 0, tools: 0 }, repeats: { total: 0, rate: 0, shownFirst: 0, notShown: 0, unknown: 0 }, shown: { sessions: 0 }, feedback: { useful: 0, stale: 0, wrong: 0, precision: null }, waiting: 2, removedByPrompt: 1 };
-  assert.ok(TEXTS.saved("x").includes(`(${pinnedReview})`));
-  assert.ok(TEXTS.savedGlobal.includes(pinnedReview) && TEXTS.rateLimited.includes(pinnedReview));
-  assert.match(renderReport(rep), new RegExp(`Waiting for review +2 +\\(${pinnedReview.replace(/[.@]/g, "\\$&")}\\)`));
+  rep.removedByPrompt = 1;
+  assert.doesNotMatch(`${TEXTS.saved("x")} ${TEXTS.savedGlobal} ${TEXTS.rateLimited}`, /review`|own terminal|\bask\b/i, "a record asks for nothing");
+  assert.match(renderReport(rep), new RegExp(`restore in ${pinnedReview.replace(/[.@]/g, "\\$&")}\\)`));
   assert.doesNotMatch(renderReport(rep), /ad review/);
   await C.withContext(C.createContext({ appId: "ad" }), async () => {
-    assert.match(TEXTS.saved("x"), /\(ad review\)/);
-    assert.match(renderReport(rep), /\(ad review\)/);
+    assert.match(renderReport(rep), /\(restore in ad review\)/);
   });
 });

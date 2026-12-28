@@ -6,8 +6,10 @@
 // status = 'active', still serves them. Older ad names its own columns on insert, so a
 // row it adds after the upgrade has accepted_by NULL and reads as pending here.
 //
-//   pending           waits for the user in review (the default for every writer)
-//   provisional       a typed correction on an allow-listed host: recalled, tagged (L5)
+//   pending           not reviewed (the default for every writer). In use in its own project at
+//                     once: the user's typed words as they are, any other note tagged "unreviewed"
+//                     (recallSql). Never a rule, never global, never exported or synced
+//   provisional       a typed correction on an allow-listed host: recalled like a pending one (L5)
 //   active            accepted (with accepted_by set)
 //   forget-requested  an accepted note the agent asked to forget: still recalled and
 //                     enforced until the user decides in review
@@ -24,7 +26,7 @@ export function acceptedSql(alias = "") {
   return `(${a}status IN ('active', 'forget-requested') AND ${a}accepted_by IS NOT NULL)`;
 }
 
-/** SQL: the row waits for review: pending, or 'active' without an acceptance (an older writer's). */
+/** SQL: the row is not reviewed: pending, or 'active' without an acceptance (an older writer's). */
 export function pendingSql(alias = "") {
   const a = prefix(alias);
   return `(${a}status = 'pending' OR (${a}status = 'active' AND ${a}accepted_by IS NULL))`;
@@ -36,8 +38,8 @@ export function statusSql(alias = "") {
   return `(CASE WHEN ${a}status = 'active' AND ${a}accepted_by IS NULL THEN 'pending' ELSE ${a}status END)`;
 }
 
-// ── L5 (design decision 16): one predicate per surface, none of them serves a
-// provisional note anywhere but recall in its own project.
+// ── L5 (design decision 16): one predicate per surface, none of them serves an
+// unreviewed note anywhere but recall in its own project.
 
 /** SQL: a provisional note (a first-party typed correction, recalled tagged, project-only). */
 export function provisionalSql(alias = "") {
@@ -46,16 +48,25 @@ export function provisionalSql(alias = "") {
 }
 
 /**
- * SQL: what recall may serve (L6): accepted (forget-requested included, tagged), plus
- * provisional notes that belong to a project. The caller adds the project scope (only
- * this project's provisional notes) and drops provisional under strict mode.
+ * SQL: a note nobody reviewed that its own project may use at once: pending or provisional,
+ * in a project, and not held back by the screen. Judged when it is read, so the notes an
+ * older version left waiting follow the same rule and nothing in the store has to change.
  */
-export function recallSql(alias = "", { strict = false } = {}) {
+export function unreviewedSql(alias = "") {
   const a = prefix(alias);
-  return strict ? acceptedSql(alias) : `(${acceptedSql(alias)} OR (${provisionalSql(alias)} AND ${a}project_slug IS NOT NULL))`;
+  return `((${pendingSql(alias)} OR ${provisionalSql(alias)}) AND ${a}accepted_by IS NULL AND ${a}project_slug IS NOT NULL AND ${a}quarantine_reason IS NULL AND NOT ${flaggedSql(alias)})`;
 }
 
-/** SQL: the guards snapshot's rules come from these (L7): accepted, forget-requested kept, never provisional. */
+/**
+ * SQL: what recall may serve (L6): accepted (forget-requested included, tagged), plus this
+ * project's unreviewed notes. The caller adds the project scope, and passes strict when the
+ * user chose review-first (`config review strict`): then accepted notes only.
+ */
+export function recallSql(alias = "", { strict = false } = {}) {
+  return strict ? acceptedSql(alias) : `(${acceptedSql(alias)} OR ${unreviewedSql(alias)})`;
+}
+
+/** SQL: the guards snapshot's rules come from these (L7): accepted, forget-requested kept, never an unreviewed note. */
 export const guardSourceSql = (alias = "") => acceptedSql(alias);
 
 /** SQL: a NEW rule may be proposed only from an accepted, active note (L7). */
@@ -104,16 +115,21 @@ export function ownWordsSql(alias = "") {
 
 /**
  * SQL: the user's own words — a typed prompt (`user-prompt`, `prompt`) or `remember` run
- * in their own terminal (`user-cli`). L6 sends these every session for 14 days after
- * acceptance, and only own words supersede them.
+ * in their own terminal (`user-cli`). L6 sends these every session for 14 days, and only own words supersede them.
  */
 export function ownWordsAnySql(alias = "") {
   return `(${prefix(alias)}provenance IN ('user-prompt', 'prompt', 'user-cli'))`;
 }
 
-/** The tag a recalled note carries (L6), or null for a plain accepted note. */
+const OWN_WORDS = new Set(["user-prompt", "prompt", "user-cli"]);
+
+/**
+ * The tag a recalled note carries (L6), or null: an accepted note, or the user's own typed
+ * words (ownWordsAnySql), carries none; any other note nobody reviewed says so.
+ */
 export function tagOf(row) {
   if (row?.status === "provisional") return "provisional";
+  if (row?.status === "pending") return OWN_WORDS.has(row.provenance) ? null : "unreviewed";
   if (row?.status === "forget-requested") return "agent asked to forget";
   return null;
 }

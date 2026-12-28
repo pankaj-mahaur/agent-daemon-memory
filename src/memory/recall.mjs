@@ -1,22 +1,21 @@
 // The recall core's store adapter (MCP launch plan L6, design decisions 2, 4, 5, 6):
 // which rows recall may serve, as the pure ranker (recall-rank.mjs) sees them.
 //
-//   - this project's accepted, forget-requested and provisional notes (recallSql),
-//     never a provisional one under strict mode or past its 30 days;
+//   - this project's accepted and forget-requested notes, and its notes nobody reviewed yet
+//     (recallSql); accepted ones only when the user chose review-first (strict);
 //   - prompt recall and the recall command add global accepted notes;
 //   - a note's age comes from created_at, or accepted_at when later (only the review
 //     service writes it) — never last_verified_at or last_retrieved_at, which
 //     model-callable tools move, and never a repeat count, which re-writes bump;
 //     supersession compares created_at alone (`written`);
 //   - a note is sent every session when it is provisional, or from the user's own
-//     words (`own`) and accepted in the last 14 days.
+//     words (`own`) and written or accepted in the last 14 days.
 // Nothing here writes.
 
-import { recallSql, pendingSql, statusSql, provisionalSql, ownWordsAnySql } from "./trust.mjs";
+import { ACCEPTED_STATUSES, recallSql, pendingSql, statusSql, provisionalSql, ownWordsAnySql } from "./trust.mjs";
 import { learningVisibility } from "./episodic.mjs";
 import { isStrict } from "./review-mode.mjs";
 
-export const PROVISIONAL_DAYS = 30;
 export const RECENT_DAYS = 14;
 export const PREFILTER_ABOVE = 1500;
 export const PREFILTER_TOP = 300;
@@ -46,12 +45,9 @@ export function recallRows(handle, keys, { now = Date.now(), global = false, fts
   if (!handle || !Array.isArray(keys) || !keys.length) return [];
   const strict = isStrict(handle);
   const vis = learningVisibility("l", keys, "project");
-  const cutoff = new Date(now - PROVISIONAL_DAYS * DAY).toISOString();
-  // A provisional note past its 30 days is no longer in use, even before maintenance moves it back.
-  const live = `(NOT ${provisionalSql("l")} OR (l.status_at IS NOT NULL AND l.status_at >= ?))`;
   const cols = `l.id, l.text, l.evidence, ${statusSql("l")} AS status, ${provisionalSql("l")} AS prov, l.created_at, l.status_at, l.provenance, l.origin, l.accepted_at, ${OWN_SQL} AS own`;
-  const params = [...vis.params, cutoff];
-  const where = `${recallSql("l", { strict })} AND ${vis.sql} AND ${live}`;
+  const params = [...vis.params];
+  const where = `${recallSql("l", { strict })} AND ${vis.sql}`;
   const total = handle.get(`SELECT COUNT(*) AS n FROM learnings l WHERE ${where}`, params)?.n ?? 0;
   let rows;
   if (total > PREFILTER_ABOVE) {
@@ -66,15 +62,18 @@ export function recallRows(handle, keys, { now = Date.now(), global = false, fts
   } else {
     rows = handle.all(`SELECT ${cols} FROM learnings l WHERE ${where}`, params);
   }
+  // A note the user asked to remove (an older version only marked it) is not in use while nobody reviewed it.
+  const asked = markedIds(handle);
+  if (asked.size) rows = rows.filter((r) => ACCEPTED_STATUSES.includes(r.status) || !asked.has(r.id));
   if (global) {
     const g = learningVisibility("l", keys, "global");
     rows = rows.concat(handle.all(`SELECT ${cols} FROM learnings l WHERE ${recallSql("l", { strict: true })} AND ${g.sql} ORDER BY COALESCE(l.accepted_at, l.created_at) DESC LIMIT ${PREFILTER_TOP}`, g.params).map((r) => ({ ...r, global: true })));
   }
   const recentFrom = now - RECENT_DAYS * DAY;
   return rows.map((r) => {
-    const accepted = Date.parse(iso(r.accepted_at) ?? "");
+    const since = Date.parse(iso(r.accepted_at ?? r.created_at) ?? "");
     const own = Boolean(r.own) && !r.global;
-    const recent = !r.global && (Boolean(r.prov) || (own && Number.isFinite(accepted) && accepted >= recentFrom));
+    const recent = !r.global && (Boolean(r.prov) || (own && Number.isFinite(since) && since >= recentFrom));
     return {
       id: r.id,
       text: r.text,
@@ -90,14 +89,22 @@ export function recallRows(handle, keys, { now = Date.now(), global = false, fts
   });
 }
 
-/** How many notes wait for review in this project: the same rows as pendingRows, uncapped. */
+function markedIds(handle) {
+  try {
+    return new Set(handle.all("SELECT DISTINCT learning_id AS id FROM events WHERE kind = 'marked'").map((r) => r.id));
+  } catch {
+    return new Set(); // a store without the events table
+  }
+}
+
+/** How many notes nobody reviewed in this project: the same rows as pendingRows, uncapped. */
 export function pendingCount(handle, keys) {
   if (!handle || !Array.isArray(keys) || !keys.length) return 0;
   const vis = learningVisibility("l", keys, "project");
   return handle.get(`SELECT COUNT(*) AS n FROM learnings l WHERE ${pendingSql("l")} AND l.accepted_by IS NULL AND ${vis.sql}`, vis.params)?.n ?? 0;
 }
 
-/** This project's pending notes (for the recall command's "saved, not in use" list), newest first. */
+/** This project's pending notes, newest first (under review-first they are saved but not in use: the recall command lists them). */
 export function pendingRows(handle, keys, { limit = 200 } = {}) {
   if (!handle || !Array.isArray(keys) || !keys.length) return [];
   const vis = learningVisibility("l", keys, "project");

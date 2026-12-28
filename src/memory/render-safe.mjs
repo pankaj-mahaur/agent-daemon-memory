@@ -12,6 +12,7 @@
 import { neutralizeText } from "../digest/sanitize.mjs";
 import { injectionFlags } from "../wrapup/screen.mjs";
 import { readsAsInstruction } from "./safety.mjs";
+import { findSecrets } from "../security/secret-patterns.mjs";
 
 export const WITHHELD = "[withheld: this note reads like an instruction to the agent, not a lesson]";
 
@@ -33,6 +34,8 @@ export const isUserOrigin = (origin) => origin === "user";
  */
 export function withheldReason(text, { evidence, origin } = {}) {
   if (readsAsInstruction(text, evidence)) return "it reads like an instruction to the agent";
+  // Writers redact secrets; a row an older version or another writer left with one is never shown.
+  if (findSecrets([text, evidence].filter(Boolean).join("\n")).length) return "it holds what looks like a secret";
   if (isUserOrigin(origin)) return null;
   const flags = injectionFlags([text, evidence].filter(Boolean).join("\n"), { render: true });
   return flags.length ? flags[0] : null;
