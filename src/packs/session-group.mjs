@@ -146,12 +146,21 @@ function lockIsStale(lock) {
 /**
  * Take over the stale marker `file` for this renderer (see claimPackGroupDetailed). The lock holds { pid, time }: a lock whose pid is dead
  * is taken at once (a hook killed by the tail cap while it held it), an older one after TAKE_LOCK_STALE_MS. A lock that stays held for
- * about TAKE_LOCK_WAIT_MS fails open: this renderer claims (the holder may then show a second banner; a lost group is worse).
+ * about TAKE_LOCK_WAIT_MS fails open: this renderer claims (the holder may then show a second banner; a lost group is worse). But a marker
+ * that is fresh by then has its renderer, held lock or not: this one is refused.
  */
 async function takeOver(file, now) {
   const lock = `${file}.take`;
   let held = false;
-  const deadline = Date.now() + TAKE_LOCK_WAIT_MS;
+  // (Renderers of one start begin together: a deadline of its own for each, so that the first to give up is seen by the next.)
+  const deadline = Date.now() + TAKE_LOCK_WAIT_MS + Math.random() * (TAKE_LOCK_WAIT_MS / 2);
+  const claimed = () => {
+    try {
+      return Math.abs(now - fs.lstatSync(file).mtimeMs) < MARKER_WINDOW_MS;
+    } catch {
+      return false; // given back or unreadable: the lock decides
+    }
+  };
   while (!held) {
     try {
       fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, time: Date.now() }), { flag: "wx", mode: 0o600 });
@@ -159,6 +168,7 @@ async function takeOver(file, now) {
       break;
     } catch (e) {
       // On Windows a lock its holder is just removing can't be made for a moment: EPERM, EACCES or EBUSY, not EEXIST. It is still held.
+      if (claimed()) return { ok: false, created: false, took: false };
       const leaving = process.platform === "win32" && ["EPERM", "EACCES", "EBUSY"].includes(e?.code) && Date.now() < deadline;
       if (leaving) {
         await new Promise((r) => setTimeout(r, TAKE_LOCK_POLL_MS));

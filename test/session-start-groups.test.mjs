@@ -353,7 +353,27 @@ test("on Windows a take-over lock that is just being removed is still held: the 
     fs.writeFileSync = write;
     Object.defineProperty(process, "platform", platform);
   }
-  assert.equal(refused, 2);
+  assert.equal(refused, 1);
+});
+
+test("a take-over lock that stays held: a marker its holder refreshed is not claimed again, a stale one is", async () => {
+  const claim = { sessionId: "sess-held", source: "compact", root };
+  const dir = path.join(root, "state", "packs", "session-start");
+  const before = new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
+  assert.equal((await claimPackGroupDetailed(claim)).created, true);
+  const marker = path.join(dir, fs.readdirSync(dir).find((f) => !before.has(f)));
+  const stale = () => fs.utimesSync(marker, Date.now() / 1000 - 300, Date.now() / 1000 - 300);
+  fs.writeFileSync(`${marker}.take`, JSON.stringify({ pid: process.pid, time: Date.now() }));
+  try {
+    stale();
+    const waiting = claimPackGroupDetailed(claim);
+    setTimeout(() => fs.utimesSync(marker, new Date(), new Date()), 30);
+    assert.equal((await waiting).ok, false);
+    stale();
+    assert.deepEqual(await claimPackGroupDetailed(claim), { ok: true, created: false, took: true });
+  } finally {
+    fs.rmSync(`${marker}.take`, { force: true });
+  }
 });
 
 test("two processes racing one stale marker: exactly one claims it (the takeover is under a lock, the marker never leaves its name)", async () => {
