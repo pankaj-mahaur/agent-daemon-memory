@@ -32,6 +32,6 @@ test("a loosening: refused from an agent's terminal, taken with the user's proof
   assert.equal(packSetting("evolve.log", { env }), "snippets", "the earlier loosening is kept");
   assert.equal(packSettingsFileNote({ env }), null);
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, "hooks", "pack-settings-epoch.json"), "utf8")).epoch, 2, "one epoch step per write");
-  assert.equal(setPackSetting("packs.enabled", "off", { env, ...user, proof: await userProof() }), "snippets");
+  assert.equal(setPackSetting("packs.enabled", "off", { env, ...user, proof: await userProof() }), "off");
   assert.equal(packSetting("packs.enabled", { env }), "off");
 });

@@ -316,7 +316,8 @@ async function editVerb(argv, o) {
     return 1;
   }
   if (r.status === "edited") {
-    out(`${PRODUCT.displayName}: Changed #${id}. It is in use in this project, not reviewed.`);
+    const strict = (await import("./review-mode.mjs")).isStrict(handle);
+    out(`${PRODUCT.displayName}: Changed #${id}. ${strict ? `Review-first is on, so it is used after ${command("review")}.` : "It is in use in this project, not reviewed."}`);
     return 0;
   }
   if (r.status === "replaced") {
@@ -527,7 +528,7 @@ async function importVerb(argv, o) {
   const r = await L.importNotes(handle, parsed.notes, { projectSlug, projectId: idOfKeys(keys), now: o.now ?? new Date() });
   const skipped = [r.same && `${r.same} you already have`, r.deleted && `${r.deleted} you deleted before`, r.secret && `${r.secret} holding a secret-shaped value`].filter(Boolean);
   out(`${PRODUCT.displayName}: ${r.added + r.flagged} note${r.added + r.flagged === 1 ? "" : "s"} added, not reviewed${r.flagged ? ` (${r.flagged} held back for a closer look)` : ""}${skipped.length ? `; skipped ${skipped.join(", ")}` : ""}. Review: ${command("review")}`);
-  if (r.rulesHeld) out(`${r.rulesHeld} rule${r.rulesHeld === 1 ? " was" : "s were"} held back: accept the notes, then propose their rules in review.`);
+  if (r.rulesHeld) out(`${r.rulesHeld} rule${r.rulesHeld === 1 ? " was" : "s were"} held back: accept the notes, then make a rule with ${command("rules add")} <number>.`);
   return 0;
 }
 

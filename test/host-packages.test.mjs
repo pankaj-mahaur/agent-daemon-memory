@@ -340,7 +340,7 @@ const journals = (h) => {
   return fs.existsSync(root) ? walk(root).filter((f) => /learning-journal/.test(path.basename(f))) : [];
 };
 
-test("the plugin's hooks: capture into ad's folder (never the repo), then drain; accepted in review, it shows in the next session, memory only", async () => {
+test("the plugin's hooks: capture into ad's folder (never the repo), then drain; it shows in the next session tagged unreviewed, and untagged once accepted, memory only", async () => {
   const { h, env } = tempHome();
   const repo = path.join(h, "work", "shop-app");
   fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
@@ -361,18 +361,20 @@ test("the plugin's hooks: capture into ad's folder (never the repo), then drain;
   fs.writeFileSync(path.join(repo, ".cursor", "rules", "x.mdc"), "CURSOR-RULES-MARKER\n");
   // The first capture found no store and started its upgrade detached (memory/no-migrate.mjs).
   // Until it is done the session start can't drain the journal, so on a slow runner the
-  // lesson reached the store only in s3, still pending: wait for it, as a user's next session would.
+  // lesson reached the store only in s3: wait for it, as a user's next session would.
   await waitFor(async () => (await schemaState(path.join(h, ".agent-daemon", "episodic.db"))).state === "current", { timeoutMs: 30_000, what: "the background store upgrade" });
   const s = runHook("session.start", env, { session_id: "s2", cwd: repo }, repo);
   assert.equal(s.status, 0, s.stderr);
-  assert.doesNotMatch(JSON.parse(s.stdout).hookSpecificOutput?.additionalContext ?? "", /pnpm/, "a captured lesson waits for review (MCP launch plan L1)");
+  // In use at once. It came through the journal, which anyone can write, so it is tagged until the user accepts it.
+  assert.match(JSON.parse(s.stdout).hookSpecificOutput?.additionalContext ?? "", /^- #\d+ .*\[unreviewed: [^\]]+\] .*pnpm/m, "a captured lesson is used from the next session on, tagged");
   const store = await openStore({ dbPath: path.join(h, ".agent-daemon", "episodic.db") });
   acceptAllPending(store); // the user accepts it in review
   store.close();
   const s3 = runHook("session.start", env, { session_id: "s3", cwd: repo }, repo);
   assert.equal(s3.status, 0, s3.stderr);
   const shown = JSON.parse(s3.stdout).hookSpecificOutput?.additionalContext ?? "";
-  assert.match(shown, /pnpm/, "the accepted lesson comes back in the next session");
+  assert.match(shown, /^- #\d+ .*pnpm/m, "the accepted lesson comes back in the next session");
+  assert.doesNotMatch(shown, /unreviewed/, "accepted: no tag");
   for (const absent of [/constitution\/core\.md/, /agent-daemon-init-hint|initialize the daemon/, /PROJECT-RULES-MARKER/, /CURSOR-RULES-MARKER/, /\bad (status|memory scan)\b/, /graphify|mcp__qmd/]) assert.doesNotMatch(shown, absent);
   assert.ok(!fs.existsSync(path.join(repo, ".agent-daemon")));
 });

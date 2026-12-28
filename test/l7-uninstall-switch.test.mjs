@@ -102,7 +102,7 @@ test("Done-when 7: an identical entry the user had before ad stays byte for byte
   assert.ok(fs.readFileSync(t.file).equals(pristine), "a rule changes nothing (fail-open)");
   // Uninstall while the rule exists: the gate passes (token and code), the entry stays as it was.
   assert.equal(await uninstall({ ctx: t.ctx }), 0, t.log());
-  assert.match(t.asked.join("\n"), /— type kqtw: $/);
+  assert.deepEqual(t.asked, ["Remove or lower ad's rules check while rules exist? (y/N) "], "one plain question");
   assert.ok(fs.readFileSync(t.file).equals(pristine), t.text());
 
   // A ledger from before L7: the user's entry has no onFailure, and no orig was ever recorded.

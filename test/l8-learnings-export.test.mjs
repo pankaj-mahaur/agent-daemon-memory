@@ -145,7 +145,7 @@ test("export's destination: own terminal only; never over a file without --force
   }
 });
 
-test("import lands in review: pending (or held back), never accepted; skips what you have or deleted; holds back rules", async () => {
+test("import lands unreviewed: pending (or held back), never accepted; skips what you have or deleted; holds back rules", async () => {
   const h = await store();
   const have = note(h, "use pnpm, not npm");
   accept(h, have);
@@ -160,8 +160,8 @@ test("import lands in review: pending (or held back), never accepted; skips what
   ]));
   const r = await cli(h, "import", [file]);
   assert.equal(r.code, 0, r.text);
-  assert.match(r.text, /2 notes wait for your review \(1 held back for a closer look\); skipped 1 you already have, 1 you deleted before, 1 holding a secret-shaped value/);
-  assert.match(r.text, /1 rule was held back/);
+  assert.match(r.text, /2 notes added, not reviewed \(1 held back for a closer look\); skipped 1 you already have, 1 you deleted before, 1 holding a secret-shaped value/);
+  assert.match(r.text, /1 rule was held back: accept the notes, then make a rule with .*rules add <number>\./);
   const rows = h.all("SELECT text, status, accepted_by, provenance, origin, category, applied_to FROM learnings WHERE provenance = 'import' ORDER BY id");
   assert.deepEqual(rows.map((x) => [x.status, x.accepted_by, x.origin, x.category]), [["quarantined", null, "import", "pattern"], ["pending", null, "import", "pattern"]]);
   assert.equal(h.get("SELECT COUNT(*) AS n FROM events WHERE kind = 'captured' AND detail LIKE '%import%'").n, 2);

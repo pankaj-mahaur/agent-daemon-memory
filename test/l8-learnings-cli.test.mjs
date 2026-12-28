@@ -99,7 +99,7 @@ test("list: this project's notes in use or waiting plus accepted global ones; hi
   assert.doesNotMatch(r.text, new RegExp(`#${ids.hidden}\\b`));
   assert.doesNotMatch(r.text, /another project's secret plan/);
   assert.match(r.text, /\[accepted\]  use pnpm/);
-  assert.match(r.text, /\[in use before review\]  prefer small commits/);
+  assert.match(r.text, /\[in use, not reviewed\]  prefer small commits/);
   assert.match(r.text, /\[held back\]/);
   assert.match(r.text, /write tests first  · all projects/);
   const all = await run(h, "list", ["--status", "all"]);
@@ -174,10 +174,13 @@ test("forget: an accepted note goes for good only after a yes, and its rule stay
   accept(h, id);
   h.run("INSERT INTO rules (learning_id, project_id, scope, kind, decision, pattern, reason, approved_at) VALUES (?, ?, 'project', 'command', 'ask', '{}', 'use pnpm', '2026-11-11T09:00:00Z')", [id, PID]);
   const token = async () => ({ token: testReviewToken() });
-  // A wrong number keeps it.
+  // Anything but a yes keeps it.
   const kept = await run(h, "forget", [String(id)], { token, ask: async () => "nope" });
   assert.ok(h.get("SELECT 1 AS x FROM learnings WHERE id = ?", [id]), kept.text);
-  const gone = await run(h, "forget", [`#${id}`], { token, ask: async () => "y" });
+  // Yes to the note, no to its rule: two questions, each on its own.
+  const asks = [];
+  const gone = await run(h, "forget", [`#${id}`], { token, ask: async (q) => (asks.push(q), /Forget it for good\?/.test(q) ? "y" : "n") });
+  assert.deepEqual(asks.map((q) => /\(y\/N\) $/.test(q)), [true, true], asks.join("|"));
   assert.equal(gone.code, 0, gone.text);
   assert.equal(h.get("SELECT 1 AS x FROM learnings WHERE id = ?", [id]), undefined);
   assert.match(gone.text, /Rule 1 stays: it keeps noting or stopping until you remove it\./);
