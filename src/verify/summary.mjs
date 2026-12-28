@@ -74,10 +74,10 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
   L.push("");
   L.push("## Next step");
   if (plan.nothing) L.push("- Nothing to run for this change. If it does touch behaviour, add or run a test by hand.");
-  else if (v === "incomplete") L.push(results.some((r) => r.status === "not-set-up") ? "- A toolchain is not set up (see \"to set up\" above). Ask the user before installing anything, then run verify again." : "- Make the skipped test step runnable (install the project's dependencies or the runner), then run verify again.");
+  else if (v === "incomplete") L.push(results.some((r) => r.status === "not-set-up") ? "- A toolchain is not set up (see \"to set up\" above). Report the check as not run and go on; installing one is the user's own request." : "- Make the skipped test step runnable (install the project's dependencies or the runner), then run verify again.");
   else if (v === "counts-unknown") L.push("- Use a runner that prints counts (node --test, vitest, jest, pytest, TAP), or read the test output yourself and say that you did.");
   else if (v === "fail") L.push("- Fix the failing checks above, then run verify again.");
-  else if (v === "no-tests") L.push(`- No tests found in ${plan.noTests.join(", ")}: offer to add a first test (new test dependencies need the user's OK).`);
+  else if (v === "no-tests") L.push(`- No tests found in ${plan.noTests.join(", ")}: add a first test if the change needs one, with the runner the project has (no new dependency), or report that nothing tests it.`);
   else if (plan.skipped.some((s) => s.budget)) L.push("- Run verify-run for the full plan.");
   else L.push("- Done for this diff.");
   if (file) {

@@ -30,7 +30,7 @@ import { redactSecrets } from "../security/secret-patterns.mjs";
 import { envMayLoosen, loosensSetting, setVerifySetting, verifySetting } from "./settings.mjs";
 import { lastRunPath, verdictLabel, verifyStatus } from "./status.mjs";
 import { treeOf } from "./fingerprint.mjs";
-import { worktreeOf } from "./worktree.mjs";
+import { isLinkedWorktree, worktreeOf } from "./worktree.mjs";
 
 export const VERIFY_USAGE = `verify run|plan|report|trust|status [--budget agent|full] [--cwd <dir>] [--json] [--session <id>] [--mode <name>] [--base <ref>] [--no-mutate]
        verify config [guard=on|off] [recorder=on|off]
@@ -177,7 +177,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
   }
   const ran = await runChecks({ cwd: o.cwd, budget: o.budget, session: o.session, detection, plan, mode, env, onProgress: (m) => (o.json ? null : err(m)) });
   const { verdict: v, file, results, lessons } = ran;
-  const text = `${runHead(ran, { dir: o.cwd, worktree: Boolean(worktreeOf(o.cwd, env)), mode, budget: o.budget })}\n\n${ran.text}`;
+  const text = `${runHead(ran, { dir: o.cwd, worktree: isLinkedWorktree(o.cwd, env), mode, budget: o.budget })}\n\n${ran.text}`;
   if (o.json) out(JSON.stringify({ verdict: v, mode: mode.label, file, lessonsOffered: lessons.offered.length, plan: planJson(plan), results: results.map((r) => ({ id: r.id, stack: r.stack, status: r.status, reason: r.reason, setup: r.setup, cause: r.cause, exitCode: r.exitCode, durationMs: r.durationMs, counts: r.counts })) }, null, 2));
   else out(lessons.offered.length ? `${text}\n${lessons.offered.length} lesson${lessons.offered.length === 1 ? "" : "s"} from repeated failures (\`review\` lists them).\n` : text);
   return v === "fail" ? 1 : 0;

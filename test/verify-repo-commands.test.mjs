@@ -5,10 +5,10 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { cleanup, fixture, tempHomeEnv, touch } from "../testkit/verify-fixtures.mjs";
+import { cleanup, fixture, git, tempHomeEnv, tmpDir, touch } from "../testkit/verify-fixtures.mjs";
 import { verifyMain } from "../src/verify/cli.mjs";
 import { verifyRunTool, verifyTrustTool } from "../src/verify/api.mjs";
-import { notRunText, repoCommands } from "../src/verify/repo-commands.mjs";
+import { notRunText, repoCommands, runCommand } from "../src/verify/repo-commands.mjs";
 import { detectProject } from "../src/verify/detect.mjs";
 import { selectTechniques } from "../src/verify/select.mjs";
 import { writePrivate } from "../src/verify/state.mjs";
@@ -72,4 +72,33 @@ test("an old stopcheck setting is ignored, and setting it says there is no Stop 
   assert.equal(await verifyMain(["config", "stopcheck=off"], { out: () => {}, err: (l) => err.push(l), env }), 0);
   assert.match(err.join("\n"), /no Stop check any more/);
   assert.equal(await verifyMain(["trust-repo", "--cwd", dir], { out: () => {}, err: () => {}, env }), 2, "the verb is gone");
+});
+
+test("the printed verify run line is safe to paste: a folder name a shell could read is not in it", () => {
+  for (const root of ["/w/app", "/w/My App (2)/über-app", "/w/it's here", "/w/a+b,c@d=e~f"]) {
+    const { line, here } = runCommand(root, { platform: "linux" });
+    assert.ok(!here && line.endsWith(`verify run --cwd "${root}"`), line);
+  }
+  for (const root of ["/w/a $(touch X) b", "/w/$HOME", "/w/`id`", '/w/a"b', "/w/a\\b", "/w/a!b", "/w/50%", "/w/a\nb", "/w/a;b", "/w/a\u201cb"]) {
+    const { line, here } = runCommand(root, { platform: "linux" });
+    assert.ok(here && line.endsWith(" verify run"), line);
+    assert.match(notRunText([{ shown: "npm test", dir: null }], { root }), /\(run it in that folder\): npx -y \S+ verify run$/m);
+  }
+  assert.match(runCommand("C:\\work\\My App", { platform: "win32" }).line, / --cwd "C:\/work\/My App"$/);
+  assert.match(runCommand("\\\\server\\share\\app", { platform: "win32" }).line, / --cwd "\/\/server\/share\/app\/?"$/, "a UNC path has no doubled backslash");
+});
+
+test("the summary names a linked worktree only when it is one, and asks for nothing to be installed", async () => {
+  const { isLinkedWorktree } = await import("../src/verify/worktree.mjs");
+  const { env, dir } = nodeRepo();
+  const linked = path.join(tmpDir("ad-verify-linked-"), "wt");
+  git(dir, ["worktree", "add", "-q", "-b", "side", linked]);
+  assert.equal(isLinkedWorktree(dir, env), false);
+  assert.equal(isLinkedWorktree(linked, env), true);
+  const out = [];
+  await verifyMain(["run", "--cwd", dir], { out: (l) => out.push(l), err: () => {}, env });
+  assert.match(out.join("\n"), /^folder: .*[^)]$/m);
+  const { schemaText } = await import("../src/wrapup/schema.mjs");
+  assert.doesNotMatch(schemaText(), /reviews everything/);
+  assert.match(schemaText(), /in use at once, marked unreviewed/);
 });
