@@ -15,7 +15,8 @@
 //   canary   --run <id> [--check <path>]    a wave's canary path, or check it hit the guard
 //   reconcile --run <id>                    post-hook calls the guard never decided
 //   end      --run <id> [--state done|paused|interrupted] [--checks pass|fail]   clear the pointer, the leak
-//            check; Apply goes ahead on its own only after `--checks pass`
+//            check; Apply goes ahead on its own only after `--checks pass`, which is refused when the verify
+//            engine's record says otherwise or the run's guard was not in place to the end. Once per run
 //   models   --run <id> --transcripts <dir> --session <family>   the run table's used models
 //   verify   --run <id> --ref <end-N|part-N> [--root <dir>]
 
@@ -23,11 +24,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
-import { gitRunner, must, STATUS_ARGS, workspaceGitDir, workspaceRunner } from "./git.mjs";
+import { gitRunner, headRef, must, STATUS_ARGS, workspaceGitDir, workspaceRunner } from "./git.mjs";
 import { canaryName, clearBrokenPointer, flowsDir, pointerFile, RUN_ID, SESSION_ID, checkPointer, realOf, workspaceOf } from "./guard.mjs";
 import { META_DIR, baseLines } from "./templates.mjs";
 import { diffFingerprints, fingerprint, verifyTree } from "./verify.mjs";
 import { usedModels } from "./transcripts.mjs";
+import { projectSlug, readableState } from "../verify/state.mjs";
 
 export const STATES = Object.freeze(["preparing", "running", "paused", "interrupted", "done", "unapplied", "applied", "dropped"]);
 const LIVE = ["preparing", "running", "paused"];
@@ -120,6 +122,52 @@ function load(root, runId) {
   return { file, run, save };
 }
 
+/** The pointer a run's session carries while the run is live. */
+function pointerOf(run, parts) {
+  const critique = run.workspace === "critique";
+  return { v: 1, runId: run.runId, session: run.session, workspace: run.workspace, T: run.T, common: run.common, runDir: run.runDir, meta: critique ? run.meta : realOf(run.meta), writeRoots: critique ? [] : [realOf(run.W), ...parts.map(realOf)], readRoots: critique ? [run.T] : [], nonce: run.nonce };
+}
+
+/** Is the session's pointer still the one `flows state pointer` wrote? Without it, nothing screened the run's agents. */
+function pointerIntact(root, run) {
+  try {
+    const ptr = checkPointer(readJson(pointerFile(root, run.session)));
+    const want = pointerOf(run, run.parts ?? []);
+    return Object.keys(want).every((k) => JSON.stringify(ptr[k]) === JSON.stringify(want[k]));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The verify engine's last verdict for the run's workspace, when it is for the tree `commit` holds, or null (no
+ * record, a record of another tree, `not-run`). Read from the engine's own file; no agent's word counts here.
+ */
+function engineVerdict(run, commit, { root, env }) {
+  let tree;
+  try {
+    tree = must(gitRunner(run.T, { env }), ["rev-parse", "-q", "--verify", `${commit}^{tree}`]);
+  } catch {
+    return null;
+  }
+  for (const dir of new Set([run.W, realOf(run.W)])) {
+    try {
+      const rec = readableState(readJson(path.join(root, "verify", projectSlug(dir), "last-run.json")));
+      if (typeof rec?.verdict === "string" && rec.verdict !== "not-run" && rec.treeBefore === tree) return rec.verdict;
+    } catch {}
+  }
+  return null;
+}
+
+/** Why a run may not end with `--checks pass`, or null. */
+function notPassed(run, { end0, endLast }, { root, env }) {
+  if (run.state === "preparing") return "the run never went live";
+  if (run.state === "running" && !pointerIntact(root, run)) return "the run's pointer is missing or was changed, so the guard did not screen the run to its end";
+  if (!SHA.test(end0 ?? "") || !SHA.test(endLast ?? "")) return "it needs --end0 and --end-last, the full SHAs of the run's snapshots";
+  const verdict = engineVerdict(run, endLast, { root, env });
+  return verdict !== null && verdict !== "pass" ? `the verify engine's record for this tree says ${verdict}` : null;
+}
+
 const verbs = {
   init(args, { root, env, now }) {
     const project = opt(args, "--project");
@@ -176,7 +224,7 @@ const verbs = {
     backupShared(run.common, run.runDir);
     const fp = fingerprint(git, { T: run.T, common: run.common, runId: run.runId, worktreeNames: [path.basename(run.W)] });
     writeJson(path.join(run.runDir, "fingerprint-0.json"), fp);
-    save({ ...run, base: sha });
+    save({ ...run, base: sha, headRef: headRef(git) });
     return { ok: true, skipped: v.skipped };
   },
 
@@ -198,12 +246,11 @@ const verbs = {
         fail(`${e.message}; recreate the workspace with the printed git worktree line`);
       }
     }
-    const writeRoots = run.workspace === "critique" ? [] : [realOf(run.W), ...parts.map(realOf)];
-    const ptr = checkPointer({ v: 1, runId: run.runId, session: run.session, workspace: run.workspace, T: run.T, common: run.common, runDir: run.runDir, meta: run.workspace === "critique" ? run.meta : realOf(run.meta), writeRoots, readRoots: run.workspace === "critique" ? [run.T] : [], nonce: run.nonce });
+    const ptr = checkPointer(pointerOf(run, parts));
     if (run.workspace === "critique") fs.mkdirSync(run.meta, { recursive: true });
     writeJson(pf, ptr);
     save({ ...run, state: "running", parts, wtGitDirs });
-    return { ok: true, roots: writeRoots, meta: ptr.meta };
+    return { ok: true, roots: ptr.writeRoots, meta: ptr.meta };
   },
 
   canary(args, { root }) {
@@ -241,6 +288,12 @@ const verbs = {
     if (!["done", "paused", "interrupted"].includes(to)) fail("--state done|paused|interrupted");
     const checks = args.includes("--checks") ? opt(args, "--checks") : null;
     if (![null, "pass", "fail"].includes(checks)) fail("--checks pass|fail");
+    if (!LIVE.includes(run.state)) fail(`the run is ${run.state}: it has ended, and its checks stay as they were recorded`);
+    const ends = { end0: opt(args, "--end0") ?? run.end0, endLast: opt(args, "--end-last") ?? run.endLast };
+    if (checks === "pass") {
+      const why = notPassed(run, ends, { root, env });
+      if (why) fail(`--checks pass is refused: ${why}. End the run with --checks fail; nothing is applied and the result stays in the workspace`);
+    }
     fs.rmSync(pointerFile(root, run.session), { force: true });
     let leak = null;
     if (to !== "paused" && run.base) {
@@ -259,7 +312,7 @@ const verbs = {
         if (fs.readFileSync(active, "utf8").trim() === run.runId) fs.rmSync(active);
       } catch {}
     }
-    save({ ...run, state: to === "done" ? "unapplied" : to, checks, ...(opt(args, "--end0") ? { end0: opt(args, "--end0") } : {}), ...(opt(args, "--end-last") ? { endLast: opt(args, "--end-last") } : {}) });
+    save({ ...run, state: to === "done" ? "unapplied" : to, checks, ...ends });
     return { ok: true, state: to === "done" ? "unapplied" : to, checks, leak: leak && { added: leak.added.length, removed: leak.removed.length, changed: leak.changed.length, keys: [...leak.added, ...leak.removed, ...leak.changed].slice(0, 40) } };
   },
 

@@ -426,18 +426,26 @@ git runs are kept out of its reach, and the main thread never trusts what the wo
   links already on disk, joins the target, resolves that, and checks it against the real tree before
   the link is put in place, right after, and once more when the run's last file is down (so `a -> .`
   then `b -> a/..` is refused). Refused paths are skipped and listed.
-- **The config list is closed.** `.gitmodules`, `.githooks`, `.husky`, `lefthook.yml`, `.pre-commit-config.yaml`
-  (and the `.yaml`/`.yml`/dot variants), `.envrc` and `.config/git/hooks` (any depth, any case) set what
-  git, a hook runner or the shell runs next. Apply and in-place runs never write one: they apply the rest and
+- **The config list is closed.** Some files set what git, a hook runner, an agent, an editor or the shell runs
+  next, without anyone running it (any depth, any case): `.gitmodules`, `.gitattributes`, hook folders (`.githooks`,
+  `.git-hooks`, `.husky`, `.lefthook`, `.config/git/hooks` and the folder `core.hooksPath` names), the configs of
+  husky, lefthook, pre-commit, simple-git-hooks and overcommit, `.env*`, `.mise.toml` and `mise.toml`,
+  `.claude/settings*.json`, `.mcp.json`, the settings, hooks and MCP files of the other agents' folders, the `hooks`
+  folder of each of them, `.vscode/tasks.json` and `.devcontainer`. Apply and in-place runs never write one: they apply the rest and
   print these as `leftOut`, with the workspace that holds them, and no flag or old recorded answer changes
-  that. You copy them over by hand if you want them. Anything outside this list (a build file, a CI workflow,
-  a package script) is ordinary diff: it is applied, and undo takes it back.
+  that. You copy them over by hand if you want them. `package.json`, build files and CI workflows run code too, but
+  only when someone runs them: they are applied, printed as `runnable` and named first in the summary. Anything
+  else is ordinary diff. Undo takes all of it back, with the file modes it had.
 - **Apply asks nobody.** A run applies its own result when it ended with `--checks pass`; otherwise the result
   stays in the workspace, and `/flow:apply <run-id>`, which you type, takes it anyway (`--unproved`). Before
-  the first write there is an undo point, and files you changed since the snapshot are skipped. Limit: the
-  verdict is recorded by the main thread (`flows state` and `flows-apply` are denied to run agents), so a
-  model misled by a prompt-injected file could record a pass that isn't one. What bounds it is the undo point,
-  the paths above, and a host ask rule for `flows-apply`, if you want to see every Apply first.
+  the first write there is an undo point, and files you changed since the snapshot are skipped. It holds the result
+  when you switched branches since the run began. The verdict is recorded by the main thread (`flows state` and
+  `flows-apply` are denied to run agents), once per run, and `pass` is refused when the verify engine's own record for
+  the same tree says anything else, or when the run's pointer was missing or changed at the end (then nothing
+  screened its agents). Limit: with no engine record, a model misled by a prompt-injected file could still record
+  a pass that isn't one. What bounds it is the undo point, the paths above, and a host ask rule for
+  `flows-apply`, if you want to see every Apply first.
+- **A cut-short Apply can be undone.** Its record is saved after the undo point and before the first write.
 - **A damaged run pointer clears itself.** It names no run, so it could only stop the session. The guard removes
   it, goes on, and tells a run agent that calls at that moment that its run is over.
 - **In-place runs (the second host).** `flows inplace` refuses a `.git` component at any depth. `undo` before `end`

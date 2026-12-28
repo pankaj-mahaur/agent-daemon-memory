@@ -70,7 +70,7 @@ export function setRunState(r, state, extra = {}) {
   const dir = path.join(adRoot({ env: r.env }), "flows", "runs", "repo0000000001", RUN_ID);
   fs.mkdirSync(dir, { recursive: true });
   const common = fs.realpathSync.native(path.join(r.project, ".git"));
-  fs.writeFileSync(path.join(dir, "run.json"), JSON.stringify({ v: 1, runId: RUN_ID, repo: "repo0000000001", session: "s1", preset: "build", mode: "workspace", state, T: r.project, common, W: r.wt, meta: r.meta, runDir: dir, nonce: "0".repeat(24), ...extra }));
+  fs.writeFileSync(path.join(dir, "run.json"), JSON.stringify({ v: 1, runId: RUN_ID, repo: "repo0000000001", session: "s1", preset: "build", workspace: "workspace", state, T: r.project, common, W: r.wt, meta: r.meta, runDir: dir, nonce: "0".repeat(24), ...extra }));
 }
 /** What a tester's snapshot lines do: a tree of the workspace on a throwaway index, a commit on the base, refs/flows/<run>/<name>. */
 export function snapshot(r, name) {

@@ -1,7 +1,7 @@
 {
   "name": "release",
   "plugin": "flow-release",
-  "description": "Take finished work out the door safely: a ship recipe that does only the actions you name, with a live check, a docs-update workflow, and a skill that closes a session with the docs in step. Nothing here ever pushes.",
+  "description": "Take finished work out the door safely: a ship recipe that does only the actions you name, with a live check, a docs-update workflow, and a skill that closes a session with the docs in step. It pushes only if your request says so.",
   "keywords": [
     "release",
     "ship",

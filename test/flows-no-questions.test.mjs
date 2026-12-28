@@ -85,7 +85,7 @@ for (const host of Object.keys(HOSTS)) {
       assert.match(t, /After `fail` apply nothing: the result stays in the workspace/, at);
       assert.match(t, /Never copy a `\.env` file/, at);
       assert.match(t, /Only when the user's own task text asks for a commit, push or deploy, do that one step after Apply; otherwise list it as not done/, at);
-      assert.match(t, /leaves out files that set what git, a hook runner or the shell runs/, at);
+      assert.match(t, /leaves out files that set what git, a hook runner, an agent, an editor or the shell runs by itself/, at);
       assert.match(t, /state end --run <run-id> --end0 <SHA> --end-last <SHA> --checks <pass\|fail>/, at);
       // the user's own tree is edited directly in one case only, with its undo point first
       if (host === "claude-code") assert.match(t, /don't fall back to the user's tree when it fails/, at);
@@ -167,8 +167,8 @@ test("state: a host without a session id leaves --session out; `end` records the
   assert.equal(findRun(root, runId).run.checks, null);
   assert.match(state(root, "init", "--project", T, "--preset", "build").out, new RegExp(`already running.*state end --run ${runId} --state interrupted`), "the refusal says how to go on");
   assert.match(state(root, "end", "--run", runId, "--checks", "maybe").out, /--checks pass\|fail/);
-  assert.equal(state(root, "end", "--run", runId, "--checks", "pass").json.checks, "pass");
-  assert.equal(findRun(root, runId).run.checks, "pass");
+  assert.equal(state(root, "end", "--run", runId, "--checks", "fail").json.checks, "fail");
+  assert.equal(findRun(root, runId).run.checks, "fail");
   assert.match(state(root, "answer", "--run", runId, "--choice", "apply").out, /unknown verb/);
 });
 

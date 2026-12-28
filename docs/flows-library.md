@@ -99,7 +99,7 @@ Two new packs, both typed only, so they add nothing to the model's listing:
 - `flow-playbooks` (10 typed commands): presets `adopt-repo`, `bake-off`, `bearings`, `incident`, `research`, `wrap-up`; workflows `commit-ship`, `nudge-loop`, `recon`, `spike`.
 - `flow-habits` (7 typed commands): `spend-guard`, `long-run-continuity`, `progress-check`, `layman-debrief`, `backlog-grooming`, `competitor-teardown`, `stakeholder-message`. These were skills in the source set. A pack item of kind `skill` is listed to the model, so they ship as the typed `workflow` kind instead.
 
-Each item carries a provenance record in its pack's `pack.json` (`from`, `origin: own`, `license: MIT`, and a note), the same as the existing packs. Each has the same fixed sections: when to use, steps, defaults, done means and failure modes. A recipe you typed runs to its end and asks nothing: "Defaults" says what it does where a choice is open. It does what can be undone and lists the rest as not done. It commits, deploys, deletes for good or spends only as far as your request says so. Pushes are printed for you to run, never run by the recipe.
+Each item carries a provenance record in its pack's `pack.json` (`from`, `origin: own`, `license: MIT`, and a note), the same as the existing packs. Each has the same fixed sections: when to use, steps, defaults, done means and failure modes. A recipe you typed runs to its end and asks nothing: "Defaults" says what it does where a choice is open. It does what can be undone and lists the rest as not done. It commits, deploys, deletes for good or spends only as far as your request says so. `ship-it` pushes only if your request says so; the other recipes print the push for you to run.
 
 ### Renamed to avoid a clash
 
