@@ -192,6 +192,7 @@ test("after a failed no-link write the file is removed only if it is still the o
     const rival = "ef".repeat(32);
     let first = true;
     let failed = false;
+    let renameError = null;
     const fsx = {
       ...fs,
       linkSync: () => { throw err("EPERM"); },
@@ -209,13 +210,41 @@ test("after a failed no-link write the file is removed only if it is still the o
         fs.closeSync(fd);
         if (failed) {
           failed = false;
-          fs.renameSync(`${file}.rival`, file);
+          // kept, not thrown: the creator ignores a failed close, and would then rightly remove a file that is still its own
+          try { fs.renameSync(`${file}.rival`, file); } catch (e) { renameError = e; }
         }
       },
     };
     assert.throws(() => readOrCreate(file, newKey, { fsx, valid: hexOfLength(64) }), /ENOSPC/);
+    assert.equal(renameError, null, "the rival took the path (the test's own step)");
     if (rivalWins) assert.equal(fs.readFileSync(file, "utf8"), rival, "the rival's file survives");
     else assert.ok(!fs.existsSync(file), "our part-written file is removed");
     assert.ok(!names(root).some((x) => x.endsWith(".tmp")), "no temp left");
   }
+});
+
+// A Windows file id is 64 bits (the top 16 a reuse count), more than a plain number holds: two neighbouring files can share a rounded `ino`.
+test("a rival's file whose id differs only past a number's precision is not taken for this writer's", () => {
+  const file = SEAL.keyPath(fresh());
+  const rival = "ef".repeat(32);
+  const [mineId, rivalId] = [(40n << 48n) + 100_000n, (40n << 48n) + 100_001n];
+  assert.equal(Number(mineId), Number(rivalId), "the two ids are one number");
+  const withId = (st, id, opts) => Object.assign(st, { ino: opts?.bigint ? id : Number(id) });
+  let writes = 0;
+  const fsx = {
+    ...fs,
+    linkSync: () => { throw err("EPERM"); },
+    writeSync: (fd, data, ...rest) => {
+      if (++writes === 1) return fs.writeSync(fd, data, ...rest); // the temp file
+      throw err("ENOSPC");
+    },
+    fstatSync: (fd, opts) => withId(fs.fstatSync(fd, opts), mineId, opts),
+    lstatSync: (p, opts) => withId(fs.lstatSync(p, opts), rivalId, opts),
+    closeSync: (fd) => {
+      fs.closeSync(fd);
+      if (writes === 2) fs.writeFileSync(file, rival);
+    },
+  };
+  assert.throws(() => readOrCreate(file, newKey, { fsx, valid: hexOfLength(64) }), /ENOSPC/);
+  assert.equal(fs.readFileSync(file, "utf8"), rival, "the rival's file survives");
 });
