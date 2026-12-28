@@ -133,7 +133,9 @@ test("submit: invalid, unknown, unbuilt and oversized proposals are dropped with
   assert.match(line, /guard-rule proposals aren't supported yet/);
   assert.match(line, /body over 6 KB/);
   assert.match(line, /over the 8-per-session cap/);
-  assert.equal(listProposals(P).length, 8);
+  assert.equal(listProposals(P).length, 0, "clean learnings are notes, not drafts");
+  const store = await (await import("../src/memory/episodic.mjs")).db();
+  assert.equal(store.get("SELECT COUNT(*) AS n FROM learnings WHERE text LIKE 'a lasting fact number %'").n, 8);
   assert.match(await send("nope", "not an array"), /no proposals list/);
   assert.match(await submitTool({ cwd: P, args: { proposals: [] } }), /nothing stored|saved/);
 });
@@ -248,7 +250,8 @@ test("submit: a clean learning is a note in use at once, not a draft; the same o
   const { id } = await briefFor(feature());
   const l = { kind: "learning", title: "rename", text: "parse was renamed to parseText in this repo for good", evidence: ["rename parse to parseText"], type: "decision" };
   const line = await send(id, [l, l]);
-  assert.match(line, /^wrapup_submit: saved 1 \(1 note\); dropped 1: already known\. The notes are in use in this project, marked unreviewed\. Nothing more to do\.$/);
+  assert.match(line, /^wrapup_submit: saved 1 \(1 note\); dropped 1: already waiting\. The notes are in use in this project, marked unreviewed\. Nothing more to do\.$/);
+  assert.match(await send(id, [l]), /nothing stored \(already known, or removed by the user before\)\.$/);
   assert.equal(listProposals(P).length, 0, "nothing waits");
   const ep = await import("../src/memory/episodic.mjs");
   const row = (await ep.db()).get("SELECT status, accepted_by, origin, provenance, global_accepted_at FROM learnings WHERE text = ?", [l.text]);

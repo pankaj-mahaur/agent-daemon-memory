@@ -48,6 +48,8 @@ async function open(sid = "probe", extra = {}) {
 }
 const submit = (id, proposals) => submitTool({ cwd: project, args: { brief_id: id, proposals } });
 const stored = () => store.listProposals(project).length;
+/** Notes the submit step wrote to memory: a clean learning or recurring mistake is a note at once, not a draft. */
+const noted = async () => (await (await load("memory/episodic.mjs")).db()).get("SELECT COUNT(*) AS n FROM learnings WHERE tags LIKE '%\"wrapup\"%'").n;
 // (notes: the 8-per-session cap is probed with them, since at most 3 non-learning proposals are kept per session)
 const notes = (n = 1) => Array.from({ length: n }, (_, i) => ({ kind: "learning", title: `n${i}`, text: `a lasting fact number ${i} about this repo`, evidence: [QUOTE] }));
 const handoff = (n = 1) => Array.from({ length: n }, (_, i) => ({ kind: "test-gap", title: `h${i}`, text: `state ${i} is untested here` }));
@@ -146,7 +148,7 @@ switch (scenario) {
     await submit(id, notes(8));
     const id2 = await briefTool({ cwd: project, session: "probe" }).then((t) => /^brief_id: (\S+)/m.exec(t)?.[1]);
     await submit(id2, notes(1).map((p) => ({ ...p, title: "one more", text: "one more lasting fact about this repo" })));
-    out.stored = stored();
+    out.stored = stored() + (await noted());
     break;
   }
   case "openbrief": {
@@ -545,7 +547,7 @@ switch (scenario) {
       const once = await mk("A note seen only once here", { count: 1 });
       const id = await open();
       await submit(id, [{ kind: "recurring-mistake", title: "again", target: String(once), text: "This mistake keeps coming back", evidence: [QUOTE] }]);
-      out.stored = stored() > 0;
+      out.stored = stored() + (await noted()) > 0;
     } else if (scenario === "stale-other-apply") {
       // A forged stale mark naming another project's note (its hash is right): it is not archived.
       const other = await mk("Another project's note for the apply probe", { slug: "other-proj", path: path.join(home, "other"), count: 1 });
