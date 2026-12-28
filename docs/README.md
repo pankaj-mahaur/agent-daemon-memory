@@ -75,10 +75,10 @@ Restart your agents after install. Details: [install](install.md),
 | [catalog](catalog.md) | The item catalog (3.6.0 or later, in development): find, read and install items; for maintainers, the source, checks, search quality and release check |
 | [catalog credits](catalog-credits.md) | The third-party work the catalog's items learned from (generated) |
 | [tools](tools.md) | Every memory tool, which project the server serves, protocol versions |
-| [rules](rules.md) | When a correction asks or stops a command or a file edit: review's rule step, `rules` commands, allow once, pause, self-protection, what happens when the check fails, the typed code |
+| [rules](rules.md) | When a correction becomes a note or a stop on a command or a file edit: `rules` commands, allow once, pause, the delete block, what happens when the check fails |
 | [rules evidence](rules-evidence.md) | How often rules match a look-alike call or miss a real repeat, on a frozen test set, and how to reproduce it |
 | [security](security.md) | What keeps notes in their project, and the limits |
-| [starter safety policy](security.md#starter-safety-policy-off-by-default) | `safety on` / `status` / `off`: ask before four kinds of catastrophic commands (off by default) |
+| [starter safety policy](security.md#starter-safety-policy-off-by-default) | `safety on` / `status` / `off`: a note on four kinds of catastrophic commands (off by default) |
 | [metrics](metrics.md) | `ad memory report`: is memory working here? `view` writes the same numbers, your learnings and your rules as one read-only HTML page |
 | [verification](verification.md) | The verify engine: `verify run`, `plan`, `report`, budgets, what it checks, where the summary goes |
 | [FAQ](faq.md) | Common questions |

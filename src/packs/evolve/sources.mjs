@@ -288,7 +288,7 @@ export function urlKey(raw) {
  */
 export function sourcesProblem({ sources, mode, added, kind }) {
   if (!Array.isArray(sources) || sources.length === 0) return null;
-  if (mode !== "web") return `this proposal carries web sources, and web research is ${mode === "local" ? "not on (evolve.research=local)" : "off"}: only the user can turn it on, in their own terminal (packs config evolve.research=web, with the dialog code)`;
+  if (mode !== "web") return `this proposal carries web sources, and web research is ${mode === "local" ? "not on (evolve.research=local)" : "off"}: only the user can turn it on, in their own terminal (packs config evolve.research=web)`;
   if (kind === "skill-retire") return "a retire proposal rests on how the skill was used, not on web sources";
   if (sources.length > MAX_SOURCES) return `at most ${MAX_SOURCES} web sources, not ${sources.length}`;
   const seen = new Set();

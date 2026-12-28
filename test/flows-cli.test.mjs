@@ -127,12 +127,7 @@ test("F1s gate: every set verb is refused from the agent's shell, with or withou
     t = fresh();
     r = await run(argv, t, { isToken: undefined, ancestry: () => ({ verdict: "agent", agent: "claude" }), ask: async () => "" });
     assert.equal(r.code, 1, `${argv.join(" ")} agent above`);
-    assert.match(r.out, /nothing changed: this needs your own terminal/);
-    assert.equal(fs.existsSync(configPath(t.root)), false);
-    // no marker, an editor's terminal, a wrong dialog code: refused
-    t = fresh();
-    r = await run(argv, t, { isToken: undefined, ancestry: () => ({ verdict: "unknown" }), dialog: async () => ({ ok: false, text: "wrong code" }) });
-    assert.equal(r.code, 1, `${argv.join(" ")} wrong code`);
+    assert.match(r.out, /runs under claude\. Nothing changed; carry on without it\./);
     assert.equal(fs.existsSync(configPath(t.root)), false);
     // the user's own terminal: the real review token is issued and the write lands
     t = fresh();

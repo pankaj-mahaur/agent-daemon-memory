@@ -21,10 +21,10 @@ export function versionRefusal(data, version = ownVersion()) {
  */
 export async function catalogGate({ command, data, env = process.env, isTTY, ancestry }) {
   const terminal = seam(isTTY, realTTY);
-  if (agentShell(env) || !terminal()) return `catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there. Nothing changed.`;
+  if (agentShell(env) || !terminal()) return `catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there. Nothing changed; carry on without it.`;
   const differ = versionRefusal(data);
   if (differ) return differ;
   const got = await reviewToken({ env, isTTY, ancestry });
-  if (!got?.token || !isReviewToken(got.token)) return `this needs your own terminal (${got?.refused ?? "not your own terminal"}). Nothing changed.`;
+  if (!got?.token || !isReviewToken(got.token)) return got?.refused ?? "this needs your own terminal. Nothing changed.";
   return null;
 }

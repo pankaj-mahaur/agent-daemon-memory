@@ -85,7 +85,7 @@ this plan and this project, and its hash is the hash of the plan as it is now.
   "approval void").
 - It cannot approve by typing in its own shell: the hook takes only a prompt a person typed, and refuses under an agent's shell. An agent that drives a real interactive terminal can type like you (the usual limit).
 - Honest limits: the seal stops a forged or copied file, not a process that has your file permissions (the Read tool can see the key
-  files; self-protection denies a shell reading them). An agent that reads the agent key through the Read tool can compute the approve code of any
+  files). An agent that reads the agent key through the Read tool can compute the approve code of any
   plan it writes, so it could grind one: the same limit as every key the agent side holds. An approval is a record that you typed the line for this version of the plan,
   not a claim that the plan is good.
 
@@ -156,7 +156,7 @@ Three pieces, none of which warns by itself at Stop:
   (`git diff --numstat` against HEAD) for the next nudge, and prints nothing.
 
 `plan.gate` (sealed; [packs](packs.md)): `auto` (the default: nudges, and asks and blocks only in plan-only), `block` (asks and blocks
-once in any mode), `warn` (nudges only), `off` (none of the three). `warn` and `off` loosen it, so they ask for the dialog code;
+once in any mode), `warn` (nudges only), `off` (none of the three). `warn` and `off` loosen it, so they need your own terminal;
 `AD_PLAN_GATE` may only tighten it. `/agent-daemon-memory:plan snooze` silences the nudges for the session. A session that was nudged (or, in plan-only, asked) and
 ended with no plan counts as one ignored nudge, and a later Stop of that session that finds a plan turns it into a reset; after 3 in a row `packs status` offers to turn the gate off (a session with a plan resets
 the count). Everything fails open: a corrupt record, no git, an error or a timeout lets the call or the Stop through.
@@ -179,5 +179,5 @@ type the line again). Nothing is ever approved that you did not see.
 `<ad root>/memory/plans/<project>/<id>.json` (0600), signed with the agent-side key (`pack-agent.key`: a mark that the engine wrote
 the record; a record that does not verify is ignored). The approval inside it is signed with your key. To remove plans, delete
 that folder: it is on the packs' list of stores (`src/packs/stores.mjs`), which the removal and export commands read. Session
-pointers are small files under `<ad root>/state/packs/`. `packs config packs.enabled=off` (it asks for the dialog code) switches the
+pointers are small files under `<ad root>/state/packs/`. `packs config packs.enabled=off` (your own terminal) switches the
 whole pack off.

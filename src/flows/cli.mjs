@@ -196,7 +196,7 @@ export async function flowsMain(argv = [], o = {}) {
   const isToken = o.isToken ?? rs.isReviewToken;
   const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
   if (!t?.token || !isToken(t.token)) {
-    out(`nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
+    out(t?.refused ?? "nothing changed: this needs your own terminal.");
     return 1;
   }
   if (cfg.state === "unreadable") {

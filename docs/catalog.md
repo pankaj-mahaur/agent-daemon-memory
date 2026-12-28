@@ -85,8 +85,7 @@ once those bundles are reviewed, since `memory.catalog` answers reviewed ones on
 
 You type the commands that write, in your own terminal. The gate (`gate.mjs`) refuses an agent's shell,
 a pipe and catalog data of another version than the program, and prints the command to type instead.
-Self-protection also denies `catalog install|uninstall|update|pin|unpin|adapt|use` to an agent (`use
---print` is a read), also when the catalog's own script is run by its path. Each of them prints
+Each of them prints
 its plan first; `--dry-run` stops there and `--yes` skips the question. The typed `catalog-install` skill
 lets an agent plan with you and hand you the command.
 
@@ -146,7 +145,7 @@ waiting for a merge, retired or renamed.
 The copies of your installed items live under `<ad root>/memory/catalog-{base,pending,outbox}/` and the
 usage log under `catalog-usage/`: export leaves them out, `report --purge` removes this project's and
 `uninstall --purge-data` removes all, the rows of `memory/ledger-catalog.json` with them (the items you
-installed stay on disk, and the next catalog write records them again). Self-protection denies an agent's writes to them, to the marker and to `.catalog-staging`.
+installed stay on disk, and the next catalog write records them again).
 
 ## Your own copies, templates and rules
 

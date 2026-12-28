@@ -100,7 +100,7 @@ test("--list and a non-TTY run list the rows, numbered by group, and change noth
 test("the token first: refused → the list and the refusal, exit 2", async () => {
   const { h } = await store();
   const a = note(h, "use tabs in go");
-  const r = await run(h, { refused: "accepting notes can't run from the agent's own shell." });
+  const r = await run(h, { refused: "this is the user's command, and this is the agent's own shell." });
   assert.equal(r.code, 2);
   assert.match(r.out, /1\. #\d+ use tabs in go[\s\S]*agent's own shell/);
   assert.equal(status(h, a).status, "pending");

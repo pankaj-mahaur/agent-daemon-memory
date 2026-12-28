@@ -13,7 +13,7 @@ import { dataFor, everyKind, exists, read, snapshot, world } from "../testkit/ca
 const AGENT_SHELL = process.env.AD_TOOL_SHELL === "1";
 if (!AGENT_SHELL) await import("./arm-seams.mjs");
 const SEAM = { skip: AGENT_SHELL && "seam test: refused under AD_TOOL_SHELL=1" };
-const USER = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), dialog: async () => assert.fail("no dialog in a terminal") };
+const USER = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) };
 const data = (t) => dataFor(t, everyKind(), { version: ownVersion() });
 
 async function run(w, dir, argv, { seams, env = {} } = {}) {
@@ -82,7 +82,7 @@ test("an agent's shell can't write one, and wrong words are usage errors", async
   for (const argv of [["use", "basket-note"], ["use", "crate-rule", "--out", "docs/rules/crate-rule.md"]]) {
     const got = await run(w, dir, [...argv, "--yes"], { env: { AD_TOOL_SHELL: "1" } });
     assert.equal(got.code, 2);
-    assert.match(got.err, /your own terminal: run `npx -y \S+ catalog use .*--yes` there\. Nothing changed\.$/);
+    assert.match(got.err, /your own terminal: run `npx -y \S+ catalog use .*--yes` there\. Nothing changed; carry on without it\.$/);
   }
   for (const argv of [["use"], ["use", "a", "b"], ["use", "crate-rule", "--print", "--out", "docs/rules/x.md"], ["use", "crate-rule", "--out"]]) assert.equal((await run(w, dir, argv)).code, 2, argv.join(" "));
   assert.deepEqual(snapshot(w.home), before);

@@ -398,7 +398,7 @@ async function forgetVerb(argv, o) {
   if (code === 0 && rules.length && handle && !handle.get("SELECT 1 AS x FROM learnings WHERE id = ?", [id])) {
     // L7 D2: the forget asked about them; the ones kept stay.
     const kept = rules.filter((r) => handle.get("SELECT 1 AS x FROM rules WHERE id = ?", [r]));
-    if (kept.length) out(`Rule ${kept.join(", rule ")} stays: it keeps asking or stopping until you remove it.`);
+    if (kept.length) out(`Rule ${kept.join(", rule ")} stays: it keeps noting or stopping until you remove it.`);
   }
   return code;
 }

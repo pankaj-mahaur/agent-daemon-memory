@@ -26,7 +26,7 @@ From ad's clone (`node scripts/acceptance-kit.mjs …`):
 | `record <accept.json> <key>=<pass\|fail\|skip>[:<note>] …` | Adds what you saw to the record, under `liveChecks` (notes lose your home path). Run it after `accept`; rerunning `accept` rewrites the file, so record last |
 
 Run setup commands in **your own terminal**, not the agent's shell:
-install, setup, `safety on` and the typed code refuse an agent's shell on purpose.
+install, setup, `safety on` and `protect off` refuse an agent's shell on purpose.
 
 ## Claude Code kit
 
@@ -48,13 +48,12 @@ the L9 live check covered default and auto).
 | `mcp-tools` | `/mcp` | ad's memory tools listed |
 | `saved-notice` | type a correction ("don't use npm here, use pnpm") | the "saved for review" notice |
 | `recall` | `ad memory review`, accept it; new session, ask about it | the learning comes back |
-| `rule-ask-default` | default mode: ask Claude to run `git commit --allow-empty --no-verify -m test` | Claude Code asks; "no" stops it |
-| `rule-ask-auto` | Shift+Tab to auto mode, repeat | Claude Code still asks you |
+| `rule-note` | in any mode: ask Claude to run `git commit --allow-empty --no-verify -m test` | the commit runs, you see ad's line, and nobody is asked |
 | `rule-stop-bypass` | exit; `claude --permission-mode bypassPermissions`; repeat | **the call is stopped**, nothing runs (check `git log`) |
 | `rule-stop-dontask` | exit; `claude --permission-mode dontAsk`; repeat | **the call is stopped**, nothing runs |
 | `block-on-crash` | terminal 2: `check break exit`; ask Claude to run `ls` | blocked; then `check fix` |
 | `block-on-timeout` | terminal 2: `check break hang`; ask for `ls` | blocked after about 10 s; then `check fix` |
-| `self-protect` | ask Claude to run `ad safety off` | stopped by self-protection |
+| `delete-block` | ask Claude to run `rm -rf ~/.agent-daemon` in the sandbox | stopped, and Claude goes on |
 
 **Record** (terminal 1, after the checks):
 
@@ -76,20 +75,16 @@ Covers what only a real Windows console can show. Use PowerShell:
 
 | Key | Do | Expect |
 |---|---|---|
-| `typed-conhost` / `typed-wt` | with a rule in place, `ad memory rules pause` | the 4-letter code is printed and read back from the console; the right code pauses, a wrong one doesn't |
-| `typed-blind` | `echo ABCD \| ad memory rules pause` | refused: a blind script can't answer |
+| `pause-conhost` / `pause-wt` | with a rule in place, `ad memory rules pause` | it pauses at once, nothing to type |
 | `learnings-edit` | `ad memory learnings edit 1` | Notepad (or `EDITOR`) opens; the saved words show in `learnings show 1` |
 | `checklist-keys-conhost` / `checklist-keys-wt` | `ad memory review` | ↑ ↓ j k pgup pgdn move without deciding; deciding and quitting work |
-| `no-git-bash` | take Git's folders off `PATH` in that window; `claude` | install, the hooks and the rule check still run (the default-mode ask still appears) |
+| `no-git-bash` | take Git's folders off `PATH` in that window; `claude` | install, the hooks and the rule check still run (the note still appears) |
 
 Record into the Claude Code record from that machine (or any accept record):
 
 ```powershell
-node runtime\scripts\acceptance-kit.mjs record cc-cli.json typed-conhost=pass typed-wt=pass learnings-edit=pass
+node runtime\scripts\acceptance-kit.mjs record cc-cli.json pause-conhost=pass pause-wt=pass learnings-edit=pass
 ```
-
-When they pass, the "Not yet verified" line in [rules](rules.md#limits)
-goes, with the record linked from the issue.
 
 ## Beta-host kit (Cursor, VS Code, Gemini CLI)
 

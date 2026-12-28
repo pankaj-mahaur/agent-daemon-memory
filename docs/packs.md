@@ -12,7 +12,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | Command | What it does |
 |---|---|
 | `packs status [--json]` | every switch with its value, its default and the command that turns it off; whether the stored records verify; whether the session-start lines can show on this machine; what Codex does not get |
-| `packs off` | the master switch (`packs.enabled=off`): no pack runs, and the plan guard goes with them. Your own terminal, and it asks for the code from a dialog |
+| `packs off` | the master switch (`packs.enabled=off`): no pack runs, and the plan guard goes with them. Your own terminal |
 | `packs config [<key>=<value> …]` | set a switch. A value looser than the default asks for the same code; tightening never does. With no argument, the current values |
 | `packs project-setup [options]` | the short block for this project's `CLAUDE.md` or `AGENTS.md`: the file, its state, the text and the line that writes it ([below](#the-project-block)). Read-only |
 | `packs project-apply [options] --expect <hash>` | write that block, or replace or remove it, only if nothing changed since the plan |

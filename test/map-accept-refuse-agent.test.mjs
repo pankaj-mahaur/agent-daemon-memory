@@ -31,7 +31,7 @@ test("accept from the agent's shell: refused, no record, no question, the doc un
   const t = ownTerminal(["y"]);
   const out = await run(r, ["accept"], r.agentEnv, t);
   assert.equal(out.code, 2);
-  assert.match(out.err, /nothing changed/);
+  assert.match(out.err, /[Nn]othing changed/);
   assert.equal(t.asked.length, 0, "it was not even asked");
   assert.ok(noRecord(r));
   assert.equal(fs.readFileSync(path.join(r.cwd, "docs", "architecture.md"), "utf8"), MAP_TEXT);
@@ -59,7 +59,7 @@ test("adopt from the agent's shell is refused and writes nothing; --check is rea
   assert.equal(fs.readFileSync(path.join(r.cwd, "docs", "architecture.md"), "utf8"), before);
   const out = await run(r, ["adopt"], r.agentEnv);
   assert.equal(out.code, 2);
-  assert.match(out.err, /nothing changed/);
+  assert.match(out.err, /[Nn]othing changed/);
   assert.equal(fs.readFileSync(path.join(r.cwd, "docs", "architecture.md"), "utf8"), before);
   assert.ok(noRecord(r));
 });

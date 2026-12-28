@@ -1,5 +1,5 @@
 // The wrap-up loop's guards (13 §7, W6): never auto-applied (mutation-checked), applied only by
-// the user's own review command, no model client or network, self-protect classes for the new
+// the user's own review command, no model client or network, the user-only gate for the new
 // verbs, and a mutation check for each guard: remove it from a copy of src/ and a probe must
 // see the bad outcome the guard stopped.
 

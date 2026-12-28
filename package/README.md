@@ -38,8 +38,8 @@ a short block to the project's `CLAUDE.md` that says when to search memory, plan
 | `remember <text>` · `forget <n>` · `restore <n>` | save, remove or bring back a note (accepted or removed at once only in your own terminal) |
 | `learnings list\|show <n>\|edit <n>\|forget <n>\|export\|import <file>` | your learnings: where each came from, edit or forget one (in your own terminal), move them between machines |
 | `config review [strict\|auto]` | every note waits for review, or a typed correction applies at once where a host can prove it |
-| `rules list [--json]` | the rules that ask before or stop a command or file write; `rules --help` in your own terminal for the rest |
-| `safety [on\|status]` | a starter safety policy, off by default: ask before four kinds of catastrophic commands |
+| `rules list [--json]` | the rules that note or stop a command or file write; `rules --help` in your own terminal for the rest |
+| `safety [on\|status]` | a starter safety policy, off by default: a note to the agent on four kinds of catastrophic commands |
 | `view [--all-projects]` | write a read-only HTML page of your learnings, rules and weekly numbers |
 | `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what waits, what it recalled, how often a rule asked or stopped |
 | `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |

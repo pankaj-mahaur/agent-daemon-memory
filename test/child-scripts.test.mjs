@@ -23,7 +23,7 @@ test("every child script src/ starts by path exists and is in the build closure"
       assert.ok(inBuild.has(rel), `${rel} is not in the package closure`);
     }
   }
-  for (const known of ["src/memory/rule-preview-worker.mjs", "src/memory/migrate-job.mjs", "src/memory/recall-context-job.mjs"]) assert.ok(found.includes(known), `${known} found`);
+  for (const known of ["src/memory/migrate-job.mjs", "src/memory/recall-context-job.mjs"]) assert.ok(found.includes(known), `${known} found`);
 });
 
 test("childScripts reads new URL child paths, not comments or plain URLs", () => {

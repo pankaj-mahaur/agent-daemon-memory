@@ -105,7 +105,7 @@ export async function writeVerb(verb, rest, d) {
   const isToken = o.isToken ?? rs.isReviewToken;
   const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
   if (!t?.token || !isToken(t.token)) {
-    out(`nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
+    out(t?.refused ?? "nothing changed: this needs your own terminal.");
     return 1;
   }
   // The token prompt can take a while: read the config again, so a change made meanwhile (another terminal's `profile set`) isn't overwritten.

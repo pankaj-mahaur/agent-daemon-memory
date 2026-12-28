@@ -96,7 +96,7 @@ export async function skillsVerb(rest, d) {
   const isToken = o.isToken ?? rs.isReviewToken;
   const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
   if (!t?.token || !isToken(t.token)) {
-    out(`nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
+    out(t?.refused ?? "nothing changed: this needs your own terminal.");
     return 1;
   }
   const index = scanSkills({ home, env, project: cwd, now, previous: readIndex(root) });

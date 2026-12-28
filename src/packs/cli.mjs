@@ -296,7 +296,7 @@ async function setSwitches(sets, { env, gate, out, err }) {
     if (sets.some(([k, v]) => loosensPackSetting(k, v))) {
       const c = await confirm({ env, gate });
       if (!c.ok) {
-        err(`packs: nothing changed: ${c.text}`);
+        err(`packs: ${c.text}`);
         return 2;
       }
       proof = c.proof;

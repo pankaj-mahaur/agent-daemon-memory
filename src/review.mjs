@@ -51,7 +51,7 @@ import { screenPrompt } from "./memory/prompt-screen.mjs";
 const DIVIDER = "─".repeat(72);
 
 export const GUARD_TEXTS = Object.freeze({
-  toolShell: "ad review: accepting notes can't run from the agent's own shell. Run it yourself in a terminal.",
+  toolShell: "ad review: accepting notes is the user's, and this is the agent's own shell. Nothing changed; carry on without it.",
   noTty: "ad review: accepting notes needs an interactive terminal.",
   yes: "ad review: there is no --yes: accepting notes always asks you to type the confirmation.",
 });
@@ -802,7 +802,7 @@ async function acceptCopyProposal({ entry, opts, out, env, isTTY, question, colo
  */
 async function rejectByFlag({ entries, name, out, store, env = process.env }) {
   if (env.AD_TOOL_SHELL === "1") {
-    out("ad review: rejecting proposals can't run from the agent's own shell. Run it yourself in a terminal.");
+    out("ad review: rejecting proposals is the user's, and this is the agent's own shell. Nothing changed; carry on without it.");
     return 2;
   }
   const e = entries.find((x) => x.name === path.basename(String(name)));

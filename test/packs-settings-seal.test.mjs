@@ -1,6 +1,6 @@
 // P0.2: the packs' switches (packs/settings.mjs, settings-write.mjs). Defaults per decisions D3, D4, D8. A loosening value counts only
 // from a file sealed by this install (purpose pack-settings); a forged, unsigned or copied file reads as the default or tighter; the
-// environment can only tighten. (The dialog-code path is in packs-settings-proof.test.mjs: it needs the armed seams.)
+// environment can only tighten. (The user's own path is in packs-settings-proof.test.mjs: it needs the armed seams.)
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -162,7 +162,7 @@ test("tightening is free and seals; the write carries no forged value into the n
   assert.throws(() => setPackSetting("plan.gate", "banana", c), /takes block, auto, warn, off/);
 });
 
-test("a loosening is refused without a terminal and the dialog code, and a refusal writes nothing", () => {
+test("a loosening is refused without the user's own terminal, and a refusal writes nothing", () => {
   const c = fresh();
   for (const [k, v] of Object.entries(LOOSE)) {
     assert.throws(() => setPackSetting(k, v, { ...c, interactive: false }), /user's decision/, k);

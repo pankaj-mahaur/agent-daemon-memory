@@ -39,21 +39,16 @@ function sources(dir = SRC, out = []) {
 const rel = (p) => path.relative(SRC, p).split(path.sep).join("/");
 
 test("the token: refused in the agent's shell, without a terminal, and under an agent", async () => {
-  const never = async () => assert.fail("no dialog for a refused terminal");
-  assert.ok((await svc.reviewToken({ ...terminal, env: { AD_TOOL_SHELL: "1" }, dialog: never })).refused);
-  assert.ok((await svc.reviewToken({ ...terminal, isTTY: () => false, dialog: never })).refused);
-  assert.match((await svc.reviewToken({ ...terminal, ancestry: () => ({ verdict: "agent", agent: "claude" }), dialog: never })).refused, /under an agent \(claude\)/);
-  assert.ok((await svc.reviewToken({ ...terminal, dialog: never })).token, "a real terminal needs no code");
+  assert.ok((await svc.reviewToken({ ...terminal, env: { AD_TOOL_SHELL: "1" } })).refused);
+  assert.ok((await svc.reviewToken({ ...terminal, isTTY: () => false })).refused);
+  assert.match((await svc.reviewToken({ ...terminal, ancestry: () => ({ verdict: "agent", agent: "claude" }) })).refused, /runs under claude\. Nothing changed; carry on without it\.$/);
+  assert.ok((await svc.reviewToken({ ...terminal })).token, "a real terminal");
 });
 
-test("an editor's terminal or a broken chain: a token only with the dialog code typed back", async () => {
-  for (const found of [{ verdict: "editor", editor: "zed" }, { verdict: "unknown", why: "no-root" }]) {
-    const at = { ...terminal, ancestry: () => found };
-    assert.deepEqual(svc.checkReviewToken(at), { needsCode: found }, "the sync check never issues one");
-    const asked = [];
-    assert.ok((await svc.reviewToken({ ...at, dialog: async (o) => (asked.push(o.found), { ok: true }) })).token);
-    assert.deepEqual(asked, [found]);
-    assert.equal((await svc.reviewToken({ ...at, dialog: async () => ({ ok: false, text: "the code didn't match" }) })).refused, "the code didn't match");
+test("any terminal with no agent above gets a token at once: an editor's, a multiplexer's, one whose chain can't be read", async () => {
+  for (const found of [{ verdict: "none" }, { verdict: "none", why: "probe-failed" }, undefined]) {
+    assert.ok(svc.checkReviewToken({ ...terminal, ancestry: () => found }).token);
+    assert.ok((await svc.reviewToken({ ...terminal, ancestry: () => found, ask: async () => assert.fail("nothing is asked") })).token);
   }
 });
 
@@ -132,15 +127,16 @@ test("seeing an accepted user fact in another project never serves it there", as
   assert.ok(!(await ep.listUserFacts({ projectKeys: ["-work-other"] })).some((f) => f.text === "prefers zed as the editor"));
 });
 
-test("a forged SystemRoot picks neither the walk's PowerShell nor the dialog's (Windows)", { skip: process.platform !== "win32" && "Windows only" }, async () => {
-  const { dialogCommand } = await import("../src/memory/dialog-code.mjs");
+test("a forged SystemRoot doesn't pick the walk's PowerShell (Windows)", { skip: process.platform !== "win32" && "Windows only" }, async () => {
+  const { processChain } = await import("../src/memory/ancestry.mjs");
   const { loaderWindowsDir } = await import("../src/safe-spawn.mjs");
   const real = loaderWindowsDir();
   const saved = process.env.SystemRoot;
   process.env.SystemRoot = ROOT; // an agent's shell could set this before running ad review
   try {
-    const how = dialogCommand("win32");
-    assert.ok(how && how.cmd.toLowerCase().startsWith(real.toLowerCase()), `${how?.cmd} comes from ${real}`);
+    let cmd = "";
+    processChain({ spawn: (c) => ((cmd = c), { status: 0, stdout: "" }) });
+    assert.ok(cmd.toLowerCase().startsWith(real.toLowerCase()), `${cmd} comes from ${real}`);
   } finally {
     process.env.SystemRoot = saved;
   }

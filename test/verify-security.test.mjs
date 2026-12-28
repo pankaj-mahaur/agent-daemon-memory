@@ -21,7 +21,7 @@ import { lastRunPath, verifyStatus } from "../src/verify/status.mjs";
 import { writePrivate } from "../src/verify/state.mjs";
 
 after(cleanup);
-const real = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), dialog: async () => ({ ok: true }) };
+const real = { isTTY: () => true, ancestry: () => ({ verdict: "none" }) };
 const nodeRepo = () => {
   const { env } = tempHomeEnv();
   delete env.AD_TOOL_SHELL;
@@ -192,7 +192,7 @@ test("the CLI run: a non-terminal is refused (exit 2), a terminal with the typed
   assert.match(lines.join("\n"), /not been trusted/);
   assert.equal(fs.existsSync(trustFilePath({ env })), false);
   assert.equal(await run({ ...real, ancestry: () => ({ verdict: "agent", agent: "Claude Code" }) }), 2);
-  assert.equal(await run({ ...real, dialog: async () => ({ ok: false, text: "wrong code" }) }), 2);
+  assert.equal(await run({ ...real, ancestry: () => ({ verdict: "agent", agent: "claude" }) }), 2);
   assert.equal(fs.existsSync(trustFilePath({ env })), false, "a wrong code trusts nothing");
   lines.length = 0;
   assert.equal(await run(real), 0, lines.join("\n"));

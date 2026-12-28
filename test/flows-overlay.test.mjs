@@ -122,7 +122,7 @@ test("accept is refused from the agent's shell, without a terminal, and without 
   ]) {
     const r = await run(["overlay", "accept"], t, o);
     assert.equal(r.code, 1, why);
-    assert.match(r.out, /own terminal/, why);
+    assert.match(r.out, /own terminal|no terminal/, why);
     assert.equal(fs.existsSync(acceptedPath(t.root, t.dir)), false, `${why}: nothing accepted`);
     for (const sub of ["forget"]) assert.equal((await run(["overlay", sub], t, o)).code, 1, `${why}: ${sub}`);
   }

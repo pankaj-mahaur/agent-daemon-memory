@@ -9,7 +9,7 @@ Corrections welcome as an issue.
 **What ad's memory does, for reference:** it keeps the corrections you give
 your agents in one local SQLite file; every note waits for your review in your
 own terminal before it is used; an accepted correction that names a command or
-a file can become a rule that asks before, or stops, that call; and
+a file can become a rule that notes, or stops, that call; and
 `mistakes` reads your past Claude Code and Codex history to show which
 corrections you keep typing. Hosts and their status: [support matrix](support-matrix.md).
 Its limits: [known limits](known-limits.md).
@@ -36,7 +36,7 @@ Its limits: [known limits](known-limits.md).
   it off ([memory docs](https://code.claude.com/docs/en/memory)).
 - **How it differs:** auto memory saves without a review step and serves Claude
   Code. ad's notes wait for your review, can serve several agents from one
-  store, and can become rules that ask before a call. ad's
+  store, and can become rules on a call. ad's
   [recall page](recall.md#other-memory-on-the-same-machine) says how the two
   sit side by side.
 

@@ -100,7 +100,7 @@ said or anything you accepted. When the agent removes or asks to forget a note, 
 next Claude Code prompt says so once, and review lists it.
 
 Forgetting an accepted note that has a [rule](rules.md) shows "also removes rule N"
-and ends the rule only with the typed code; otherwise the rule stays, and
+and asks y/N; on a no the rule stays, and
 `rules list` marks its learning as gone.
 
 ## Review mode

@@ -29,9 +29,8 @@ item links to the page that has the detail. Checked against the code on
   `GIT_DIR=` prefix may name no branch.
 - The check fails open: a call it can't check (crash, timeout, unreadable call
   or rules file) runs unchecked. The hook log and `doctor` show it afterwards.
-- The typed code stops a script run blind in a terminal the agent opened, not
-  one that drives a terminal or reads the screen. It hasn't been checked on a
-  real Windows console yet.
+- The delete block reads the command line and the file tools: a delete inside a script file, or of a path built
+  at run time, isn't seen.
 - How often the matcher matches a look-alike or misses a real repeat is
   measured on a fixed test set, not on live use: [rules evidence](rules-evidence.md).
 

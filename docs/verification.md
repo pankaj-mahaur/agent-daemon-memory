@@ -88,7 +88,7 @@ What it does about it:
   untrusted repo returns `refused` with the command to run; the model can't grant it.
 - **Your own terminal.** `verify trust-repo [--cwd <dir>]` lists the commands and needs the same user-only gate as
   `verify config guard=off` (a real terminal, not the agent's shell, no agent among the terminal's ancestor
-  processes) and the dialog code. A plain `verify run` in a real terminal asks the same question. The record,
+  processes). A plain `verify run` in a real terminal asks the same question. The record,
   `~/.agent-daemon/verify/trusted-repos.json`, is sealed with the install's key; an unsigned or edited file trusts nothing.
 - **A clean environment.** The commands run without any `AD_*` variable or any variable of the agent hosts (no state root,
   no session id, no host token). On the agent's 60-second budget credentials are removed too: `*_API_KEY`,
@@ -229,18 +229,18 @@ Then it blocks once with a short reason: "You changed code and are about to say 
 
 It is cheap. A pure question costs one string check and reads no file. Any other reply reads settings, the mode record and the transcript's tail, and runs git for the fingerprint (read-tree, add, write-tree on a temporary index; plus the config listing when a config file mentions a filter or an include) only when the session may have changed code (a few tens of milliseconds on a small repository). The whole step has one deadline of about 2.5 seconds, and every git call gets what is left of it: a repository too big to fingerprint in that time is skipped, and the session remembers that for 10 minutes (a window in which its later Stops skip straight away without running git, and after which the check tries again). It never touches the memory store. It blocks at most once per tree: say done again on the same unverified tree and it stays quiet; change code and it can fire again. If wrap-up would block on the same Stop, this check wins and wrap-up waits for the next one, with its own once-per-session block unspent.
 
-Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VERIFY_STOPCHECK=block|warn` in the environment (it can only tighten: `off` and a looser value than the file's are ignored). `warn` only tells you, in a line under the reply (the model sees nothing); `off` is silent. Loosening it (`warn`, `off`) is your decision, in your own terminal: it is refused from the agent's shell and without a terminal, and self-protection denies an agent's Write, Edit or shell command any write into the engine's folder (`~/.agent-daemon/verify/`: the settings file with `guard`, `recorder` and `stopcheck`, and the last run, run state, evidence, summaries and this check's own state), so the switches can't be set and the evidence can't be forged. The engine writes those files from its own process (the CLI, the MCP server, a hook); reading them stays free. With the plugin and setup's entry both installed, only setup's runs the check.
+Settings: `verify config stopcheck=block|warn|off` (default `block`), or `AD_VERIFY_STOPCHECK=block|warn` in the environment (it can only tighten: `off` and a looser value than the file's are ignored). `warn` only tells you, in a line under the reply (the model sees nothing); `off` is silent. Loosening it (`warn`, `off`) is your decision, in your own terminal: it is refused from the agent's shell and without a terminal, and the settings file is sealed, so an edit by hand can't loosen it. With the plugin and setup's entry both installed, only setup's runs the check.
 
 ## Opt-outs and settings
 
-- `verify.guard=off`: no question when a test file is loosened or a skip is added.
-  Your decision: `verify config guard=off` in your own terminal with the dialog code (refused from the agent's
-  shell, without a terminal, and with an agent process above the terminal), (`AD_VERIFY_GUARD=on` in the environment can only tighten; `off` there is ignored). While
+- `verify.guard=off`: no record when a test file is loosened or a skip is added.
+  Your decision: `verify config guard=off` in your own terminal (refused from the agent's
+  shell, without a terminal, and with an agent process above the terminal; `AD_VERIFY_GUARD=on` in the environment can only tighten; `off` there is ignored). While
   it is off, a verify run shows one notice that test edits aren't checked.
 - `verify.recorder=on`: record test runs (above). `verify config recorder=on`, or
   `AD_VERIFY_RECORDER=on`.
 - `verify.stopcheck=warn|off`: the Stop check only warns you, or does nothing (above).
-  Your decision: `verify config stopcheck=warn` in your own terminal with the dialog code (the environment can't loosen it). `block` is the default and stays free to set.
+  Your decision: `verify config stopcheck=warn` in your own terminal (the environment can't loosen it). `block` is the default and stays free to set.
 
 Settings live in `~/.agent-daemon/verify/settings.json`, sealed by `verify config` with this install's own secret; a file that isn't (forged, or from before the seal) can only say the defaults or tighter, and `doctor` says when it ignores one. The environment can only tighten: `AD_VERIFY_GUARD=on`, `AD_VERIFY_STOPCHECK=block|warn`. `verify config` loosening also needs the user-only gate: no agent shell marker, a real terminal, and no agent process above it.
 

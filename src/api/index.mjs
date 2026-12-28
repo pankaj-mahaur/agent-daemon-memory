@@ -578,13 +578,12 @@ export function createMemory(opts = {}) {
           const archived = archiveLearning(handle, token, Number(id), projectSlug(dir), { memoryFile: files }) > 0;
           const owned = archived ? R.rulesLeftBy(handle, before, [Number(id)]).map((r) => r.id) : [];
           const notes = [];
-          const no = async () => ({ ok: false, text: "not asked" });
           const removed = await R.settleRun({
             handle, token, before, changed: archived ? [Number(id)] : [], out: (l) => notes.push(String(l)), root: ctx.root,
             cmdName: ctx.appId === "ad" ? "ad" : null, ...(ctx.appId === "ad" ? { command: (v) => `ad ${v}` } : {}),
-            ...(removeRule === true ? (typeof testSeams.confirm === "function" ? { confirm: seam(testSeams.confirm, undefined) } : {}) : { confirm: no }),
+            ...(removeRule === true ? (typeof testSeams.ask === "function" ? { ask: seam(testSeams.ask, undefined) } : {}) : { ask: async () => "n" }),
           });
-          return { archived, rulesRemoved: removed, rulesKept: owned.filter((r) => !removed.includes(r)), notes: removeRule === true ? notes : notes.filter((l) => !/stays? \(not asked\)/.test(l)) };
+          return { archived, rulesRemoved: removed, rulesKept: owned.filter((r) => !removed.includes(r)), notes };
         });
       },
       search: async (q, o = {}) => { const opts = await withKeys(o, ["includePending"]); return onStore(() => searchLearnings(String(q ?? ""), opts)); },

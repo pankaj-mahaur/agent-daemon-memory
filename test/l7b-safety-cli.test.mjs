@@ -3,7 +3,7 @@
 //     nothing an MCP tool or a hook runs reaches the policy's writers (import graphs);
 //   - off needs the typed code; on needs a guard copy that knows the policy (review H1);
 //   - status says on/off per family, and when the store and the rules file disagree;
-//   - the copy asks before, never "protects you from" (the claims lint's guard rule);
+//   - the copy says it notes, never "protects you from" (the claims lint's guard rule);
 //   - dcg and claude-code-safety-net are found in host config, with the families both check.
 
 import "./arm-seams.mjs";
@@ -99,22 +99,12 @@ test("on needs the token; off needs the token and the typed code", async () => {
   assert.match(on.text, /Turn it off: `ad safety off`/);
   assert.doesNotMatch(on.text, /protects? you/i);
   assert.equal(policy.policyState(s.h).state, "on");
-  const wrong = await run(["off"], s, { code: () => "kqtw", tty: { ask: async () => "kqtx" } });
-  assert.equal(wrong.code, 1);
-  assert.match(wrong.text, /code didn't match/);
-  assert.equal(policy.policyState(s.h).state, "on");
-  const noTok = await run(["off"], s, { token: async () => ({ refused: "agent" }), code: () => "kqtw", tty: { ask: async () => "kqtw" } });
+  const noTok = await run(["off"], s, { token: async () => ({ refused: "agent" }) });
   assert.equal(noTok.code, 1);
   assert.equal(policy.policyState(s.h).state, "on");
-  // The code is read from the terminal, never from stdin's answer (L7 D16).
-  const stdin = await run(["off"], s, { code: () => "kqtw", ask: async () => "kqtw", tty: null });
-  assert.equal(stdin.code, 1);
-  assert.match(stdin.text, /code typed in your terminal/);
-  assert.equal(policy.policyState(s.h).state, "on");
-  let prompt = "";
-  const off = await run(["off"], s, { code: () => "kqtw", tty: { ask: async (q) => ((prompt = q), "KQTW") } });
+  // One plain command: nothing is asked.
+  const off = await run(["off"], s, { ask: async () => assert.fail("not asked") });
   assert.equal(off.code, 0, off.text);
-  assert.match(prompt, /Turn off the starter safety policy \(4 rules\) — type kqtw/);
   assert.equal(policy.policyState(s.h).state, "off");
 });
 
@@ -147,13 +137,13 @@ test("status: per family, paused, and the store against the rules file", async (
   await policy.setPolicy(s.h, t, true, { root: s.root });
   const st = await run(["status"], s);
   assert.match(st.text, /policy: on/);
-  assert.match(st.text, /rule \d+ +asks before reading a \.env file/);
+  assert.match(st.text, /rule \d+ +notes reading a \.env file/);
   assert.match(st.text, /Turn it off: `ad safety off`/);
   // The store says off, the rules file still has them (a rebuild that failed).
   policy.policyOff(s.h, t);
   const mid = await run(["status"], s);
   assert.match(mid.text, /policy: off/);
-  assert.match(mid.text, /off in your store, but the rules file still asks until it is rebuilt \(`ad review`\)/);
+  assert.match(mid.text, /off in your store, but the rules file still notes until it is rebuilt \(`ad review`\)/);
   const lines = [];
   await safetyMain(["status"], { out: (l) => lines.push(l), env: { AD_TOOL_SHELL: "1" }, isTTY: () => false, handle: s.h, root: s.root, others: async () => [] });
   assert.doesNotMatch(lines.join("\n"), /`/, "from the agent's shell: no command");
@@ -174,8 +164,8 @@ test("nothing an MCP tool or a hook runs can reach the policy's writers (import 
   for (const writer of ["src/memory/starter-policy.mjs", "src/memory/safety-cli.mjs"]) assert.ok(!reached.includes(writer), `${writer} is reachable from a hook or the MCP server`);
 });
 
-test("claims lint: a guard sold as protection is a finding; 'asks before' isn't", () => {
-  assert.deepEqual(checkClaims("The starter safety policy asks before four kinds of catastrophic commands.").map((f) => f.rule), []);
+test("claims lint: a guard sold as protection is a finding; 'notes' isn't", () => {
+  assert.deepEqual(checkClaims("The starter safety policy adds a note on four kinds of catastrophic commands.").map((f) => f.rule), []);
   for (const bad of ["It protects you from rm -rf ~.", "The policy keeps you safe.", "This prevents any destructive command.", "Rules protect you against mistakes."]) assert.deepEqual(checkClaims(bad).map((f) => f.rule), ["guard"], bad);
 });
 

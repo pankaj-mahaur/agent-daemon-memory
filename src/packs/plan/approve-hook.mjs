@@ -13,7 +13,7 @@
 //   - the packs are on.
 // The reply the user sees echoes the title and the counts of steps, files and acceptance items, so a plan swapped after they read it shows.
 // Then it signs {plan, project, hash, session, by: "user", at} with the user's key (purpose plan-approve) and stores it in the plan.
-// There is no dialog code: the line itself is the user's word (the hook sees what the user typed; the model cannot write a user prompt).
+// The line itself is the user's word (the hook sees what the user typed; the model cannot write a user prompt).
 //
 // Any other plan verb (submit, status) is the model's work through the plan skill and tools; the handler claims those prompts too, so
 // a typed plan command is never captured or extracted as a correction, and answers nothing for them.

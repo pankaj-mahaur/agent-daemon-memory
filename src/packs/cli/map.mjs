@@ -162,7 +162,7 @@ export async function mapMain(argv = [], { out: rawOut = (l) => console.log(l), 
     }
     const t = await ownTerminal({ env, gate, err, ask });
     if (!t.ok) {
-      err(`packs map accept: nothing changed: ${t.text}`);
+      err(`packs map accept: ${t.text}`);
       return 2;
     }
     const project = packProjectKey(cwd, { create: true, env });
@@ -219,7 +219,7 @@ export async function mapMain(argv = [], { out: rawOut = (l) => console.log(l), 
     }
     const t = await ownTerminal({ env, gate, err, ask });
     if (!t.ok) {
-      err(`packs map adopt: nothing changed: ${t.text}`);
+      err(`packs map adopt: ${t.text}`);
       return 2;
     }
     const answer = String(await ask("Add these markers and accept the result as your project map? [y/N] ")).trim().toLowerCase();

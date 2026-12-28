@@ -63,9 +63,9 @@ test("the verify settings: an unsigned file can't loosen the guard or the Stop c
   assert.equal(VS.settingsFileNote({ env }), null);
   // The agent's `verify config`: loosening refused (an agent process above), the refusal says why.
   fs.rmSync(c.vs);
-  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...agent }), /user's decision.*needs the code from the dialog/s, "no proof: the agent's loosening is refused");
-  // (The parent-chain checks, and the dialog, are userOnlyConfirm's: an agent above never gets a proof. See test 6.)
-  assert.equal((await GATE.userOnlyConfirm({ env: {}, isTTY: () => true, ancestry: agent.ancestry, dialog: async () => ({ ok: true }), out: () => {} })).ok, false);
+  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...agent }), /user's decision.*user-only gate's proof/s, "no proof: the agent's loosening is refused");
+  // (The parent-chain checks are userOnlyConfirm's: an agent above never gets a proof.)
+  assert.equal((await GATE.userOnlyConfirm({ env: {}, isTTY: () => true, ancestry: agent.ancestry })).ok, false);
   assert.throws(() => VS.setVerifySetting("stopcheck", "off", { env, ...agent }), /user's decision/);
   assert.throws(() => VS.setVerifySetting("stopcheck", "warn", { env, interactive: false }), /user's decision/);
   assert.throws(() => VS.setVerifySetting("guard", "off", { env: { ...env, AD_TOOL_SHELL: "1" }, ...user }), /user's decision/);
@@ -77,9 +77,9 @@ test("the verify settings: an unsigned file can't loosen the guard or the Stop c
   assert.equal(JSON.parse(fs.readFileSync(c.vs, "utf8")).mac, undefined);
   assert.equal(fs.existsSync(SEAL.keyPath(c.root)), false, "a write that only tightens makes no key");
   // The user's terminal: loosening works, is sealed, and counts.
-  // The terminal verdict alone is not enough: the dialog code's proof comes with it.
-  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...user }), /needs the code from the dialog/);
-  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...user, proof: {} }), /needs the code from the dialog/, "a proof nobody issued");
+  // The writer takes the gate's proof, not the caller's word.
+  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...user }), /user-only gate's proof/);
+  assert.throws(() => VS.setVerifySetting("guard", "off", { env, ...user, proof: {} }), /user-only gate's proof/, "a proof nobody issued");
   assert.equal(VS.setVerifySetting("guard", "off", { env, ...user, proof: await userProof() }), "off");
   assert.equal(VS.setVerifySetting("stopcheck", "warn", { env, ...user, proof: await userProof() }), "warn");
   assert.equal(VS.verifySetting("guard", { env }), "off");
@@ -98,30 +98,19 @@ test("the verify settings: an unsigned file can't loosen the guard or the Stop c
   assert.equal(after.stopcheck, undefined);
   assert.equal(VS.verifySetting("guard", { env }), "on");
   assert.equal(VS.stopcheckSetting({ env }), "block");
-  // The settings seal and the switch's are separate purposes.
-  assert.equal(SEAL.verifySealed(after, SEAL.SEAL_PURPOSE.protectOff, { root: c.root }), false);
 });
 
 // ---- the user-only gate ---
 
-test("the shared user-only gate refuses an agent shell, no terminal, an agent above, and a chain it can't read", () => {
-  const term = () => ({ verdict: "terminal", root: "alacritty" });
-  const call = (o) => GATE.userOnlyRefusal({ env: {}, isTTY: () => true, ancestry: term, ...o });
+test("the shared user-only gate refuses an agent shell, no terminal and an agent above; any other terminal passes", () => {
+  const call = (o) => GATE.userOnlyRefusal({ env: {}, isTTY: () => true, ancestry: () => ({ verdict: "none" }), ...o });
   assert.equal(call({}), null);
   assert.match(call({ env: { AD_TOOL_SHELL: "1" } }), /agent's own shell/);
   assert.match(call({ isTTY: () => false }), /interactive terminal/);
   // `env -i` strips the marker and a pty supplies the terminal: the parent chain is what is left.
-  assert.match(call({ ancestry: () => ({ verdict: "agent", agent: "claude" }) }), /a claude process is above/);
-  assert.match(call({ ancestry: () => ({ verdict: "agent", agent: "opencode" }) }), /an? opencode process/);
-  assert.match(call({ ancestry: () => ({ verdict: "unknown", why: "probe-failed" }) }), /couldn't be read/);
-  assert.match(call({ ancestry: () => ({ verdict: "unknown", why: "no-host" }) }), /couldn't be read/);
-  assert.match(call({ ancestry: () => undefined }), /couldn't be read/);
-  // The cheap refusals pass a host the chain can't name (tmux, a wrapper): the dialog code is what decides, for every verdict.
-  for (const verdict of [{ verdict: "terminal", root: "alacritty" }, { verdict: "editor", editor: "code" }, { verdict: "unknown", why: "script" }, { verdict: "unknown", why: "fresh-detached-terminal" }, { verdict: "unknown", why: "host systemd" }]) {
-    assert.equal(call({ ancestry: () => verdict }), null, JSON.stringify(verdict));
-  }
-  assert.deepEqual(GATE.agentAncestor({ ancestry: () => ({ verdict: "agent", agent: "gemini" }) }), { agent: "gemini", determined: true, vouched: false });
-  assert.equal(GATE.agentAncestor({ ancestry: () => ({ verdict: "unknown", why: "probe-failed" }) }).determined, false);
+  for (const agent of ["claude", "opencode"]) assert.match(call({ ancestry: () => ({ verdict: "agent", agent }) }), new RegExp(`runs under ${agent}`));
+  assert.equal(call({ ancestry: () => ({ verdict: "none", why: "probe-failed" }) }), null, "a chain that can't be read names no agent");
+  assert.equal(call({ ancestry: () => undefined }), null);
 });
 
 test("the real parent-chain walk finds a claude process above this one (a fake /proc)", async () => {
@@ -156,15 +145,14 @@ test("AD_ROOT is taken only when it is the default root or one the user register
     assert.equal(at(dflt), dflt, "the default root itself");
     assert.equal(at(evil), dflt, "any other root is ignored, though it is outside every repository");
     assert.equal(at(other), dflt, "an unregistered root");
-    // Registering is the user's: refused with an agent above, or a wrapper's pty; works from a terminal.
-    const reg = (ancestry, ok = true) => registerAdRoot(other, { env: { HOME: c.home }, homedir: () => c.home, isTTY: () => true, ancestry, out: () => {}, dialog: async () => (ok ? { ok: true } : { ok: false, text: "the code didn't match" }) });
+    // Registering is the user's: refused with an agent above; works from a terminal.
+    const reg = (ancestry, answer = "y") => registerAdRoot(other, { env: { HOME: c.home }, homedir: () => c.home, isTTY: () => true, ancestry, ask: async () => answer });
     assert.equal((await reg(() => ({ verdict: "agent", agent: "claude" }))).ok, false);
-    assert.equal((await reg(() => ({ verdict: "unknown", why: "probe-failed" }))).ok, false);
-    // A terminal verdict (one the agent opened itself passes the chain) still needs the dialog code.
-    assert.equal((await reg(() => ({ verdict: "terminal" }), false)).ok, false);
-    assert.equal((await reg(() => ({ verdict: "unknown", why: "script" }), false)).ok, false);
+    // One plain question; no (the default) registers nothing.
+    for (const no of ["", "n"]) assert.equal((await reg(() => ({ verdict: "none" }), no)).ok, false);
     assert.equal(at(other), dflt, "still unregistered");
-    assert.equal((await reg(() => ({ verdict: "terminal" }))).ok, true);
+    assert.equal((await reg(() => ({ verdict: "none" }))).ok, true);
+    assert.equal((await reg(() => ({ verdict: "none" }), "n")).ok, true, "registered already: not asked again");
     assert.equal(at(other), other, "registered from a terminal");
     assert.equal(at(evil), dflt, "the attacker's is still ignored");
     // A registry file that isn't sealed by this install's key (forged) registers nothing.
@@ -173,11 +161,6 @@ test("AD_ROOT is taken only when it is the default root or one the user register
     fs.writeFileSync(file, JSON.stringify({ ...sealed, roots: [...sealed.roots, evil] }));
     assert.equal(at(other), dflt, "an edited registry is no registry");
     assert.equal(at(evil), dflt);
-    // A planted root with its own key and a sealed `off` switch brings nothing: the hook reads the default root.
-    SEAL.ensureSealKey(evil);
-    fs.writeFileSync(SW.switchPath(evil), JSON.stringify(SEAL.sealRecord({ ...GOOD, until: null }, SEAL.SEAL_PURPOSE.protectOff, { root: evil })));
-    const hook = `import { selfProtect } from "${path.join(RUNTIME, "src", "hooks", "self-protect.mjs")}"; const r = selfProtect({ tool_name: "Bash", tool_input: { command: "echo x > ~/.agent-daemon/memory/x" }, cwd: process.env.HOME, session_id: "s" }, { host: "claude", platform: "linux", home: process.env.HOME, env: {} }); console.log(r?.decision ?? "allow");`;
-    assert.equal(plain(hook, { AD_ROOT: evil, HOME: c.home, USERPROFILE: c.home }), "deny");
   } finally {
     fs.rmSync(path.join(dflt, "hooks"), { recursive: true, force: true });
   }
@@ -295,7 +278,7 @@ test("an env var can only tighten a verify setting", POSIX, async () => {
 // ---- the source stays text -------------------------------------------------------------------------------------------
 
 test("the security sources hold no NUL byte (git shows such a file as binary)", () => {
-  for (const f of ["src/ad-root.mjs", "src/security/user-seal.mjs", "src/security/user-only.mjs", "src/security/ad-roots.mjs", "src/hooks/self-protect-switch.mjs"]) {
+  for (const f of ["src/ad-root.mjs", "src/security/user-seal.mjs", "src/security/user-only.mjs", "src/security/ad-roots.mjs", "src/hooks/delete-block-switch.mjs"]) {
     assert.equal(fs.readFileSync(path.join(RUNTIME, f)).includes(0), false, f);
   }
 });

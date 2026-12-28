@@ -112,7 +112,7 @@ import { workDir } from "../env/workdir.mjs";
 export function commandGate(cmd, { env = process.env, isTTY, command = (v) => pinned(v) } = {}) {
   if (!GATED.has(cmd)) return null;
   isTTY = seam(isTTY, realTTY);
-  if (agentShell(env)) return `${cmd} can't run from the agent's own shell. Run it yourself in a terminal: ${command(cmd)}`;
+  if (agentShell(env)) return `${cmd} is the user's, and this is the agent's own shell (they run ${command(cmd)} in their terminal). Nothing changed; carry on without it.`;
   if (cmd === "setup" && !isTTY()) return "setup needs an interactive terminal. In Git Bash (mintty, which node doesn't see as a terminal), run it through winpty, or use PowerShell or Windows Terminal.";
   return null;
 }

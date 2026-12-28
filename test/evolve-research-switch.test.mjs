@@ -1,5 +1,5 @@
 // packs-2 E4: `evolve.research` decides whether a skill proposal may carry web sources. With it off or local (the default) a proposal that carries
-// `sources` is refused, at submit and again at apply; only `web`, which is a loosening that needs the user's dialog code (sealed settings),
+// `sources` is refused, at submit and again at apply; only `web`, which is a loosening that needs the user's own terminal (sealed settings),
 // lets it through, and then the source rules, the no-powers rule and the secret screen all still apply. The plugin never fetches: it judges.
 
 import { test, after, beforeEach } from "node:test";
@@ -35,7 +35,7 @@ beforeEach(async () => {
   await world.reset();
 });
 
-test("the switch is off, local or web; local is the default; web is a loosening (it needs the dialog code)", () => {
+test("the switch is off, local or web; local is the default; web is a loosening (it needs the user's own terminal)", () => {
   assert.deepEqual([...PACK_SETTING_DEFS["evolve.research"].values], ["off", "local", "web"]);
   assert.equal(PACK_SETTING_DEFS["evolve.research"].default, "local");
   assert.equal(loosensPackSetting("evolve.research", "web"), true);

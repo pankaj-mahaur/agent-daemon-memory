@@ -29,9 +29,9 @@ const { testReviewToken } = await import("../testkit/memory-trust.mjs");
 
 // No test may reach a real terminal or editor: on Windows a console handle (CONIN$) opens
 // even under CI and a read on it waits forever. Each call injects these (a test that needs
-// a terminal passes its own): no controlling terminal for the typed code, no TTY for the
+// a terminal passes its own): no TTY for the
 // editor, and an empty answer to any prompt.
-const NO_TERMINAL = Object.freeze({ tty: null, isTTY: () => false, ask: async () => "" });
+const NO_TERMINAL = Object.freeze({ isTTY: () => false, ask: async () => "" });
 
 const opened = [];
 after(() => {

@@ -45,19 +45,18 @@ Returns:
   .env rule is in force and goes back to its resting values when none is; with `token` null
   it only raises and restores fail-open, lowering needs a review token; refused in an agent's
   shell and without a terminal; `{ changed, active, readMatcher, pendingLower, restored, why }`;
-  on Windows the first rule also sets up the other host's check. Removing a rule itself still takes the typed code, as before)
-- `review`: `pending({ cwd })`, `token({ ask, out })`, `accept(token, id)`, `reject(token, id)`,
+  on Windows the first rule also sets up the other host's check. Removing a rule itself needs the review token)
+- `review`: `pending({ cwd })`, `token()`, `accept(token, id)`, `reject(token, id)`,
   `guard()`, `terminalProof()` (read-only, mints nothing: `{ ok: true, verdict }` or
   `{ ok: false, why }` with why `"AD_TOOL_SHELL"`, `"no terminal"` or `"<agent> runs it"`,
-  the check ad init makes before it writes hook entries; an ancestry verdict of `"unknown"`
+  the check ad init makes before it writes hook entries; anything but an agent above
   counts as ok, as in ad init), `archive(token, id, { cwd, memoryFile })` (an active note of the project,
   or a global one, stops being served; its memory-file line goes; rows changed),
   `promote({ ref, io, out })` (`fact:<id>` applies in every project once the user types
   `accept`; the exit code), `counts({ cwd })` (what waits for review there),
   `interactive({ cwd, onSkillProposal, offerSafety, afterRules, ...opts })` (the review the
-  CLI runs; the exit code; `offerSafety: true` offers the starter safety policy once after the
-  rule step, the package's own offer with the run's token; `afterRules({ out, ask })` is the
-  host's own step after it, with no token and no store handle; a raw `afterRuleStep` is dropped),
+  CLI runs; the exit code; `offerSafety` is accepted and ignored: nothing is offered; `afterRules({ out, ask })` is the
+  host's own step at the end, with no token and no store handle; a raw `afterRuleStep` is dropped),
   `held({ cwd | slug, limit })` and `heldCount({ cwd | slug })` (read-only: the notes held
   back from that one project's sessions, pending or quarantined, as `held` lists them:
   `{ ref, kind, id, project, status, why, at, preview }`, previews neutralized and secrets
@@ -87,9 +86,9 @@ Returns:
 
 The review gates (`review.token`, `review.guard`, and every token- or terminal-gated
 command `runCli` runs) read the real process: the real stdin/stdout TTY, the real
-process-ancestry probe and dialog, and the agent-shell marker (`AD_TOOL_SHELL`) of the
-real `process.env`. No option overrides them: `token` takes only `ask` and `out`,
-`guard` takes nothing, `runCli` has no `isTTY`, and the `env` passed to `createMemory`,
+process-ancestry probe, and the agent-shell marker (`AD_TOOL_SHELL`) of the
+real `process.env`. No option overrides them: `token` and
+`guard` take nothing, `runCli` has no `isTTY`, and the `env` passed to `createMemory`,
 `runCli`, `runHook` or `startServer` steers paths only. A gate refuses when either that
 `env` or `process.env` carries the marker, and a child entry always inherits it. A token
 is an object the review service issued in this process; any other value is refused.
@@ -119,7 +118,7 @@ is an object the review service issued in this process; any other value is refus
   reader sees
 - `learnings`: `forget(token, id, { cwd, removeRule, memoryFile })` (ad's `/memory forget`:
   archived as `review.archive` does, its memory-file lines gone; a rule the note owned stays
-  unless `removeRule: true`, then the user confirms its removal with the typed code in this
+  unless `removeRule: true`, then the user is asked y/N in this
   terminal; review token, refused in an agent's shell and without a terminal; `{ archived,
   rulesRemoved, rulesKept, notes }`; `memoryFile` may name only the project's memory file
   or `user.md`), `search(query, { cwd, scope, limit, includePending })`,

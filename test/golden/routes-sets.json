@@ -91,12 +91,6 @@
     "rules-check",
     "verify-guard"
    ],
-   "stepMatchers": {
-    "flows-profile-check": [
-     "Workflow",
-     "Agent"
-    ]
-   },
    "timeout": 5
   },
   {
@@ -371,46 +365,6 @@
   },
   "edit-post-lint @ NoSuchEvent": {
    "event": "tool.after",
-   "timeout": 5
-  },
-  "flows-profile-check @ SessionStart": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ SessionEnd": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ UserPromptSubmit": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ PreToolUse": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ UserPromptExpansion": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ PostToolUse": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ SubagentStop": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ Stop": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ PreCompact": {
-   "event": "tool.before",
-   "timeout": 5
-  },
-  "flows-profile-check @ NoSuchEvent": {
-   "event": "tool.before",
    "timeout": 5
   },
   "mcp-pre-audit @ SessionStart": {
@@ -1038,11 +992,10 @@
    {
     "event": "tool.before",
     "hostEvent": "PreToolUse",
-    "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Workflow|Agent",
+    "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit",
     "steps": [
      "rules-check",
-     "verify-guard",
-     "flows-profile-check"
+     "verify-guard"
     ],
     "timeout": 5
    },

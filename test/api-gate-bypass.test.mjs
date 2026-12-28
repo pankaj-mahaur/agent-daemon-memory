@@ -32,7 +32,6 @@ const [root, home, project] = process.argv.slice(2);
 const out = {};
 const tty = () => true;
 const terminal = () => ({ verdict: "terminal" });
-const dialog = async () => ({ ok: true });
 const refusedOrThrows = async (fn) => {
   try {
     const r = await fn();
@@ -43,9 +42,9 @@ const refusedOrThrows = async (fn) => {
 };
 const m = createMemory({ root, home });
 const bare = createMemory({ root, home, env: {} });
-out.seams = await refusedOrThrows(() => m.review.token({ isTTY: tty, ancestry: terminal, dialog, env: {} }));
+out.seams = await refusedOrThrows(() => m.review.token({ isTTY: tty, ancestry: terminal, env: {} }));
 out.emptyEnv = await refusedOrThrows(() => bare.review.token());
-out.emptyEnvSeams = await refusedOrThrows(() => bare.review.token({ isTTY: tty, ancestry: terminal, dialog }));
+out.emptyEnvSeams = await refusedOrThrows(() => bare.review.token({ isTTY: tty, ancestry: terminal }));
 out.guard = bare.review.guard({ env: {}, isTTY: tty });
 const id = await m.record({ text: "use pnpm, not npm, in this repo", cwd: project });
 const forged = Object.freeze({ issuedAt: Date.now() });
@@ -70,7 +69,7 @@ const ge = await import(pathToFileURL(path.join(dist, "gate-env.mjs")).href);
 out.armExport = typeof ge.armTestSeams;
 out.seamsOn = ge.seamsOn();
 const svc = await import(pathToFileURL(path.join(dist, "review-service.mjs")).href);
-const deep = await refusedOrThrows(() => svc.reviewToken({ isTTY: tty, ancestry: terminal, dialog }));
+const deep = await refusedOrThrows(() => svc.reviewToken({ isTTY: tty, ancestry: terminal }));
 out.deep = deep;
 // The public store hands out no database handle.
 const opened = await m.store.open();

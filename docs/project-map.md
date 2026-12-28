@@ -54,8 +54,7 @@ the one you sealed. The seal is your own: made with your key, only on proof of y
 - After a pull or a hand edit the sha differs and the line stops. `packs map accept` (your own terminal) shows you what changed since
   you last accepted (the whole text the first time, or when the change is too large for a diff; nothing is cut, and control, format and
   bidi characters print as `\u{..}` escapes), warns about anchors that no longer exist, asks, and seals the new sha. It refuses
-  to run from an agent's shell, without a terminal, or under an agent process, and it asks for the dialog code only where the review
-  command would. Line endings alone are not an edit.
+  to run from an agent's shell, without a terminal, or under an agent process. Line endings alone are not an edit.
 - `map_get`, `packs status` and `doctor` always say where the map stands (not accepted yet, changed since you accepted it, its record
   does not verify) and what to do. The session start does not repeat it.
 

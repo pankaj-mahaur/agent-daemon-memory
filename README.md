@@ -4,7 +4,7 @@ Local memory for your coding agents.
 
 - One MCP server brings back the lessons and corrections from past sessions in the same project.
 - Hooks capture your corrections as you type them; they wait for your review before an agent sees them at session start.
-- Optional rules ask before, or stop, a command or file write you named.
+- Optional rules add a note for the agent on, or stop, a command or file write you named.
 - One command sets it up in each agent you have, shows what it will change and asks first; `uninstall` takes it back out.
 - Memory stays on your computer in SQLite (`~/.agent-daemon/episodic.db`). No account; the memory server sends nothing anywhere.
 
@@ -25,9 +25,9 @@ Local memory for your coding agents.
 - **Session-end learning.** At the end of a session that changed something, one pass turns what happened
   into proposals (a skill, a doc edit, a note, a handoff, a test gap) that wait for your own review.
   Nothing is applied for you. [Session-end learning](docs/session-end.md).
-- **A protect switch.** Self-protection stops an agent from running review-only commands or editing
-  the memory's own files. `protect off`, `protect on` and `protect status` turn it off and on, and `off`
-  works only from your own terminal. [Turning self-protection off](docs/security.md#turning-self-protection-off).
+- **A delete block.** An agent's call that would delete, move away or empty `~/.claude` or the memory
+  folder is stopped; the agent goes on with the rest. `protect off` in your own terminal switches it off.
+  [The delete block](docs/rules.md#the-delete-block).
 
 ## Start here
 
@@ -168,9 +168,8 @@ say "continue".
   `guided` and `read-only` override `nonstop`.
 - **Per session:** a mode lasts for the session (a small file under `~/.agent-daemon/state/`);
   a new session starts at `auto`.
-- **Only `read-only` is enforced:** while it is on, the check before tool calls (`setup`'s
-  `tool.before`) asks before a file write or edit and before a git write. The other modes
-  are guidance in the agent's context.
+- **Modes are guidance:** every mode, `read-only` included, is text in the agent's context. Nothing asks
+  before a write.
 - **Together:** `plan-only` + `loop` revises the plan until no critical or high finding is
   left, then stops for your approval; `part-by-part` + `commit-each` is the big-build
   rhythm: build, test and review one part, then name one commit for it (files staged by
@@ -193,7 +192,7 @@ say "continue".
   folder's current one when it knows its own id.
 - **No mode grants anything.** No mode is permission to commit, push, deploy, delete or
   spend: `commit-each` and `ship` only record that you said so in this task, the agent still
-  names each such action, and every rule and self-protection check still applies.
+  names each such action, and every rule and the delete block still apply.
 
 ## Privacy
 
@@ -236,8 +235,8 @@ say "continue".
 | `remember <text>` · `forget <n>` · `restore <n>` | save, remove or bring back a note (accepted or removed at once only in your own terminal) |
 | `learnings list\|show <n>\|edit <n>\|forget <n>\|export\|import <file>` | your learnings: where each came from, edit or forget one (in your own terminal), move them between machines |
 | `config review [strict\|auto]` | every note waits for review, or a typed correction applies at once where a host can prove it |
-| `rules list [--json]` | the rules that ask before or stop a command or file write; `rules --help` in your own terminal for the rest |
-| `safety [on\|status]` | a starter safety policy, off by default: ask before four kinds of catastrophic commands |
+| `rules list [--json]` | the rules that note or stop a command or file write; `rules --help` in your own terminal for the rest |
+| `safety [on\|off\|status]` | a starter safety policy, off by default: a note to the agent on four kinds of catastrophic commands |
 | `view [--all-projects]` | write a read-only HTML page of your learnings, rules and weekly numbers |
 | `report [--days 30] [--weeks 4] [--all-projects] [--json] [--share]` | is memory working here: week by week, what it captured, what waits, what it recalled, how often a rule asked or stopped |
 | `mistakes [--save]` | the corrections you keep typing (read-only, offline); `--save` puts them up for review |

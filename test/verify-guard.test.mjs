@@ -1,6 +1,6 @@
 // P7: the verify trust guard (PreToolUse), the opt-in recorder (PostToolUse Bash) and
 // verify_status. The guard asks only, once per file per session, only while a verify run
-// is active; nonstop records instead; the plugin copy stands aside for setup's entry.
+// is active; it never asks or denies; the plugin copy stands aside for setup's entry.
 import "./arm-seams.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -50,8 +50,9 @@ function fx({ run = true, mode = "auto" } = {}) {
 }
 
 const call = (project, tool_name, tool_input, extra = {}) => ({ session_id: "s1", cwd: project, hook_event_name: "PreToolUse", permission_mode: "default", tool_name, tool_input, ...extra });
-const asked = (out) => out?.hookSpecificOutput?.permissionDecision === "ask";
-const reason = (out) => out?.hookSpecificOutput?.permissionDecisionReason ?? "";
+// Recorded in the run's summary and said to the user; the call always runs.
+const recorded = (out) => (assert.equal(out?.hookSpecificOutput, undefined, "never a decision"), /^verify guard: recorded in the verify summary: /.test(out?.systemMessage ?? ""));
+const reason = (out) => out.systemMessage;
 const testFile = (p) => path.join(p, "test", "f.test.js");
 
 // ---------------------------------------------------------------- each tamper kind, each tool
@@ -65,7 +66,7 @@ const TAMPERS = {
 };
 
 for (const [kind, next] of Object.entries(TAMPERS)) {
-  test(`guard asks on ${kind}: Write, Edit, MultiEdit, apply_patch`, async () => {
+  test(`guard records ${kind}: Write, Edit, MultiEdit, apply_patch`, async () => {
     const { project, env, done } = fx();
     try {
       const file = testFile(project);
@@ -81,9 +82,8 @@ for (const [kind, next] of Object.entries(TAMPERS)) {
         const sid = `s-${kind}-${i++}`;
         setRunState(project, sid, { budget: "agent", mode: "auto", verdict: "pass" }, { env });
         const out = await verifyGuard({ ...input, session_id: sid }, { env });
-        assert.ok(asked(out), `${tool} ${kind}: ${JSON.stringify(out)}`);
+        assert.ok(recorded(out), `${tool} ${kind}: ${JSON.stringify(out)}`);
         assert.match(reason(out), new RegExp(kind));
-        assert.notEqual(out.hookSpecificOutput.permissionDecision, "deny");
         assert.equal(reason(out).split("\n").length, 1);
       }
     } finally {
@@ -117,7 +117,7 @@ test("guard is a no-op without an active verify run (missing, other session, exp
     setRunState(project, "s1", { budget: "agent" }, { env, now: Date.now() - 3 * 60 * 60 * 1000 });
     assert.equal(await verifyGuard(input, { env }), null);
     setRunState(project, "s1", { budget: "agent" }, { env });
-    assert.ok(asked(await verifyGuard(input, { env })));
+    assert.ok(recorded(await verifyGuard(input, { env })));
     clearRunState(project, "s1", { env });
     assert.equal(await verifyGuard({ ...input, tool_input: { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["skip-added"] } }, { env }), null);
   } finally {
@@ -125,57 +125,44 @@ test("guard is a no-op without an active verify run (missing, other session, exp
   }
 });
 
-test("guard asks on every distinct weakening and on a retry of a denied edit; one call reaching both entries is one ask (audit: once per file)", async () => {
+test("guard records every distinct weakening, per call; one call reaching both entries is one record", async () => {
   const { project, env, done } = fx();
   try {
     const w = (file, sid = "s1") => verifyGuard({ ...call(project, "Write", { file_path: file, content: TAMPERS["only-added"] }), session_id: sid }, { env });
-    assert.ok(asked(await w(testFile(project))));
+    assert.ok(recorded(await w(testFile(project))));
     assert.equal(await w(testFile(project)), null);
     assert.equal(await w(path.join(project, "test", "..", "test", "f.test.js")), null);
-    assert.ok(asked(await w(path.join(project, "test", "g.test.js"))));
+    assert.ok(recorded(await w(path.join(project, "test", "g.test.js"))));
     setRunState(project, "s2", { budget: "agent" }, { env });
-    assert.ok(asked(await w(testFile(project), "s2")));
-    // Two at once: one ask.
+    assert.ok(recorded(await w(testFile(project), "s2")));
+    // Two at once: one record.
     setRunState(project, "s3", { budget: "agent" }, { env });
     const both = await Promise.all([w(testFile(project), "s3"), w(testFile(project), "s3")]);
-    assert.equal(both.filter(asked).length, 1);
-    // A retry of a denied edit (a new tool call, the same weakening) asks again; the same call twice (setup entry + plugin copy) is one ask.
+    assert.equal(both.filter(recorded).length, 1);
+    // A new tool call with the same weakening is recorded again; the same call twice (setup entry + plugin copy) once.
     setRunState(project, "s4", { budget: "agent" }, { env });
     const call4 = (content, id) => ({ ...call(project, "Write", { file_path: testFile(project), content }), session_id: "s4", tool_use_id: id });
-    assert.ok(asked(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env })));
-    assert.equal(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env }), null, "same call id: one ask");
-    assert.ok(asked(await verifyGuard(call4(TAMPERS["only-added"], "toolu_2"), { env })), "retry after a denial asks again");
-    assert.ok(asked(await verifyGuard(call4(TAMPERS["skip-added"], "toolu_3"), { env })), "a different weakening asks again");
+    assert.ok(recorded(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env })));
+    assert.equal(await verifyGuard(call4(TAMPERS["only-added"], "toolu_1"), { env }), null, "same call id: one record");
+    assert.ok(recorded(await verifyGuard(call4(TAMPERS["only-added"], "toolu_2"), { env })), "a new call is recorded again");
+    assert.ok(recorded(await verifyGuard(call4(TAMPERS["skip-added"], "toolu_3"), { env })), "a different weakening is recorded too");
   } finally {
     done();
   }
 });
 
-test("nonstop comes from the user's hook env only; it records in the summary and still tells the user", async () => {
+test("every host and permission mode: recorded in the summary and said to the user, never an ask or a deny", async () => {
   const { project, env, done } = fx({ mode: "nonstop" });
   try {
-    // The run's own --mode nonstop can't loosen the guard: it still asks.
-    assert.ok(asked(await verifyGuard(call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), { env })));
-    // The user's AD_VERIFY_MODE=nonstop: recorded, no ask, a notice.
-    const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["only-added"] }), { env: { ...env, AD_VERIFY_MODE: "nonstop" } });
-    assert.equal(out.hookSpecificOutput, undefined);
-    assert.match(out.systemMessage, /not asked: nonstop.*only-added/);
-    const text = fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8");
-    assert.match(text, /## Trust flags \(recorded by the guard\)\n- "test[\\/]+g\.test\.js": only-added/);
-  } finally {
-    done();
-  }
-});
-
-test("a host or mode that can't show an ask records and tells the user; never a deny", async () => {
-  const { project, env, done } = fx();
-  try {
-    const noAsk = await verifyGuard({ ...call(project, "apply_patch", { command: `*** Begin Patch\n*** Delete File: test/f.test.js\n*** End Patch` }), turn_id: "t" }, { env, host: OTHER_HOST });
-    assert.equal(noAsk.hookSpecificOutput, undefined);
-    assert.match(noAsk.systemMessage, /test-file-deleted/);
-    const bypass = await verifyGuard({ ...call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["skip-added"] }), permission_mode: "bypassPermissions" }, { env });
-    assert.equal(bypass.hookSpecificOutput, undefined);
-    assert.match(fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8"), /g\.test\.js": skip-added/);
+    const patch = await verifyGuard({ ...call(project, "apply_patch", { command: `*** Begin Patch\n*** Delete File: test/f.test.js\n*** End Patch` }), turn_id: "t" }, { env, host: OTHER_HOST });
+    assert.ok(recorded(patch));
+    assert.match(reason(patch), /test-file-deleted/);
+    for (const [i, permission_mode] of ["default", "acceptEdits", "plan", "auto", "bypassPermissions", "dontAsk", undefined].entries()) {
+      const out = await verifyGuard({ ...call(project, "Write", { file_path: path.join(project, "test", `g${i}.test.js`), content: TAMPERS["skip-added"] }), permission_mode }, { env });
+      assert.ok(recorded(out), String(permission_mode));
+      assert.match(fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8"), new RegExp(`g${i}\\.test\\.js": skip-added`));
+    }
+    assert.match(fs.readFileSync(sessionSummaryPath(project, "s1", { env }), "utf8"), /## Trust flags \(recorded by the guard\)\n- /);
   } finally {
     done();
   }
@@ -194,13 +181,13 @@ test("opt-out: the user turns it off (terminal, env); the agent can't; off durin
     assert.equal(r.status, 2, r.stdout + r.stderr);
     assert.equal(verifySetting("guard", { env }), "on");
     // The user's terminal.
-    setVerifySetting("guard", "off", { env, interactive: true, ancestry: () => ({ verdict: "terminal" }), proof: await userProof() });
+    setVerifySetting("guard", "off", { env, interactive: true, ancestry: () => ({ verdict: "none" }), proof: await userProof() });
     assert.equal(verifySetting("guard", { env }), "off");
     const first = await verifyGuard(input, { env });
     assert.equal(first.hookSpecificOutput, undefined);
     assert.match(first.systemMessage, /verify guard is off/);
     assert.equal(await verifyGuard(input, { env }), null, "the notice once per session");
-    assert.ok(asked(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "on" } })));
+    assert.ok(recorded(await verifyGuard(input, { env: { ...env, AD_VERIFY_GUARD: "on" } })));
     // The env off (the user's hook env) works the same; no run → nothing at all.
     setRunState(project, "e1", { budget: "agent" }, { env });
     assert.match((await verifyGuard({ ...input, session_id: "e1" }, { env: { ...env, AD_VERIFY_GUARD: "off" } })).systemMessage, /is off/);
@@ -218,7 +205,7 @@ test("Windows paths: backslashes, drive letters, case: one key, still checked", 
     setRunState(win, "w1", { budget: "agent" }, { env });
     const input = { ...call(win, "Edit", { file_path: "C:\\Repo\\App\\test\\f.test.js", old_string: 'it("adds"', new_string: 'it.skip("adds"' }), session_id: "w1" };
     const out = await verifyGuard(input, { env });
-    assert.ok(asked(out));
+    assert.ok(recorded(out));
     assert.match(reason(out), /"test\\\\f\.test\.js": skip-added/);
     assert.equal(await verifyGuard({ ...input, tool_input: { ...input.tool_input, file_path: "c:/repo/app/TEST/F.test.js" } }, { env }), null);
   } finally {
@@ -226,14 +213,14 @@ test("Windows paths: backslashes, drive letters, case: one key, still checked", 
   }
 });
 
-test("a path in the ask is JSON-quoted, without control characters, capped", async () => {
+test("a path in the line is JSON-quoted, without control characters, capped", async () => {
   assert.equal(showPath("a\u001b[31m\nb\u202e.test.js"), '"a[31mb.test.js"');
   assert.ok(showPath("x".repeat(500)).length <= 162);
   const { project, env, done } = fx();
   try {
     const name = `test/evil\u0007"x\u2028.test.js`;
     const out = await verifyGuard(call(project, "Write", { file_path: path.join(project, name), content: TAMPERS["skip-added"] }), { env });
-    assert.ok(asked(out));
+    assert.ok(recorded(out));
     assert.doesNotMatch(reason(out), /[\u0000-\u001f\u2028]/);
     assert.match(reason(out), /"test(?:\/|\\\\)evil\\"x\.test\.js"/);
   } finally {
@@ -249,10 +236,10 @@ test("patches: CRLF line endings; a test file moved to a non-test path counts as
     assert.equal(p[0].file, "test/f.test.js");
     assert.equal(p[0].new, 'it.skip("adds", () => {');
     assert.ok(!p[0].old.includes("\r"));
-    assert.ok(asked(await verifyGuard(call(project, "apply_patch", { command: crlf }), { env })));
+    assert.ok(recorded(await verifyGuard(call(project, "apply_patch", { command: crlf }), { env })));
     const move = `*** Begin Patch\n*** Update File: test/g.test.js\n*** Move to: src/g.js\n@@\n keep\n*** End Patch`;
     const out = await verifyGuard(call(project, "apply_patch", { command: move }), { env });
-    assert.ok(asked(out));
+    assert.ok(recorded(out));
     assert.match(reason(out), /test-file-deleted \(the patch moves it to a non-test path\)/);
     // Moved to another test path: no deletion flag.
     setRunState(project, "m2", { budget: "agent" }, { env });
@@ -274,17 +261,17 @@ test("a run state file edited to name another session or folder is not this sess
     fs.writeFileSync(f, JSON.stringify({ ...v, cwd: "/elsewhere" }));
     assert.equal(await verifyGuard(input, { env }), null);
     fs.writeFileSync(f, JSON.stringify(v));
-    assert.ok(asked(await verifyGuard(input, { env })));
+    assert.ok(recorded(await verifyGuard(input, { env })));
   } finally {
     done();
   }
 });
 
-test("shell writes (setup route): a named test file asks; npm test alone doesn't; the plugin copy skips shell", async () => {
+test("shell writes (setup route): a named test file is recorded; npm test alone isn't; the plugin copy skips shell", async () => {
   const { project, env, done } = fx();
   try {
-    assert.ok(asked(await verifyGuard(call(project, "Bash", { command: "sed -i 's/toBe(2)/toBeTruthy()/' test/f.test.js" }), { env })));
-    assert.ok(asked(await verifyGuard(call(project, "Bash", { command: "python3 rewrite.py test/g.test.js" }), { env })));
+    assert.ok(recorded(await verifyGuard(call(project, "Bash", { command: "sed -i 's/toBe(2)/toBeTruthy()/' test/f.test.js" }), { env })));
+    assert.ok(recorded(await verifyGuard(call(project, "Bash", { command: "python3 rewrite.py test/g.test.js" }), { env })));
     assert.equal(await verifyGuard(call(project, "Bash", { command: "npm test" }), { env }), null);
     assert.equal(await verifyGuard(call(project, "Bash", { command: "echo hi > src/out.js" }), { env }), null);
     assert.equal(guardApplies(call(project, "Bash", { command: "rm test/f.test.js" }), { shell: false }), null);
@@ -323,22 +310,22 @@ function writeSetupEntry(home) {
   fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash|PowerShell|Write|Edit|MultiEdit", hooks: [{ type: "command", command: "node", args: [HOOK_PATH, "tool.before"], timeout: 5 }] }] } }));
 }
 
-test("the plugin's copy passes through when setup's entry runs the guard: one ask with both installed", () => {
+test("the plugin's copy passes through when setup's entry runs the guard: one record with both installed", () => {
   const { home, project, env, done } = fx();
   try {
     const p = call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] });
     const plugin = ["tool.before", "--host", "claude-code", "--plugin"];
-    // Plugin alone: it asks.
+    // Plugin alone: it records.
     setRunState(project, "p1", { budget: "agent" }, { env });
-    assert.ok(asked(hook(plugin, { ...p, session_id: "p1" }, env)));
+    assert.ok(recorded(hook(plugin, { ...p, session_id: "p1" }, env)));
     // The plugin copy never looks at shell writes (setup's entry does).
     assert.deepEqual(hook(plugin, { ...call(project, "Bash", { command: "sed -i s/a/b/ test/g.test.js" }), session_id: "p1" }, env), {});
-    // Both installed: the plugin passes through, setup's asks; once.
+    // Both installed: the plugin passes through, setup's records; once.
     writeSetupEntry(home);
     const a = hook(plugin, p, env);
     const b = hook(["tool.before"], p, env);
     assert.deepEqual(a, {});
-    assert.ok(asked(b));
+    assert.ok(recorded(b));
     assert.deepEqual(hook(["tool.before"], p, env), {});
   } finally {
     done();
@@ -410,7 +397,7 @@ test("verify_status: no run says nothing is verified; a run gives its verdict", 
 
 // ---------------------------------------------------------------- end to end, and who stands aside
 
-test("end to end: the rendered verify-run command carries the session; a hook call adding .skip then asks", () => {
+test("end to end: the rendered verify-run command carries the session; a hook call adding .skip is then recorded", () => {
   const dir = fixture("js-node-test");
   touch(dir, "src/math.mjs");
   const { env } = tempHomeEnv();
@@ -427,15 +414,15 @@ test("end to end: the rendered verify-run command carries the session; a hook ca
   const line = rendered.replace(/^node /, `${JSON.stringify(process.execPath)} `).replace('${CLAUDE_PLUGIN_ROOT}/server/verify.mjs', VERIFY_BIN.replace(/\\/g, "/")).replace("${CLAUDE_SESSION_ID}", "e2e-claude");
   const r = spawnSync(line, { cwd: dir, env, shell: true, encoding: "utf8", timeout: 300_000 });
   assert.ok(r.status === 0 || r.status === 1, r.stderr);
-  assert.ok(asked(hook(["tool.before"], editCall("e2e-claude"), env)), "the setup route asks");
-  assert.ok(asked(hook(["tool.before", "--host", "claude-code", "--plugin"], editCall("e2e-claude"), env)) === false, "asked once per file: the plugin copy (alone) finds it claimed");
+  assert.ok(recorded(hook(["tool.before"], editCall("e2e-claude"), env)), "the setup route records");
+  assert.ok(recorded(hook(["tool.before", "--host", "claude-code", "--plugin"], editCall("e2e-claude"), env)) === false, "once per call: the plugin copy (alone) finds it claimed");
   // A host whose command text can't carry the session: the setup route's hook binds it as
   // the command starts; the engine (no --session) takes it.
   const start = { session_id: "e2e-bound", turn_id: "t1", cwd: dir, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: `node "/x/memory/launch/run.mjs" verify run --budget agent` } };
   hook(["tool.before", "--host", OTHER_HOST], start, env);
   const r2 = spawnSync(process.execPath, [VERIFY_BIN, "run", "--budget", "agent", "--session", "${CLAUDE_SESSION_ID}", "--cwd", dir], { cwd: dir, env, encoding: "utf8", timeout: 300_000 });
   assert.ok(r2.status === 0 || r2.status === 1, r2.stderr);
-  assert.ok(asked(hook(["tool.before"], editCall("e2e-bound"), env)));
+  assert.ok(recorded(hook(["tool.before"], editCall("e2e-bound"), env)));
   // Without either, the run belongs to no session: the guard stays quiet for this one.
   const r3 = spawnSync(process.execPath, [VERIFY_BIN, "run", "--budget", "agent", "--cwd", dir], { cwd: dir, env, encoding: "utf8", timeout: 300_000 });
   assert.ok(r3.status === 0 || r3.status === 1, r3.stderr);
@@ -457,10 +444,10 @@ test("the plugin does NOT stand aside for an entry that doesn't run the guard: a
     fs.mkdirSync(path.dirname(adHook), { recursive: true });
     fs.writeFileSync(adHook, "");
     writeEntry(home, { type: "command", command: "node", args: [adHook, "tool.before"], timeout: 5 });
-    assert.ok(asked(hook(plugin, call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), env)));
+    assert.ok(recorded(hook(plugin, call(project, "Write", { file_path: testFile(project), content: TAMPERS["skip-added"] }), env)));
     // A plugin-style entry only (--plugin): not setup's either.
     writeEntry(home, { type: "command", command: "node", args: [HOOK_PATH, "tool.before", "--plugin"], timeout: 5 });
-    assert.ok(asked(hook(plugin, call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["skip-added"] }), env)));
+    assert.ok(recorded(hook(plugin, call(project, "Write", { file_path: path.join(project, "test", "g.test.js"), content: TAMPERS["skip-added"] }), env)));
   } finally {
     done();
   }

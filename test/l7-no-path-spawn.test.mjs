@@ -45,7 +45,6 @@ const JOBS = ["src/memory/guards-refresh-job.mjs", "src/memory/migrate-job.mjs",
 const SPAWNERS = {
   "src/hooks/detached.mjs": "process.execPath",
   "src/memory/ancestry.mjs": "/bin/ps, or Windows PowerShell by absolute path under the loader's Windows folder",
-  "src/memory/dialog-code.mjs": "/usr/bin/osascript, /usr/bin/zenity, or Windows PowerShell by absolute path",
   "src/process-identity.mjs": "/bin/ps, or systemTool() (absolute, under SystemRoot)",
   "src/safe-spawn.mjs": "its PATH-resolving helpers are never called from these graphs (checked below)",
 };

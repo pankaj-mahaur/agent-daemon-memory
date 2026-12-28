@@ -356,8 +356,8 @@ missing-file error for it and carries on. The launcher
 starts it.
 
 While you have [rules](rules.md), removing or lowering the rules check (the
-`tool.before` entry, or the marker) needs your review in your own terminal and
-the [typed code](rules.md#the-typed-code). Without them, that entry and the marker
+`tool.before` entry, or the marker) needs your own terminal and a yes to one
+question (`--yes` answers it). Without them, that entry and the marker
 stay, the host stays on, and uninstall says so and prints the exact manual step
 for each; everything else is removed. With them, uninstall puts back exactly what
 ad changed: an entry ad changed (3.2.0's fail-closed `onFailure` and `timeout`,

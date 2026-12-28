@@ -13,6 +13,6 @@ export async function userGate(o, { out, env, isTTY, root, home }) {
   const rs = await import("../memory/review-service.mjs");
   const isToken = o.isToken ?? rs.isReviewToken;
   const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
-  if (!t?.token || !isToken(t.token)) return `nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`;
+  if (!t?.token || !isToken(t.token)) return t?.refused ?? "nothing changed: this needs your own terminal.";
   return null;
 }

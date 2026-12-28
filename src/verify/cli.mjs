@@ -134,7 +134,7 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
         const { userOnlyConfirm } = await import("../security/user-only.mjs");
         const c = await userOnlyConfirm({ env });
         if (!c.ok) {
-          err(`verify config: nothing changed: ${c.text}`);
+          err(`verify config: ${c.text}`);
           return 2;
         }
         proof = c.proof;

@@ -1,4 +1,4 @@
-// packs-2 P0.3: `packs off` and a loosening `packs config` take the user-only gate and the dialog code (security/user-only.mjs).
+// packs-2 P0.3: `packs off` and a loosening `packs config` take the user-only gate (security/user-only.mjs), and nothing is asked.
 // It needs the armed gate stand-ins, so it runs in your own terminal and nightly, not inside an agent's shell (like packs-settings-proof).
 
 import "./arm-seams.mjs";
@@ -18,9 +18,8 @@ const fresh = () => {
   fs.mkdirSync(path.join(root, "memory"), { recursive: true });
   return { root, env: { AD_ROOT: root } };
 };
-const USER = { isTTY: () => true, ancestry: () => ({ verdict: "terminal", root: "alacritty" }), dialog: async () => ({ ok: true }) };
-const AGENT = { isTTY: () => true, ancestry: () => ({ verdict: "agent", agent: "claude" }), dialog: async () => ({ ok: true }) };
-const WRONG_CODE = { ...USER, dialog: async () => ({ ok: false, text: "that was not the code." }) };
+const USER = { isTTY: () => true, ancestry: () => ({ verdict: "none" }), ask: async () => assert.fail("not asked") };
+const AGENT = { isTTY: () => true, ancestry: () => ({ verdict: "agent", agent: "claude" }) };
 const NO_TTY = { ...USER, isTTY: () => false };
 
 async function run(argv, c, gate) {
@@ -30,12 +29,12 @@ async function run(argv, c, gate) {
   return { code, out: out.join("\n"), err: err.join("\n") };
 }
 
-test("packs off: refused from an agent's terminal, without a terminal and with the wrong code; with the code it is sealed and counts", async () => {
+test("packs off: refused from an agent's terminal and without a terminal; from the user's it is sealed and counts", async () => {
   const c = fresh();
-  for (const [gate, why] of [[AGENT, /claude process/], [NO_TTY, /interactive terminal/], [WRONG_CODE, /not the code/]]) {
+  for (const [gate, why] of [[AGENT, /runs under claude/], [NO_TTY, /interactive terminal/]]) {
     const r = await run(["off"], c, gate);
     assert.equal(r.code, 2);
-    assert.match(r.err, /nothing changed/);
+    assert.match(r.err, /Nothing changed; carry on without it/);
     assert.match(r.err, why);
     assert.equal(packSetting("packs.enabled", c), "on");
   }
@@ -53,17 +52,13 @@ test("packs off: refused from an agent's terminal, without a terminal and with t
   assert.equal(packSetting("packs.enabled", c), "on");
 });
 
-test("config: a loosening takes the dialog code once for the whole call; a tightening alone never asks", async () => {
+test("config: a loosening is the user's own terminal's, --yes or not; a tightening is free", async () => {
   const c = fresh();
-  let asked = 0;
-  const counting = { ...USER, dialog: async () => (asked++, { ok: true }) };
   assert.equal((await run(["config", "plan.gate=block", "handoff.draft=off"], c, AGENT)).code, 0, "tightening: free, even from an agent's terminal");
-  assert.equal(asked, 0);
   assert.equal((await run(["config", "plan.gate=warn"], c, AGENT)).code, 2);
   assert.equal(packSetting("plan.gate", c), "block", "refused: unchanged");
-  const r = await run(["config", "plan.gate=warn", "evolve.research=web", "map.inject=off"], c, counting);
+  const r = await run(["config", "plan.gate=warn", "evolve.research=web", "map.inject=off", "--yes"], c, USER);
   assert.equal(r.code, 0, r.err);
-  assert.equal(asked, 1, "one code for the call");
   assert.equal(packSetting("plan.gate", c), "warn");
   assert.equal(packSetting("evolve.research", c), "web");
   assert.equal(packSetting("map.inject", c), "off");

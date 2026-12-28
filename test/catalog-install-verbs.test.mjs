@@ -13,7 +13,7 @@ const AGENT_SHELL = process.env.AD_TOOL_SHELL === "1";
 if (!AGENT_SHELL) await import("./arm-seams.mjs");
 const SEAM = { skip: AGENT_SHELL && "seam test: refused under AD_TOOL_SHELL=1" };
 
-const USER = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }), dialog: async () => assert.fail("no dialog in a terminal") };
+const USER = { isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) };
 const data = (t, items) => dataFor(t, items, { version: ownVersion() });
 
 /** One command; -> { code, out, err }. `env` is added to the world's. */
@@ -31,7 +31,7 @@ test("an agent's shell gets the plan and the command to type, and nothing is wri
   const got = await run(w, dir, ["install", "orchard-check", "--yes"], { env: { AD_TOOL_SHELL: "1" } });
   assert.equal(got.code, 2);
   assert.match(got.out, /orchard-check/);
-  assert.match(got.err, /your own terminal: run `npx -y \S+ catalog install orchard-check --yes` there\. Nothing changed\.$/);
+  assert.match(got.err, /your own terminal: run `npx -y \S+ catalog install orchard-check --yes` there\. Nothing changed; carry on without it\.$/);
   assert.deepEqual(snapshot(w.home), before);
   assert.equal(fs.existsSync(path.join(w.root, "memory", "catalog-base")), false);
 });

@@ -1,4 +1,4 @@
-// PL3: plan.gate is sealed: warn and off loosen it (the dialog code), block tightens; the environment may only tighten; an unsigned file can't loosen it.
+// PL3: plan.gate is sealed: warn and off loosen it (the user's own terminal), block tightens; the environment may only tighten; an unsigned file can't loosen it.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

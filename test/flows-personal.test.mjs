@@ -40,7 +40,7 @@ test("shipped flows and catalog text names no private plan section, decision id 
   const files = [
     ...code("src/flows"), ...code("src/skill-copy"), ...code("flows"), ...code("catalog"), ...code("src/catalog"), ...code("test/golden/flows"), ...code("bench/flows-evals"),
     ...fs.readdirSync(path.join(ROOT, "src/memory")).filter((f) => /^flow-/.test(f)).map((f) => `src/memory/${f}`),
-    "src/hooks/flows-verdict.mjs", "src/hooks/flows-skill-hints.mjs", "src/mcp/flow-tools.mjs", "scripts/build-host-packages.mjs", "scripts/build-flows-packs.mjs", "scripts/release-flows-check.mjs", "CHANGELOG.md", "docs/releasing.md",
+    "src/hooks/flows-skill-hints.mjs", "src/mcp/flow-tools.mjs", "scripts/build-host-packages.mjs", "scripts/build-flows-packs.mjs", "scripts/release-flows-check.mjs", "CHANGELOG.md", "docs/releasing.md",
   ];
   const PRIVATE = /plugin-skills-workflows|\b12 v16|\bv1[56]\.\d\b|\bFD\d{1,2}\b|\bM-D\d+\b|\bS-(?:FB|WF|PLUGIN|RUN|TAG|VX|MOCK|CAPTURE|SUBHOOK|TIER|INJECT)\b|[Cc]oordinator|\b\d\d §|§\s?\d|\(owner,? \d|owner decision/;
   const hits = [];

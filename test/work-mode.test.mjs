@@ -206,7 +206,7 @@ function runHook(event, payload, { home, args = [] }) {
   return r.stdout ? JSON.parse(r.stdout) : {};
 }
 
-test("spawned: a typed /mode read-only, then tool.before asks on Write, Edit and git commit and passes reads", () => {
+test("spawned: a typed /mode read-only is guidance only: tool.before asks and stops nothing", () => {
   const home = tmp();
   const cwd = path.join(home, "proj");
   fs.mkdirSync(cwd, { recursive: true });
@@ -215,15 +215,8 @@ test("spawned: a typed /mode read-only, then tool.before asks on Write, Edit and
   assert.match(JSON.stringify(out), /read-only/);
   const call = (tool_name, tool_input) => runHook("tool.before", { session_id: "live-1", cwd, tool_name, tool_input, permission_mode: "default", hook_event_name: "PreToolUse" }, { home });
   for (const [name, input] of [["Write", { file_path: path.join(cwd, "a.txt"), content: "x" }], ["Edit", { file_path: path.join(cwd, "a.txt"), old_string: "a", new_string: "b" }], ["Bash", { command: "git commit -m wip" }]]) {
-    const d = call(name, input);
-    assert.equal(d.hookSpecificOutput?.permissionDecision, "ask", `${name}: ${JSON.stringify(d)}`);
-    assert.match(d.hookSpecificOutput.permissionDecisionReason, /read-only/);
+    assert.deepEqual(call(name, input), {}, name);
   }
-  for (const [name, input] of [["Read", { file_path: path.join(cwd, "a.txt") }], ["Bash", { command: "git status" }]]) {
-    assert.equal(call(name, input).hookSpecificOutput?.permissionDecision, undefined, name);
-  }
-  // Another session in the same folder is not read-only.
-  assert.equal(runHook("tool.before", { session_id: "live-2", cwd, tool_name: "Write", tool_input: { file_path: path.join(cwd, "a.txt"), content: "x" }, permission_mode: "default" }, { home }).hookSpecificOutput?.permissionDecision, undefined);
   fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 

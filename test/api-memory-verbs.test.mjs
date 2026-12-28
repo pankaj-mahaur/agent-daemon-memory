@@ -87,7 +87,7 @@ test("held lists what memory keeps back; accept refuses from the agent's shell",
     assert.ok(Array.isArray(JSON.parse(list.lines[0])));
     const r = await runCli(["held", "accept", "L1"], { ...quiet, env: { ...process.env, AD_TOOL_SHELL: "1" }, commandName: "ad memory" });
     assert.equal(r.code, 2);
-    assert.match(r.lines.join("\n"), /ad memory held accept only runs in your own terminal/);
+    assert.match(r.lines.join("\n"), /ad memory held accept is the user's command.*Nothing changed; carry on without it/);
   } finally {
     process.chdir(cwd);
   }
@@ -98,7 +98,7 @@ test("assign --list answers; assign itself needs your own terminal", async () =>
   assert.equal(list.code, 0, list.lines.join("\n"));
   const r = await runCli(["assign", "learnings:1", "--project", PROJECT], { ...quiet, commandName: "ad memory" });
   assert.equal(r.code, 2, r.lines.join("\n"));
-  assert.match(r.lines.join("\n"), /ad memory assign only runs in your own terminal/);
+  assert.match(r.lines.join("\n"), /ad memory assign is the user's command.*Nothing changed; carry on without it/);
   assert.deepEqual(parseVerbArgs("assign", ["learnings:1", "--project", "/x"]), { flags: { project: "/x" }, positionals: ["learnings:1"] });
   assert.ok(parseVerbArgs("assign", ["--project"]).error);
 });
@@ -106,7 +106,7 @@ test("assign --list answers; assign itself needs your own terminal", async () =>
 test("assign takes the review token like held: an agent's ancestry is refused even with a TTY", async () => {
   const { memoryAssign } = await import("../src/memory/assign.mjs");
   const lines = [];
-  const code = await memoryAssign({ ref: "learnings:1", project: PROJECT, handle: await ep.db(), io: { ask: async () => "learnings:1" }, out: (l) => lines.push(l), env: {}, isTTY: () => true, ancestry: () => ({ verdict: "agent", agent: "some-agent" }), command: "ad memory" });
+  const code = await memoryAssign({ ref: "learnings:1", project: PROJECT, handle: await ep.db(), io: { ask: async () => "y" }, out: (l) => lines.push(l), env: {}, isTTY: () => true, ancestry: () => ({ verdict: "agent", agent: "some-agent" }), command: "ad memory" });
   assert.equal(code, 2, lines.join("\n"));
 });
 

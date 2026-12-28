@@ -11,7 +11,7 @@
 // Bound to the base: the record keeps the HEAD it was made on (read from .git, no git process; head-base.mjs). When HEAD moves to a different
 // base (another branch, a rebase onto a new base, a reset) the record starts over (nudged, asked, blocked, counted, the paths): the new work
 // gets its own nudge. Plain commits on top do not move the base. No git, a linked worktree or an unreadable HEAD: no binding, as before.
-// plan.gate (sealed: loosening it asks for the dialog code, packs/settings-write.mjs): auto (default) | block | warn (never asks or blocks)
+// plan.gate (sealed: loosening it is the user's own terminal's, packs/settings-write.mjs): auto (default) | block | warn (never asks or blocks)
 // | off (none of the three). `plan snooze` (typed) silences the nudges for the session. Everything fails open: a corrupt record, no git,
 // an error or a timeout leaves the call or the Stop alone.
 

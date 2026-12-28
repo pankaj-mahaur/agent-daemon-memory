@@ -1,5 +1,5 @@
 // packs-2 P0.3: the `packs` command line (src/packs/cli.mjs): status, off, config; the launcher verb and the plugin's server/packs.mjs.
-// What needs the dialog code is in packs-cli-dialog.test.mjs (it uses the armed gate stand-ins and runs in your own terminal and nightly).
+// What needs the user's terminal is in packs-cli-user.test.mjs (it uses the armed gate stand-ins and runs in your own terminal and nightly).
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -134,13 +134,12 @@ test("config with no argument lists the values; tightening is free and sealed; t
   assert.equal((fs.statSync(file).mode & 0o777).toString(8), process.platform === "win32" ? (fs.statSync(file).mode & 0o777).toString(8) : "600");
 });
 
-test("a loosening without the user's own terminal and dialog changes nothing (here: no terminal, or an agent's shell)", async () => {
+test("a loosening without the user's own terminal changes nothing, in one line that says to carry on (here: no terminal, or an agent's shell)", async () => {
   const f = fixture();
   for (const argv of [["off"], ["config", "plan.gate=warn"], ["config", "handoff.inject=off", "evolve.research=web"]]) {
     const r = await run(argv, f);
     assert.equal(r.code, 2, argv.join(" "));
-    assert.match(r.err, /nothing changed/, r.err);
-    assert.match(r.err, /user's decision|interactive terminal|terminal/, r.err);
+    assert.match(r.err, /the user's.*Nothing changed; carry on without it\.$/, r.err);
   }
   assert.ok(!fs.existsSync(path.join(f.root, "memory", "pack-settings.json")), "nothing written, not even the tightening in the same call");
   assert.ok(!fs.existsSync(path.join(f.root, "memory", "wrapup.key")), "and no key made for a refused write");
@@ -173,7 +172,7 @@ test("the built plugin tree ships server/packs.mjs and it runs offline (status, 
   assert.match(r.stdout, /Codex limits:/);
   const off = spawnSync(process.execPath, [entry, "off"], { cwd: env.HOME, env, encoding: "utf8", timeout: 60_000, windowsHide: true });
   assert.equal(off.status, 2);
-  assert.match(off.stderr, /nothing changed/);
+  assert.match(off.stderr, /[Nn]othing changed/);
   assert.ok(!fs.existsSync(path.join(env.AD_ROOT, "memory", "pack-settings.json")));
 });
 

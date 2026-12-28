@@ -2,6 +2,21 @@
   "$comment": "Where the engine's name may appear, with the reason (own-harness D2). Read by scripts/check-brand.mjs. `path` is a file, a folder (trailing slash) or a glob (`*` within a segment, `**` across); `rules` are the lint rules the entry exempts; `match` (a regex) narrows an entry to the hits whose text matches, and the brand word must sit inside the matched part. An entry that matches nothing is reported as stale, and test/check-brand.test.mjs fails on it: rewording an allowed line means updating its entry. Everything not listed here is a baseline hit that a plan part removes.",
   "entries": [
     {
+      "path": "test/delete-block.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the delete block reads each host's calls: Codex's apply_patch and its [shell, -lc, script] form are what the test judges"
+    },
+    {
+      "path": "test/flows-enforce-cleanup.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "codex-host",
+      "reason": "imports the uninstall step that lives in src/flows/codex-host.mjs; the matchers it cleans were Claude Code's"
+    },
+    {
       "path": "**",
       "rules": [
         "A"
@@ -335,74 +350,6 @@
         "A"
       ],
       "reason": "the launcher's tool.before decision when it can't run the guard copy (L7 D10): a Codex host (--host codex, its turn_id) can't show an ask, so it denies"
-    },
-    {
-      "path": "src/hooks/self-protect.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "self-protection reads each host's shell call (L7 D12): Codex's exec argv and its [shell, -lc, script] form, and nested agents (claude, codex) whose homes moved are what it judges"
-    },
-    {
-      "path": "src/hooks/self-protect-words.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the word lists self-protection acts on (L7 D12b): nested agents by name and their home variables (CLAUDE_CONFIG_DIR, CODEX_HOME)"
-    },
-    {
-      "path": "test/self-protect-glob-link.test.mjs",
-      "rules": ["A"],
-      "reason": "self-protection of the hosts' config folders against globs, links and run-time targets: the folder names are what the test deletes"
-    },
-    {
-      "path": "test/self-protect-host-dirs.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "self-protection of the hosts' default folders when CLAUDE_CONFIG_DIR or CODEX_HOME names another one: the variables are what the test sets"
-    },
-    {
-      "path": "test/l7-self-protect.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "self-protection per host: Codex payloads and argv arrays, and nested agents started with a moved home, are what the tests check"
-    },
-    {
-      "path": "test/l7-protect-switch.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the self-protection switch: nested agents started with a moved home (Claude Code, Codex) are among the spellings of `protect off` the agent can't run"
-    },
-    {
-      "path": "src/hooks/self-protect-state.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "ad's state protection (L7 D12c): the host folders it protects by name (Claude Code's config dir, session-env and plugin records, CODEX_HOME) and Codex's apply_patch calls"
-    },
-    {
-      "path": "test/l7-state.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the state protection per host: Codex apply_patch payloads and Claude Code's config folders are what the tests check"
-    },
-    {
-      "path": "test/l7-host.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "host config protection (L7 D12d): Claude Code's settings files and Codex's config are what the tests check"
-    },
-    {
-      "path": "test/l7-gate.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the self-protection gate per host (L7 Done-when 2): Codex payloads (turn_id, apply_patch forms) and Claude Code's are replayed"
     },
     {
       "path": "test/l7-allow-once.test.mjs",
@@ -822,21 +769,6 @@
       "reason": "L7b: the starter-policy corpus items name their host (claude-code or codex) (the user's own Codex host, not ad's engine)"
     },
     {
-      "path": "src/memory/rule-step.mjs",
-      "rules": [
-        "A",
-        "C"
-      ],
-      "reason": "L7 P4: the rule step says how a rule decides in each of the user's hosts (Codex can't ask, so it stops) and offers a preview over their Codex history (the user's own Codex host, not ad's engine)"
-    },
-    {
-      "path": "src/memory/rule-preview.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "L7 P4: the preview reads the user's Claude Code and Codex transcripts of the last 30 days (the user's own Codex host, not ad's engine)"
-    },
-    {
       "path": "src/memory/rules-cli.mjs",
       "rules": [
         "A",
@@ -849,16 +781,7 @@
       "rules": [
         "A"
       ],
-      "reason": "L7 P4: a rule's pattern may not name the user's Codex config (.codex/hooks.json, config.toml), which self-protection covers (the user's own Codex host, not ad's engine)"
-    },
-    {
-      "path": "src/memory/memory-cli.mjs",
-      "rules": [
-        "A",
-        "C"
-      ],
-      "match": "Codex history",
-      "reason": "L7 P4: `config history-preview` names the user's Codex history the preview reads (the user's own Codex host, not ad's engine)"
+      "reason": "L7 P4: a rule's pattern may not name the user's Codex config (.codex/hooks.json, config.toml), which hold ad's hook (the user's own Codex host, not ad's engine)"
     },
     {
       "path": "src/memory/memory-cli.mjs",
@@ -896,7 +819,7 @@
       "rules": [
         "A"
       ],
-      "match": "and in Codex, which can't ask",
+      "match": "in Codex you see a line",
       "reason": "L7b: how the starter safety policy decides in the user's hosts (the user's own Codex host, not ad's engine)"
     },
     {
@@ -983,13 +906,6 @@
         "A"
       ],
       "reason": "flows F2 tests: brake fixtures for the presets rendered for the user's own Codex CLI"
-    },
-    {
-      "path": "test/flows-o15.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "enforcement wiring tests: assert the user's own Codex CLI never gets the Workflow and Agent matchers"
     },
     {
       "path": "src/flows/cli.mjs",

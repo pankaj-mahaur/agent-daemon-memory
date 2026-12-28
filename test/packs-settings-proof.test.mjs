@@ -1,4 +1,4 @@
-// P0.2: the dialog-code path of the packs' switches (needs the armed gate stand-ins: it runs in your own terminal and nightly,
+// P0.2: the user-only path of the packs' switches (needs the armed gate stand-ins: it runs in your own terminal and nightly,
 // not inside an agent's shell). A loosening takes the proof userOnlyConfirm issues; with it the value is sealed and counts.
 
 import "./arm-seams.mjs";
@@ -21,9 +21,9 @@ test("a loosening: refused from an agent's terminal, taken with the user's proof
   const agent = { interactive: true, ancestry: () => ({ verdict: "agent", agent: "claude" }) };
   const user = { interactive: true, ancestry: () => ({ verdict: "terminal", root: "alacritty" }) };
   const early = await userProof();
-  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...agent, proof: early }), /user's decision.*claude process/s);
-  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...user }), /needs the code from the dialog/);
-  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...user, proof: {} }), /needs the code from the dialog/);
+  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...agent, proof: early }), /user's decision.*runs under claude/s);
+  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...user }), /user-only gate's proof/);
+  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...user, proof: {} }), /user-only gate's proof/);
   assert.equal(packSetting("plan.gate", { env }), "auto");
   assert.equal(setPackSetting("plan.gate", "off", { env, ...user, proof: await userProof() }), "off");
   assert.equal(packSetting("plan.gate", { env }), "off");

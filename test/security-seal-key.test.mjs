@@ -17,9 +17,7 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 30, retry
 
 const RUNTIME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SEAL = await import("../src/security/user-seal.mjs");
-const GATE = await import("../src/security/user-only.mjs");
 const { protectMain, writeOff } = await import("../src/memory/protect-cli.mjs");
-const { registerAdRoot } = await import("../src/security/ad-roots.mjs");
 const { testReviewToken } = await import("../testkit/memory-trust.mjs");
 
 let n = 0;
@@ -110,7 +108,7 @@ test("wrapup's signer and the user-seal use the same creator and format: one key
 
 // ---- the hook path stays light --------------------------------------------------------------------------------------------
 
-test("tool.before loads neither the ancestry probe, the dialog code nor the user-only gate (they belong to the user-only CLI actions)", { skip: process.platform === "win32" }, () => {
+test("tool.before loads neither the ancestry probe nor the user-only gate (they belong to the user-only CLI actions)", { skip: process.platform === "win32" }, () => {
   const c = fresh();
   const log = path.join(c.home, "loaded.txt");
   const loader = path.join(c.home, "trace.mjs");
@@ -123,7 +121,7 @@ test("tool.before loads neither the ancestry probe, the dialog code nor the user
     const r = spawnSync(process.execPath, ["--import", `file://${loader}`, path.join(RUNTIME, "bin", "hook.mjs"), "tool.before", "--host", "claude-code"], { input: JSON.stringify({ session_id: "s", cwd: c.proj, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }), env, encoding: "utf8", timeout: 30_000 });
     assert.equal(r.status, 0, r.stderr);
     const loaded = fs.readFileSync(log, "utf8");
-    for (const heavy of ["memory/ancestry.mjs", "memory/dialog-code.mjs", "security/user-only.mjs"]) assert.ok(!loaded.includes(heavy), `${command}: ${heavy} was loaded`);
+    for (const heavy of ["memory/ancestry.mjs", "security/user-only.mjs"]) assert.ok(!loaded.includes(heavy), `${command}: ${heavy} was loaded`);
   }
 });
 
