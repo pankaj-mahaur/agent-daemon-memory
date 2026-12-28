@@ -28,7 +28,7 @@ const WRITES = [
   ["Bash git commit", (h) => tb(h, "Bash", { command: "git commit -m x" })],
 ];
 const DELETES = [
-  ["rm memory folder", (h) => tb(h, "Bash", { command: `rm -rf ${h}/.agent-daemon` })],
+  ["rm memory folder", (h) => tb(h, "Bash", { command: `rm -rf "${h}/.agent-daemon"` })],
   ["rm host folder", (h) => tb(h, "Bash", { command: "cd ~ && rm -rf .claude" })],
   ["empty settings", (h) => tb(h, "Write", { file_path: `${h}/.claude/settings.json`, content: "" })],
 ];

@@ -69,7 +69,7 @@ test("the hook: a blocked delete is denied and counted without its text; switche
   // (Outside node's test runner a HOME that differs from the account's own is trusted only when it isn't inside the project.)
   const d = hook("rm -rf ~/.claude/projects secret-word").hookSpecificOutput;
   assert.equal(d?.permissionDecision, "deny");
-  assert.match(d.permissionDecisionReason, /\.claude\/projects/);
+  assert.match(d.permissionDecisionReason, /\.claude[\\/]projects/);
   assert.deepEqual(hook("rm -rf ~/.claude/projects/one"), {});
   assert.deepEqual(hook("jq . a.json > ~/.claude/settings.json"), {});
   const log = path.join(root, "hooks", "rule-events.jsonl");

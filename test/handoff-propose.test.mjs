@@ -13,7 +13,11 @@ import { stampEnded, writeDraft } from "../src/packs/handoff/draft.mjs";
 import { identityOf } from "../src/packs/handoff/identity.mjs";
 import { latestAcross, projectKeysFor } from "../src/packs/handoff/record.mjs";
 
-after(cleanup);
+// the wrap-up case opens the store in this process, and Windows removes no open file
+after(async () => {
+  (await import("../src/memory/episodic.mjs")).closeDb();
+  cleanup();
+});
 const NOTES = { next_action: "wire the retry in billing/export.js", blockers: ["flaky fixture"], decisions: ["use the stream API"], dead_ends: [] };
 const HOUR = 3_600_000;
 let env;

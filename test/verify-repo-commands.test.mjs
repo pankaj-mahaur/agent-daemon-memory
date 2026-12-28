@@ -82,7 +82,7 @@ test("the printed verify run line is safe to paste: a folder name a shell could 
   for (const root of ["/w/a $(touch X) b", "/w/$HOME", "/w/`id`", '/w/a"b', "/w/a\\b", "/w/a!b", "/w/50%", "/w/a\nb", "/w/a;b", "/w/a\u201cb"]) {
     const { line, here } = runCommand(root, { platform: "linux" });
     assert.ok(here && line.endsWith(" verify run"), line);
-    assert.match(notRunText([{ shown: "npm test", dir: null }], { root }), /\(run it in that folder\): npx -y \S+ verify run$/m);
+    assert.match(notRunText([{ shown: "npm test", dir: null }], { root, platform: "linux" }), /\(run it in that folder\): npx -y \S+ verify run$/m);
   }
   assert.match(runCommand("C:\\work\\My App", { platform: "win32" }).line, / --cwd "C:\/work\/My App"$/);
   assert.match(runCommand("\\\\server\\share\\app", { platform: "win32" }).line, / --cwd "\/\/server\/share\/app\/?"$/, "a UNC path has no doubled backslash");

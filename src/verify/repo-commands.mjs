@@ -36,13 +36,13 @@ const PLAIN_PATH = /^[\p{L}\p{N} _@+=:,./()~'-]+$/u;
  * any other name could be read by the shell that gets the line, so then the line has no path and is run in the folder (here: true).
  */
 export function runCommand(root, { platform = process.platform } = {}) {
-  const dir = platform === "win32" ? path.win32.resolve(root).replaceAll("\\", "/") : path.resolve(root);
+  const dir = platform === "win32" ? path.win32.resolve(root).replaceAll("\\", "/") : path.posix.resolve(root);
   const plain = PLAIN_PATH.test(dir);
   return { line: `${productCommand("verify run")}${plain ? ` --cwd "${dir}"` : ""}`, here: !plain };
 }
 
-export function notRunText(commands, { root }) {
-  const all = runCommand(root);
+export function notRunText(commands, { root, platform = process.platform }) {
+  const all = runCommand(root, { platform });
   const where = (c) => (c.dir && c.dir !== path.resolve(root) ? `   (in ${path.relative(root, c.dir).split(path.sep).join("/")})` : "");
   return [
     "Ran nothing: these commands run the repo's own code, and a tool call does not start it. Run these in your own shell and report their real result:",
