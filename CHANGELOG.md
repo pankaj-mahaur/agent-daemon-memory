@@ -12,6 +12,7 @@
   git that runs out of time is never read as a detached HEAD.
 - Fixed: on Windows, the signing-key creator could take another process's new key file for its own unfinished one and
   remove it, when hard links are unavailable and its write failed.
+- Fixed: on Windows, two session starts at the same moment could both show the start banner.
 
 ## 3.6.0-beta.1 (beta)
 

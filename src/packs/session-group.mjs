@@ -158,6 +158,12 @@ async function takeOver(file, now) {
       held = true;
       break;
     } catch (e) {
+      // On Windows a lock its holder is just removing can't be made for a moment: EPERM, EACCES or EBUSY, not EEXIST. It is still held.
+      const leaving = process.platform === "win32" && ["EPERM", "EACCES", "EBUSY"].includes(e?.code) && Date.now() < deadline;
+      if (leaving) {
+        await new Promise((r) => setTimeout(r, TAKE_LOCK_POLL_MS));
+        continue;
+      }
       if (e?.code !== "EEXIST") return { ok: true, created: false, took: false };
     }
     try {

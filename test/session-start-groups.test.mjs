@@ -330,6 +330,32 @@ test("the settings are read once per render", async () => {
   assert.ok(!/packSetting\(/.test(src), "no per-key reads");
 });
 
+test("on Windows a take-over lock that is just being removed is still held: the renderer waits and sees the refreshed marker", async () => {
+  const claim = { sessionId: "sess-leaving", source: "compact", root };
+  const dir = path.join(root, "state", "packs", "session-start");
+  const before = new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
+  assert.equal((await claimPackGroupDetailed(claim)).created, true);
+  const marker = path.join(dir, fs.readdirSync(dir).find((f) => !before.has(f)));
+  const old = (Date.now() - 5 * 60_000) / 1000;
+  fs.utimesSync(marker, old, old);
+  const write = fs.writeFileSync;
+  const platform = Object.getOwnPropertyDescriptor(process, "platform");
+  let refused = 0;
+  try {
+    Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+    fs.writeFileSync = (file, ...rest) => {
+      if (!String(file).endsWith(".take") || refused++) return write(file, ...rest);
+      fs.utimesSync(marker, new Date(), new Date()); // the other renderer has claimed the marker and is letting its lock go
+      throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+    };
+    assert.equal((await claimPackGroupDetailed(claim)).ok, false);
+  } finally {
+    fs.writeFileSync = write;
+    Object.defineProperty(process, "platform", platform);
+  }
+  assert.equal(refused, 2);
+});
+
 test("two processes racing one stale marker: exactly one claims it (the takeover is under a lock, the marker never leaves its name)", async () => {
   const { spawn } = await import("node:child_process");
   const href = new URL("../src/packs/session-group.mjs", import.meta.url).href;
