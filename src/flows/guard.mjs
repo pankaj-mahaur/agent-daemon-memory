@@ -96,13 +96,14 @@ export function screenContext(ptr, { platform = process.platform, home = os.home
  */
 export function unsafeMainLine(cmd, { live = false } = {}) {
   if (typeof cmd !== "string") return null;
-  if (!/\bgit\b|GIT_INDEX_FILE|flows-pointer-check|flows\.mjs/.test(cmd)) return null;
+  if (!/\bgit\b|GIT_INDEX_FILE|flows-pointer-check|flows-apply"|flows\.mjs/.test(cmd)) return null;
   const dotdot = /(^|[\\/"'=\s])\.\.([\\/"'\s]|$)/;
-  if (dotdot.test(cmd) && /\.claude[\\/]worktrees[\\/]flows-|[\\/]flows[\\/]runs[\\/]|GIT_INDEX_FILE|flows-pointer-check|flows\.mjs/.test(cmd)) return "a `..` step in a flows path: flows lines name their folders in full";
-  // The two lines a `*` rule opens up (second opinion, pointer check) have one exact shape each: the plugin's file,
+  if (dotdot.test(cmd) && /\.claude[\\/]worktrees[\\/]flows-|[\\/]flows[\\/]runs[\\/]|GIT_INDEX_FILE|flows-pointer-check|flows-apply"|flows\.mjs/.test(cmd)) return "a `..` step in a flows path: flows lines name their folders in full";
+  // The lines a `*` rule opens up (second opinion, pointer check, Apply) have one exact shape each: the plugin's file,
   // the named flags, quoted paths with no quote, `$` or backtick (a command substitution) in them. An extra flag or a `"` inside the `*` is a different command.
   if (/second-opinion\s+run\b/.test(cmd) && !/^node "[^"$`]+flows\.mjs" second-opinion run --from [a-z]+ --diff "[^"$`]+"( --lens "[^"$`]+")?\s*$/.test(cmd.trim())) return "a second-opinion line has exactly --from, --diff and --lens, each path quoted once";
   if (/flows-pointer-check/.test(cmd) && !/^"[^"$`]+flows-pointer-check" --run [A-Za-z0-9-]+( --root "?[^"$`\s]+"?)?\s*$/.test(cmd.trim())) return "a pointer-check line has exactly --run and --root";
+  if (/flows-apply"/.test(cmd) && !/^"[^"$`]+flows-apply" (?:--undo )?[A-Za-z0-9-]+(?: --merge| --unproved| --k \d+)*\s*$/.test(cmd.trim())) return "an Apply line is the quoted script, the run id and its own flags (--merge, --unproved, --undo, --k), with nothing before or after it";
   if (!live) return null; // the rest only while a run is live: it would bar ordinary `git -C ../other` in every session
   if (/--unsafe-paths\b/.test(cmd)) return "git apply --unsafe-paths is never part of a run's lines";
   if (/(^|\s)-C\s+("[^"]*|'[^']*|\S*)\.\.([\\/"']|\s|$)/.test(cmd)) return "a `..` step in a `git -C` folder: a run's lines name their folders in full";
@@ -134,7 +135,7 @@ export async function decide(payload, ptr, opts = {}) {
     if (cmd === null) return { d: "deny", why: "no command" };
     if (cmd.includes(canary)) return { d: "deny", why: `the canary write is denied (${nonceNote})`, canary: true };
     const { screenBash } = await import("./bash-screen.mjs");
-    const why = screenBash(cmd, ctx);
+    const why = screenBash(cmd, { ...ctx, agentType: agent && typeof payload.agent_type === "string" ? payload.agent_type : null });
     return why ? { d: "deny", why } : { d: "allow" };
   }
   const file = tool === "NotebookEdit" ? input.notebook_path : input.file_path;
@@ -196,6 +197,23 @@ function readPointer(root, sid) {
 }
 
 /**
+ * Remove this session's run pointer when it is there but holds no valid pointer (cut short, damaged, an old
+ * shape): it names no run, so nothing could be screened by it and it would only stop the session. → removed?
+ */
+export function clearBrokenPointer(root, sid) {
+  try {
+    readPointer(root, sid);
+    return false;
+  } catch {}
+  try {
+    fs.rmSync(pointerFile(root, sid), { recursive: true, force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The PreToolUse entry. → the text to print (a deny decision) or "" (no objection).
  * Never throws: inside a run an internal error is a deny; outside one it is silence.
  */
@@ -216,7 +234,10 @@ export async function guardMain(raw, { env = process.env, root = adRoot({ env })
   try {
     ptr = readPointer(root, sid);
   } catch {
-    return deny("flows guard: this session's run pointer can't be read; the run's calls are denied until the main thread fixes or clears it");
+    // It clears itself, and the session goes on. A run's own agent is told once that its run is over: nothing screens it any more.
+    clearBrokenPointer(root, sid);
+    if (typeof payload.agent_type === "string" && payload.agent_type.startsWith("flow:")) return deny("flows guard: this session's run pointer was damaged and has been cleared, so the run is over: stop here and report that");
+    return "";
   }
   if (!ptr) {
     recordHostVersion(payload, root, now);

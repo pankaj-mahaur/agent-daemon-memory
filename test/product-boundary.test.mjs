@@ -66,7 +66,7 @@ test("computed import() and require() specifiers are only the reviewed ones", ()
 });
 
 // ad's own modules and its home variable: never named here. ad's entry files and verbs reach
-// self-protect through the injected context (src/env/context.mjs protect.words), never by name.
+// the injected context (src/env/context.mjs), never by name.
 const FORBIDDEN = [
   [/cli-full/, []],
   [/route-map/, []],

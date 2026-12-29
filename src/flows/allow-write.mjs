@@ -3,8 +3,7 @@
 // "allow-rule" in flows' own ledger file (D31 extension). A rule the user already had is
 // recorded as theirs (preExisted) and never removed. `flows allow --remove` and
 // `flows uninstall` take back exactly flows' rules and nothing else; the file goes only when
-// flows created it and nothing else is left in it. The ledger lives under <ad root>/flows/,
-// which self-protection already covers (self-protect-state.mjs: flows/**).
+// flows created it and nothing else is left in it. The ledger lives under <ad root>/flows/.
 
 import crypto from "node:crypto";
 import fs from "node:fs";

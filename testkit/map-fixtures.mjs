@@ -1,14 +1,11 @@
-// Fixtures for the project map's tests (plugin-packs-2, M1): a real git repository with a few tracked files, an ad root of its own, and the
-// stand-ins for the user's own terminal. Nothing here touches the real home: every path is under a temp folder, and the env names its own AD_ROOT
+// Fixtures for the project map's tests (plugin-packs-2, M1): a real git repository with a few tracked files and an ad root of its own.
+// Nothing here touches the real home: every path is under a temp folder, and the env names its own AD_ROOT
 // (honoured under node's test runner only).
 
 import fs from "node:fs";
 import path from "node:path";
 import { cleanup, git, tmpDir } from "./verify-fixtures.mjs";
-import { SEAL_PURPOSE, ensureSealKey, sealRecord } from "../src/security/user-seal.mjs";
-import { writeTextInside } from "../src/packs/store.mjs";
-import { packProjectKey } from "../src/packs/project-key.mjs";
-import { docSha } from "../src/packs/map/sections.mjs";
+import { ensureSealKey } from "../src/security/user-seal.mjs";
 import { assertFakeHome } from "./real-home-guard.mjs";
 
 export { cleanup, git };
@@ -47,22 +44,6 @@ export function repo(extra = {}) {
   return { cwd, root, env, agentEnv: { ...env, AD_TOOL_SHELL: "1" } };
 }
 
-/** The stand-ins `packs map accept|adopt` takes for the user's own terminal (they count only under node's test runner). */
-export const ownTerminal = (answers = ["y"]) => {
-  const asked = [];
-  return {
-    asked,
-    gate: {
-      isTTY: () => true,
-      ancestry: () => ({ verdict: "terminal" }),
-      ask: async (q) => {
-        asked.push(q);
-        return answers.length ? answers.shift() : "n";
-      },
-    },
-  };
-};
-
 export const MAP_TEXT = [
   "# Demo architecture",
   "",
@@ -90,15 +71,3 @@ export const commitAll = (cwd, msg = "more") => {
   git(cwd, ["add", "-A"]);
   git(cwd, ["commit", "-q", "-m", msg]);
 };
-
-/**
- * The record `packs map accept` makes, made here with the user's key directly (a test stands in for the user's own terminal this way, without
- * the review token; the token-gated path itself is in map-accept-seal, a seam test). → the project key
- */
-export function acceptNow(r, { text, rel = "docs/architecture.md", project, at = "2026-12-10T10:00:00.000Z" } = {}) {
-  const key = project ?? packProjectKey(r.cwd, { create: true, env: r.env });
-  const t = (text ?? fs.readFileSync(path.join(r.cwd, rel), "utf8")).replace(/\r\n?/g, "\n");
-  const rec = sealRecord({ format: 1, project: key, rel, docSha: docSha(t), text: t, at }, SEAL_PURPOSE.mapAccepted, { root: r.root });
-  writeTextInside(r.root, ["memory", "map", key], "accepted.seal", `${JSON.stringify(rec)}\n`, { maxBytes: 64 * 1024 });
-  return key;
-}

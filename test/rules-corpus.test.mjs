@@ -4,7 +4,6 @@
 //
 //   correction → pattern: derivation accuracy >= 0.8
 //   guards (command and write rules): must-block 0 misses, must-allow <= 2% matched
-// The guards corpus's self-protection items are L7's gate (the built-in rule).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -38,8 +37,8 @@ test("held-out correction → pattern corpus: derivation accuracy >= 0.8", () =>
 });
 
 test("held-out guards corpus (command and write rules): 0 missed blocks, <= 2% matched allows", () => {
-  const blocks = read("guards/must-block.jsonl").filter((it) => it.rule.type !== "self-protection");
-  const allows = read("guards/must-allow.jsonl").filter((it) => it.rule.type !== "self-protection");
+  const blocks = read("guards/must-block.jsonl");
+  const allows = read("guards/must-allow.jsonl");
   let missed = 0;
   let falsePositives = 0;
   for (const it of blocks) {

@@ -142,7 +142,8 @@ test("server-side commands appear only with the per-run OK wording (or as forbid
   const safety = read(join(refs, "_safety.md"));
   assert.match(safety, /kubectl config current-context/);
   assert.match(safety, /terraform workspace show/);
-  assert.match(safety, /stop and ask/);
+  assert.match(safety, /skip the command and report it as not run/);
+  assert.doesNotMatch(safety, /stop and ask/);
 });
 
 // Each safety rule's key phrase: deleting it must fail this test.
@@ -150,19 +151,19 @@ const SAFETY_PHRASES = {
   "SKILL.md": [
     ["R1 never-read-credentials", /Never read credentials, secret stores or anything from\s+production/],
     ["R1 no OK exception", /no OK makes that allowed/],
-    ["R1 current-context stop rule", /`kubectl config current-context`[\s\S]{0,120}`docker context show`\);\s+if it looks like prod or is unknown, stop and ask/],
+    ["R1 current-context stop rule", /`kubectl config current-context`[\s\S]{0,120}`docker context show`\);\s+if it looks like prod or is unknown, skip the step and report it as not run/],
     ["R2 offline list", /Fully offline: kubeconform, `helm template`,\s+`helm lint`/],
     ["R2 client dry-run needs OK", /`kubectl apply\s+--dry-run=client` \(it still calls the API server\)/],
     ["R3 flags off", /Flags default off/],
     ["R3 localhost", /default to a `localhost` base URL/],
     ["R3 mirror cap", /mirroring at 10% or less/],
-    ["No silent loosening", /\*\*No silent loosening\.\*\* Any new suppression, policy exception or looser\s+threshold goes in the report and needs the user's approval/],
+    ["No silent loosening", /\*\*No silent loosening\.\*\* Any new suppression, policy exception or looser\s+threshold goes in the report for the user to see/],
   ],
   "references/_safety.md": [
     ["R1 never-read-credentials", /Never read credentials, secret stores or anything from production\. No OK\s+makes this allowed/],
-    ["R1 current-context stop rule", /Current-context stop rule:[\s\S]*?or is unknown,\s+stop and ask\./],
+    ["R1 current-context stop rule", /Current-context stop rule:[\s\S]*?or is unknown,\s+skip the command and report it as not run\./],
     ["R1 docker context", /`docker context show` \(and `DOCKER_HOST`\)/],
-    ["R2 offline list", /Fully offline, allowed without asking/],
+    ["R2 offline list", /Fully offline, always allowed/],
     ["R2 terraform init network", /`terraform init -backend=false` still downloads providers/],
     ["R2b client dry-run", /`kubectl apply --dry-run=client` \(still calls the API server for discovery; needs per-run OK\)/],
     ["R2b docker context", /any `docker` command when `docker context show` is not local/],
@@ -191,7 +192,7 @@ test("credential reads are never allowed, even with OK", () => {
   assert.match(r1, /never, even with OK/);
 });
 
-test("downloads need the user's OK: no 'temporary npx/docker run is fine' wording", () => {
+test("downloads are skipped unless asked for: no 'temporary npx/docker run is fine' wording", () => {
   const files = [join(dir, "SKILL.md"), join(refs, "_safety.md"), ...DEPLOY.map((t) => join(refs, `${t}.md`))];
   for (const f of files) {
     const text = read(f).replace(/\s+/g, " ");
@@ -199,7 +200,7 @@ test("downloads need the user's OK: no 'temporary npx/docker run is fine' wordin
     assert.doesNotMatch(text, /`(npx|uvx|docker run)`[^.]*\bis fine\b/i, `${f}: download allowed without OK`);
   }
   for (const f of ["SKILL.md", "references/_safety.md"]) {
-    assert.match(read(join(dir, f)).replace(/\s+/g, " "), /Any download .*needs the user's OK first/, `${f}: download rule`);
+    assert.match(read(join(dir, f)).replace(/\s+/g, " "), /Any download .*is skipped and reported, unless the user already asked for it/, `${f}: download rule`);
   }
   for (const t of DEPLOY.filter((x) => x !== "deploy-tap-compare")) {
     const sc = read(join(refs, `${t}.md`));

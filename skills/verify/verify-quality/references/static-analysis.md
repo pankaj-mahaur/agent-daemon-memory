@@ -26,7 +26,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 ## Trust check
 
 - No new findings vs baseline, matched by rule and location.
-- Every new suppression in the diff (`any`, `# type: ignore`, `@ts-ignore`, `@ts-expect-error`, `nosemgrep`) is listed in the report and needs user approval, with or without a reason.
+- Every new suppression in the diff (`any`, `# type: ignore`, `@ts-ignore`, `@ts-expect-error`, `nosemgrep`) is listed in the report for the user to see, with or without a reason.
 - Strictness flags in the config are not lowered.
 
 ## Exit criteria
@@ -46,7 +46,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-This run fetched typescript in a throwaway temp folder. In a user repo, use the pinned copy; fetching one needs the user's OK first.
+This run fetched typescript in a throwaway temp folder. In a user repo, use the pinned copy; don't fetch one unless the user asked for it.
 
 **Ran:** `npx --yes -p typescript@5 tsc --noEmit --strict a.ts` (TypeScript 5 via npx, node v26.13.1, temp folder)
 **Result:** `a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.`

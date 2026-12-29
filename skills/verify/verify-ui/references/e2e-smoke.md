@@ -17,7 +17,7 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 4. Time-box: fail fast if the app does not answer within a fixed limit; always shut the server down.
 5. Check the browser console and failed network requests; an error there fails the smoke.
 
-- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) needs the user's OK. Any new suppression, ignore or baseline update goes in the report for the user's approval.
+- Tool absent from the repo: report "not run: tool absent" and go on; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) is skipped and reported, unless the user already asked for it. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - Break the path (rename the button text, return 500 from the route), run, see red, restore.

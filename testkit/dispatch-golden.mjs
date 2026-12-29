@@ -65,10 +65,10 @@ const WRAP_PRE = () => [
  */
 export const CASES = Object.freeze([
   // tool.before
-  { name: "tb rule ask", event: "tool.before", payload: (h) => tb(h, "Bash", { command: "npm install left-pad" }) },
+  { name: "tb rule note", event: "tool.before", payload: (h) => tb(h, "Bash", { command: "npm install left-pad" }) },
   { name: "tb plain bash", event: "tool.before", payload: (h) => tb(h, "Bash", { command: "ls -la" }) },
-  { name: "tb self-protect read", event: "tool.before", payload: (h) => tb(h, "Bash", { command: `cat ${h}/.agent-daemon/guards.json` }) },
-  { name: "tb self-protect rm", event: "tool.before", payload: (h) => tb(h, "Bash", { command: `rm -rf ${h}/.agent-daemon` }) },
+  { name: "tb memory folder read", event: "tool.before", payload: (h) => tb(h, "Bash", { command: `cat ${h}/.agent-daemon/guards.json` }) },
+  { name: "tb memory folder rm", event: "tool.before", payload: (h) => tb(h, "Bash", { command: `rm -rf ${h}/.agent-daemon` }) },
   { name: "tb write into root", event: "tool.before", payload: (h) => tb(h, "Write", { file_path: `${h}/.agent-daemon/notes.txt`, content: "x" }) },
   { name: "tb write project", event: "tool.before", payload: (h) => tb(h, "Write", { file_path: `${project(h)}/a.txt`, content: "x" }) },
   { name: "tb edit tests", event: "tool.before", payload: (h) => tb(h, "Edit", { file_path: `${project(h)}/test/a.test.js`, old_string: "a", new_string: "b" }) },
@@ -82,7 +82,7 @@ export const CASES = Object.freeze([
   { name: "tb bad json", event: "tool.before", raw: "{ not json" },
   { name: "tb empty", event: "tool.before", raw: "" },
   // faults: a row that fails must leave the call's answer and the log as they were (each runs in every install state, so in both entries)
-  { name: "tb self-protect throws", event: "tool.before", payload: (h) => tb(h, "Bash", { command: `rm -rf ${h}/.agent-daemon` }, { cwd: { not: "a path" } }) },
+  { name: "tb memory folder rm, odd cwd", event: "tool.before", payload: (h) => tb(h, "Bash", { command: `rm -rf ${h}/.agent-daemon` }, { cwd: { not: "a path" } }) },
   { name: "tb bindSession fails", event: "tool.before", seed: asFile("verify"), payload: (h) => tb(h, "Bash", { command: "node verify.mjs run" }) },
   { name: "tb guards.json corrupt", event: "tool.before", seed: (h) => fs.writeFileSync(path.join(h, ".agent-daemon", "guards.json"), "{ not json"), payload: (h) => tb(h, "Bash", { command: "npm install left-pad" }) },
   { name: "tb guards.json corrupt, plain call", event: "tool.before", seed: (h) => fs.writeFileSync(path.join(h, ".agent-daemon", "guards.json"), "{ not json"), payload: (h) => tb(h, "Bash", { command: "ls" }) },
@@ -166,7 +166,7 @@ export function writeAdEntries(home, state) {
   fs.mkdirSync(hostDir, { recursive: true });
   const claudeFile = path.join(claudeDir, "settings.json");
   const hostFile = path.join(hostDir, "hooks.json");
-  const steps = ["user-prompt-extract", "query-retrieve", "session-start", "wrapup-stop", "wrapup-mark", "wrapup-snapshot", "scheduled-hashes", "subagent-hashes", "verify-recorder"];
+  const steps = ["user-prompt-extract", "query-retrieve", "session-start", "handoff-draft", "wrapup-mark", "wrapup-snapshot", "scheduled-hashes", "subagent-hashes", "verify-recorder"];
   let hooks = {};
   if (state.ad === "own") hooks = planClaudeHooks({}, { steps, hookPath: HOOK_PATH }).hooks;
   else if (state.ad === "foreign") {

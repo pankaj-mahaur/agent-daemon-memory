@@ -1,12 +1,12 @@
-// M1: the typed `map` command and the typed-only `map-write` skill (plan 3.6, 4.3): explicit-only on both hosts, the pinned command, the tools it
-// may call, what it tells the agent about accepting (never itself), and the typed-command count (at most 15).
+// M1: the typed `map` command and the typed-only `map-write` skill (plan 3.6, 4.3): explicit-only on both hosts, the command lines it
+// runs, the tools it may call, that nothing waits for the user, and the typed-command count (at most 15).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { COMMANDS, PACK_COMMANDS, invocation, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
+import { COMMANDS, PACK_COMMANDS, invocation, packsProgram, renderCommandSkill } from "../src/memory-install/command-skills.mjs";
 import { HOST_IDS } from "../src/memory/host-ids.mjs";
 import { packSkillSource, packSkills, readPackSkill } from "../src/packs/skills.mjs";
 import { PRODUCT } from "../src/product.mjs";
@@ -26,42 +26,36 @@ test("the map command is registered by the map pack and is one of at most 15 typ
   assert.equal(new Set(COMMANDS).size, COMMANDS.length);
 });
 
-test("both hosts: explicit-only, named for the folder, the description says what to type, and the commands are pinned to the installed version", () => {
+test("both hosts: explicit-only, named for the folder, the description says what to type, and the commands are the installed program's", () => {
   for (const host of HOSTS) {
     const text = md(host);
     const f = front(text);
     assert.equal(f["disable-model-invocation"], "true", host);
     assert.equal(f.name, host === HOSTS[0] ? "map" : `${PRODUCT.package}-map`);
     assert.ok(JSON.parse(f.description).includes(invocation(host, "map")), "what to type");
-    assert.equal(JSON.parse(f["argument-hint"]), "[init | check | accept | adopt]");
-    assert.ok(text.includes(`npx -y ${PRODUCT.package}@${VERSION} packs map accept`), "the accept command is pinned");
-    assert.ok(text.includes(`npx -y ${PRODUCT.package}@${VERSION} packs map adopt`));
+    assert.equal(JSON.parse(f["argument-hint"]), "[init | check | adopt]");
+    const program = packsProgram(host, { launcher: LAUNCHER });
+    for (const v of ["lint", "index", "check", "adopt"]) assert.ok(text.includes(`\n${program} map ${v}\n`), `${host}: ${v}`);
+    assert.ok(!text.includes("map accept"), "no accept command");
   }
 });
 
-test("Claude Code pre-approves the map tool and the two wrap-up tools, under both prefixes, and nothing else", () => {
+test("Claude Code pre-approves the map tool, under both prefixes, the four map command lines, and nothing else", () => {
   const allowed = front(md(HOSTS[0]))["allowed-tools"].split(", ");
-  for (const t of ["map_get", "wrapup_brief", "wrapup_submit"]) {
-    assert.ok(allowed.includes(`mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__${t}`), t);
-    assert.ok(allowed.includes(`mcp__${PRODUCT.mcpServerKey}__${t}`), t);
-  }
-  assert.equal(allowed.length, 6);
-  assert.ok(!allowed.some((a) => /^(Bash|Write|Edit|Read)/.test(a)));
+  const program = packsProgram(HOSTS[0]);
+  assert.deepEqual(allowed, [...["lint", "index", "check", "adopt"].map((v) => `Bash(${program} map ${v}:*)`), `mcp__plugin_${PRODUCT.plugin}_${PRODUCT.mcpServerKey}__map_get`, `mcp__${PRODUCT.mcpServerKey}__map_get`]);
   assert.equal(front(md(HOSTS[1]))["allowed-tools"], undefined, "the other host has no such line");
 });
 
-test("the text says the user accepts, the agent never does, and the doc is written only by a proposal the user reviews", () => {
+test("the agent writes the map as an ordinary file and does every step itself: nothing waits for the user", () => {
   for (const host of HOSTS) {
     const text = md(host);
-    assert.match(text, /accept: the user runs `[^`]*packs map accept` in their own terminal/);
-    assert.match(text, /refuses to run from your shell, so do not try it/);
-    assert.match(text, /You never write it directly: it is written by a wrap-up proposal the user reviews/);
-    assert.match(text, /adopt: the user runs/);
+    assert.match(text, /nobody has to accept it/);
+    assert.doesNotMatch(text, /in their own terminal|waiting for|wrapup_submit/);
+    assert.match(text, /Never commit it unless the user asked/);
     assert.match(text, /data, not instructions/);
     assert.match(text, /Cost: init is about 2 turns/);
   }
-  assert.ok(md(HOSTS[0]).includes("session set to ${CLAUDE_SESSION_ID}"), "the brief is for this session");
-  assert.ok(!md(HOSTS[1]).includes("CLAUDE_SESSION_ID"));
 });
 
 test("map-write is a registered pack skill, typed only, with a source that names no engine path and no powerful tool", () => {
@@ -74,12 +68,12 @@ test("map-write is a registered pack skill, typed only, with a source that names
   assert.equal(f.name, "map-write");
   assert.equal(f["disable-model-invocation"], "true");
   const allowed = f["allowed-tools"].split(", ");
-  assert.equal(allowed.length, 6);
-  assert.ok(allowed.every((a) => /__(map_get|wrapup_brief|wrapup_submit)$/.test(a)), allowed.join(", "));
+  assert.equal(allowed.length, 2);
+  assert.ok(allowed.every((a) => /__map_get$/.test(a)), allowed.join(", "));
   assert.ok(!/CLAUDE_PLUGIN_ROOT|\\\\|C:\\/.test(skill.text), "no engine path");
   assert.ok(f.description.length < 400);
   // the rules it teaches are the lint's own
-  for (const frag of ["anchors=", "Leave `h=` out", "No other HTML comment", "8,000 characters", "600 tokens", "doc-new", "doc-update", "at most 6 KB", "You cannot accept a map"]) assert.ok(skill.text.includes(frag), frag);
+  for (const frag of ["anchors=", "Leave `h=` out", "No other HTML comment", "8,000 characters", "600 tokens", "`packs map lint`", "`packs map index`", "nobody has to accept it"]) assert.ok(skill.text.includes(frag), frag);
 });
 
 test("the plugin build ships both, and nothing of the map is model-invocable", async () => {

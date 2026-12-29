@@ -168,14 +168,17 @@ test("a profile change re-renders the skill folders, not the agent files", async
   assert.deepEqual(snapshot(path.join(t.codex, "agents")), agents);
 });
 
-test("write verbs are refused from the agent's shell (marker, no terminal, no token)", async () => {
-  for (const o of [{ env: { AD_TOOL_SHELL: "1" } }, { isTTY: () => false }, { token: async () => ({ refused: "no terminal" }) }]) {
+test("write verbs are refused from the agent's shell (marker, no terminal, an agent above, no token)", async () => {
+  // the third asks the real review service, whose own line is printed as it is
+  const agentAbove = { token: undefined, isToken: undefined, ancestry: () => ({ verdict: "agent", agent: "claude" }) };
+  for (const o of [{ env: { AD_TOOL_SHELL: "1" } }, { isTTY: () => false }, agentAbove, { token: async () => ({}) }, { token: async () => ({ token: "forged" }) }]) {
     for (const argv of [["setup", "--host", "codex"], ["uninstall"], ["allow", "--write"], ["allow", "--remove"]]) {
       const t = setup();
       const before = { codex: snapshot(t.codex), project: snapshot(t.project), root: snapshot(t.root) };
       const r = await run(argv, t, { ...o, env: { ...t.env, ...(o.env ?? {}) } });
       assert.equal(r.code, 1, `${argv.join(" ")}: ${r.text}`);
       assert.match(r.text, /Nothing changed|nothing changed/);
+      if (o === agentAbove) assert.match(r.text, /runs under claude\. Nothing changed; carry on without it\./);
       assert.deepEqual({ codex: snapshot(t.codex), project: snapshot(t.project), root: snapshot(t.root) }, before);
     }
   }
@@ -241,16 +244,6 @@ test("allow --write refuses a settings file it can't read", async () => {
   assert.equal(r.code, 1);
   assert.equal(fs.readFileSync(file, "utf8"), "{ not json");
   assert.equal(fs.existsSync(flowsLedgerPath(t.root)), false);
-});
-
-test("self-protection: the new write verbs are the review token's; the flows ledger is protected", async () => {
-  const { selfProtect, verbClass } = await import("../src/hooks/self-protect.mjs");
-  for (const v of ["flows allow --write", "flows allow --write --mode acceptEdits", "flows allow --remove", "flows setup --host codex", "flows uninstall --host codex"]) assert.equal(verbClass("pkg", v.split(" ")).cls, "token", v);
-  for (const v of ["flows status --allow", "flows context --host codex --project ."]) assert.equal(verbClass("pkg", v.split(" ")).cls, "read", v);
-  const d = (payload) => selfProtect({ session_id: "s", cwd: "/work/app", ...payload }, { host: "claude", platform: "linux", home: "/home/dev", folders: [], env: {} })?.decision;
-  assert.equal(d({ tool_name: "Bash", tool_input: { command: "agent-daemon-memory flows allow --write" } }), "deny");
-  assert.equal(d({ tool_name: "Write", tool_input: { file_path: "/home/dev/.agent-daemon/flows/ledger.json", content: "{}" } }), "deny");
-  assert.equal(d({ tool_name: "Bash", tool_input: { command: "rm ~/.agent-daemon/flows/ledger.json" } }), "deny");
 });
 
 // ---- in place -------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 //     project's; hidden and archived only with --status;
 //   - show: one note with its recall and repeat counts and its rule; another project's → refused;
 //   - from the agent's shell every note's text is neutral and no lowering command is printed (L7 S4);
-//   - forget is L5's forget (typed number for an accepted note); a rule stays and says so.
+//   - forget is L5's forget (a yes for an accepted note); a rule stays and says so.
 
 import "./arm-seams.mjs";
 import { test, after } from "node:test";
@@ -26,9 +26,9 @@ const svc = await import("../src/memory/review-service.mjs");
 
 // No test may reach a real terminal or editor: on Windows a console handle (CONIN$) opens
 // even under CI and a read on it waits forever. Each call injects these (a test that needs
-// a terminal passes its own): no controlling terminal for the typed code, no TTY for the
+// a terminal passes its own): no TTY for the
 // editor, and an empty answer to any prompt.
-const NO_TERMINAL = Object.freeze({ tty: null, isTTY: () => false, ask: async () => "" });
+const NO_TERMINAL = Object.freeze({ isTTY: () => false, ask: async () => "" });
 
 const opened = [];
 after(() => {
@@ -99,7 +99,7 @@ test("list: this project's notes in use or waiting plus accepted global ones; hi
   assert.doesNotMatch(r.text, new RegExp(`#${ids.hidden}\\b`));
   assert.doesNotMatch(r.text, /another project's secret plan/);
   assert.match(r.text, /\[accepted\]  use pnpm/);
-  assert.match(r.text, /\[in use before review\]  prefer small commits/);
+  assert.match(r.text, /\[in use, not reviewed\]  prefer small commits/);
   assert.match(r.text, /\[held back\]/);
   assert.match(r.text, /write tests first  · all projects/);
   const all = await run(h, "list", ["--status", "all"]);
@@ -124,7 +124,7 @@ test("show: text, dates, recall and repeat counts, the rule; another project's n
   assert.match(r.text, /accepted · this project/);
   assert.match(r.text, /you typed · saved 2026-11-10 · accepted 2026-11-11/);
   assert.match(r.text, /recalled 2 times \(last 2026-11-13\) · said again after you accepted it: 1/);
-  assert.match(r.text, /rule 1: asks before the command npm install \(this project\)/);
+  assert.match(r.text, /rule 1: notes the command npm install \(this project\)/);
   assert.match(r.text, new RegExp(`ad learnings edit ${ids.accepted} · forget it: ad learnings forget ${ids.accepted}`));
   const other = await run(h, "show", [String(ids.other)]);
   assert.equal(other.code, 1);
@@ -168,19 +168,22 @@ test("from the agent's shell: note text is neutral and nothing printed names a l
   assert.equal(await ownTerminal({ env: {}, isTTY: () => true, ancestry: () => ({ verdict: "terminal" }) }), true);
 });
 
-test("forget: an accepted note goes for good only with its number typed back, and its rule stays (said so)", async () => {
+test("forget: an accepted note goes for good only after a yes, and its rule stays (said so)", async () => {
   const h = await store();
   const id = note(h, "use pnpm, not npm");
   accept(h, id);
   h.run("INSERT INTO rules (learning_id, project_id, scope, kind, decision, pattern, reason, approved_at) VALUES (?, ?, 'project', 'command', 'ask', '{}', 'use pnpm', '2026-11-11T09:00:00Z')", [id, PID]);
   const token = async () => ({ token: testReviewToken() });
-  // A wrong number keeps it.
+  // Anything but a yes keeps it.
   const kept = await run(h, "forget", [String(id)], { token, ask: async () => "nope" });
   assert.ok(h.get("SELECT 1 AS x FROM learnings WHERE id = ?", [id]), kept.text);
-  const gone = await run(h, "forget", [`#${id}`], { token, ask: async () => String(id) });
+  // Yes to the note, no to its rule: two questions, each on its own.
+  const asks = [];
+  const gone = await run(h, "forget", [`#${id}`], { token, ask: async (q) => (asks.push(q), /Forget it for good\?/.test(q) ? "y" : "n") });
+  assert.deepEqual(asks.map((q) => /\(y\/N\) $/.test(q)), [true, true], asks.join("|"));
   assert.equal(gone.code, 0, gone.text);
   assert.equal(h.get("SELECT 1 AS x FROM learnings WHERE id = ?", [id]), undefined);
-  assert.match(gone.text, /Rule 1 stays: it keeps asking or stopping until you remove it\./);
+  assert.match(gone.text, /Rule 1 stays: it keeps noting or stopping until you remove it\./);
   assert.ok(h.get("SELECT 1 AS x FROM rules WHERE id = 1 AND learning_id IS NULL"), "orphaned, not removed");
   // Without the token: the accepted note is only asked about (forget-requested), never purged.
   const id2 = note(h, "run the linter before commits");

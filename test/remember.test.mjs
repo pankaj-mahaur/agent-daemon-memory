@@ -57,18 +57,11 @@ test("the drain never takes a journal line's provenance: anyone can write the jo
   }
 });
 
-test("the receipt: saved for review with the pinned review command; the command alone or too long saves nothing", () => {
-  const ok = rememberReceipt({ text: "use pnpm, not npm", saved: true, version: "3.1.0" });
-  assert.match(ok.systemMessage, /^\S[^:]*: Saved for review: "use pnpm, not npm"/);
-  assert.ok(ok.systemMessage.includes(`npx -y ${PRODUCT.package}@3.1.0 review`));
-  assert.match(ok.context, /saved .* for review/);
-  const long = "x".repeat(300);
-  assert.ok(rememberReceipt({ text: long, saved: true, version: "3.1.0" }).systemMessage.length < 300, "a long note is shown clipped");
-  const none = rememberReceipt({ text: "", saved: false, why: "empty", version: "3.1.0", host: "claude" });
+test("the receipt when nothing is saved: the command alone, or a note that is too long", () => {
+  const none = rememberReceipt({ text: "", why: "empty", host: "claude" });
   assert.match(none.systemMessage, /Nothing saved/);
   assert.ok(none.systemMessage.includes(`/${PRODUCT.plugin}:remember`));
   assert.match(none.context, /saved nothing/);
-  const big = rememberReceipt({ text: "y".repeat(MAX_REMEMBER + 1), saved: false, why: "too long", version: null, host: "codex" });
+  const big = rememberReceipt({ text: "y".repeat(MAX_REMEMBER + 1), why: "too long", host: "codex" });
   assert.match(big.systemMessage, /Nothing saved: .*too long/);
-  assert.ok(rememberReceipt({ text: "a", saved: true, version: null }).systemMessage.includes(`npx -y ${PRODUCT.package} review`), "an unknown version: unpinned");
 });

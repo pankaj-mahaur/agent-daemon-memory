@@ -1,6 +1,6 @@
 // The handoff record (packs-2 plan 4.2, decision D1): one record per worktree, branch and session end, holding facts the plugin
-// collected (branch, HEAD, changed files, the last verify verdict, failing test names, the open plan step) and no model text.
-// `notes` exists only after the user reviewed a wrap-up proposal (review.mjs seals it); a draft never has any.
+// collected (branch, HEAD, changed files, the last verify verdict, failing test names, the open plan step). `notes` is the agent's own
+// text beside them (notes.mjs), always shown as not reviewed unless the user's review seal covers it (review.mjs).
 //
 //   <ad root>/memory/handoffs/<projectKey>/<key>-<id>.json        key = sha256(commonDir | worktree | branch)[:16]
 //
@@ -33,7 +33,7 @@ export const MAX_PINNED = 3;
 
 export const LIMITS = Object.freeze({ files: 12, failing: 5, name: 120, path: 200, cmd: 200, planText: 160, next: 200, blockers: 5, decisions: 5, deadEnds: 3, item: 200 });
 
-const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
+export const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
 const HEX_RE = /^[0-9a-f]{40,64}$/;
 const VERDICT_RE = /^[a-z][a-z-]{0,15}$/;
 const STRIP = /[\p{Cc}\p{Cf}\u{2028}\u{2029}]/gu;
@@ -116,7 +116,7 @@ export function repoKeyOf({ commonDir, worktree, branch }) {
   return createHash("sha256").update(`${commonDir ?? ""}\0${worktree ?? ""}\0${branch ?? "(detached)"}`).digest("hex").slice(0, 16);
 }
 
-/** Cleaned notes (the reviewed upgrade): one line each, capped, scrubbed. null when there is nothing in them. */
+/** Cleaned notes: one line each, capped, scrubbed. null when there is nothing in them. */
 export function cleanNotes(raw) {
   const n = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
   if (!n) return null;
@@ -143,10 +143,9 @@ export const parseName = (name) => {
 };
 
 /**
- * A record as it is stored (before the store adds format and MAC): facts cleaned, notes only when given. `notes` and `review` come from
- * a reviewed proposal (review.mjs) and nowhere else, so a draft passes neither.
+ * A record as it is stored (before the store adds format and MAC): facts cleaned, notes only when given (writeDraft carries this session's).
  */
-export function buildRecord({ session = null, host = "other", source = "stop", facts, now = Date.now(), endedAt = null, pinned = false, id = newId(now), notes = null, review = null }) {
+export function buildRecord({ session = null, host = "other", source = "stop", facts, now = Date.now(), endedAt = null, pinned = false, id = newId(now), notes = null, notesAt = null, notesSession = null }) {
   if (!SOURCES.includes(source)) refuse("unknown source");
   const f = cleanFacts(facts);
   const rec = {
@@ -160,10 +159,9 @@ export function buildRecord({ session = null, host = "other", source = "stop", f
     pinned: pinned === true,
     facts: f,
     resume: resumeFor(HOSTS.includes(host) ? host : "other", session),
-    // Notes exist only with a review beside them (review.mjs makes both, behind the review token); a draft passes neither. The seal itself
-    // is checked where the notes are read (review-check.mjs).
-    notes: review && typeof review === "object" ? cleanNotes(notes) : null,
-    review: notes && review && typeof review === "object" ? review : null,
+    notes: cleanNotes(notes),
+    review: null, // the user's review seal: review.mjs adds it, review-check.mjs reads it
+    ...(notes ? { notesAt: intOr(notesAt, 1, 8.64e15), notesSession } : {}),
   };
   if (holdsSecret(JSON.stringify(rec))) refuse("a secret is in the record: it is not stored");
   return rec;

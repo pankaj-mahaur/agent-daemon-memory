@@ -10,7 +10,7 @@
 //   keep     keepNote · restore  forget.mjs restoreLearning as the token holder
 //   unmark   clearMark
 // Then a `reviewed` event (rows, choices, seconds) and the hides it showed start their
-// 7 days; onApply(accepted rows) is L7's hook for the rule step.
+// 7 days; onApply(accepted rows) is a hook for the caller.
 
 import path from "node:path";
 import os from "node:os";

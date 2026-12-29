@@ -1,6 +1,7 @@
 // The kind registry must not change what any existing kind answers. The golden file was generated from the tree before the
 // registry (commit 2740b57) by testkit/wrapup-kinds-corpus.mjs: validation, content screen, review lines, target resolution,
 // base hash, diff and preview for a corpus of valid, invalid and edge proposals of every kind.
+// One answer changed on purpose since: a handoff proposal is bound to no branch, so its view has no "unbound" line.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

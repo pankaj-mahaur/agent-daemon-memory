@@ -56,7 +56,7 @@ const TEXT_RULES = [
   [/\b(?:command|cmd|verb)\s*===\s*["'`]flows["'`]/, "a flows CLI verb", "shared"],
   [/\bcase\s+["'`]flows["'`]\s*:/, "a flows CLI verb", "shared"],
   [/(?<![\w./-])flows-(?:apply|pointer-check|state)\b/, "a flows command", "shared"],
-  [/(?<![\w-])refs\/flows\/|(?<![\w-])flows\/runs\b|\.flows-meta\b/, "a flows self-protection entry", "shared"],
+  [/(?<![\w-])refs\/flows\/|(?<![\w-])flows\/runs\b|\.flows-meta\b/, "a flows undo or run-state path", "shared"],
   [/flows\.mjs["']?\s*,\s*["'](?:guard|post)["']|flows\.mjs"?\s+(?:guard|post)\b/, "the flows run guard hook", "plugin"],
   // The memory installer's shared files learn flows' skill marker and ledger kinds.
   [/\.flows-skill\.json\b/, "the flows skill marker", "shared"],

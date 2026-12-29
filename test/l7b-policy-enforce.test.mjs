@@ -55,7 +55,9 @@ async function store() {
   return { h, root: path.join(dir, "ad") };
 }
 
-const decision = (out) => out?.hookSpecificOutput?.permissionDecision ?? null;
+// "deny", "note" (the call runs with a line for the agent, or on Codex for the user), or null. Never "ask".
+const decision = (out) => out?.hookSpecificOutput?.permissionDecision ?? (out?.hookSpecificOutput?.additionalContext || /\brule \d+/.test(out?.systemMessage ?? "") ? "note" : null);
+const modelText = (out) => out?.hookSpecificOutput?.permissionDecisionReason ?? out?.hookSpecificOutput?.additionalContext ?? "";
 const POL = (id, family) => ({ id, kind: "command", decision: "ask", reason: `starter safety policy: ${family}`, scope: "all", project: "_policy", rule: { type: "policy", family } });
 const ALL_POL = [POL(1, "recursive-delete"), POL(2, "force-push-default"), POL(3, "env-read"), POL(4, "no-verify")];
 
@@ -130,29 +132,26 @@ test("a policy pattern only through the policy route: never a learning's rule, n
   assert.ok(rules.addRule(h, t, base) > 0);
 });
 
-test("decisions: Claude Code asks, Codex denies; the message names the policy and gives the model no command", () => {
+test("decisions: the call runs with a note in every mode and host; the note names the policy and no command", () => {
   const g = setup();
-  const ask = toolBefore(bash("rm -rf ~", g.project), opts(g));
-  assert.equal(decision(ask), "ask");
-  const reason = ask.hookSpecificOutput.permissionDecisionReason;
-  assert.match(reason, /starter safety policy asks before this command/);
-  assert.doesNotMatch(reason, /`|safety off|rules (?:rm|pause|allow-once)/, "S4: no command in model text");
-  assert.match(ask.systemMessage, /starter safety policy \(rule 1\): asks before .* turn it off: `ad safety off`/);
-  assert.doesNotMatch(ask.systemMessage + reason, /protects? you/i, "copy: asks before, never protects");
-  const deny = toolBefore(bash("git push --force origin main", g.project, { permission_mode: "bypassPermissions" }), opts(g));
-  assert.equal(decision(deny), "deny");
-  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /stops this command here.*Tell the user/);
-  assert.match(deny.systemMessage, /allow this once: `ad rules allow-once 2 [0-9a-f]{6}`/);
+  for (const permission_mode of ["default", "auto", "bypassPermissions", "dontAsk", "someNewMode"]) {
+    const note = toolBefore(bash("rm -rf ~", g.project, { permission_mode }), opts(g));
+    assert.equal(decision(note), "note", permission_mode);
+    assert.match(modelText(note), /starter safety policy.*It runs/);
+    assert.doesNotMatch(modelText(note), /`|safety off|rules (?:rm|pause|allow-once)/, "S4: no command in model text");
+    assert.match(note.systemMessage, /starter safety policy \(rule 1\): noted .* turn it off: `ad safety off`/);
+    assert.doesNotMatch(note.systemMessage + modelText(note), /protects? you/i);
+  }
   const codex = toolBefore({ ...bash("cat .env", g.project), turn_id: "t" }, opts(g, { host: "codex" }));
-  assert.equal(decision(codex), "deny");
+  assert.equal(decision(codex), "note");
   // The Read tool and its exemption; look-alikes pass.
-  assert.equal(decision(toolBefore({ session_id: "s", cwd: g.project, tool_name: "Read", tool_input: { file_path: path.join(g.project, ".env") }, permission_mode: "default" }, opts(g))), "ask");
-  assert.match(toolBefore({ session_id: "s", cwd: g.project, tool_name: "Read", tool_input: { file_path: ".env.local" }, permission_mode: "default" }, opts(g)).hookSpecificOutput.permissionDecisionReason, /this file read/);
+  assert.equal(decision(toolBefore({ session_id: "s", cwd: g.project, tool_name: "Read", tool_input: { file_path: path.join(g.project, ".env") }, permission_mode: "default" }, opts(g))), "note");
+  assert.match(toolBefore({ session_id: "s", cwd: g.project, tool_name: "Read", tool_input: { file_path: ".env.local" }, permission_mode: "default" }, opts(g)).hookSpecificOutput.additionalContext, /this file read/);
   assert.equal(toolBefore({ session_id: "s", cwd: g.project, tool_name: "Read", tool_input: { file_path: ".env.example" }, permission_mode: "default" }, opts(g)), null);
   for (const c of ["rm -rf ./build", "git push --force origin feat/x", "git commit -m '--no-verify'", "cp .env.example .env"]) assert.equal(toolBefore(bash(c, g.project), opts(g)), null, c);
   // The project folder itself, its home and the branch come from the hook's own context.
-  assert.equal(decision(toolBefore(bash("rm -rf .", g.project), opts(g))), "ask");
-  assert.equal(decision(toolBefore(bash("git push -f", g.project), opts(g, { gitRead: { currentBranch: () => "main", defaultBranches: () => ["main"] } }))), "ask");
+  assert.equal(decision(toolBefore(bash("rm -rf .", g.project), opts(g))), "note");
+  assert.equal(decision(toolBefore(bash("git push -f", g.project), opts(g, { gitRead: { currentBranch: () => "main", defaultBranches: () => ["main"] } }))), "note");
   assert.equal(toolBefore(bash("git push -f", g.project), opts(g)), null, "on a feature branch");
 });
 
@@ -165,17 +164,17 @@ test("D18: a project rule only adds — deny wins, a project hit never hides the
   const ASKNPM = { id: 10, kind: "command", decision: "ask", reason: "use pnpm", scope: "project", rule: { type: "command", program: "rm", subcommands: null, flags: null } };
   const g2 = setup({ projectRules: [ASKNPM] });
   const out = toolBefore(bash("rm -rf ~", g2.project), opts(g2));
-  assert.equal(decision(out), "ask");
+  assert.equal(decision(out), "note");
   assert.match(out.systemMessage, /starter safety policy|also the starter safety policy/);
   // Order doesn't decide: a project ask hit comes first, the user's deny later — deny wins.
   const ASKPUSH = { id: 12, kind: "command", decision: "ask", reason: "ask before pushing", scope: "project", rule: { type: "command", program: "git", subcommands: ["push"], flags: null } };
   const DENYFORCE = { id: 13, kind: "command", decision: "deny", reason: "never force push", scope: "all", rule: { type: "command", program: "git", subcommands: ["push"], flags: ["--force", "-f"] } };
   const g5 = setup({ projectRules: [ASKPUSH], global: [...ALL_POL, DENYFORCE] });
   assert.equal(decision(toolBefore(bash("git push --force origin main", g5.project), opts(g5))), "deny");
-  // A paused project: its own rules stop; the user-level policy still asks.
+  // A paused project: its own rules stop; the user-level policy still notes.
   const g3 = setup({ projectRules: [ASKNPM], paused: { at: "2026-11-15T00:00:00Z", until: null } });
   const p3 = toolBefore(bash("rm -rf ~", g3.project), opts(g3));
-  assert.equal(decision(p3), "ask");
+  assert.equal(decision(p3), "note");
   assert.match(p3.systemMessage, /starter safety policy \(rule 1\)/);
   assert.equal(toolBefore(bash("rm -rf ./x", g3.project), opts(g3)), null, "the paused project's own rule is off");
   // A pause of every rule (the user's, token + code) lifts the policy too.
@@ -187,18 +186,18 @@ test("outside any project the policy still applies (user level), the git top sta
   const g = setup();
   const loose = path.join(g.base, "elsewhere", "repo");
   fs.mkdirSync(path.join(loose, ".git"), { recursive: true });
-  assert.equal(decision(toolBefore(bash("rm -rf ~", loose), opts(g))), "ask");
-  assert.equal(decision(toolBefore(bash("rm -rf .", loose), opts(g))), "ask", "the git top is the project folder");
+  assert.equal(decision(toolBefore(bash("rm -rf ~", loose), opts(g))), "note");
+  assert.equal(decision(toolBefore(bash("rm -rf .", loose), opts(g))), "note", "the git top is the project folder");
   assert.equal(toolBefore(bash("rm -rf ./dist", loose), opts(g)), null);
 });
 
-test("the policy's own lines: pause means every rule; a context that can't be read asks", () => {
+test("the policy's own lines: pause means every rule; a context that can't be read notes", () => {
   const g = setup();
   const out = toolBefore(bash("rm -rf ~", g.project), opts(g));
   assert.match(out.systemMessage, /pause every rule: `ad rules pause --all`/);
   assert.doesNotMatch(out.systemMessage, /rules pause`/, "a project pause doesn't lift the policy: not offered");
   const broken = toolBefore(bash("git push -f", g.project), opts(g, { gitRead: { currentBranch: () => { throw new Error("EIO"); }, defaultBranches: () => ["main"] } }));
-  assert.equal(decision(broken), "ask");
+  assert.equal(decision(broken), "note");
   // A Write never reads the folders (latency): homes are read only when a family needs them.
   let reads = 0;
   const counting = opts(g, { realpath: (p) => (reads++, p) });
@@ -208,9 +207,9 @@ test("the policy's own lines: pause means every rule; a context that can't be re
   assert.equal(reads - afterWrite, afterWrite, "a command no family reads costs what a Write costs");
 });
 
-test("an unknown pattern type is asked, never passed silently", () => {
+test("an unknown pattern type is noted, never passed silently", () => {
   const g = setup({ global: [{ id: 5, kind: "command", decision: "ask", reason: "from a newer writer", scope: "all", rule: { type: "policy-v9", family: "x" } }] });
-  assert.equal(decision(toolBefore(bash("ls", g.project), opts(g))), "ask");
+  assert.equal(decision(toolBefore(bash("ls", g.project), opts(g))), "note");
 });
 
 function runHook(raw, { root, home }) {
@@ -230,21 +229,16 @@ function answer(r, label) {
 test("spawned: decisions per host and permission_mode through bin/hook.mjs (L7 Done-when 3)", () => {
   const g = setup();
   const dir = fileURLToPath(new URL("./fixtures/hosts/claude-code/", import.meta.url));
-  const want = { default: "ask", acceptEdits: "ask", plan: "ask", auto: "ask", bypassPermissions: "deny", dontAsk: "deny" };
-  for (const [mode, expect] of Object.entries(want)) {
+  for (const mode of ["default", "acceptEdits", "plan", "auto", "bypassPermissions", "dontAsk"]) {
     const fx = JSON.parse(fs.readFileSync(path.join(dir, `mode-${mode}-none.json`), "utf8"));
     const p = fx.hooks.find((x) => x.payload?.hook_event_name === "PreToolUse").payload;
-    const r = runHook(JSON.stringify({ ...p, cwd: g.project, tool_input: { ...p.tool_input, command: `rm -rf "${g.project}"` } }), { root: g.root, home: g.home }); // (rm -rf $HOME is self-protection's: a deny)
+    const r = runHook(JSON.stringify({ ...p, cwd: g.project, tool_input: { ...p.tool_input, command: `rm -rf "${g.project}"` } }), { root: g.root, home: g.home }); // (rm -rf $HOME is the delete block's: a deny)
     // Quoted: unquoted, Bash reads a Windows path's backslashes as escapes (D:\a\b is D:ab).
     assert.equal(r.status, 0, r.stderr);
     const out = answer(r, mode);
-    assert.equal(out.hookSpecificOutput.permissionDecision, expect, mode);
+    assert.equal(decision(out), "note", mode);
     assert.match(out.systemMessage, /starter safety policy/);
   }
-  const unread = runHook(JSON.stringify({ ...bash("rm -rf ~", g.project), permission_mode: "someNewMode" }), { root: g.root, home: g.home });
-  assert.equal(answer(unread, "someNewMode").hookSpecificOutput.permissionDecision, "deny", "a mode it can't read denies");
-  const codex = runHook(JSON.stringify({ ...bash("git commit --no-verify -m x", g.project), turn_id: "t" }), { root: g.root, home: g.home });
-  assert.equal(answer(codex, "Codex").hookSpecificOutput.permissionDecision, "deny", "Codex");
   const none = runHook(JSON.stringify(bash("rm -rf ./build", g.project)), { root: g.root, home: g.home });
   assert.equal(none.stdout.trim() === "" || none.stdout.trim() === "{}", true, `a look-alike prints no decision: ${none.stdout}${none.stderr}`);
 });

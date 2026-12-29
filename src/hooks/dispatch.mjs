@@ -9,7 +9,7 @@
 // file as `core` rows (hooks/core/*.mjs). tool.before, tool.after, subagent.stop, stop, pre.compact and session.mark are row lists;
 // prompt.submit (typed handlers, then the core row) and session.start (the core row; pack lines join as a tail hook inside
 // runSessionStart) are phases. This file keeps what is common to all of them: payload parsing, the in-process environment, the
-// plugin pass-through (`pluginSkips`) and the whole-chain Stop skip.
+// plugin pass-through (`pluginSkips`) and the whole Stop table's skip.
 //
 // plugin: run as the agent-daemon-memory plugin's hook: a step passes through when ad's
 // own entry in Claude Code's settings runs it, so nothing is captured or injected twice.
@@ -18,7 +18,7 @@
 //
 // Never throws, never exits, never reads stdin: the payload comes in, the exact bytes a
 // host would read on stdout come back (`text`), with `output` their JSON. tool.before
-// answers ask when it can't check a call that a rule may cover. The dispatcher never
+// lets a call run when it can't check it. The dispatcher never
 // migrates the store; jobs that need it run detached.
 //
 // In process it sets AD_HOOK_HOST, AD_HOOK_NO_MIGRATE and AD_HOOK_EVENT for the call (the
@@ -33,9 +33,6 @@ const io = () => import("./io.mjs");
 // about to be stopped by the host and the call to run unchecked. Logged first (unref'd: it
 // never keeps a finished hook alive), so doctor can count it.
 const CHECK_SLOW_MS = 4500;
-
-// The verify engine's run command (plugin copy, launcher verb, npx), as typed in a shell.
-const VERIFY_RUN = /\bverify(?:\.mjs)?["']?\s+run\b/;
 
 const ENV_KEYS = ["AD_HOOK_HOST", "AD_HOOK_NO_MIGRATE", "AD_HOOK_EVENT"];
 let queue = Promise.resolve();
@@ -125,7 +122,6 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       }
     }
     const input = (await io()).parseJson(over ? text.slice(0, 1024 * 1024) : text);
-    if (event === "stop") await startStopTree(input);
     const { hostOf } = await import("./host-capabilities.mjs");
     const host = hostOf(input, { flag: hostFlag });
     ctx.input = input;
@@ -138,15 +134,10 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       case "session.start":
         return T.PHASES["session.start"].core.run(ctx);
       case "stop": {
-        // Stop steps in order (hooks/stop-steps.mjs, the "stop" table): a block from an earlier step (verify) wins the turn.
-        if (!(await pluginSkips("wrapup-stop", host))) {
+        // Quiet work at the end of a turn (hooks/stop-steps.mjs, the "stop" table). No step can block it or say anything.
+        if (!(await pluginSkips("handoff-draft", host))) {
           const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());
-          const answer = await quietly(async () => {
-            const { ownVersion } = await import("../memory/own-version.mjs");
-            return (await import("./stop-steps.mjs")).runStopSteps({ input, cwd, env: process.env, version: ownVersion(), host, fromProcessStart: processStart });
-          });
-          print(answer ?? {});
-          return 0;
+          await quietly(async () => (await import("./stop-steps.mjs")).runStopSteps({ input, cwd, env: process.env, host, fromProcessStart: processStart }));
         }
         break;
       }
@@ -161,30 +152,6 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
     return 0;
   }
 
-  // The Stop's tree fingerprint, started before the rest of the hook loads so its git calls overlap that work (verify/stop.mjs
-  // takes it through the per-Stop memo). Only when verify-stop's cheapest gates let it through; anything the Stop never took is
-  // cancelled in the finally below.
-  let startedTree = false;
-  async function startStopTree(input) {
-    try {
-      const cwd = typeof input?.cwd === "string" && input.cwd ? input.cwd : null;
-      if (!cwd) return;
-      const [{ shouldFingerprint, DEADLINE_MS }, fp, { stopDeadline }] = await Promise.all([import("../verify/stop.mjs"), import("../verify/fingerprint.mjs"), import("./stop-steps.mjs")]);
-      const t0 = Date.now();
-      const deadline = Math.min(stopDeadline({ fromProcessStart: processStart }), t0 + DEADLINE_MS);
-      // verify-stop's own gates (stopcheck off, read-only or plan-only, a folder too big, a reads-only session, no time). The cheap
-      // input ones decide before any git; the file reads (settings, mode, state, transcript) run while `read-tree HEAD` does, and
-      // `add -A` (the call that writes objects) waits for their yes. A Stop that would not fingerprint writes nothing to the repository.
-      if (input?.stop_hook_active === true || input?.agent_id || input?.agent_type || !input?.session_id) return;
-      startedTree = true;
-      // (a microtask later: startTreeOf spawns read-tree first, then the gate's file reads run)
-      const gate = Promise.resolve().then(() => shouldFingerprint(input, cwd, process.env, { deadline, sharedBinds: true, t0 })).then(Boolean, () => false);
-      fp.startTreeOf(cwd, { env: process.env, deadline, gate });
-    } catch {
-      // verify-stop fingerprints the folder itself
-    }
-  }
-
   try {
     await main();
   } catch (err) {
@@ -192,13 +159,6 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
     chunks.push("{}");
   } finally {
     if (slow) clearTimeout(slow);
-    if (startedTree) {
-      try {
-        (await import("../verify/fingerprint.mjs")).cancelStartedTrees();
-      } catch {
-        // nothing started
-      }
-    }
     for (const [k, v] of saved) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;

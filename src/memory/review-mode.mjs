@@ -35,12 +35,11 @@ export function setReviewStrict(handle, { now = new Date(), actor = "user" } = {
   });
 }
 
-/** What each mode does, and the effective state today (printed by `config review`). */
-export function describeModes(mode, { anyHostFirstParty = false } = {}) {
+/** What each mode does (printed by `config review`). */
+export function describeModes(mode) {
   return [
     `Review mode: ${mode}.`,
-    "  strict  every learning waits for your OK in review, on every host.",
-    "  auto    a correction you type applies at once (tagged, undo any) on hosts that can prove you typed it; everything else waits for review.",
-    anyHostFirstParty ? "" : "Today no host can prove a prompt was typed, so every host is review-first either way.",
-  ].filter(Boolean);
+    "  strict  a learning is used only after you accept it in review, on every host.",
+    "  auto    a learning is used in its project at once; one an agent wrote is tagged unreviewed, a flagged one is held back.",
+  ];
 }

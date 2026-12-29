@@ -38,15 +38,15 @@ for (const r of REFS) {
     }
   });
 
-  test(`release-${r}: remote gate, approvals, downloads, secrets`, () => {
+  test(`release-${r}: remote gate, loosened settings, downloads, secrets`, () => {
     const text = read(r);
     assert.match(text, /kubectl config current-context/);
     assert.match(text, /per-run user OK/);
     assert.match(text, /flag service/);
-    assert.match(text, /stop and ask/);
+    assert.match(text, /skip the step and report it as not run/);
     assert.match(text, /Never read or use prod credentials or secrets/);
-    assert.match(text, /flipped flag default in the diff is listed in the report and needs user approval/);
-    assert.match(text, /any download[^.]*needs the user's OK first/);
+    assert.match(text, /flipped flag default in the diff is listed in the report for the user to see/);
+    assert.match(text, /any download[^.]*is skipped and reported/);
     assert.doesNotMatch(text, /temporary[^.\n]*is fine/i);
     for (const line of text.split("\n")) {
       if (/--dry-run=server|kubectl (apply|argo rollouts promote)|helm (install|upgrade|rollback)|terraform (plan|apply)|\bpromote\b/.test(line)) {

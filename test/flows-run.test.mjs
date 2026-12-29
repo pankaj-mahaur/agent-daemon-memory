@@ -198,22 +198,30 @@ async function fullRun(name, { win = false } = {}) {
   assert.equal(fs.existsSync(pointerFile(adr, sid)), false);
   assert.equal(await guardMain(agentPayload(sid, "rm -rf /"), { root: adr }), "", "no pointer: the guard is silent");
 
-  // ---- Apply (needs the recorded answer), with a held index.lock
+  // ---- Apply: refused while the checks are not recorded as passed, whatever an older version's answer says
   let ap = "";
-  assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 2);
-  assert.match(ap, /no recorded Apply answer/);
-  assert.equal(state(adr, "answer", "--run", runId, "--choice", "apply").ok, true);
+  const { findRun } = await import("../src/flows/state.mjs");
+  const patch = (o) => {
+    const { file, run } = findRun(adr, runId);
+    fs.writeFileSync(file, JSON.stringify({ ...run, ...o }));
+  };
+  for (const o of [{}, { checks: "fail" }, { checks: null, answer: { choice: "apply", at: "now" } }]) {
+    patch(o);
+    assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr }, root: adr }), 2);
+    assert.match(ap, /"held":true.*checks did not pass, so nothing was applied/);
+  }
+  patch({ checks: "pass" });
   {
     // H1: a workspace whose .git was rewritten to another folder is never handed to git: Apply refuses and writes nothing
     const good = fs.readFileSync(path.join(W, ".git"), "utf8");
     rewriteDotGit(path.join(W, ".git"), `gitdir: ${path.join(W, "evil.git")}\n`);
-    assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 2);
+    assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr }, root: adr }), 2);
     assert.match(ap, /no longer points at the run's git folder/);
     rewriteDotGit(path.join(W, ".git"), good);
   }
   fs.writeFileSync(path.join(T, ".git", "index.lock"), "");
   const before = { link: fs.lstatSync(path.join(T, "link.txt")).isSymbolicLink() };
-  assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 0, ap);
+  assert.equal(await applyMain([runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr }, root: adr }), 0, ap);
   fs.rmSync(path.join(T, ".git", "index.lock"));
   const res = JSON.parse(ap);
   assert.match(fs.readFileSync(path.join(T, "keep.txt"), "utf8"), /run edit/);
@@ -230,7 +238,7 @@ async function fullRun(name, { win = false } = {}) {
 
   // ---- undo: restores what Apply wrote, leaves what the user changed since
   fs.appendFileSync(path.join(T, "created.txt"), "user edit after apply\n");
-  assert.equal(await applyMain(["--undo", runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr } }), 0, ap);
+  assert.equal(await applyMain(["--undo", runId], { write: (s) => (ap = s), env: { ...ENV, AD_ROOT: adr }, root: adr }), 0, ap);
   const u = JSON.parse(ap);
   assert.doesNotMatch(fs.readFileSync(path.join(T, "keep.txt"), "utf8"), /run edit/);
   assert.equal(fs.readFileSync(path.join(T, "crlf.txt"), "utf8"), "line1\r\nline2\r\n");
@@ -354,7 +362,7 @@ test("bin/flows-apply is refused while the run is live, and to agents", async ()
   sh(lines.worktree.replace("<BASE>", base), T);
   state(adr, "pointer", "--run", runId);
   let out = "";
-  assert.equal(await applyMain([runId], { write: (s) => (out = s), env: { ...ENV, AD_ROOT: adr } }), 2);
+  assert.equal(await applyMain([runId], { write: (s) => (out = s), env: { ...ENV, AD_ROOT: adr }, root: adr }), 2);
   assert.match(out, /running/);
   assert.notEqual(await guardMain(agentPayload("s-live", `cd "${T}/.claude/worktrees/flows-${runId}" && flows-apply ${runId}`), { root: adr }), "");
 });

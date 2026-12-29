@@ -10,12 +10,12 @@ computer, in one SQLite file, with no account.
 ```sh
 npx agent-daemon-memory install         # finds your agents, shows what it changes, asks first
 npx agent-daemon-memory mistakes        # the corrections you keep typing (read-only, offline)
-npx agent-daemon-memory mistakes --save # puts them up for review; nothing is used yet
-npx agent-daemon-memory review          # accept in your own terminal
+npx agent-daemon-memory mistakes --save # saves them as notes this project uses
+npx agent-daemon-memory review          # optional: look through what was saved
 ```
 
 A correction you accept that names a command or a file can become your first
-[rule](rules.md): the agent is then asked about, or stopped from, repeating it.
+[rule](rules.md): the agent is then reminded of it, or stopped from repeating it.
 
 Restart your agents after install. Details: [install](install.md),
 [the mistakes report](https://github.com/pankaj-mahaur/Agent-Daemon/blob/main/docs/mistakes.md), [review](review.md).
@@ -25,25 +25,22 @@ Restart your agents after install. Details: [install](install.md),
 1. **Capture.** A correction you give ("no, we use pnpm here") is captured by
    ad's hooks where the host has them, or recorded by the agent through the
    memory tools where it doesn't.
-2. **Review.**
-   - Every note waits for your review before it is used: what ad's hooks
-     capture from your prompts, what a session-close digest finds, and what an
-     agent records through the memory tools. A hook can't prove that you typed
-     a prompt (scheduled prompts, background reports and other agents arrive
-     the same way), so nothing is accepted on its word.
-   - You accept in your own terminal: `npx agent-daemon-memory review` (or
-     `ad review`) opens a checklist where `a`, `enter`, `y` accepts the new
-     notes from your prompts on the page. Without a terminal it only lists;
-     inside an agent's shell it refuses. Keys, forget and restore: [capture, review and forget](review.md). Until then the agent sees a note only when it
-     searches, marked unreviewed, and it is never shown at session start.
+2. **Use, with no approval step.**
+   - A note is used in its own project from the next session on: your typed words as
+     they are, a note an agent wrote tagged `unreviewed`. A hook can't prove that you
+     typed a prompt, so nothing becomes a rule, leaves its project or goes into a
+     learnings export on its word.
+   - Text aimed at the agent, and anything that looks like a secret, is held back.
+   - Review is optional: `npx agent-daemon-memory review` (or `ad review`), in your own
+     terminal, is a checklist to clean up and to accept what you want to keep. Keys,
+     forget and restore: [capture, review and forget](review.md).
    - Notes from one project are never served in another unless you accept
      them as cross-project.
 3. **Recall.** At session start, with each prompt, or when the agent searches,
    the relevant notes come back. They reach the agent as notes, not
    instructions.
 4. **Rules.** An accepted correction that names a command or a file can
-   become a rule at review: the agent is then asked about, or stopped from,
-   repeating it. See [rules](rules.md).
+   become a rule you add: the agent is then reminded, or stopped from repeating it. See [rules](rules.md).
 
 ## Where things live
 
@@ -64,9 +61,9 @@ Restart your agents after install. Details: [install](install.md),
 | [acceptance kits](acceptance-kits.md) | Checklists and a script for recording that memory works live, one kit per host and surface |
 | [hosts and plugins](hosts.md) | Each host's plugin route, and when to use the installer instead |
 | [packs](packs.md) | The `packs` command, the switches, and the short block the packs add at session start |
-| [plan](plan.md) | A written plan before a big change: the record, lint, approving it with one typed line, what the agent cannot do |
-| [handoff](handoff.md) | The handoff pack: the record, the line at session start, `handoff_get` and the notes you approve |
-| [project map](project-map.md) | A short architecture guide for your agent (`docs/architecture.md`): sections tied to files, adopting an existing doc, accepting a version, what the agent sees |
+| [plan](plan.md) | A written plan before a big change: the record, lint, review rounds, plans of older versions |
+| [handoff](handoff.md) | The handoff pack: the record, the line at session start, `handoff_get` and the agent's notes |
+| [project map](project-map.md) | A short architecture guide for your agent (`docs/architecture.md`): sections tied to files, adopting an existing doc, stale sections, what the agent sees |
 | [capture, review and forget](review.md) | What a correction becomes, the review checklist, forget and restore, review mode |
 | [your learnings](learnings.md) | `learnings list`, `show`, `edit`, `forget`, `export`, `import` |
 | [recall](recall.md) | What your agents get back: the session brief, prompt-time learnings, `/recall`, turning it off, other memory on the machine |
@@ -75,10 +72,10 @@ Restart your agents after install. Details: [install](install.md),
 | [catalog](catalog.md) | The item catalog (3.6.0 or later, in development): find, read and install items; for maintainers, the source, checks, search quality and release check |
 | [catalog credits](catalog-credits.md) | The third-party work the catalog's items learned from (generated) |
 | [tools](tools.md) | Every memory tool, which project the server serves, protocol versions |
-| [rules](rules.md) | When a correction asks or stops a command or a file edit: review's rule step, `rules` commands, allow once, pause, self-protection, what happens when the check fails, the typed code |
+| [rules](rules.md) | When a correction becomes a note or a stop on a command or a file edit: `rules` commands, allow once, pause, the delete block, what happens when the check fails |
 | [rules evidence](rules-evidence.md) | How often rules match a look-alike call or miss a real repeat, on a frozen test set, and how to reproduce it |
 | [security](security.md) | What keeps notes in their project, and the limits |
-| [starter safety policy](security.md#starter-safety-policy-off-by-default) | `safety on` / `status` / `off`: ask before four kinds of catastrophic commands (off by default) |
+| [starter safety policy](security.md#starter-safety-policy-off-by-default) | `safety on` / `status` / `off`: a note on four kinds of catastrophic commands (off by default) |
 | [metrics](metrics.md) | `ad memory report`: is memory working here? `view` writes the same numbers, your learnings and your rules as one read-only HTML page |
 | [verification](verification.md) | The verify engine: `verify run`, `plan`, `report`, budgets, what it checks, where the summary goes |
 | [FAQ](faq.md) | Common questions |

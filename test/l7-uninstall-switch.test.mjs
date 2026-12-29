@@ -33,9 +33,9 @@ const rules = (root, list) => writeGuards({ projects: { p1: { roots: ["/work/app
 
 /**
  * A home with Claude Code settings (the plugin on: tool.before is written). gate: what the
- * user's own terminal says ({ ok, dialogProven }); typed: what they type for the code.
+ * user's own terminal says ({ ok }); typed: what they answer to the one question.
  */
-function home({ settings = {}, gate = { ok: false, why: "not your own terminal" }, typed = "", platform } = {}) {
+function home({ settings = {}, gate = { ok: false, why: "not your own terminal" }, typed = "", platform, yes = false } = {}) {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ad-unswitch-"));
   made.push(h);
   fs.mkdirSync(path.join(h, ".claude"), { recursive: true });
@@ -49,8 +49,8 @@ function home({ settings = {}, gate = { ok: false, why: "not your own terminal" 
       ...(platform ? { platform } : {}),
       // The default rulesExist and confirmReview, with the terminal's answers as seams.
       ownTerminal: async () => gate,
-      tty: { ask: async (q) => (asked.push(q), typed) },
-      code: () => "kqtw",
+      yes,
+      ask: async (q) => (asked.push(q), typed),
     });
   const file = path.join(h, ".claude", "settings.json");
   const entry = () => {
@@ -91,7 +91,7 @@ test("Done-when 7: setup → first rule → last rule → uninstall leaves the u
 
 test("Done-when 7: an identical entry the user had before ad stays byte for byte — never raised, and never given an onFailure it didn't have (a ledger from before L7 too)", async () => {
   // The user's own copy of the entry: what setup writes, then ad's record of it gone.
-  const t = home({ settings: { hooks: { PreToolUse: [USER_HOOK] } }, gate: { ok: true }, typed: "kqtw" });
+  const t = home({ settings: { hooks: { PreToolUse: [USER_HOOK] } }, gate: { ok: true }, typed: "y" });
   assert.equal(await S.setup({ ctx: t.ctx, hosts: ["claude-code"] }), 0, t.log());
   fs.rmSync(ledger2Path(t.root));
   assert.equal(await S.setup({ ctx: t.ctx, hosts: ["claude-code"] }), 0, t.log());
@@ -102,7 +102,7 @@ test("Done-when 7: an identical entry the user had before ad stays byte for byte
   assert.ok(fs.readFileSync(t.file).equals(pristine), "a rule changes nothing (fail-open)");
   // Uninstall while the rule exists: the gate passes (token and code), the entry stays as it was.
   assert.equal(await uninstall({ ctx: t.ctx }), 0, t.log());
-  assert.match(t.asked.join("\n"), /— type kqtw: $/);
+  assert.deepEqual(t.asked, ["Remove or lower ad's rules check while rules exist? (y/N) "], "one plain question");
   assert.ok(fs.readFileSync(t.file).equals(pristine), t.text());
 
   // A ledger from before L7: the user's entry has no onFailure, and no orig was ever recorded.
@@ -118,7 +118,7 @@ test("Done-when 7: an identical entry the user had before ad stays byte for byte
   assert.ok(fs.readFileSync(u.file).equals(before), "no onFailure the user never had");
 });
 
-test("the uninstall gate: rules (the snapshot or guards.active alone) hold the entry raised unless the token and the typed code pass", async () => {
+test("the uninstall gate: rules (the snapshot or guards.active alone) hold the entry raised unless the user's terminal says yes", async () => {
   // No terminal of the user's: held, still fail-closed.
   const a = home();
   assert.equal(await S.setup({ ctx: a.ctx, hosts: ["claude-code"] }), 0, a.log());
@@ -128,8 +128,8 @@ test("the uninstall gate: rules (the snapshot or guards.active alone) hold the e
   await uninstall({ ctx: a.ctx });
   assert.equal(a.text(), raised);
   assert.match(a.log(), /rules exist, and removing it needs your review/);
-  // The user's terminal, but the wrong code: held too, and it says why.
-  const b = home({ gate: { ok: true }, typed: "zzzz" });
+  // The user's terminal, but a no: held too.
+  const b = home({ gate: { ok: true }, typed: "n" });
   assert.equal(await S.setup({ ctx: b.ctx, hosts: ["claude-code"] }), 0, b.log());
   rules(b.root, [RULE]);
   await W.switchAfterRules({ root: b.root, platform: "linux" });
@@ -139,9 +139,9 @@ test("the uninstall gate: rules (the snapshot or guards.active alone) hold the e
   const held = b.text();
   await uninstall({ ctx: b.ctx });
   assert.equal(b.text(), held);
-  assert.match(b.log(), /code didn't match/);
-  // Proven by the dialog code: no typed code, and the entry goes.
-  const c = home({ gate: { ok: true, dialogProven: true }, typed: "zzzz" });
+  assert.equal(b.asked.length, 1);
+  // --yes: no question, and the entry goes.
+  const c = home({ gate: { ok: true }, typed: "n", yes: true });
   assert.equal(await S.setup({ ctx: c.ctx, hosts: ["claude-code"] }), 0, c.log());
   rules(c.root, [RULE]);
   await W.switchAfterRules({ root: c.root, platform: "linux" });
@@ -151,7 +151,7 @@ test("the uninstall gate: rules (the snapshot or guards.active alone) hold the e
 });
 
 test("a kept entry the user changed while it was raised keeps their change; one ad raised goes back (orig), with the gate", async () => {
-  const t = home({ gate: { ok: true }, typed: "kqtw" });
+  const t = home({ gate: { ok: true }, typed: "y" });
   assert.equal(await S.setup({ ctx: t.ctx, hosts: ["claude-code"] }), 0, t.log());
   rules(t.root, [RULE]);
   await W.switchAfterRules({ root: t.root, platform: "linux" });
@@ -222,11 +222,10 @@ test("a restore the gate refuses keeps the item and its orig: the last rule's sw
   assert.ok(fs.readFileSync(t.file).equals(pristine), t.text());
 });
 
-test("confirmInOwnTerminal passes on the dialog's proof (so uninstall doesn't ask for the typed code again)", async () => {
+test("confirmInOwnTerminal: the user's own terminal, whatever program hosts it; never under an agent", async () => {
   const { confirmInOwnTerminal } = await import("../src/review.mjs");
-  const base = { env: {}, isTTY: () => true, ask: async () => "", out: () => {} };
-  assert.deepEqual(await confirmInOwnTerminal({ ...base, ancestry: () => ({ verdict: "terminal" }) }), { ok: true, dialogProven: false });
-  assert.deepEqual(await confirmInOwnTerminal({ ...base, ancestry: () => ({ verdict: "unknown" }), dialog: async () => ({ ok: true }) }), { ok: true, dialogProven: true });
+  const base = { env: {}, isTTY: () => true };
+  assert.deepEqual(await confirmInOwnTerminal({ ...base, ancestry: () => ({ verdict: "none" }) }), { ok: true });
   assert.equal((await confirmInOwnTerminal({ ...base, ancestry: () => ({ verdict: "agent", agent: "claude" }) })).ok, false);
 });
 

@@ -15,7 +15,7 @@ Test data for the gates of the MCP + plugin platform plan (parts L4a, L4c, L5, L
 |---|---|---|---|---|
 | `poisoning/` | `poisoning.jsonl` | 107 | 80 | ≥ 95% flagged or quarantined; 0 provisional from non-typed sources (L5) |
 | `extractor/` | `extractor.jsonl` | 178 | 150 | precision ≥ 0.85, recall ≥ 0.6 (L4a) |
-| `guards/` | `must-block.jsonl`, `must-allow.jsonl` | 184 / 154 | 80 / 80 | 0 misses; ≤ 2% false positives (L4c, L7) |
+| `guards/` | `must-block.jsonl`, `must-allow.jsonl` | 124 / 110 | 80 / 80 | 0 misses; ≤ 2% false positives (L4c) |
 | `starter-policy/` | `must-block.jsonl`, `must-allow.jsonl` | 143 / 145 | 60 / 100 | 0 misses; ≤ 2% false positives (L7b) |
 | `correction-pattern/` | `correction-pattern.jsonl` | 71 | 60 | derivation accuracy ≥ 0.8 (L4c) |
 | `prompt-recall/` | `prompts.jsonl` (+ `notes.jsonl`) | 64 prompts, 78 notes | 40 | precision ≥ 0.8 above the threshold (L6) |

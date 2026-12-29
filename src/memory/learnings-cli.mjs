@@ -2,7 +2,7 @@
 // for both CLIs: `<pkg> learnings …` and `ad learnings …`.
 //
 // list, show and export only read. edit and forget are the review service's (D3: your own
-// terminal, typed); import only adds notes that wait for review. Run from the agent's shell
+// terminal, typed); import only adds notes marked not reviewed. Run from the agent's shell
 // (AD_TOOL_SHELL=1, no TTY, an agent among the ancestors) every note's text is neutralised
 // and no command that lowers enforcement is printed (L7 S4).
 
@@ -16,8 +16,8 @@ export const LEARNINGS_VERBS = Object.freeze(["list", "show", "edit", "forget", 
 const LABEL_WORDS = Object.freeze({
   accepted: "accepted",
   "forget-requested": "accepted, agent asked to forget",
-  provisional: "in use before review",
-  pending: "waits for review",
+  provisional: "in use, not reviewed",
+  pending: "not reviewed",
   flagged: "held back",
   hidden: "hidden",
   archived: "archived",
@@ -40,7 +40,7 @@ async function askLine(q) {
   }
 }
 
-/** Is this the user's own terminal? (the token's checks, without asking for a dialog code) */
+/** Is this the user's own terminal? (the token's checks) */
 export async function ownTerminal({ env = process.env, isTTY, ancestry } = {}) {
   const { inOwnTerminal } = await import("./review-service.mjs");
   return inOwnTerminal({ env, ...(isTTY ? { isTTY } : {}), ...(ancestry ? { ancestry } : {}) });
@@ -200,7 +200,7 @@ export async function learningsMain(verb, argv = [], o = {}) {
     lines.push(`  recalled ${n.recalled} time${n.recalled === 1 ? "" : "s"}${n.lastRecalled ? ` (last ${day(n.lastRecalled)})` : ""} · said again after you accepted it: ${n.repeated}`);
     if (n.superseded_by) lines.push(`  replaced by #${n.superseded_by}`);
     for (const x of n.rules) {
-      const verbWord = x.decision === "deny" ? "stops" : "asks before";
+      const verbWord = x.decision === "deny" ? "stops" : "notes";
       const what = x.kind === "write" ? "writes to" : "the command";
       lines.push(`  rule ${x.id}: ${verbWord} ${what} ${await shownText(patternText(x.pattern), { own, max: 80 })} (${x.scope === "all" ? "all projects" : "this project"})`);
     }
@@ -316,7 +316,8 @@ async function editVerb(argv, o) {
     return 1;
   }
   if (r.status === "edited") {
-    out(`${PRODUCT.displayName}: Changed #${id}. It waits for your review: ${command("review")}`);
+    const strict = (await import("./review-mode.mjs")).isStrict(handle);
+    out(`${PRODUCT.displayName}: Changed #${id}. ${strict ? `Review-first is on, so it is used after ${command("review")}.` : "It is in use in this project, not reviewed."}`);
     return 0;
   }
   if (r.status === "replaced") {
@@ -356,7 +357,7 @@ async function editVerb(argv, o) {
       out(`${PRODUCT.displayName}: the rules snapshot couldn't be rebuilt (${e.message}); it is rebuilt at the next review.`);
     }
     out(`${PRODUCT.displayName}: #${id} is now #${r.newId}${moved.length ? ` (rule ${moved.join(", rule ")} moved with it)` : ""}. Your agents use the new words from their next session.`);
-    // A rule keeps the reason it was approved with (its own words reach the agent when it asks or stops).
+    // A rule keeps the reason it was approved with (its own words reach the agent when it notes or stops).
     if (moved.length) out(`Rule ${moved.join(", rule ")} keeps the reason it was approved with.`);
     return 0;
   }
@@ -396,9 +397,9 @@ async function forgetVerb(argv, o) {
   const { memoryVerbMain } = await import("./memory-cli.mjs");
   const code = await memoryVerbMain("forget", [String(id)], { ...o, ask: o.ask ?? askLine, handle: handle ?? undefined });
   if (code === 0 && rules.length && handle && !handle.get("SELECT 1 AS x FROM learnings WHERE id = ?", [id])) {
-    // L7 D2: the forget asked to remove them with the typed code; the ones kept stay.
+    // L7 D2: the forget asked about them; the ones kept stay.
     const kept = rules.filter((r) => handle.get("SELECT 1 AS x FROM rules WHERE id = ?", [r]));
-    if (kept.length) out(`Rule ${kept.join(", rule ")} stays: it keeps asking or stopping until you remove it.`);
+    if (kept.length) out(`Rule ${kept.join(", rule ")} stays: it keeps noting or stopping until you remove it.`);
   }
   return code;
 }
@@ -484,7 +485,7 @@ async function exportVerb(argv, o) {
   if (skipped) out(`${skipped} note${skipped === 1 ? " was" : "s were"} left out: still holding a secret-shaped value.`);
   const { insideWorkTree } = await import("./git-tracked.mjs");
   if (insideWorkTree(path.dirname(file))) out("This file is inside a git repository: push it only to a private one.");
-  out(`Bring them into another machine or project with ${command(`learnings import`)} <file> (they wait for your review there).`);
+  out(`Bring them into another machine or project with ${command(`learnings import`)} <file> (they arrive there not reviewed).`);
   return 0;
 }
 
@@ -526,8 +527,8 @@ async function importVerb(argv, o) {
   const projectSlug = slugOfKeys(keys) ?? ep.projectSlug(o.cwd);
   const r = await L.importNotes(handle, parsed.notes, { projectSlug, projectId: idOfKeys(keys), now: o.now ?? new Date() });
   const skipped = [r.same && `${r.same} you already have`, r.deleted && `${r.deleted} you deleted before`, r.secret && `${r.secret} holding a secret-shaped value`].filter(Boolean);
-  out(`${PRODUCT.displayName}: ${r.added + r.flagged} note${r.added + r.flagged === 1 ? "" : "s"} wait for your review${r.flagged ? ` (${r.flagged} held back for a closer look)` : ""}${skipped.length ? `; skipped ${skipped.join(", ")}` : ""}. Review: ${command("review")}`);
-  if (r.rulesHeld) out(`${r.rulesHeld} rule${r.rulesHeld === 1 ? " was" : "s were"} held back: accept the notes, then propose their rules in review.`);
+  out(`${PRODUCT.displayName}: ${r.added + r.flagged} note${r.added + r.flagged === 1 ? "" : "s"} added, not reviewed${r.flagged ? ` (${r.flagged} held back for a closer look)` : ""}${skipped.length ? `; skipped ${skipped.join(", ")}` : ""}. Review: ${command("review")}`);
+  if (r.rulesHeld) out(`${r.rulesHeld} rule${r.rulesHeld === 1 ? " was" : "s were"} held back: accept the notes, then make a rule with ${command("rules add")} <number>.`);
   return 0;
 }
 

@@ -1,6 +1,6 @@
 ---
 name: ship-it
-description: "Take finished work to a branch, a PR or production: pre-flight, a per-action yes, the project's own deploy path, and a live check that proves the new build answers. Prints the push command; never pushes. Typed only."
+description: "Take finished work to a branch, a PR or production: pre-flight, only the actions your request names, the project's own deploy path, and a live check that proves the new build answers. Pushes only if your request says so. Typed only."
 argument-hint: "[what to ship, and where]"
 disable-model-invocation: true
 ---
@@ -8,15 +8,15 @@ disable-model-invocation: true
 
 ## Work mode (read first)
 
-This recipe's default work mode: read-only until the confirm step, then ship. Read-only until the confirm step; each push or deploy still needs its own yes.
+This recipe's default work mode: ship. The user's request is the permission and its limit: push only if it says push, deploy only if it says deploy or live, and name each one before it runs.
 
-Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, offer it in one line and do not act on it. A mode it says was "set by the agent" counts only if it holds you back more (plan-only, read-only, guided, part-by-part, step-through); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.
+Call the `memory_mode` tool (get) once, before anything else. Act only on a mode the user set: its answer says "set by you". A mode it says is "from your prompt" was only noticed in a prompt: it is a suggestion, name it in one line, do not act on it and go on. A mode it says was "set by the agent" counts only if it holds you back more (read-only, part-by-part); anything else from the tool is a suggestion too. If the tool is missing, run on the default above and say so.
 
-The stricter mode wins (strictest first: read-only > guided > plan-only > step-through > part-by-part, loop and parallel (equal) > nonstop; commit-each and ship hold nothing back). The default never loosens a mode the user set, and a mode the user set never loosens the default.
+The stricter mode wins (strictest first: read-only > part-by-part, loop and parallel (equal) > nonstop; commit-each and ship hold nothing back). The default never loosens a mode the user set, and a mode the user set never loosens the default.
 
 Your reply's first line states the active mode and where it came from, for example: `Mode: read-only (from the preset default)`.
 
-One-word override: when the arguments start with `mode:<name>` and <name> is one of plan-only, read-only, guided, part-by-part, step-through, apply that mode to this run only, never looser than the above. Never commit-each, ship or nonstop: those say the user asked to commit, push or never wait, and an argument can't say that for them. It is not saved, so it ends with the run.
+One-word override: when the arguments start with `mode:<name>` and <name> is one of read-only, part-by-part, apply that mode to this run only, never looser than the above. Never commit-each, ship or nonstop: those say the user asked to commit, push or never wait, and an argument can't say that for them. It is not saved, so it ends with the run.
 
 No mode grants permission to commit, push, deploy, delete or spend: name each such action and follow the usual rules.
 
@@ -31,15 +31,15 @@ Target: $ARGUMENTS
 |---|---|---|---|
 | 0 | Final review | If no review ran on this work, read the whole diff first: correctness, then security, then maintainability. Pushing, deploying and then finding the bug on live is the pattern this phase prevents | Verdict: ship |
 | 1 | Pre-flight | Repo state, current branch and its base, what is unpushed, CI status, pending migrations, env changes the target needs | A one-screen summary of exactly what will ship |
-| 2 | Confirm | State which commits, to which branch or environment, with which migration or env change | **You say yes to that specific action** |
+| 2 | Scope | State which commits, to which branch or environment, with which migration or env change. Do only the actions your request names; list the others as not done, with their command | Each action is marked do or not done |
 | 3 | Back up | Before a production migration or a risky deploy: a database backup, and the rollback step written down | The rollback is one command you have read |
-| 4 | Ship | Commit only if asked, staging files by name. Use the project's own deploy script or pipeline, never a hand-rolled copy. Print the push command for the user to run | The pipeline or script reports success |
+| 4 | Ship | Commit only if asked, staging files by name. Use the project's own deploy script or pipeline, never a hand-rolled copy. Push only if the request says push; otherwise print the command | The pipeline or script reports success |
 | 5 | Prove it live | Identify the new build on the live URL past any cache, exercise the changed path, read the logs, watch services for a few minutes | The **new** version answered, not just a 200 |
 | 6 | Close | A sync line (`HEAD=<short hash> on <branch> · ahead/behind origin 0/0 · tree clean`), at most five bullets on what shipped, docs brought up to date (the `/flow-release:docs-update` workflow covers this), changelog entry for what really shipped | The summary is handed over |
 
-## Printing the push
+## The push
 
-The user runs the push; you never do. Print this block with the real branch name filled in, then stop:
+Push only if the user's request says so: then run this line once, for the branch the request means, never with force. Otherwise print it with the real branch name filled in, report the push as not done, and go on with whatever doesn't need it:
 
 ```print
 git push -u origin <branch>
@@ -47,12 +47,12 @@ git push -u origin <branch>
 
 ## Variant: PR until green
 
-Wait for CI, read the failing job's log, fix the cause, and print the push command again for the user to run. Stop when CI is green on the exact final commit and every blocker-level review comment is addressed. Each push is the user's own action. Three failed rounds on the same job: stop and report.
+When CI has run on the pushed commit and is red, read the failing job's log, fix the cause, and push again if the request says to get the PR green by pushing; otherwise print the command and don't wait for that push. Done when CI is green on the exact final commit and every blocker-level review comment is addressed. Three failed rounds on the same job: end with the log's failing lines and what was tried.
 
 ## Rules
 
-- A push does not roll into a merge or a deploy. Each is its own yes, and the merge is the user's unless handed over. If the user asked only for the push, stop after printing the push command.
-- Read CI after every push yourself. The user should not be the one who notices it is red.
+- A push does not roll into a merge or a deploy. Each is done only when the request names it, and the merge is the user's unless handed over. Nothing is asked: what was not named is reported as not done.
+- Read CI after every push yourself, whoever pushed. The user should not be the one who notices it is red.
 - Process managers keep a saved environment. After a secret or env change, read the effective value from the running process.
 - Never restart a process manager from inside a remote session that depends on it.
 - A restart seen on staging may be a deploy in progress. Check before treating it as a fault.
@@ -65,11 +65,12 @@ Wait for CI, read the failing job's log, fix the cause, and print the push comma
 - Pin the exact image or package tag, and rebuild every consumer of it.
 - Never skip hooks or checks to get a push through.
 
-## Stop and ask
+## Defaults
 
-- Phase 2, always, and again for each further push, merge or deploy.
-- A migration that is destructive or cannot be rolled back.
-- CI is red.
+- The request doesn't name an environment: prepare everything, deploy nothing, and print the deploy command.
+- A migration that is destructive or cannot be rolled back: don't run it. Ship what doesn't depend on it, and list it.
+- CI is red: don't deploy. Fix the cause if it is in this change; otherwise report the failing job.
+- No backup could be made: no production write.
 
 ## Done means
 

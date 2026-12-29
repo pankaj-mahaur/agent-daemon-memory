@@ -7,7 +7,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, realToken, submitVia, hoBody, seedHandoffDraft } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, realToken, submitVia, hoBody, seedHandoffDraft, queuedNote } from "../testkit/wrapup-fixtures.mjs";
 import { applyProposal, rejectProposal, undoProposal, undoRecord } from "../src/wrapup/apply.mjs";
 import { getProposal, listProposals, addProposal, updateProposal } from "../src/wrapup/store.mjs";
 import { readLedger } from "../src/wrapup/state.mjs";
@@ -177,10 +177,10 @@ test("handoff and test gaps: written into the project's data folder; undo restor
   assert.equal((await undoProposal(P, records[0].id, { token })).ok, true);
 });
 
-test("learning: accepted into the project's memory through the review service, undone by archiving", async () => {
+test("learning: one an older version left waiting is accepted into the project's memory through the review service, undone by archiving", async () => {
   const ep = await import("../src/memory/episodic.mjs");
   if (!(await ep.db())) return; // no SQLite driver here
-  const { records: [r] } = await submitVia(world, [{ kind: "learning", title: "rename", text: "parse was renamed to parseText in this repo", evidence: ev, type: "decision" }]);
+  const r = await queuedNote(world, { title: "rename", text: "parse was renamed to parseText in this repo", evidence: ev, type: "decision" });
   const token = await realToken();
   const a = await applyProposal(P, r.id, { token });
   assert.equal(a.ok, true, a.why);
@@ -189,7 +189,7 @@ test("learning: accepted into the project's memory through the review service, u
   const row = (await ep.db()).get("SELECT status, accepted_by, origin FROM learnings WHERE id = ?", [op.id]);
   assert.deepEqual({ status: row.status, by: row.accepted_by }, { status: "active", by: "review" });
   // the same note again is already known, not a second row
-  const { records: [r2] } = await submitVia(world, [{ kind: "learning", title: "rename again", text: "parse was renamed to parseText in this repo", evidence: ev }]);
+  const r2 = await queuedNote(world, { title: "rename again", text: "parse was renamed to parseText in this repo", evidence: ev });
   const a2 = await applyProposal(P, r2.id, { token });
   assert.match(a2.text, /already in your memory/);
   assert.equal((await undoProposal(P, r.id, { token })).ok, true);
@@ -285,7 +285,9 @@ function session(answers, { token = true } = {}) {
 const review = (s, opts = {}, extra = {}) => runWrapupReview({ cwd: P, ...s.io, isTTY: true, command: (v) => `review ${v}`, opts, ...extra });
 
 test("review: rows sort handoff, notes, test gaps, docs, skills; --list changes nothing and prints a hint; no TTY lists only", async () => {
-  await submitVia(world, [skillDraft("lighthouse"), readme(), { kind: "test-gap", title: "g", text: "the parser has no test for empty input" }, { kind: "learning", title: "n", text: "parse was renamed to parseText in this repo", evidence: ev }, { kind: "handoff", title: "h", body: hoBody("state") }]);
+  await submitVia(world, [skillDraft("lighthouse"), readme(), { kind: "test-gap", title: "g", text: "the parser has no test for empty input" }, { kind: "handoff", title: "h", body: hoBody("state") }]);
+  // (a clean learning is a note at once now; one an older version left waiting still has its place in the list)
+  await queuedNote(world, { title: "n", text: "parse was renamed to parseText in this repo", evidence: ev });
   const s = session([]);
   assert.equal(await review(s, { list: true }), 0);
   const lines = s.out.filter((l) => /^\[ \]/.test(l)).map((l) => /(handoff|note|test gap|doc edit|new skill)/.exec(l)[1]);
@@ -297,48 +299,49 @@ test("review: rows sort handoff, notes, test gaps, docs, skills; --list changes 
   assert.equal(listProposals(P, { status: "pending" }).length, 5);
 });
 
-test("review: `a` picks tier A and B on the page (docs included), never tier C; `y` applies; a skill needs its own typed yes and a location", async () => {
-  const { records } = await submitVia(world, [skillDraft("lighthouse"), readme(), { kind: "learning", title: "n", text: "parse was renamed to parseText in this repo", evidence: ev }, { kind: "handoff", title: "h", body: hoBody("state") }]);
+test("review: `a` picks tier A and B on the page (docs included), never tier C; `y` applies; a skill needs its own yes and a location", async () => {
+  const { records } = await submitVia(world, [skillDraft("lighthouse"), readme(), { kind: "handoff", title: "h", body: hoBody("state") }]);
+  await queuedNote(world, { title: "n", text: "parse was renamed to parseText in this repo", evidence: ev });
   const ep = await import("../src/memory/episodic.mjs");
   const s = session(["a", "y"]);
   await review(s);
   assert.match(s.text(), /Picked 3 \(tier A and B; skills and rules stay unpicked/);
-  assert.ok(!s.asked.some((p) => /Type yes/.test(p)), "no tier C row, no typed yes");
+  assert.ok(!s.asked.some((p) => /Apply them\?/.test(p)), "no tier C row, no question for it");
   const by = Object.fromEntries(records.map((r) => [r.kind, getProposal(P, r.id).status]));
   assert.equal(by["doc-update"], "applied");
   assert.equal(by.handoff, "applied");
   assert.equal(by["skill-new"], "pending", "the skill wasn't picked by `a`");
   ep.closeDb?.();
-  // the skill by number: location, then a typed yes (a wrong one applies nothing)
-  const s2 = session(["1", "y", "p", "no"]);
+  // the skill by number: location, then a yes (a no applies nothing)
+  const s2 = session(["1", "y", "y", "no"]);
   await review(s2);
   assert.match(s2.text(), /Skills and rules not applied\./);
   assert.ok(!fs.existsSync(path.join(P, ".claude", "skills", "lighthouse")));
-  const s3 = session(["1", "y", "p", "yes"]);
+  const s3 = session(["1", "y", "y", "yes"]);
   await review(s3);
-  assert.ok(s3.asked.some((p) => /Where should the new skill/.test(p)) && s3.asked.some((p) => /Type yes/.test(p)));
+  assert.ok(s3.asked.some((p) => /Put the new skill .* in this project/.test(p)) && s3.asked.some((p) => /Apply them\?/.test(p)));
   assert.ok(fs.existsSync(path.join(P, ".claude", "skills", "lighthouse", "SKILL.md")));
   assert.match(s3.text(), /undo: review undo /);
 });
 
-test("review: --accept-all needs the typed count, takes tier A and B only, refuses skills, and a refused token applies nothing", async () => {
+test("review: --accept-all needs a yes, takes tier A and B only, refuses skills, and a refused token applies nothing", async () => {
   await submitVia(world, [skillDraft("lighthouse"), readme(), { kind: "handoff", title: "h", body: hoBody("state") }]);
   const refused = session([], { token: false });
   assert.equal(await review(refused, { acceptAll: true }), 2);
   assert.equal(listProposals(P, { status: "applied" }).length, 0);
-  const wrong = session(["5"]);
+  const wrong = session(["n"]);
   assert.equal(await review(wrong, { acceptAll: true }), 1);
   assert.match(wrong.text(), /Not confirmed: nothing applied/);
   assert.equal(listProposals(P, { status: "applied" }).length, 0);
-  const skills = session(["1"]);
+  const skills = session(["y"]);
   assert.equal(await review(skills, { acceptAll: true, kind: "skills" }), 1);
   assert.match(skills.text(), /never accepted in a batch/);
-  const ok = session(["2"]);
+  const ok = session(["y"]);
   assert.equal(await review(ok, { acceptAll: true }), 0);
   assert.match(ok.text(), /2 proposals would be applied/);
   assert.match(ok.text(), /2 of 2 applied/);
   assert.deepEqual(listProposals(P, { status: "pending" }).map((p) => p.kind), ["skill-new"], "the skill stays");
-  const docs = session(["1"]);
+  const docs = session(["y"]);
   await submitVia(world, [{ kind: "doc-new", title: "Added", evidence: ev, target: "docs/added.md", body: "# Added\n" }]);
   assert.equal(await review(docs, { acceptAll: true, kind: "docs" }), 0);
   assert.ok(fs.existsSync(path.join(P, "docs", "added.md")));

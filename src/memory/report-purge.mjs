@@ -9,7 +9,7 @@ import { workDir } from "../env/workdir.mjs";
  * `report --purge` (L4b handover, design decision 13): this project's history rows and the
  * history notes still waiting for review, hard deleted. Your own terminal and a typed y.
  */
-export async function purgeCommand(handle, { keys, out, token, ask, now, root }) {
+export async function purgeCommand(handle, { keys, out, token, ask, yes: sure = false, now, root }) {
   if (!Array.isArray(keys) || !keys.length) {
     out("Nothing to purge: --purge works on this project (run it in the project's folder, without --all-projects).");
     return 1;
@@ -29,7 +29,7 @@ export async function purgeCommand(handle, { keys, out, token, ask, now, root })
     out(`Nothing removed: purging needs your own terminal (${t.refused}).`);
     return 2;
   }
-  const yes = String(await askLine("Remove what the history import found in this project (its sentences and the notes from it still waiting for review), and the plan, handoff, map and skill records the packs kept for it, and the catalog's copies of this project's installed items? Accepted notes stay. (y/N) ")).trim().toLowerCase();
+  const yes = sure ? "y" : String(await askLine("Remove what the history import found in this project (its sentences and the notes from it still waiting for review), and the plan, handoff, map and skill records the packs kept for it, and the catalog's copies of this project's installed items? Accepted notes stay. (y/N) ")).trim().toLowerCase();
   if (yes !== "y" && yes !== "yes") {
     out("Nothing removed.");
     return 1;
@@ -58,7 +58,7 @@ export async function reportPurgeMain(argv, { cwd = workDir(), out = (l) => cons
   argv = argv.flatMap((a) => (/^--[\w-]+=/.test(a) ? [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)] : [a]));
   const at = argv.indexOf("--cwd"); // ad's global flag
   if (at >= 0) cwd = argv[at + 1] ?? cwd;
-  const other = argv.filter((a, i) => a !== "--purge" && i !== at && i !== at + 1);
+  const other = argv.filter((a, i) => a !== "--purge" && a !== "--yes" && i !== at && i !== at + 1);
   if (other.length) {
     out(`report --purge takes no other option (${other.join(" ")})`);
     return 1;
@@ -70,5 +70,5 @@ export async function reportPurgeMain(argv, { cwd = workDir(), out = (l) => cons
     return 1;
   }
   const keys = givenKeys !== undefined ? givenKeys : await (await import("./scope.mjs")).hookProjectKeys(cwd);
-  return purgeCommand(handle, { keys, out, token, ask, now });
+  return purgeCommand(handle, { keys, out, token, ask, yes: argv.includes("--yes"), now });
 }

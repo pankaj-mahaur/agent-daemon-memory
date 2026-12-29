@@ -10,6 +10,7 @@
 // review service and no model client.
 
 import fs from "node:fs";
+import path from "node:path";
 import { contentFlags, texts } from "./screen.mjs";
 import { historyHashKey, keyedHash } from "../memory/proposal-tables.mjs";
 import { KINDS, STAMPS, bindKind, slotOf, augmentsFor, augmentEntriesFor, frozenCopy, countClass, tierRank } from "./kinds.mjs";
@@ -48,8 +49,8 @@ export function proposalKey(p) {
   return keyedHash(historyHashKey(), raw);
 }
 
-/** A test seam (node --test only): `afterSave(n)` runs after each stored record and may throw. */
-export const submitHooks = { afterSave: null };
+/** Test seams (node --test only): `afterSave(n)` runs after each stored record and may throw; `queueHandoffs` keeps a handoff in the queue, for the apply engine's tests. */
+export const submitHooks = { afterSave: null, queueHandoffs: false };
 
 /** A quote shorter than this proves nothing (a few common words appear in any session). */
 export const MIN_QUOTE = 15;
@@ -101,12 +102,12 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   if (sessionRoom(state) <= 0) return fail(`this session already has ${MAX_PER_SESSION} proposals saved`);
 
   const saved = [];
+  let handedOver = 0; // handoffs that went straight into the next session's handoff
   const skipped = [];
   const skip = (why, title) => skipped.push({ why, ...(title ? { title: String(title).slice(0, 60) } : {}) });
   // The 30 count the proposals that screened clean; the flagged ones wait apart, capped at MAX_FLAGGED (junk can't block real wrap-ups).
   const pending = unflaggedPendingCount(cwd);
   const flaggedWaiting = flaggedPendingCount(cwd);
-  if (pending >= MAX_PENDING) return { ok: true, saved, skipped: [{ why: "the review queue is full (30 waiting)" }], line: `wrapup_submit: nothing stored: ${MAX_PENDING} proposals already wait for the user's review.`, session };
   if (raw.length > LIMITS.hardProposals) skip(`more than ${LIMITS.hardProposals} proposals: only the first ${MAX_PER_SESSION} are considered`);
 
   // D6: at most MAX_NONLEARNING_PER_SESSION proposals of a kind that is not a learning or a recurring mistake per run (the user's own typed
@@ -230,9 +231,25 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
         skip("already waiting", p.title);
         continue;
       }
-      if (flags.length > 0 ? flaggedWaiting + saved.filter((r) => r.flagged).length >= MAX_FLAGGED : pending + saved.filter((r) => !r.flagged).length >= MAX_PENDING) {
+      // A clean learning is a note, not a draft: recalled in this project at once, tagged unreviewed (memory/trust.mjs).
+      if (!flags.length && NOTE_KINDS.includes(p.kind)) {
+        const note = await saveNote({ cwd, p, now });
+        if (note.ok) saved.push({ ...p, id: null, note: note.id, session, flagged: false, status: "noted" });
+        else skip(note.why, p.title);
+        continue;
+      }
+      if (flags.length > 0 ? flaggedWaiting + saved.filter((r) => r.flagged).length >= MAX_FLAGGED : pending + saved.filter((r) => !r.flagged && r.note === undefined).length >= MAX_PENDING) {
         skip(flags.length > 0 ? `${MAX_FLAGGED} flagged proposals already wait: reject some first` : "the review queue is full", p.title);
         continue;
+      }
+      // A handoff is for the next session, so it does not wait in the queue: its notes join the handoff now, marked as not reviewed. A flagged
+      // one, and one with no draft to join (no git repository), waits here like any other proposal.
+      if (p.kind === "handoff" && !flags.length && !(process.env.NODE_TEST_CONTEXT && submitHooks.queueHandoffs)) {
+        const [{ attachNotes }, { notesOfProposal }] = await Promise.all([import("../packs/handoff/notes.mjs"), import("../packs/handoff/kind.mjs")]);
+        if ((await attachNotes({ cwd, notes: notesOfProposal(p).notes, session, host, env, now })).ok) {
+          handedOver++;
+          continue;
+        }
       }
       const rec = addProposal(cwd, { ...p, key, session, brief_id: brief.id, host, flagged: flags.length > 0, flags, redactions: { secrets: sc.secrets, personal: sc.personal } }, { now });
       saved.push(rec); // counted first: whatever fails after this, the record exists and the counters below include it
@@ -259,19 +276,50 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const why = {};
   for (const s of skipped) why[s.why] = (why[s.why] ?? 0) + 1;
   const flagged = saved.filter((r) => r.flagged).length;
+  const noted = saved.filter((r) => r.note !== undefined).length;
   // What a kind says about its own left-out or turned proposals (the terminal command for them).
   const hints = [
     ...[...new Set(leftOut.map((p) => p.kind))].flatMap((k) => KINDS[k]?.overflowHint?.(leftOut.filter((p) => p.kind === k)) ?? []),
     ...saved.flatMap((r) => (r.hint ? [r.hint] : [])),
   ];
   const line = saved.length
-    ? `wrapup_submit: saved ${saved.length} for the user's review (${parts.join(", ")})${flagged ? `, ${flagged} flagged` : ""}${skipped.length ? `; dropped ${skipped.length}: ${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")}` : ""}. Nothing was applied.`
+    ? `wrapup_submit: saved ${saved.length} (${parts.join(", ")})${flagged ? `, ${flagged} flagged` : ""}${skipped.length ? `; dropped ${skipped.length}: ${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")}` : ""}. ${noted ? "The notes are in use in this project, marked unreviewed. " : ""}${saved.length > noted ? "The drafts change nothing by themselves. " : ""}Nothing more to do.`
     : `wrapup_submit: nothing stored${skipped.length ? ` (${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")})` : ""}.`;
-  return { ok: true, saved, skipped, line: [line, ...hints].join(" "), session };
+  const handoffLine = handedOver ? "The handoff notes are saved for the next session (marked as not reviewed)." : null;
+  return { ok: true, saved, skipped, handedOver, line: [line, handoffLine, ...hints].filter(Boolean).join(" "), session };
 
   function fail(why) {
     return { ok: false, saved: [], skipped: [], line: `wrapup_submit: ${why}.` };
   }
+}
+
+// The kinds that are plain notes. The others change a file or a skill, or retire a note: they stay drafts.
+const NOTE_KINDS = Object.freeze(["learning", "recurring-mistake"]);
+
+/** Write a clean learning to this project's memory as the agent's own, unreviewed note. → { ok, id } | { ok: false, why } */
+async function saveNote({ cwd, p, now }) {
+  const ep = await import("../memory/episodic.mjs");
+  const { projectIdOf } = await import("../memory/projects.mjs");
+  const root = path.resolve(cwd);
+  const slug = ep.projectSlug(root);
+  const store = await ep.db().catch(() => null);
+  if (!store) return { ok: false, why: "the memory store can't be opened" };
+  if ((await import("../memory/safety.mjs")).slugCollides(store, slug, root)) return { ok: false, why: "this folder shares its memory with another folder" };
+  const recurring = p.kind === "recurring-mistake";
+  const id = await ep.insertLearning({
+    projectSlug: slug,
+    projectPath: root,
+    projectId: projectIdOf(root),
+    category: recurring ? "gotcha" : p.type ?? "pattern",
+    text: recurring ? `${p.text} (a recurring mistake: seen ${p.count} times)` : p.text,
+    evidence: p.evidence?.[0] ?? null,
+    confidence: p.confidence ?? 0.6,
+    tags: recurring ? ["wrapup", "recurring-mistake"] : ["wrapup"],
+    origin: "agent",
+    provenance: "agent",
+    captureRef: `wrapup:${now}`,
+  });
+  return id == null ? { ok: false, why: "already known, or removed by the user before" } : { ok: true, id: Number(id) };
 }
 
 const RESOLVERS = {

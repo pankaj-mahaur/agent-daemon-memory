@@ -1,9 +1,9 @@
-export const meta = { name: 'build-run', description: 'Workflow, started by /{{f}}:build after its approval: implement, verify, review, fix. Do not call it directly.' }
+export const meta = { name: 'build-run', description: 'Workflow, started by /{{f}}:build after its setup: implement, verify, review, fix. Do not call it directly.' }
 /* @flows:constants */
 /* @flows:prelude */
-if (typeof A.plan !== 'string' || !A.plan) fail('no plan: build-run takes the approved plan')
+if (typeof A.plan !== 'string' || !A.plan) fail('no plan: build-run takes the plan')
 
-await call(builder, ['Build the approved plan.', 'Plan:', A.plan, picks.length ? 'Skills ticked: ' + picks.join(', ') : 'No skills ticked.'], 'implement', { before: 'end-0' })
+await call(builder, ['Build this plan.', 'Plan:', A.plan, picks.length ? 'Skills named by the user: ' + picks.join(', ') : 'No skills named.'], 'implement', { before: 'end-0' })
 let verified = await call('tester', ['Run these checks, then snapshot and write the run diff:', ...checks, ...verifyAsk()], 'verify', { snapshot: true })
 let proof = await proveRun(verified, 'gate')
 let rounds = 0

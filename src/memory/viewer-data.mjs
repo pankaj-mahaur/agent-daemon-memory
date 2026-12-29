@@ -29,7 +29,7 @@ const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export function ruleEventCounts(events) {
   const by = new Map();
   for (const e of Array.isArray(events) ? events : []) {
-    const kind = e?.decision === "stopped" ? "stopped" : e?.decision === "asked" ? "asked" : null;
+    const kind = e?.decision === "stopped" ? "stopped" : ["noted", "asked"].includes(e?.decision) ? "asked" : null;
     if (!kind) continue;
     for (const r of Array.isArray(e.rules) ? e.rules : []) {
       const id = Number(r?.id);

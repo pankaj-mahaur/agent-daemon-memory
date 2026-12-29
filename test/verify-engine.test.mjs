@@ -5,7 +5,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fixture, touch, tempHomeEnv, cleanup, hasPython, tmpDir, git, trustRepo } from "../testkit/verify-fixtures.mjs";
+import { fixture, touch, tempHomeEnv, cleanup, hasPython, tmpDir, git } from "../testkit/verify-fixtures.mjs";
 import { detectProject, workspacePackages } from "../src/verify/detect.mjs";
 import { selectTechniques, TECHNIQUES, BUDGET_SKIP, classifyPath } from "../src/verify/select.mjs";
 import { parseCounts, resolveTool, buildArgv, runPlan, runTechnique, toolCandidates } from "../src/verify/run.mjs";
@@ -140,7 +140,6 @@ test("Windows-safe commands: argv arrays of strings, no shell syntax, no shell o
 test("run: node:test fixture passes with counts; the summary is written to the state path", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   const r = await run(["run", "--cwd", dir, "--session", "s1"], env);
   assert.equal(r.code, 0, r.out + r.err);
@@ -150,10 +149,10 @@ test("run: node:test fixture passes with counts; the summary is written to the s
   assert.match(r.err, /running \S+ \(1\/2\)/, "streamed progress");
   const file = path.join(env.AD_ROOT, "verify", projectSlug(dir), "last-summary.md");
   assert.ok(r.out.includes(`Summary file: ${file}`));
-  assert.equal(fs.readFileSync(file, "utf8"), r.out);
+  assert.ok(r.out.endsWith(fs.readFileSync(file, "utf8")), "the verdict lines, then the summary");
   if (process.platform !== "win32") assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   const rep = await run(["report", "--cwd", dir], env);
-  assert.equal(rep.out, r.out);
+  assert.ok(rep.out.length > 100 && r.out.endsWith(rep.out));
   const st = getRunState(dir, "s1", { env });
   assert.equal(st.verdict, "pass");
   const ev = fs.readdirSync(evidenceDir(dir, { env }));
@@ -166,7 +165,6 @@ test("run: node:test fixture passes with counts; the summary is written to the s
 test("run: a failing test fails the run (exit 1) and the summary says what to do", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   fs.writeFileSync(path.join(dir, "src", "math.mjs"), "export const add = (a, b) => a - b;\n");
   const r = await run(["run", "--cwd", dir, "--json"], env);
   assert.equal(r.code, 1);
@@ -181,12 +179,11 @@ test("run: a failing test fails the run (exit 1) and the summary says what to do
 test("run: no tests found is never a pass; it offers a first test", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("no-tests");
-  trustRepo(dir, env);
   touch(dir, "index.mjs");
   const r = await run(["run", "--cwd", dir], env);
   assert.equal(r.code, 0);
   assert.match(r.out, /No tests found — never a pass/);
-  assert.match(r.out, /offer to add a first test/);
+  assert.match(r.out, /add a first test if the change needs one/);
   assert.doesNotMatch(r.out, /All selected checks passed/);
   assert.match(r.out, /unit-tests — no tests found/);
 });
@@ -194,7 +191,6 @@ test("run: no tests found is never a pass; it offers a first test", async () => 
 test("run: docs-only and unsupported projects run nothing", async () => {
   const { env } = tempHomeEnv();
   const docs = fixture("docs-only");
-  trustRepo(docs, env);
   touch(docs, "docs/guide.md", "x\n");
   const a = await run(["run", "--cwd", docs], env);
   assert.match(a.out, /No applicable technique for a docs-only change; ran nothing/);
@@ -207,7 +203,6 @@ test("run: Python fixture (py_compile + pytest when installed, else a named skip
   if (!hasPython()) return t.skip("no python on this machine");
   const { env } = tempHomeEnv();
   const dir = fixture("python-pytest");
-  trustRepo(dir, env);
   touch(dir, "calc.py", "# changed\n");
   // The full budget (the engine's own option, not a change to the product default): cold Python on Windows can take
   // longer than the agent budget's time boxes, and a timeout verdict is not what this test is about.
@@ -237,7 +232,6 @@ test("run: a technique past its time box is stopped and reported, not passed", a
 test("plan: shows the plan and writes nothing", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   const r = await run(["plan", "--cwd", dir, "--json"], env);
   const j = JSON.parse(r.out);
@@ -251,7 +245,6 @@ test("plan: shows the plan and writes nothing", async () => {
 test("state: one path on the ad root, 2 h TTL, stale removed, two sessions isolated", () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test", { commit: false });
-  trustRepo(dir, env);
   assert.ok(verifyDir(dir, { env }).startsWith(path.join(env.AD_ROOT, "verify") + path.sep));
   assert.match(projectSlug(dir), /^js-node-test-[0-9a-f]{10}$/);
   const t0 = 1_700_000_000_000;
@@ -278,7 +271,6 @@ test("state: one path on the ad root, 2 h TTL, stale removed, two sessions isola
 test("evidence: a planted secret in a command is never stored; old files pruned after 14 days", () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test", { commit: false });
-  trustRepo(dir, env);
   const token = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8";
   const pw = "hunter2-very-secret-value";
   assert.doesNotMatch(scrubCommand(["npm", "run", "deploy", `--token=${token}`]), new RegExp(token));
@@ -333,7 +325,6 @@ test("H2: a planned test step that was skipped makes the run incomplete, never a
 test("H3: deleted and renamed-away files are not syntax-checked", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   fs.writeFileSync(path.join(dir, "src", "gone.mjs"), "export {};\n");
   git(dir, ["add", "-A"]);
   git(dir, ["commit", "-q", "-m", "more"]);
@@ -358,7 +349,6 @@ test("M: monorepo with no diff verifies every package", () => {
 test("M: changed file names go to argv as ./paths, so a file named like a flag is never an option", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   const evil = path.join(dir, "evil.js");
   fs.writeFileSync(evil, `require("fs").writeFileSync(${JSON.stringify(path.join(dir, "PWNED"))}, "x");\n`);
   fs.writeFileSync(path.join(dir, "--require=evil.js"), "1;\n");
@@ -396,13 +386,12 @@ test("M: non-doc files inside a tested project (json, css, snapshots) run the te
 test("M: report shows this session's summary, not another session's", async () => {
   const { env } = tempHomeEnv();
   const dir = fixture("js-node-test");
-  trustRepo(dir, env);
   touch(dir, "src/math.mjs");
   const a = await run(["run", "--cwd", dir, "--session", "A"], env);
   fs.writeFileSync(path.join(dir, "src", "math.mjs"), "export const add = (a, b) => a - b;\n");
   await run(["run", "--cwd", dir, "--session", "B"], env);
   const ra = await run(["report", "--cwd", dir, "--session", "A"], env);
-  assert.equal(ra.out, a.out);
+  assert.ok(ra.out.length > 100 && a.out.endsWith(ra.out), "the run printed its verdict lines, then this summary");
 });
 
 test("L: agent-budget runs strip agent/API tokens from the child env; workspace globs stay inside the root; evidence names are unique", async () => {

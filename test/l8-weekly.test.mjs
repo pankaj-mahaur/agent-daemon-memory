@@ -190,8 +190,8 @@ test("the share link holds only counts: integers into a fixed template, canaries
 });
 
 test("the weekly line: last week's stopped, asked and repeated; zeros dropped; nothing when all are zero", () => {
-  assert.equal(W.weeklyLineText({ stopped: 3, asked: 2, repeated: 1 }), "Last week: 3 stopped, 2 asked, 1 repeated");
-  assert.equal(W.weeklyLineText({ stopped: 0, asked: 2, repeated: 0 }), "Last week: 2 asked");
+  assert.equal(W.weeklyLineText({ stopped: 3, asked: 2, repeated: 1 }), "Last week: 3 stopped, 2 noted, 1 repeated");
+  assert.equal(W.weeklyLineText({ stopped: 0, asked: 2, repeated: 0 }), "Last week: 2 noted");
   assert.equal(W.weeklyLineText({ stopped: 0, asked: 0, repeated: 0 }), null);
 });
 
@@ -206,7 +206,7 @@ test("the weekly line shows once per ISO week per project, counting last week", 
   // Next week: last week (W47) had nothing → no line, and nothing is recorded as shown.
   assert.equal(W.weeklyLine(h, { keys: KEYS, projectId: PID, ruleEvents, now: NOW + 7 * 86_400_000 }), null);
   // Another project has its own week.
-  assert.equal(W.weeklyLine(h, { keys: ["-other", OTHER], projectId: OTHER, ruleEvents: [{ at: "2026-11-10T11:00:00.000Z", project: OTHER, decision: "asked" }], now: NOW }), "Last week: 1 asked");
+  assert.equal(W.weeklyLine(h, { keys: ["-other", OTHER], projectId: OTHER, ruleEvents: [{ at: "2026-11-10T11:00:00.000Z", project: OTHER, decision: "asked" }], now: NOW }), "Last week: 1 noted");
 });
 
 test("report --share-link prints only counts from a store full of canaries; report --json carries the weeks", async () => {
@@ -269,7 +269,7 @@ test("the weekly line reads the rule-events log only when it may show", async ()
     reads++;
     return [{ at: "2026-11-10T11:00:00.000Z", project: PID, decision: "asked" }];
   };
-  assert.equal(W.weeklyLine(h, { keys: KEYS, projectId: PID, ruleEvents, now: NOW }), "Last week: 1 asked");
+  assert.equal(W.weeklyLine(h, { keys: KEYS, projectId: PID, ruleEvents, now: NOW }), "Last week: 1 noted");
   assert.equal(W.weeklyLine(h, { keys: KEYS, projectId: PID, ruleEvents, now: NOW }), null);
   assert.equal(reads, 1);
 });
@@ -301,14 +301,14 @@ test("with rules present: report --json carries both the rules section and the w
     { at: "2026-11-16T09:00:00.000Z", project: PID, decision: "asked", rules: [{ id: 1 }] },
     { at: "2026-11-17T09:00:00.000Z", project: PID, decision: "stopped", rules: [{ id: 1, matched: "CANARY-CALL" }], call: "npm install CANARY-CALL" },
     { at: "2026-11-17T09:01:00.000Z", project: PID, decision: "passed", rules: [{ id: 1 }] },
-    { at: "2026-11-17T09:02:00.000Z", decision: "self-protect", outcome: "deny" },
+    { at: "2026-11-17T09:02:00.000Z", decision: "delete-block" },
     { at: "2026-11-17T09:03:00.000Z", project: OTHER, decision: "stopped", rules: [{ id: 9 }] },
   ];
   const json = [];
   assert.equal(await reportCommand({ handle: h, keys: KEYS, json: true, weeks: 1, ruleEvents, now: NOW, out: (l) => json.push(l) }), 0);
   const r = JSON.parse(json[0]);
   assert.deepEqual([r.weekly[0].asked, r.weekly[0].stopped], [1, 1]);
-  assert.deepEqual([r.rules.asked, r.rules.stopped, r.rules.passes, r.rules.selfProtect.stopped], [1, 1, 1, 1]);
+  assert.deepEqual([r.rules.asked, r.rules.stopped, r.rules.passes, r.rules.deleteBlocks], [1, 1, 1, 1]);
   assert.doesNotMatch(json[0], /CANARY-CALL/);
   const text = [];
   await reportCommand({ handle: h, keys: KEYS, weeks: 1, ruleEvents, now: NOW, out: (l) => text.push(l) });
@@ -316,7 +316,7 @@ test("with rules present: report --json carries both the rules section and the w
   const link = [];
   await reportCommand({ handle: h, keys: KEYS, shareLink: true, weeks: 1, ruleEvents, now: NOW, out: (l) => link.push(l) });
   const body = new URL(link.at(-1)).searchParams.get("body");
-  assert.match(body, /rules asked 1\b[\s\S]*rules stopped 1\b/);
+  assert.match(body, /rules noted 1\b[\s\S]*rules stopped 1\b/);
   assert.doesNotMatch(decodeURIComponent(link.join(" ")), /CANARY|npm install/);
   // --purge with rules present: the rule and its accepted note stay.
   const { reportPurgeMain } = await import("../src/memory/report-purge.mjs");

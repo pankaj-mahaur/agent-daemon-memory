@@ -31,7 +31,7 @@ test("flagged junk is capped and never blocks a real wrap-up", async () => {
   assert.match(more.line, /flagged proposals already wait|dropped/);
   assert.equal(flaggedPendingCount(P), MAX_FLAGGED);
   // and a real proposal still gets in
-  const real = await submitVia(world, [{ kind: "learning", title: "a real one", evidence: [EV], text: "The parser lives in src/parser.js and exports parse.", type: "gotcha" }]);
+  const real = await submitVia(world, [{ kind: "test-gap", title: "a real one", evidence: [EV], text: "The parser in src/parser.js has no test for empty input." }]);
   assert.equal(real.records.length, 1, real.line);
   assert.equal(real.records[0].flagged, false);
   assert.equal(unflaggedPendingCount(P), 1);

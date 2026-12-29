@@ -6,17 +6,13 @@
 import { PRODUCT } from "../product.mjs";
 
 export async function userGate(o, { out, env, isTTY, root, home }) {
-  if (env.AD_TOOL_SHELL === "1" || !isTTY()) return "flows changes are made by the user, in their own terminal. Nothing changed.";
+  if (env.AD_TOOL_SHELL === "1" || !isTTY()) return "flows changes are made by the user, in their own terminal. Nothing changed; carry on without it.";
   const { versionsGate } = await import("./cli.mjs");
   const v = versionsGate({ root, home, env });
   if (v) return `the flows plugin (${v.plugin}) and ${PRODUCT.package} (${v.memory}) differ in version: run \`${v.fix}\` first. Nothing changed.`;
   const rs = await import("../memory/review-service.mjs");
   const isToken = o.isToken ?? rs.isReviewToken;
-  const askLine = o.ask ?? (async (q) => {
-    const rl = (await import("node:readline")).createInterface({ input: process.stdin, output: process.stdout });
-    return new Promise((r) => rl.question(q, (a) => (rl.close(), r(a))));
-  });
-  const t = await (o.token ?? (() => rs.reviewToken({ ask: askLine, out, env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}), ...(o.dialog ? { dialog: o.dialog } : {}) })))();
-  if (!t?.token || !isToken(t.token)) return `nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`;
+  const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
+  if (!t?.token || !isToken(t.token)) return t?.refused ?? "nothing changed: this needs your own terminal.";
   return null;
 }

@@ -10,7 +10,6 @@ import { PRODUCT, pinnedCommand } from "../src/product.mjs";
 import { packsMain, PACKS_USAGE } from "../src/packs/cli.mjs";
 import { planProjectSetup, projectBlockStatus } from "../src/packs/project-setup.mjs";
 import { renderBlock, findBlocks, readBlock } from "../src/packs/project-block.mjs";
-import { selfProtect } from "../src/hooks/self-protect.mjs";
 import { writeSealedPackSettings } from "../testkit/sealed-settings.mjs";
 import { tempHomeEnv, cleanup, tmpDir } from "../testkit/verify-fixtures.mjs";
 
@@ -321,9 +320,9 @@ test("each line is on only when its feature is there", () => {
   // A verify-change skill in the host's own skills folder, then the plan skill too.
   write(f, { "skills/verify-change/SKILL.md": "x\n", "skills/plan-change/SKILL.md": "x\n" }, f.env.CLAUDE_CONFIG_DIR);
   assert.deepEqual(ids(), ["search", "correct", "handoff", "plan", "verify", "wrap-up", "owner"]);
-  writeSealedPackSettings(f.root, { "plan.gate": "off", "handoff.draft": "off", "handoff.inject": "off" });
+  writeSealedPackSettings(f.root, { "handoff.draft": "off", "handoff.inject": "off" });
   f.env.AD_WRAPUP = "off";
-  assert.deepEqual(ids(), ["search", "correct", "verify", "owner"]);
+  assert.deepEqual(ids(), ["search", "correct", "plan", "verify", "owner"]);
   writeSealedPackSettings(f.root, { "packs.enabled": "off" });
   assert.deepEqual(ids(), ["search", "correct", "verify", "owner"]);
   assert.ok(plan(f).leftOut.some((l) => l.id === "handoff" && /packs are off/.test(l.why)));
@@ -337,9 +336,11 @@ test("the installed plugin's own skills count when the command runs through npx"
   assert.ok(plan(f).ids.includes("verify"));
 });
 
-test("the map line needs an accepted map", () => {
+test("the map line needs a project map, and nothing else", () => {
   const f = fixture();
-  assert.ok(plan(f).leftOut.some((l) => l.id === "map" && /no accepted project map/.test(l.why)));
+  assert.ok(plan(f).leftOut.some((l) => l.id === "map" && /no project map/.test(l.why)));
+  write(f, { "docs/architecture.md": "# A\n\n<!-- map:section id=modules anchors=src/ -->\n## Modules\n\ntext\n" });
+  assert.ok(plan(f).ids.includes("map"));
 });
 
 test("no project text reaches the output, and the block holds none", async () => {
@@ -393,9 +394,9 @@ test("the apply line is pinned to this version, and the setup step is offered on
   assert.match(plain, /^setup: +Optional/m);
 });
 
-test("apply refuses in a read-only or plan-only work mode", async () => {
+test("a work mode does not hold the apply back: it is a user's command, and a mode is guidance", async () => {
   const { dirOf, fileOf } = await import("../src/work-mode-core.mjs");
-  for (const mode of ["read-only", "plan-only"]) {
+  for (const mode of ["read-only", "plan-only", "part-by-part"]) {
     const f = fixture();
     f.env.CLAUDE_CODE_SESSION_ID = "setup-session";
     fs.mkdirSync(dirOf(f.root), { recursive: true });
@@ -403,9 +404,8 @@ test("apply refuses in a read-only or plan-only work mode", async () => {
     const p = await run(f, ["project-setup"]);
     const expect = /--expect ([0-9a-f]+)/.exec(p.out)[1];
     const a = await run(f, ["project-apply", "--expect", expect]);
-    assert.equal(a.code, 1);
-    assert.match(a.err, new RegExp(mode));
-    assert.equal(exists(f, "CLAUDE.md"), false);
+    assert.equal(a.code, 0, a.err);
+    assert.equal(exists(f, "CLAUDE.md"), true);
   }
 });
 
@@ -420,14 +420,6 @@ test("status for doctor and uninstall: each state by file name", async () => {
   write(f, { "CLAUDE.md": `${START} v99 00000000 -->\n${END}\n` });
   assert.equal(status().state, "newer");
   assert.equal(projectBlockStatus({ cwd: f.home, env: f.env, home: f.home }), null, "no project, no row");
-});
-
-test("self-protect lets an agent's shell run both forms and edit the instruction file", () => {
-  const f = fixture();
-  const ctx = { host: "claude", platform: "linux", home: f.home, root: f.root, folders: [], env: {} };
-  const bash = (command) => selfProtect({ tool_name: "Bash", tool_input: { command }, cwd: f.project, session_id: "s" }, ctx)?.decision ?? "allow";
-  const script = `node "${f.home}/.claude/plugins/cache/x/server/packs.mjs"`;
-  for (const command of [`${script} project-setup`, `${script} project-apply --expect 0123456789ab`, `${script} project-apply --file CLAUDE.local.md --expect 0123456789ab`, pinnedCommand("packs project-apply", "3.5.1") + " --remove --expect 0123456789ab"]) assert.equal(bash(command), "allow", command);
 });
 
 test("uninstall names a folder's block, else says where blocks stay", async () => {

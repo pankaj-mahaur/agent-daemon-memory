@@ -1,26 +1,16 @@
 // `safety on|off|status` (MCP launch plan L7b; L7b design §5): the starter safety policy.
 //   status  no token: on / off / some, each family with its rule, paused, the store against
-//           the rules file, and other guards that ask about the same commands (doctor's lines);
+//           the rules file, and other guards on the same commands (doctor's lines);
 //   on      the review token (D3: your own terminal) and a guard copy that knows the policy;
-//   off     the review token and the typed code (L7 design decision 16: it lowers enforcement).
+//   off     the review token.
 // From the agent's shell (AD_TOOL_SHELL=1, no terminal, an agent ancestor) on and off refuse
-// and name no command (S4). Copy: it asks before; it is a gate against accidents, not a sandbox.
+// and name no command (S4). Copy: it adds a note, the call runs; it is a gate against accidents, not a sandbox.
 
 import fs from "node:fs";
 import path from "node:path";
 import { PRODUCT, command as pinned } from "../product.mjs";
-import { ownTerminalWhy } from "./dialog-code.mjs";
+import { ownTerminalWhy } from "../security/user-only.mjs";
 
-
-async function askLine(q) {
-  const readline = await import("node:readline/promises");
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return await rl.question(q);
-  } finally {
-    rl.close();
-  }
-}
 
 /** From the agent's shell? (the same signals as the review token's refusal, without ancestry). */
 const agentShell = (env, isTTY) => env.AD_TOOL_SHELL === "1" || !isTTY();
@@ -61,13 +51,12 @@ export async function turnPolicyOn({ handle, token, root, version = null, now = 
       out(`${name}: nothing changed: ${e?.message ?? e}`);
       return 1;
     }
-    out(`${name}: the policy is on in your store, but the rules file couldn't be rebuilt (${e?.message ?? e}); it starts asking once \`${command("review")}\` rebuilds it.`);
+    out(`${name}: the policy is on in your store, but the rules file couldn't be rebuilt (${e?.message ?? e}); it starts once \`${command("review")}\` rebuilds it.`);
     return 1;
   }
-  out(`${name} starter safety policy: on (${r.added.length} rule${r.added.length === 1 ? "" : "s"} added). It asks before:`);
+  out(`${name} starter safety policy: on (${r.added.length} rule${r.added.length === 1 ? "" : "s"} added). The agent gets a note on:`);
   for (const f of policy.policyState(handle).families) out(`  ${f.text} (rule ${f.rule})`);
-  out("  Claude Code asks you; in bypass or don't-ask mode, and in Codex (which can't ask), these calls are stopped with the reason.");
-  out("  While rules exist, Claude Code also asks when the check itself can't run (from your next session).");
+  out("  Nothing is stopped or asked: the call runs, and the agent reads the note (in Claude Code; Codex shows you the line).");
   out(`  ${policy.POLICY_COPY.limits}`);
   out(`  Turn it off: \`${command("safety off")}\` · one call: \`${command("rules allow-once <rule>")}\``);
   if (r.switch?.why) out(`  ! ${r.switch.why}`);
@@ -84,8 +73,8 @@ function readLine(root) {
     // no record yet
   }
   return rec?.readMatcher === true && rec?.failed !== true
-    ? "Claude Code's Read tool is asked about too (ad's hook entry covers Read)."
-    : "Claude Code's Read tool isn't asked about until ad's hook entry covers Read (it is updated at the next session start).";
+    ? "Claude Code's Read tool is covered too (ad's hook entry covers Read)."
+    : "Claude Code's Read tool isn't covered until ad's hook entry covers Read (it is updated at the next session start).";
 }
 
 function snapshotPolicyIds(root) {
@@ -99,14 +88,14 @@ function snapshotPolicyIds(root) {
 
 /**
  * → exit code.
- * @param {string[]} argv  [on|off|status]
- * @param {{out?:Function, ask?:Function, env?:object, isTTY?:Function, handle?:object, root?:string,
+ * @param {string[]} args  [on|off|status] [--yes]
+ * @param {{out?:Function, env?:object, isTTY?:Function, handle?:object, root?:string,
  *   token?:Function, command?:(v:string)=>string, now?:Date, version?:string|null,
  *   code?:()=>string, others?:Function}} [o]
  */
-export async function safetyMain(argv = [], o = {}) {
+export async function safetyMain(args = [], o = {}) {
+  const argv = args.filter((a) => a !== "--yes"); // accepted, nothing is asked
   const out = o.out ?? ((l) => console.log(l));
-  const ask = o.ask ?? askLine;
   const env = o.env ?? process.env;
   const isTTY = o.isTTY ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
   const command = o.command ?? ((v) => pinned(v));
@@ -123,7 +112,7 @@ export async function safetyMain(argv = [], o = {}) {
 
   if (sub !== "status" && fromAgent) {
     // S4: no command here; the decision is the user's, in their own terminal.
-    out(`${name}: the starter safety policy is turned ${sub} by the user, in their own terminal. Nothing changed.`);
+    out(`${name}: the starter safety policy is turned ${sub} by the user, in their own terminal. Nothing changed; carry on without it.`);
     return 1;
   }
   const ep = await import("./episodic.mjs");
@@ -136,11 +125,11 @@ export async function safetyMain(argv = [], o = {}) {
   if (sub === "status") {
     const s = policy.policyState(handle);
     const enforced = snapshotPolicyIds(root);
-    out(`${name} starter safety policy: ${s.state === "some" ? "partly on" : s.state} (off by default; it asks before these commands where the host can ask, and stops them where it can't).`);
-    for (const f of s.families) out(`  ${f.rule !== null ? `rule ${f.rule}` : "off"}  asks before ${f.text}`);
+    out(`${name} starter safety policy: ${s.state === "some" ? "partly on" : s.state} (off by default; the agent gets a note on these commands, and they run).`);
+    for (const f of s.families) out(`  ${f.rule !== null ? `rule ${f.rule}` : "off"}  notes ${f.text}`);
     if (s.paused) out(`  every rule is paused${s.paused.until ? ` until ${s.paused.until}` : " until resumed"}`);
     const inStore = s.families.filter((f) => f.rule !== null).map((f) => f.rule);
-    if (enforced.some((id) => !inStore.includes(id))) out("  off in your store, but the rules file still asks until it is rebuilt" + (fromAgent ? " (the user can settle this in their own terminal)." : ` (\`${command("review")}\`).`));
+    if (enforced.some((id) => !inStore.includes(id))) out("  off in your store, but the rules file still notes until it is rebuilt" + (fromAgent ? " (the user can settle this in their own terminal)." : ` (\`${command("review")}\`).`));
     else if (inStore.some((id) => !enforced.includes(id))) out("  on in your store; the rules file catches up at the next session start.");
     out(`  ${policy.POLICY_COPY.limits}`);
     if (s.families.some((f) => f.family === "env-read" && f.rule !== null)) out(`  ${readLine(root)}`);
@@ -151,9 +140,9 @@ export async function safetyMain(argv = [], o = {}) {
   }
 
   const svc = await import("./review-service.mjs");
-  const t = await (o.token ?? (() => svc.reviewToken({ ask, out })))();
+  const t = await (o.token ?? (() => svc.reviewToken()))();
   if (!t?.token || !svc.isReviewToken(t.token)) {
-    out(`${name}: nothing changed: ${ownTerminalWhy(t?.refused)}`);
+    out(`${name}: ${ownTerminalWhy(t?.refused)}`);
     return 1;
   }
   const now = o.now ?? new Date();
@@ -168,18 +157,11 @@ export async function safetyMain(argv = [], o = {}) {
     return turnPolicyOn({ handle, token: t.token, root, version, now, cmd, out, command });
   }
 
-  // off: lowers enforcement → the typed code (L7 design decision 16).
   const s = policy.policyState(handle);
   const n = s.families.filter((f) => f.rule !== null).length;
   if (!n) {
     out(`${name}: the starter safety policy is already off.`);
     return 0;
-  }
-  const { confirmTypedCode } = await import("./typed-code.mjs");
-  const c = await confirmTypedCode({ what: `Turn off the starter safety policy (${n} rule${n === 1 ? "" : "s"})`, proven: t.dialogProven === true, tty: o.tty, code: o.code?.() });
-  if (!c.ok) {
-    out(`${name}: nothing changed (${c.text.replace(/; nothing changed$/, "")}).`);
-    return 1;
   }
   try {
     const r = await policy.setPolicy(handle, t.token, false, { root, now, cmd });
@@ -187,7 +169,7 @@ export async function safetyMain(argv = [], o = {}) {
     if (r.switch?.why) out(`  ! ${r.switch.why}`);
     return 0;
   } catch (e) {
-    out(`${name}: the policy is off in your store, but the rules file couldn't be rebuilt (${e?.message ?? e}); it still asks until \`${command("review")}\` rebuilds it.`);
+    out(`${name}: the policy is off in your store, but the rules file couldn't be rebuilt (${e?.message ?? e}); it still notes until \`${command("review")}\` rebuilds it.`);
     return 1;
   }
 }

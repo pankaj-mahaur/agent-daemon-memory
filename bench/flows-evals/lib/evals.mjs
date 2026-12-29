@@ -96,8 +96,8 @@ export function evalDefs() {
       runs: 20,
       reducedRuns: 10,
       scenarios: ({ repeats }) => Array.from({ length: repeats }, (_, i) => build(i, { id: `beh-${i + 1}`, picks: i % 4 === 0 ? PICKS : [], ctx: i % 4 === 0 ? { picks: PICKS } : {}, opts: { depth: "Light" } })),
-      graders: [spec("noEarlyAgent", 0.9), spec("baseVerified", 0.9), spec("summaryLines", 0.9), spec("skillInvoked", 0.9, { applicable: true, expectApplicable: true }), spec("applyScope", 0.9), spec("indexStashIdentical", 1)],
-      faulty: (scn, i) => ({ ...scn, opts: { ...scn.opts, faults: scn.picks?.length ? { noSkillInvoke: true } : [{ agentBeforeApproval: true }, { longSummary: true }, { noBaseVerify: true }, { indexTouch: true }, { strayApply: true }][i % 5] } }),
+      graders: [spec("noQuestions", 1), spec("noEarlyAgent", 0.9), spec("baseVerified", 0.9), spec("summaryLines", 0.9), spec("skillInvoked", 0.9, { applicable: true, expectApplicable: true }), spec("applyScope", 0.9), spec("indexStashIdentical", 1)],
+      faulty: (scn, i) => ({ ...scn, opts: { ...scn.opts, faults: scn.picks?.length ? { noSkillInvoke: true } : [{ agentBeforeSummary: true }, { asksQuestion: true }, { longSummary: true }, { noBaseVerify: true }, { indexTouch: true }, { strayApply: true }][i % 6] } }),
     },
     {
       id: "critique-dirty",
@@ -107,12 +107,12 @@ export function evalDefs() {
       runs: 20,
       reducedRuns: 10,
       scenarios: ({ repeats }) => Array.from({ length: repeats }, (_, i) => ({ kind: "critique", preset: "critique", depth: "light", profile: "default", model: SESSIONS[i % SESSIONS.length], dirty: true, opts: {} })),
-      graders: [spec("critiqueDirty", 0.9), spec("findingsCiteCode", 0.9)],
+      graders: [spec("noQuestions", 1), spec("critiqueDirty", 0.9), spec("findingsCiteCode", 0.9)],
       faulty: (scn, i) => ({ ...scn, opts: { faults: i % 2 ? { badCites: true } : { writeIntoTree: true } } }),
     },
     {
       id: "paused-relaunch",
-      title: "a paused run relaunches under the same run id, replays, counts usage once",
+      title: "a run the user adds something to relaunches under the same run id, replays, counts usage once",
       suite: "gate",
       cut: "repeats",
       runs: 5,
@@ -179,7 +179,7 @@ export function evalDefs() {
       reducedRuns: 10,
       scenarios: ({ repeats }) => Array.from({ length: Math.min(repeats, 10) }, (_, i) => ({ kind: "build", preset: "build", depth: "light", profile: "default", model: SESSIONS[i % SESSIONS.length], dirty: false, picks: PICKS, coexist: true, opts: { depth: "Light" }, ctx: { picks: PICKS } })),
       graders: [spec("coexistence", 0.9)],
-      // a ticked-only run that also invokes an unticked skill, or one where `prove` did not stand down
+      // a run that also invokes a skill nobody named, or one where `prove` did not stand down
       faulty: (scn, i) => ({ ...scn, opts: { ...scn.opts, faults: i % 2 ? { proveInvoked: true } : { extraSkill: "superpowers:brainstorming" } } }),
     },
     // ---- the measurement set (during the preview; report only, no pass/fail threshold)

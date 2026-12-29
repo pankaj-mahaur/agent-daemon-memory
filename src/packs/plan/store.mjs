@@ -1,19 +1,17 @@
 // The plan records (plugin-packs-2 plan, 4.1): <ad root>/memory/plans/<project>/<planId>.json, written through packs/store.mjs
-// (link-safe, 0600, an agent-seal MAC bound to the place). Agent-side code: the MCP tools and the hooks use it. It cannot make
-// an approval: that is a user-seal record minted only by plan/approve-hook.mjs, and it is only carried here (a rewrite keeps it;
-// a change to a hashed field removes it).
+// (link-safe, 0600, an agent-seal MAC bound to the place). Agent-side code: the MCP tools and the hooks use it.
 //
 //   submitPlan   a new plan for this session (refuses without a session, with a lint error, over 6 KB, or with a secret in it)
-//   amendPlan    change the session's plan: hashed fields void the approval, ticks, notes and risks do not
+//   amendPlan    change the session's plan
 //   currentPlan  the session's plan: its pointer, else (read paths) the project's newest open plan from the last 14 days
 //   readPlan, listPlans, writePlan
 //
-// Two writers can meet (the approve hook and an MCP amend): each re-reads right before it writes and retries, so one never
+// Two writers can meet (two MCP servers on one plan): each re-reads right before it writes and retries, so one never
 // writes over a plan that changed under it with a stale copy.
 
 import { holdsSecret } from "../../wrapup/scrub.mjs";
 import { listRecords, readRecord, writeRecord } from "../store.mjs";
-import { LIMITS, PLAN_ID, PlanInvalid, cleanFields, cleanLine, hashOf, newPlanId, progress, recordSize, textsOf } from "./model.mjs";
+import { LIMITS, PLAN_ID, PlanInvalid, cleanFields, cleanLine, newPlanId, progress, recordSize, textsOf } from "./model.mjs";
 import { lintPlan } from "./lint.mjs";
 import { readPlanPointer, validSession, writePlanPointer } from "./session.mjs";
 
@@ -76,9 +74,9 @@ export function currentPlan(root, project, session, { adopt = false, now = Date.
   return open ? { record: open, via: "adopted" } : null;
 }
 
-/** Write a plan record (the store adds `format` and the agent seal). The size and secret checks are the callers' (submit, amend); a rewrite of what is stored passes. */
+/** Write a plan record (the store adds `format` and the agent seal). The approval fields of an older version are left out. The size and secret checks are the callers' (submit, amend); a rewrite of what is stored passes. */
 export function writePlan(root, project, rec) {
-  const { mac: _mac, format: _format, ...body } = rec;
+  const { mac: _mac, format: _format, hash: _hash, approval: _approval, waiver: _waiver, ...body } = rec;
   return writeRecord(root, STORE, project, rec.id, body);
 }
 
@@ -110,10 +108,7 @@ export function submitPlan({ root, project, session, cwd = null, input, now = Da
     created: now,
     updated: now,
     rounds: [],
-    approval: null,
-    waiver: null,
   };
-  rec.hash = hashOf(rec);
   const lint = check(rec, cwd);
   writePlan(root, project, rec);
   writePlanPointer(root, session, { planId: rec.id, project }, now);
@@ -129,8 +124,8 @@ const indexes = (v, n, what) => {
 };
 
 /**
- * Change the session's plan. `input`: any of title, goal, files, checklist, acceptance (these are hashed), risks, done (checklist
- * numbers to tick), reopen (numbers to untick), note. → { record, lint, hashChanged, hadApproval }.
+ * Change the session's plan. `input`: any of title, goal, files, checklist, acceptance, risks, done (checklist
+ * numbers to tick), reopen (numbers to untick), note. → { record, lint }.
  */
 export function amendPlan({ root, project, session, cwd = null, input, now = Date.now() }) {
   if (!validSession(session)) refuse("no session id");
@@ -157,23 +152,14 @@ export function amendPlan({ root, project, session, cwd = null, input, now = Dat
       if (note.length > LIMITS.note) throw new PlanInvalid([`note is over ${LIMITS.note} characters`]);
       rec.notes = [...(old.notes ?? []), { text: note, at: now }].slice(-LIMITS.notes);
     }
-    const hash = hashOf(rec);
-    const hashChanged = hash !== hashOf(old);
-    const hadApproval = old.approval != null || old.waiver != null;
-    rec.hash = hash;
-    if (hashChanged) {
-      // what the user approved is not this plan any more
-      rec.approval = null;
-      rec.waiver = null;
-    }
     rec.updated = now;
     const lint = check(rec, cwd);
-    // Another writer (the approve hook) may have changed the plan since it was read: look again, and start over if it did.
+    // Another writer may have changed the plan since it was read: look again, and start over if it did.
     const again = readPlan(root, project, old.id);
-    if (!again || again.updated !== old.updated || JSON.stringify(again.approval) !== JSON.stringify(old.approval)) continue;
+    if (JSON.stringify(again) !== JSON.stringify(old)) continue;
     writePlan(root, project, rec);
     writePlanPointer(root, session, { planId: rec.id, project }, now);
-    return { record: rec, lint, hashChanged, hadApproval };
+    return { record: rec, lint };
   }
   return refuse("the plan changed while it was being updated: try again");
 }

@@ -240,7 +240,7 @@ test("the real code paths use the list: install.mjs (uninstall report and --purg
     }
   };
   walk(path.join(REPO, "src"));
-  assert.deepEqual(hits.filter((f) => !["src/packs/stores.mjs", "src/packs/store.mjs", "src/security/agent-seal.mjs", "src/hooks/self-protect-state.mjs", "src/hooks/self-protect.mjs", "src/hooks/self-protect-words.mjs", "src/security/read-or-create.mjs"].includes(f)), [], "a path of the packs named outside the list");
+  assert.deepEqual(hits.filter((f) => !["src/packs/stores.mjs", "src/packs/store.mjs", "src/security/agent-seal.mjs", "src/hooks/delete-block.mjs", "src/security/read-or-create.mjs"].includes(f)), [], "a path of the packs named outside the list");
 });
 
 test("export: a dangling link into a store is judged by where it points", () => {

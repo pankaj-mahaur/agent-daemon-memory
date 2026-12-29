@@ -55,12 +55,12 @@ for (const f of NAMES) {
     assert.match(sc, /\*\*Trust check:\*\* \S/);
   });
 
-  test(`${f}: tool-absent rule and approval rule are present`, () => {
+  test(`${f}: tool-absent rule and the no-silent-change rule are present`, () => {
     const s = read(f);
-    assert.ok(s.includes('report "not run: tool absent" and ask'));
-    assert.ok(s.includes("needs user approval"));
+    assert.ok(s.includes('report "not run: tool absent" and go on'));
+    assert.ok(/for the user to see|unless the user asked for it/.test(s));
     assert.ok(s.includes("kubectl config current-context"));
-    assert.ok(s.includes("Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first"));
+    assert.ok(s.includes("Any download (first-time npx or uvx fetch, docker pull, a profiler install) is skipped and reported, unless the user already asked for it"));
     assert.ok(!/temporar\w*[^\n]*is fine/i.test(s), "no 'temporary ... is fine' wording");
   });
 

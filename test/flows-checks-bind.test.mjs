@@ -165,7 +165,7 @@ test("F1s gate: checks set and bind are refused from the agent's shell, with or 
     let t = fresh();
     let r = await run(argv, t, { env: { ...t.env, AD_TOOL_SHELL: "1" }, token: TOKEN });
     assert.equal(r.code, 1, `${argv.join(" ")} marker`);
-    assert.match(r.out, /own terminal\. Nothing changed\./);
+    assert.match(r.out, /own terminal\. Nothing changed; carry on without it\./);
     assert.doesNotMatch(r.out, /npx|agent-daemon-memory flows|flows checks|flows bind/);
     assert.equal(fs.existsSync(configPath(t.root)), false);
     t = fresh();
@@ -175,7 +175,7 @@ test("F1s gate: checks set and bind are refused from the agent's shell, with or 
     t = fresh();
     r = await run(argv, t, { isToken: undefined, token: undefined, ancestry: () => ({ verdict: "agent", agent: "claude" }), ask: async () => "" });
     assert.equal(r.code, 1, `${argv.join(" ")} agent above`);
-    assert.match(r.out, /nothing changed: this needs your own terminal/);
+    assert.match(r.out, /runs under claude\. Nothing changed; carry on without it\./);
     assert.equal(fs.existsSync(configPath(t.root)), false);
     t = fresh();
     r = await run(argv, t, { token: async () => ({ refused: "no" }) });

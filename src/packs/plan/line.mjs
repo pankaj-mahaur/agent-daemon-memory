@@ -4,7 +4,6 @@
 
 import { adRoot } from "../../ad-root.mjs";
 import { packProjectKey } from "../project-key.mjs";
-import { approvalState } from "./approval.mjs";
 import { planLine } from "./render.mjs";
 import { listRecords } from "../store.mjs";
 import { STORE, currentPlan, isComplete } from "./store.mjs";
@@ -20,7 +19,7 @@ export async function planSessionLine(ctx) {
   if (validSession(ctx.sessionId) && listRecords(root, STORE, project, { limit: 1 }).length) writeCurrentSession(root, project, { session: ctx.sessionId, source: ctx.source ?? null, ppid: process.ppid, wrapped: parentIsShell() === true }, ctx.now);
   const cur = currentPlan(root, project, ctx.sessionId ?? null, { adopt: true, now: ctx.now });
   if (!cur || isComplete(cur.record)) return null;
-  return planLine(cur.record, approvalState(cur.record, { root, project }));
+  return planLine(cur.record);
 }
 
 /** A cheap, read-only check for the group: does this folder's project have any plan record? (No registry write, no store open.) */

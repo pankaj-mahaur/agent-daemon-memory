@@ -4,16 +4,17 @@
 // "then call …"). A fenced block whose info string is `print` holds text the model shows the
 // user, never runs: a command there is fine, except `--no-verify`, which no text may suggest.
 //
-// The verbs come from L7's lists (hooks/self-protect-words.mjs) plus the memory, learnings
+// The verbs: the product's own list below plus the memory, learnings
 // and flows verbs, so a verb L7 protects can't slip into a preset as an instruction.
 
-import { VERB_WORDS } from "../hooks/self-protect-words.mjs";
 import { MEMORY_VERBS } from "../memory/memory-cli.mjs";
 import { LEARNINGS_VERBS } from "../memory/learnings-cli.mjs";
 import { PRODUCT } from "../product.mjs";
 import { CONTEXT_ALLOWED_TOOLS } from "./render-claude.mjs";
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The product's own verbs and subcommands.
+const VERB_WORDS = ["review", "rules", "safety", "protect", "verify", "learning", "learnings", "setup", "install", "repair", "uninstall", "config", "consolidate", "memory", "remember", "forget", "restore", "tui", "init", "held", "promote", "redact", "assign", "migrate", "hook", "session-start", "user-prompt-extract", "query-retrieve", "bash-pre", "bash-post", "edit-post", "mcp-pre", "session-end-digest", "skill-use", "capability-route-advice", "mistakes", "schedule", "loop", "flows", "skills", "catalog"];
 const VERBS = [...new Set([...VERB_WORDS, ...MEMORY_VERBS, ...LEARNINGS_VERBS, "flows", "mistakes", "doctor", "status", "allow-once"])]
   .filter((v) => /^[a-z][a-z-]*$/.test(v))
   .sort((a, b) => b.length - a.length)

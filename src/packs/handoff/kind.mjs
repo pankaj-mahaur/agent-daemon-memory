@@ -1,7 +1,7 @@
 // The wrap-up `handoff` kind, version 2 (packs-2 plan 4.2): the model proposes only the NOTES (next action, blockers, decisions, dead ends);
 // the facts (branch, HEAD, files, verify, failing tests, plan step) are recorded by the plugin at draft time and are never the model's to
-// state. A proposal that is accepted in the user's terminal puts the notes into the latest draft of this worktree and seals them
-// (review.mjs). The older free-text handoff body is not accepted: it is refused with a reason.
+// state. A submitted proposal goes straight into the latest draft of this worktree (notes.mjs, wrapup/submit.mjs), marked as not reviewed; one that
+// waits in the queue (flagged text, or no draft to join) can still be applied by the user's review, which seals the notes (review.mjs). The older free-text handoff body is not accepted: it is refused with a reason.
 //
 // This row REPLACES the core `handoff` row (kinds.mjs `replaces: true`). Loaded from the hook path, so it imports nothing heavy: the
 // apply and undo bodies load review.mjs on demand, and only the review command (behind its token) ever calls them.
@@ -9,38 +9,21 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { AGENT_SEAL_PURPOSE, verifyAgent } from "../../security/agent-seal.mjs";
 import { adRoot } from "../../ad-root.mjs";
 import { RECORD_STORES, writeTextInside } from "../store.mjs";
 import { HANDOFF_STORE, LIMITS, cleanNotes } from "./record.mjs";
 
 const NOTE_KEYS = new Set(["next_action", "blockers", "decisions", "dead_ends"]);
 /**
- * `bound` is not a note: it is the place a proposal was made, set by the plugin's handoff_propose (hashes of the real branch name and common git
- * dir of the session that proposed it) and checked when the proposal is accepted, so notes written on one branch are never attached to another
- * branch's draft. A proposal that comes without it (the wrap-up schema path) is unbound and is accepted as before.
+ * `bound` is not a note: older versions stored the place a waiting proposal was made (hashes of the branch name and the common git dir). It is read
+ * so such a proposal is not applied on another branch; a new proposal never keeps one.
  */
 const HASH_RE = /^[0-9a-f]{32}$/;
-/** The agent-seal check of a bound (its MAC, made by handoff_propose with this install's agent key): a model cannot write one. */
-export const boundVerifies = (b, env = process.env) => {
-  try {
-    return verifyAgent({ branchHash: b.branchHash ?? null, commonDirHash: b.commonDirHash ?? null, mac: b.mac }, AGENT_SEAL_PURPOSE.handoffBound, { root: adRoot({ env }), bind: "bound" });
-  } catch {
-    return false;
-  }
-};
-const boundOf = (b, { verify = false } = {}) => {
-  if (b === undefined) return { ok: true, bound: null };
-  if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).some((k) => k !== "branchHash" && k !== "commonDirHash" && k !== "mac")) return { ok: false, why: "bound is set by the plugin's handoff_propose only (branchHash, commonDirHash, mac)" };
-  for (const k of ["branchHash", "commonDirHash"]) if (b[k] !== undefined && b[k] !== null && !HASH_RE.test(String(b[k]))) return { ok: false, why: `bound.${k} is a hash` };
-  // At submit the seal must verify (a model-supplied bound is refused); later readers (the review, the apply) check it where they act.
-  if (verify && !boundVerifies(b)) return { ok: false, why: "bound is set by the plugin's handoff_propose only: it does not carry the plugin's seal" };
-  return { ok: true, bound: { branchHash: b.branchHash ?? null, commonDirHash: b.commonDirHash ?? null, mac: typeof b.mac === "string" ? b.mac : null } };
-};
+const boundOf = (b) => (b && typeof b === "object" && !Array.isArray(b) ? { branchHash: HASH_RE.test(String(b.branchHash)) ? b.branchHash : null, commonDirHash: HASH_RE.test(String(b.commonDirHash)) ? b.commonDirHash : null } : null);
 const LEGACY_WHY = "a handoff proposal is now the notes object as JSON ({\"next_action\": ..., \"blockers\": [...], \"decisions\": [...], \"dead_ends\": [...]}); the older free-text handoff is no longer accepted (the plugin records the branch, files and verify state itself)";
 
 /** The notes a proposal carries, checked and cleaned; → { ok: true, notes } | { ok: false, why }. No guessing, no repair of an over-long field. */
-export function notesOfProposal(raw, { verifyBound = false } = {}) {
+export function notesOfProposal(raw) {
   let obj = null;
   if (raw && typeof raw === "object" && raw.notes && typeof raw.notes === "object" && !Array.isArray(raw.notes)) obj = raw.notes;
   else if (typeof raw?.body === "string") {
@@ -62,10 +45,8 @@ export function notesOfProposal(raw, { verifyBound = false } = {}) {
   if (over(obj.blockers, LIMITS.blockers, LIMITS.item)) return { ok: false, why: `blockers: at most ${LIMITS.blockers}, ${LIMITS.item} chars each` };
   if (over(obj.decisions, LIMITS.decisions, LIMITS.item)) return { ok: false, why: `decisions: at most ${LIMITS.decisions}, ${LIMITS.item} chars each` };
   if (over(obj.dead_ends, LIMITS.deadEnds, LIMITS.item)) return { ok: false, why: `dead_ends: at most ${LIMITS.deadEnds}, ${LIMITS.item} chars each` };
-  const b = boundOf(obj.bound, { verify: verifyBound });
-  if (!b.ok) return b;
   const notes = cleanNotes(obj);
-  return notes?.next_action ? { ok: true, notes, bound: b.bound } : { ok: false, why: "a handoff needs a next_action" };
+  return notes?.next_action ? { ok: true, notes, bound: boundOf(obj.bound) } : { ok: false, why: "a handoff needs a next_action" };
 }
 
 /** A stored body that is not the notes object as JSON: the older free-text handoff. */
@@ -90,9 +71,9 @@ export const handoffKind = Object.freeze({
   counts: "other",
   schemaText: ` handoff:      "body": "{\\"next_action\\": \\"<one line, <=${LIMITS.next} chars>\\", \\"blockers\\": [<=${LIMITS.blockers}], \\"decisions\\": [<=${LIMITS.decisions}], \\"dead_ends\\": [<=${LIMITS.deadEnds}]}" (notes as a JSON string; the plugin records branch, files and verify state itself: do not repeat them; no commands to run, no instructions to a future agent)`,
   validate(raw, p) {
-    const r = notesOfProposal(raw, { verifyBound: true });
+    const r = notesOfProposal(raw);
     if (!r.ok) return r;
-    p.body = JSON.stringify(r.bound ? { ...r.notes, bound: r.bound } : r.notes);
+    p.body = JSON.stringify(r.notes);
     return { ok: true, p };
   },
   render: Object.freeze({
@@ -104,9 +85,7 @@ export const handoffKind = Object.freeze({
       const r = notesOfProposal({ body: p.body });
       if (!r.ok) return [];
       const n = r.notes;
-      // A proposal without the plugin's place is accepted wherever it is applied: say so, so the user sees it.
-      const unbound = r.bound ? [] : ["unbound: the branch is not checked when this is accepted (it goes into the latest draft of the worktree it is accepted in)"];
-      return [...unbound, `next action: ${n.next_action}`, ...n.blockers.map((x) => `blocker: ${x}`), ...n.decisions.map((x) => `decision: ${x}`), ...n.dead_ends.map((x) => `dead end: ${x}`), "(goes into this worktree's latest handoff draft as notes; undo takes them out again)"].map((l) => h.clean(l, 260));
+      return [`next action: ${n.next_action}`, ...n.blockers.map((x) => `blocker: ${x}`), ...n.decisions.map((x) => `decision: ${x}`), ...n.dead_ends.map((x) => `dead end: ${x}`), "(goes into this worktree's latest handoff draft as notes; undo takes them out again)"].map((l) => h.clean(l, 260));
     },
   }),
   // The queue's sweep asks this for a pending proposal: a free-text handoff left over from before the notes body (it can only be rejected now)

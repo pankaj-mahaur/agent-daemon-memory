@@ -49,7 +49,7 @@ export const CATALOG_TOOLS = Object.freeze([
   tool(
     "catalog_suggest",
     "Suggest bundles for this project",
-    "This project's detected stack, up to 3 reviewed bundles that fit with why, and the install command for the user to type. Installs nothing.",
+    "This project's detected stack, up to 3 reviewed bundles that fit and why. Use their items at once with catalog_get; installing is the user's own command.",
     closed({}),
   ),
 ]);

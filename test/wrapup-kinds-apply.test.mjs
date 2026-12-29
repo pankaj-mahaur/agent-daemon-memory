@@ -8,7 +8,7 @@ import { dropAugmentsForTest } from "../src/wrapup/kinds.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeWorld, realToken, submitVia, hoBody, seedHandoffDraft } from "../testkit/wrapup-fixtures.mjs";
+import { makeWorld, realToken, submitVia, hoBody, seedHandoffDraft, queuedNote } from "../testkit/wrapup-fixtures.mjs";
 import { applyProposal, rejectProposal, undoProposal } from "../src/wrapup/apply.mjs";
 import { getProposal, listProposals } from "../src/wrapup/store.mjs";
 import { runWrapupReview, queueRows, viewText, editProposal } from "../src/wrapup/review.mjs";
@@ -516,7 +516,7 @@ async function notes() {
 test("recurring-mistake: a note naming the mistake and its count, tagged; undo archives it; a reworded note it names makes it outdated", async () => {
   const n = await notes();
   const id = await n.mk("Use pnpm and never npm in this repository", 4);
-  const { records: [r] } = await submitVia(world, [{ kind: "recurring-mistake", title: "npm again", evidence: ev, target: String(id), text: "Used npm instead of pnpm again" }]);
+  const r = await queuedNote(world, { kind: "recurring-mistake", title: "npm again", evidence: ev, target: String(id), text: "Used npm instead of pnpm again" });
   const token = await realToken();
   const a = await applyProposal(P, r.id, { token });
   assert.equal(a.ok, true, a.why);
@@ -530,7 +530,7 @@ test("recurring-mistake: a note naming the mistake and its count, tagged; undo a
   assert.equal((await n.row(newId)).status, "archived");
   // the note it names was reworded since
   const id2 = await n.mk("The release script is scripts/release.sh always", 3);
-  const { records: [r2] } = await submitVia(world, [{ kind: "recurring-mistake", title: "release", evidence: ev, target: String(id2), text: "Ran the wrong release script again" }]);
+  const r2 = await queuedNote(world, { kind: "recurring-mistake", title: "release", evidence: ev, target: String(id2), text: "Ran the wrong release script again" });
   (await n.ep.db()).run("UPDATE learnings SET text = ? WHERE id = ?", ["The release script is scripts/ship.sh always", id2]);
   const out = await applyProposal(P, r2.id, { token });
   assert.equal(out.ok, false);
@@ -603,7 +603,7 @@ test("review: --kind words pick the new kinds; rows sort handoff, notes, memory,
   const s = session(["a", "y"]);
   await review(s);
   assert.match(s.text(), /Picked 5 \(tier A and B; skills and rules stay unpicked/);
-  assert.ok(!s.asked.some((p) => /Type yes/.test(p)), "no tier C row, no typed yes");
+  assert.ok(!s.asked.some((p) => /Apply them\?/.test(p)), "no tier C row, no question for it");
   const done = Object.fromEntries(listProposals(P).map((p) => [p.kind, p.status]));
   for (const k of ["handoff", "test-gap", "memory-stale", "backlog-item", "eval-case"]) assert.equal(done[k], "applied", k);
   for (const k of ["rule-suggest", "skill-retire", "setup-hint", "memory-file"]) assert.equal(done[k], "pending", k);
@@ -611,7 +611,7 @@ test("review: --kind words pick the new kinds; rows sort handoff, notes, memory,
   assert.ok(fs.existsSync(path.join(P, ".claude", "skills", "old-skill")));
 });
 
-test("review: a rule and a retired skill are applied one by one, after a typed yes that lists what they change; a wrong answer applies nothing", async () => {
+test("review: a rule and a retired skill are applied one by one, after a yes to a list of what they change; a wrong answer applies nothing", async () => {
   fs.writeFileSync(CLAUDE, "# C\n");
   skill("old-skill");
   await submitVia(world, [rule("Always use pnpm, never npm.", { target: "CLAUDE.md" }), { kind: "skill-retire", title: "retire", evidence: ev, target: "old-skill" }]);
@@ -703,15 +703,15 @@ test("a stale or recurring-mistake row shows the note it names, in the list and 
   const n = await notes();
   const id = await n.mk("The release script is scripts/release.sh for apply-test one", 3);
   const id2 = await n.mk("Builds run with ninja in this repository for apply-test two", 1);
+  const old = await queuedNote(world, { kind: "recurring-mistake", title: "rm", evidence: ev, target: String(id), text: "Ran the wrong release script again" });
   const { records } = await submitVia(world, [
-    { kind: "recurring-mistake", title: "rm", evidence: ev, target: String(id), text: "Ran the wrong release script again" },
     { kind: "memory-stale", title: "ms", evidence: ev, target: String(id2), text: "Builds run with make now" },
   ]);
   const list = session([]);
   await review(list, { list: true });
   assert.ok(list.text().includes(`note #${id} "The release script is scripts/release.sh for apply-test one"`));
   assert.ok(list.text().includes(`note #${id2} "Builds run with ninja in this repository for apply-test two"`));
-  for (const r of records) assert.match(viewText(getProposal(P, r.id), { cwd: P }), /the note it names \(#\d+\): "/);
+  for (const r of [old, ...records]) assert.match(viewText(getProposal(P, r.id), { cwd: P }), /the note it names \(#\d+\): "/);
 });
 
 test("a file that isn't valid UTF-8 is left alone at apply: a backlog, a doc edit, a rule", async () => {

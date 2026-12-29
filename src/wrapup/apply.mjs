@@ -302,19 +302,16 @@ bindKind("undo", {
 
 /**
  * A pack's post-apply steps (augment rows, afterApply). The write is already done, so an augment can only add to the result:
- * it gets a frozen copy of the proposal and of the result (and the named operation ctx.sealMapAccepted(args), which apply runs with the review token: a row never holds the token), may return {ok:true, text} (the text is appended to the line the user
+ * it gets a frozen copy of the proposal and of the result (never the review token), may return {ok:true, text} (the text is appended to the line the user
  * sees, at most 300 characters), and can change nothing else: not the ops the undo record is made from, not the status. An error
  * or a bad return is logged to stderr and dropped; it never fails an apply that was written.
  */
 export async function runAfterApply(ctx, result) {
   let r = result;
-  const { token, ...rest } = ctx;
+  const { token: _token, ...rest } = ctx; // no row is handed the review token
   for (const aug of augmentsFor(ctx.p.kind, "afterApply")) {
-    // No row is handed the token. A row that needs a user-only step asks apply to run a NAMED operation, and apply runs it with the token:
-    // `sealMapAccepted({ root, project, rel, text })` (the map's accepted seal, packs/map/seal.mjs). Nothing else can be done with it.
-    const sealMapAccepted = async (args) => (await import("../packs/map/seal.mjs")).sealAccepted({ ...args, token });
     try {
-      const more = await aug({ ...rest, p: frozenCopy(ctx.p), sealMapAccepted }, frozenCopy(r));
+      const more = await aug({ ...rest, p: frozenCopy(ctx.p) }, frozenCopy(r));
       if (more && more.ok === true && typeof more.text === "string" && more.text.trim()) r = { ...r, text: `${r.text} ${more.text.replace(/\s+/g, " ").trim().slice(0, 300)}` };
     } catch (e) {
       process.stderr.write(`wrap-up: a pack's post-apply step for ${ctx.p.kind} failed and was skipped (${String(e?.message ?? e).slice(0, 160)})\n`);
@@ -376,8 +373,7 @@ async function applyLocked(cwd, id, { token, scope, env, now }) {
   // The kind's own row does it (apply); a kind with none is not applied. A pack's augment rows add post-apply steps (they never refuse: the write is done).
   const run = slotOf(p.kind, "apply");
   let r = run ? await run(ctx, token) : { ok: false, why: "not applied in this version" };
-  // (the review token goes along only to the named operation a post-apply step may ask for: ctx.sealMapAccepted, the map's seal)
-  if (r.ok) r = await runAfterApply({ ...ctx, token }, r);
+  if (r.ok) r = await runAfterApply(ctx, r);
   if (r.outdated) {
     updateProposal(cwd, id, { status: "outdated", outdated_at: now, updated_at: now });
     return r;
@@ -606,7 +602,7 @@ async function applyLearning({ cwd, p, now, env = process.env }, token) {
   if (!handle) return { ok: false, why: "the memory store can't be opened" };
   const root = path.resolve(cwd);
   const slug = ep.projectSlug(root);
-  const id = await ep.insertLearning({ sessionId: null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: p.tags ?? ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}` });
+  const id = await ep.insertLearning({ sessionId: null, projectSlug: slug, projectPath: root, projectId: projectIdOf(root), category: p.type ?? "pattern", text: p.text, evidence: p.evidence?.[0] ?? null, confidence: p.confidence ?? 0.6, tags: p.tags ?? ["wrapup"], origin: "agent", captureRef: `wrapup:${p.id}`, userDecided: true });
   if (id == null) return { ok: true, text: "That note is already in your memory.", ops: [{ type: "none", display: "note (already known)" }] };
   rs.acceptLearning(handle, token, id, { appliedTo: "memory:project", now: new Date(now) });
   // The markdown mirror goes through the checked writer; what it did is recorded so that undo takes it out again.

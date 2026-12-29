@@ -1,12 +1,11 @@
-// Work modes: how the agent works on the current task (plan only, read only, one part at a
-// time, …). The user picks one (/<plugin>:mode, $<package>-mode, the memory_mode tool) or the
+// Work modes: how the agent works on the current task (read only, one part at a time, nonstop, …). The user picks one (/<plugin>:mode, $<package>-mode, the memory_mode tool) or the
 // prompt hook notices one in the user's own typed words. Per session, in ad's state folder
 // (one small JSON file per session, no store change). A new session starts at `auto`.
 //
-// Guidance only, with one exception: while `read-only` is on, tool.before asks before a
-// file write or a git write. No mode grants anything: `commit-each` and `ship` only note
+// Guidance only: a mode is one line in the agent's context. No mode asks, denies, or makes the
+// agent wait. No mode grants anything: `commit-each` and `ship` only note
 // that the user said so in this task; the agent still names each commit, push or deploy,
-// and every existing rule and self-protection check still applies.
+// and every existing rule and the delete block still apply.
 //
 // Presets (flows) read the session's mode through readSessionMode (the same read the
 // memory_mode tool answers from) and act only on a mode the user set (source "user"): a mode
@@ -18,22 +17,20 @@ import { adRoot } from "../ad-root.mjs";
 import { PRODUCT } from "../product.mjs";
 import {
   COMBINED, CURRENT, HARD_RULE, KEEP_MS, MODES, MODE_NAMES, SOURCES, STRICTNESS, TIGHTENING, combinedMeaning, combine, currentSession, dirOf, fileOf, isTightening, label, meaning,
-  modeRecordState, projectKey, readJson, readMode, readSessionMode, strictest,
+  projectKey, readJson, readMode, readSessionMode, strictest,
 } from "../work-mode-core.mjs";
 
-export { COMBINED, HARD_RULE, MODES, MODE_NAMES, SOURCES, STRICTNESS, TIGHTENING, combinedMeaning, combine, currentSession, isTightening, label, meaning, modeRecordState, readMode, readSessionMode, strictest };
+export { COMBINED, HARD_RULE, MODES, MODE_NAMES, SOURCES, STRICTNESS, TIGHTENING, combinedMeaning, combine, currentSession, isTightening, label, meaning, readMode, readSessionMode, strictest };
 
 
 // The built-in phrase table: lower-case, matched on word boundaries, generic English trigger
 // words only. Anyone's own phrasings (another language, a personal shorthand) go in the
 // user-editable file <ad root>/work-mode-phrases.json, never in this table:
 //   { "<mode>": ["a phrase", ...], ... }   (known mode names only; phrases of 3-60 characters)
+// read-only is never in it and never taken from that file: a phrase in a prompt is no order to
+// change nothing for the rest of the session. The user types that mode.
 const PHRASES = [
-  ["plan-only", ["plan first", "make a plan", "plan only", "only plan", "just plan", "don't code yet", "dont code yet", "do not code yet", "no code yet"]],
-  ["read-only", ["just tell me", "just check", "read only", "read-only", "don't change anything", "dont change anything", "do not change anything", "don't edit anything", "do not edit anything"]],
-  ["guided", ["give me the command", "give me the commands", "guide me", "i will run it", "i'll run it", "i will run them", "i'll run them"]],
   ["part-by-part", ["one by one", "section by section", "part by part", "one part at a time"]],
-  ["step-through", ["wait for me after each", "wait after each part", "wait after every part", "stop after each part"]],
   ["nonstop", ["finish all the work", "finish it all", "don't stop", "dont stop", "do not stop", "keep going", "without stopping"]],
   ["loop", ["loop mode", "use the loop", "until it is done", "until it's done", "until done"]],
   ["parallel", ["use sub agents", "use sub agent", "use subagents", "use subagent", "sub agents", "sub-agents", "subagents", "in parallel"]],
@@ -54,7 +51,7 @@ export const MAX_PHRASES_BYTES = 64 * 1024;
 /**
  * The user's own extra trigger phrases, from <ad root>/work-mode-phrases.json → [[mode, [phrase…]]…]
  * (the same shape as the built-in table). A missing, unreadable or malformed file adds nothing;
- * unknown mode names, `auto`, and phrases outside 3-60 characters are skipped.
+ * unknown mode names, `auto`, `read-only`, and phrases outside 3-60 characters are skipped.
  */
 export function loadUserPhrases({ root = adRoot() } = {}) {
   let raw;
@@ -69,7 +66,7 @@ export function loadUserPhrases({ root = adRoot() } = {}) {
   const out = [];
   let count = 0;
   for (const [mode, list] of Object.entries(raw)) {
-    if (!MODE_NAMES.includes(mode) || mode === "auto" || !Array.isArray(list)) continue;
+    if (!MODE_NAMES.includes(mode) || mode === "auto" || mode === "read-only" || !Array.isArray(list)) continue;
     const words = [];
     for (const w of list) {
       if (typeof w !== "string" || count >= MAX_USER_PHRASES) continue;
@@ -230,38 +227,6 @@ export function promptStep({ prompt, session, host, typed, generated = false, ba
 }
 
 /* ------------------------------------------------------------------ */
-/* tool.before: read-only asks before writes                           */
-/* ------------------------------------------------------------------ */
-
-const WRITE_TOOLS = /^(?:Write|Edit|MultiEdit|NotebookEdit|apply_patch|ApplyPatch|str_replace_based_edit_tool)$/i;
-const GIT_WRITE = /\bgit\s+(?:-[Cc]\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(?:commit|push|merge|rebase|reset|revert|cherry-pick|am|apply|add|rm|mv|tag|stash|clean|restore|switch|checkout|branch\s+-[dDmM]|pull|init|clone)\b/;
-const FILE_WRITE = /(?:^|[;&|(]\s*|\s)(?:rm|mv|cp|touch|mkdir|rmdir|truncate|tee|chmod|chown|ln)\s|\bsed\s+(?:-\w*\s+)*-i|\bperl\s+-\w*i|(?<![<>&\d])>>?\s*(?!&|\/dev\/null)[^\s|&;]/;
-
-/** Is this call a file write or a git write? */
-export function isWriteCall(input, commandText) {
-  const name = String(input?.tool_name ?? "");
-  if (WRITE_TOOLS.test(name)) return "a file edit";
-  const cmd = String(commandText ?? "");
-  if (/^\*\*\* Begin Patch/m.test(cmd)) return "a file edit";
-  if (GIT_WRITE.test(cmd)) return "a git write";
-  if (FILE_WRITE.test(cmd)) return "a file change";
-  return null;
-}
-
-/** read-only on for this session and the call writes → the ask's reason, else null. */
-export function readOnlyReason(input, commandText, { root = adRoot(), host = "claude" } = {}) {
-  const session = input?.session_id;
-  if (!session) return null;
-  // Cheap: one small file, only when it exists.
-  const { modes, corrupt } = readMode(session, { root });
-  // A record this version can't read fails safe, as verify does: asks before writes.
-  if (!corrupt && !modes.includes("read-only")) return null;
-  const what = isWriteCall(input, commandText);
-  if (what && corrupt && !modes.includes("read-only")) return `The work mode record for this session can't be read, so it is treated as read-only: this is ${what}. Allow it only if the user wants it; ${host === "codex" ? `$${PRODUCT.package}-mode off` : `/${PRODUCT.plugin}:mode off`} resets it.`;
-  return what ? `Work mode read-only is on for this session: this is ${what}. Allow it only if the user wants it; ${host === "codex" ? `$${PRODUCT.package}-mode off` : `/${PRODUCT.plugin}:mode off`} ends read-only.` : null;
-}
-
-/* ------------------------------------------------------------------ */
 /* The memory_mode tool                                               */
 /* ------------------------------------------------------------------ */
 
@@ -271,8 +236,7 @@ export function readOnlyReason(input, commandText, { root = adRoot(), host = "cl
  * hook saw in this project folder, which with two sessions open in one folder may be the other
  * one (a known limit). A set from a session that isn't the folder's current one is refused:
  * the tool has no way to know which of two sessions its caller is without the id.
- * The tool is an agent's call, so it may only tighten (plan-only, read-only, guided,
- * part-by-part, step-through) and its record says source "tool". It never relaxes, replaces or
+ * The tool is an agent's call, so it may only tighten (read-only, part-by-part) and its record says source "tool". It never relaxes, replaces or
  * clears a mode the user set (source "user", the typed command) or one noticed in the user's own
  * words (source "detected"): it can only add tightening modes to those. nonstop, loop, parallel,
  * commit-each and ship, and `off` over a user's mode, are the user's own mode command.
@@ -287,8 +251,7 @@ export function modeTool(args, { cwd, session: caller = null, root = adRoot(), n
   const p = parseModeArgs(args.mode);
   if (p.action === "set" && !p.modes.length) return `Unknown work mode ${p.bad.join(", ")}. Modes: ${MODE_NAMES.join(", ")}, or off.`;
   const own = `only the user's own mode command can do that (${PRODUCT.displayName}: ${label(before.modes)} stays)`;
-  const theirs = before.modes.length > 0 && (before.source !== "tool" || before.corrupt);
-  if (before.corrupt) return `The session's mode record can't be read, so the tool changes nothing: ${own}.`;
+  const theirs = before.modes.length > 0 && before.source !== "tool";
   if (p.action === "off") {
     if (theirs) return `Work mode stays ${label(before.modes)}: it was set by ${before.source === "detected" ? "your own words" : "the user"}; ${own}.`;
     writeMode(session, [], "tool", { root, now });

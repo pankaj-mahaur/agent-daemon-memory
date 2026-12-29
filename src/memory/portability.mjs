@@ -167,6 +167,8 @@ export async function exportStore(dbPath, { dest, projectIds = null, slugs = [],
     const tables = db.prepare("SELECT name, sql FROM sqlite_schema WHERE type = 'table'").all();
     for (const t of tables) if (/^CREATE VIRTUAL TABLE/i.test(t.sql ?? "")) db.exec(`DROP TABLE IF EXISTS "${t.name}"`);
     for (const o of db.prepare("SELECT type, name FROM sqlite_schema WHERE type IN ('trigger','view','index') AND name NOT LIKE 'sqlite_autoindex%'").all()) db.exec(`DROP ${o.type.toUpperCase()} IF EXISTS "${o.name}"`);
+    // A note the user asked to remove (an older version only marked it): its mark doesn't travel, so neither does the note.
+    if (hasTable(db, "events") && hasTable(db, "learnings") && cols(db, "learnings").includes("accepted_by")) db.exec("UPDATE learnings SET status = 'hidden' WHERE accepted_by IS NULL AND id IN (SELECT learning_id FROM events WHERE kind = 'marked')");
     const inList = (n) => (n ? `(${new Array(n).fill("?").join(",")})` : "(NULL)");
     for (const { name } of db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'").all()) {
       if (/^sqlite_/.test(name) || name === "schema_version") continue;

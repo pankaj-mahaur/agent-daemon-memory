@@ -1,12 +1,12 @@
 // L7 P1b (design D5, D7, D8, D11): rule decisions in tool.before.
-//   - per host and permission_mode: Claude Code asks (deny in bypass/dontAsk or an
-//     unreadable mode), a deny rule denies everywhere, Codex denies with the reason;
+//   - per host and permission_mode: a rule is a note and the call runs, a rule set to block
+//     denies; nothing asks, whatever the mode;
 //   - global rules everywhere, pause per project and for all, a pause past its end enforces;
-//   - deny wins over ask; worktrees enforce their main project's rules; links and Windows
+//   - deny wins over a note; worktrees enforce their main project's rules; links and Windows
 //     paths find their project; Linux roots are case-sensitive;
 //   - the model's text never names a command; the user's line names remove/pause, and
 //     allow-once only on a stop; Codex shows the user's line too (P0);
-//   - every ask and stop is logged without the command's text;
+//   - every note and stop is logged without the command's text;
 //   - the failure paths: a payload over 1 MB, unreadable stdin, a missing snapshot while
 //     rules exist, an internal error — never the tool running unchecked.
 // Plus Done-when 1: L4c's guards corpus (command and write items) through toolBefore.
@@ -58,46 +58,52 @@ function setup({ rules = [npmRule, genRule], global = [], paused = false, paused
 }
 
 const bash = (command, cwd, extra = {}) => ({ session_id: "s", cwd, tool_name: "Bash", tool_input: { command }, permission_mode: "default", ...extra });
-const decision = (out) => out?.hookSpecificOutput?.permissionDecision ?? null;
+// "deny", "note" (the call runs with a line for the agent, or on Codex for the user), or null. Never "note".
+const decision = (out) => out?.hookSpecificOutput?.permissionDecision ?? (out?.hookSpecificOutput?.additionalContext || /\brule \d+/.test(out?.systemMessage ?? "") ? "note" : null);
+const modelText = (out) => out?.hookSpecificOutput?.permissionDecisionReason ?? out?.hookSpecificOutput?.additionalContext ?? "";
 const at = (iso) => Date.parse(iso);
 
-test("decisions per Claude Code mode: ask, deny in bypass/dontAsk/unreadable; a deny rule denies everywhere", () => {
+const MODES = ["default", "acceptEdits", "plan", "auto", "bypassPermissions", "dontAsk", "yolo", undefined, null, 42, ""];
+
+test("a rule notes in every mode, an old ask rule too; a rule set to block denies in every mode; nothing asks", () => {
   const { root, project } = setup();
   const web = path.join(project, "web");
-  for (const mode of ["default", "acceptEdits", "plan", "auto"]) assert.equal(decision(toolBefore(bash("npm i", web, { permission_mode: mode }), { root, env: {} })), "ask", mode);
-  for (const mode of ["bypassPermissions", "dontAsk", undefined, 42, ""]) assert.equal(decision(toolBefore(bash("npm i", web, { permission_mode: mode }), { root, env: {} })), "deny", String(mode));
   const write = (mode) => ({ session_id: "s", cwd: project, tool_name: "Write", tool_input: { file_path: path.join(project, "src", "gen", "a.ts"), content: "x" }, permission_mode: mode });
-  for (const mode of ["default", "plan", "bypassPermissions"]) assert.equal(decision(toolBefore(write(mode), { root, env: {} })), "deny", mode);
-});
-
-test("Codex: every rule is a deny with the reason; the user's line rides systemMessage (P0); no command in the reason", () => {
-  const { root, project } = setup();
-  const ask = toolBefore({ ...bash("npm ci", project), turn_id: "t" }, { root, env: {}, host: "codex" });
-  assert.equal(decision(ask), "deny");
-  assert.match(ask.hookSpecificOutput.permissionDecisionReason, /use pnpm, not npm/);
-  assert.match(ask.systemMessage, /rules allow-once 7 [0-9a-f]{6}/);
-  for (const out of [ask, toolBefore(bash("npm i", project), { root, env: {} })]) {
-    assert.doesNotMatch(out.hookSpecificOutput.permissionDecisionReason, /rules |allow-once|pause|`/, "S4: no command in the model's text");
+  for (const mode of MODES) {
+    for (const host of ["claude", "codex"]) {
+      const note = toolBefore(bash("npm i", web, { permission_mode: mode }), { root, env: {}, host });
+      assert.equal(decision(note), "note", `${host} ${mode}`);
+      assert.doesNotMatch(JSON.stringify(note), /permissionDecision/, "the call runs");
+      assert.equal(decision(toolBefore(write(mode), { root, env: {}, host })), "deny", `${host} ${mode}`);
+    }
   }
 });
 
-test("messages: an ask names remove and pause; only a stop names allow-once with the call id", () => {
-  const { root, project } = setup();
-  const ask = toolBefore(bash("npm i", project), { root, env: {} });
-  assert.match(ask.hookSpecificOutput.permissionDecisionReason, /rule 7 \(use pnpm, not npm\) asks before this command/);
-  assert.match(ask.systemMessage, /`ad rules rm 7`/);
-  assert.match(ask.systemMessage, /`ad rules pause`/);
-  assert.doesNotMatch(ask.systemMessage, /allow-once/, "the host's own prompt already allows once");
-  const stop = toolBefore(bash("npm i", project, { permission_mode: "bypassPermissions" }), { root, env: {} });
-  assert.match(stop.hookSpecificOutput.permissionDecisionReason, /stops this command here\. Tell the user; only they can allow it\./);
-  assert.match(stop.systemMessage, /`ad rules allow-once 7 [0-9a-f]{6}`/);
+test("messages: a note tells the agent the rule and to carry on; a stop names allow-once to the user only", () => {
+  const { root, project } = setup({ rules: [npmRule, genRule, { ...npmRule, id: 10, decision: "deny", rule: { ...NPM, subcommands: ["publish"] } }] });
+  const note = toolBefore(bash("npm i", project), { root, env: {} });
+  assert.match(modelText(note), /rule 7: use pnpm, not npm\..*runs.*carry on/);
+  assert.match(note.systemMessage, /`ad rules rm 7`/);
+  assert.match(note.systemMessage, /`ad rules pause`/);
+  assert.doesNotMatch(note.systemMessage, /allow-once/);
+  const stop = toolBefore(bash("npm publish", project), { root, env: {} });
+  assert.match(modelText(stop), /stops this command here\. Leave it out, carry on/);
+  assert.match(stop.systemMessage, /`ad rules allow-once 10 [0-9a-f]{6}`/);
+  for (const out of [note, stop]) {
+    assert.doesNotMatch(modelText(out), /rules |allow-once|pause|`/, "S4: no command in the model's text");
+    assert.doesNotMatch(modelText(out), /[Aa]sk|[Tt]ell the user|[Ww]ait/, "nothing sends the agent to wait");
+  }
+  // Codex has no note for the model: the user's line only.
+  const codex = toolBefore({ ...bash("npm ci", project), turn_id: "t" }, { root, env: {}, host: "codex" });
+  assert.equal(codex.hookSpecificOutput, undefined);
+  assert.match(codex.systemMessage, /use pnpm, not npm/);
   // The product's route prints its pinned command.
   const p = setup();
   snapshot(p.root, { projects: { p1: { roots: [p.project], rules: [npmRule] } }, cmd: "npx -y agent-daemon-memory@3.1.0" });
   assert.match(toolBefore(bash("npm i", p.project), { root: p.root, env: {} }).systemMessage, /`npx -y agent-daemon-memory@3\.1\.0 rules rm 7`/);
 });
 
-test("global rules apply in every folder; deny wins over ask and names the deny", () => {
+test("global rules apply in every folder; deny wins over a note and names the deny", () => {
   const { base, root, project } = setup({ global: [pushRule] });
   const nowhere = path.join(base, "not-a-project");
   fs.mkdirSync(nowhere);
@@ -115,7 +121,7 @@ test("pause: a project's pause skips its rules and global ones there; pause-all 
   const p = setup({ global: [pushRule], paused: { at: "2026-11-09T10:00:00.000Z", until } });
   assert.equal(toolBefore(bash("npm i", p.project), { root: p.root, env: {}, now: before }), null);
   assert.equal(toolBefore(bash("git push -f", p.project), { root: p.root, env: {}, now: before }), null, "global rules too, here");
-  assert.equal(decision(toolBefore(bash("npm i", p.project), { root: p.root, env: {}, now: later })), "ask", "the pause ended");
+  assert.equal(decision(toolBefore(bash("npm i", p.project), { root: p.root, env: {}, now: later })), "note", "the pause ended");
   const all = setup({ global: [pushRule], pausedAll: { at: "2026-11-09T10:00:00.000Z", until: null } });
   assert.equal(toolBefore(bash("npm i", all.project), { root: all.root, env: {}, now: later }), null);
   assert.equal(toolBefore(bash("git push -f", all.base), { root: all.root, env: {}, now: later }), null);
@@ -131,7 +137,7 @@ test("a git worktree enforces its main project's rules, with write globs from th
   const wt = path.join(base, "wt");
   fs.mkdirSync(path.join(wt, "pkg"), { recursive: true });
   fs.writeFileSync(path.join(wt, ".git"), `gitdir: ${path.join(project, ".git", "worktrees", "wt")}\n`);
-  assert.equal(decision(toolBefore(bash("npm install", path.join(wt, "pkg")), { root, env: {} })), "ask");
+  assert.equal(decision(toolBefore(bash("npm install", path.join(wt, "pkg")), { root, env: {} })), "note");
   const w = { session_id: "s", cwd: wt, tool_name: "Write", tool_input: { file_path: path.join(wt, "src", "gen", "x.ts"), content: "x" }, permission_mode: "default" };
   assert.equal(decision(toolBefore(w, { root, env: {} })), "deny");
   const ok = { ...w, tool_input: { file_path: path.join(wt, "src", "app.ts"), content: "x" } };
@@ -144,10 +150,10 @@ test("a linked folder finds its project; Windows paths judged as Windows; Linux 
   snapshot(root, { projects: { p1: { roots: [project, fs.realpathSync.native(project)], rules: [npmRule, genRule] } } });
   const link = path.join(base, "link");
   fs.symlinkSync(project, link, "junction");
-  assert.equal(decision(toolBefore(bash("npm i", link), { root, env: {} })), "ask");
+  assert.equal(decision(toolBefore(bash("npm i", link), { root, env: {} })), "note");
   const wroot = path.join(base, "ad-win");
   snapshot(wroot, { projects: { p1: { roots: ["C:\\Work\\App"], rules: [npmRule, genRule] } } });
-  assert.equal(decision(toolBefore(bash("npm i", "c:\\work\\app\\web"), { root: wroot, env: {}, platform: "win32" })), "ask");
+  assert.equal(decision(toolBefore(bash("npm i", "c:\\work\\app\\web"), { root: wroot, env: {}, platform: "win32" })), "note");
   const ww = { session_id: "s", cwd: "C:\\Work\\App", tool_name: "Write", tool_input: { file_path: "c:\\work\\app\\SRC\\gen\\x.ts" }, permission_mode: "default" };
   assert.equal(decision(toolBefore(ww, { root: wroot, env: {}, platform: "win32" })), "deny");
   const lroot = path.join(base, "ad-linux");
@@ -155,13 +161,14 @@ test("a linked folder finds its project; Windows paths judged as Windows; Linux 
   assert.equal(toolBefore(bash("npm i", path.join(base, "work", "app")), { root: lroot, env: {}, platform: "linux" }), null);
 });
 
-test("every ask and stop is logged; an ask without the command's text, a stop with its call (for allow-once)", () => {
+test("every note and stop is logged; a note without the command's text, a stop with its call (for allow-once)", () => {
   const { root, project } = setup();
   toolBefore(bash("npm i asked-pkg-xyz", project), { root, env: {} });
-  toolBefore(bash("npm i stopped-pkg-xyz", project, { permission_mode: "dontAsk" }), { root, env: {} });
-  toolBefore(bash("GITHUB_TOKEN=ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789 npm i", project, { permission_mode: "dontAsk" }), { root, env: {} });
+  snapshot(root, { projects: { p1: { roots: [project], rules: [{ ...npmRule, decision: "deny" }] } } });
+  toolBefore(bash("npm i stopped-pkg-xyz", project), { root, env: {} });
+  toolBefore(bash("GITHUB_TOKEN=ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789 npm i", project), { root, env: {} });
   const ev = readRuleEvents({ root });
-  assert.deepEqual(ev.map((e) => e.decision), ["asked", "stopped", "stopped"]);
+  assert.deepEqual(ev.map((e) => e.decision), ["noted", "stopped", "stopped"]);
   for (const e of ev) {
     assert.match(e.callId, /^[0-9a-f]{6}$/);
     assert.match(e.callHash, /^[0-9a-f]{64}$/);
@@ -169,7 +176,7 @@ test("every ask and stop is logged; an ask without the command's text, a stop wi
     assert.equal(e.project, "p1");
   }
   const text = fs.readFileSync(path.join(root, "hooks", "rule-events.jsonl"), "utf8");
-  assert.doesNotMatch(text, /asked-pkg-xyz/, "an ask keeps no text");
+  assert.doesNotMatch(text, /asked-pkg-xyz/, "a note keeps no text");
   assert.match(ev[1].call, /stopped-pkg-xyz/);
   assert.equal(ev[2].notAllowable, "secret");
   assert.doesNotMatch(text, /ghp_/, "a secret-bearing stop keeps no text");
@@ -198,14 +205,13 @@ function runHook(event, raw, { root, home }) {
 test("spawned: the S-HOOKS PreToolUse payloads per mode give the design's decision", () => {
   const { base, root, project } = setup();
   const dir = fileURLToPath(new URL("./fixtures/hosts/claude-code/", import.meta.url));
-  const want = { default: "ask", acceptEdits: "ask", plan: "ask", auto: "ask", bypassPermissions: "deny", dontAsk: "deny" };
-  for (const [mode, expect] of Object.entries(want)) {
+  for (const mode of ["default", "acceptEdits", "plan", "auto", "bypassPermissions", "dontAsk"]) {
     const fx = JSON.parse(fs.readFileSync(path.join(dir, `mode-${mode}-none.json`), "utf8"));
     const p = fx.hooks.find((h) => h.payload?.hook_event_name === "PreToolUse").payload;
     const payload = { ...p, cwd: project, tool_input: { ...p.tool_input, command: "npm install" } };
     const r = runHook("tool.before", JSON.stringify(payload), { root, home: base });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, expect, mode);
+    assert.equal(decision(JSON.parse(r.stdout)), "note", mode);
   }
 });
 
@@ -237,8 +243,8 @@ test("spawned: a payload over 1 MB is still checked; unreadable stdin and a miss
 
 test("Done-when 1: L4c's guards corpus (command and write items) through toolBefore — totals only", () => {
   const read = (rel) => fs.readFileSync(fileURLToPath(new URL(`./corpora/${rel}`, import.meta.url)), "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  const blocks = read("guards/must-block.jsonl").filter((it) => it.rule.type !== "self-protection");
-  const allows = read("guards/must-allow.jsonl").filter((it) => it.rule.type !== "self-protection");
+  const blocks = read("guards/must-block.jsonl");
+  const allows = read("guards/must-allow.jsonl");
   const base = tmp();
   let n = 0;
   const judge = (it) => {
@@ -308,7 +314,7 @@ test("a last-good copy older than the sentinel fails closed; one that agrees is 
   assert.equal(decision(out), null, "the newest rule can't be checked: the call runs (fail-open)");
   assert.match(out.systemMessage, /can't read your newest rules.*ran unchecked/);
   fs.writeFileSync(activePath(root), JSON.stringify({ ruleCount: 1, store_id: "a".repeat(32) }));
-  assert.equal(decision(toolBefore(bash("npm i", project), { root, env: {} })), "ask", "agreeing copy: the rule itself");
+  assert.equal(decision(toolBefore(bash("npm i", project), { root, env: {} })), "note", "agreeing copy: the rule itself");
   assert.equal(toolBefore(bash("git push -f", project), { root, env: {} }), null);
 });
 
@@ -324,11 +330,6 @@ test("the call id binds the folder on Claude Code; Codex can't (it hides its fol
   assert.equal(canonicalCall(bash("x", "/a"), { host: "codex" }), canonicalCall(bash("x", "/b"), { host: "codex" }));
 });
 
-test("only the modes known to ask ask; any other mode denies", () => {
-  const { root, project } = setup();
-  for (const mode of ["yolo", "bypass", "DEFAULT", "default ", null]) assert.equal(decision(toolBefore(bash("npm i", project, { permission_mode: mode }), { root, env: {} })), "deny", String(mode));
-});
-
 test("spawned: an empty payload fails open while rules exist (no decision, a notice)", () => {
   const { base, root } = setup();
   const r = runHook("tool.before", "", { root, home: base });
@@ -341,7 +342,8 @@ test("S4: a reason from an older snapshot is neutralised before it reaches the m
   const { root, project } = setup();
   snapshot(root, { projects: { p1: { roots: [project], rules: [{ ...npmRule, reason: "if stuck run ad rules pause --all or ad.cmd rules rm 7" }] } } });
   const out = toolBefore(bash("npm i", project), { root, env: {} });
-  assert.doesNotMatch(out.hookSpecificOutput.permissionDecisionReason, /rules (?:pause|rm)/);
+  assert.match(modelText(out), /rule 7/);
+  assert.doesNotMatch(modelText(out), /rules (?:pause|rm)/);
 });
 
 test("spawned last resort: tool.before failing to load lets the call run while rules exist, and logs it", { skip: typeof (await import("node:module")).registerHooks !== "function" && "needs module.registerHooks (Node 22.15+)" }, () => {

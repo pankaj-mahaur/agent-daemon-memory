@@ -6,11 +6,12 @@
 //   review --list          the rows, numbered (no token)
 //   review --plain         a numbered line mode with the same choices (also TERM=dumb, a
 //                          screen under 12 rows)
-//   review --accept-all    group 1's unflagged rows across every page, after the typed
-//                          count; --with-agent adds the agent's
+//   review --accept-all    group 1's unflagged rows across every page, after
+//                          one y/N; --with-agent adds the agent's
 // A folder with nothing waiting (or no project) lists the projects that have waiting
 // learnings and asks which.
 
+import { yesNo } from "../security/user-only.mjs";
 import os from "node:os";
 import path from "node:path";
 import { checklistRows } from "./checklist-rows.mjs";
@@ -19,9 +20,6 @@ import { createChecklist, plan, summaryLine } from "./checklist.mjs";
 import { applyPlan } from "./checklist-apply.mjs";
 import { clean } from "./checklist-view.mjs";
 import { openSql } from "./trust.mjs";
-import { ruleOffers } from "./rule-proposals.mjs";
-import { ruleStep, rawInput, plainInput, noteStepSeconds } from "./rule-step.mjs";
-import { previewConsent, startPreviewRead } from "./rule-preview.mjs";
 import { ruleOwners, rulesLeftBy, confirmRemovals } from "./rule-removal.mjs";
 import { afterReview } from "./rules-finish.mjs";
 
@@ -52,7 +50,6 @@ const keysOf = (p) => [p.slug, p.id].filter(Boolean);
 export async function reviewChecklist(o) {
   const { handle, out } = o;
   if (!handle) return null;
-  const started = Date.now();
   const command = o.command ?? ((v) => `ad ${v}`);
   const env = o.env ?? process.env;
   let keys = o.keys ?? [];
@@ -61,21 +58,6 @@ export async function reviewChecklist(o) {
   const projects = waitingProjects(handle);
   const here = keys.find((k) => !String(k).startsWith("prj_")) ?? null;
   const others = projects.filter((p) => p.slug !== here);
-  // L7 D17: the rule step runs when it has offers even if nothing else waits here.
-  if (!rows.length && keys.length && !o.list && !o.acceptAll && o.isTTY() && ruleOffers(handle, { keys }).length) {
-    const g = await o.gate();
-    if (!g.token) {
-      out(g.refused ?? "Reviewing needs your own terminal.");
-      return 2;
-    }
-    const projectId0 = keys.find((k) => String(k).startsWith("prj_")) ?? null;
-    const plain0 = isPlain(o);
-    if (!plain0) o.release?.(); // raw keys: the line reader lets go of stdin first
-    await rulesAfter({ ...o, keys, slug: here, projectId: projectId0, token: g.token, dialogProven: g.dialogProven, applied: null, before: ruleOwners(handle), hadChecklist: false, plain: plain0, started });
-    // Then what review did before: other projects' waiting learnings, or the proposal files (null).
-    if (!projects.length || !plain0) return projects.length ? (out(`Also waiting in other projects: ${projects.slice(0, 3).map((p) => `${name(p.slug)} (${p.n})`).join(", ")}. Run ${command("review")} in that project's folder.`), 0) : null;
-    o = { ...o, gate: async () => g };
-  }
   if (!rows.length) {
     if (!projects.length) return null;
     // Nothing waits here: which project?
@@ -125,16 +107,10 @@ export async function reviewChecklist(o) {
 
   if (o.acceptAll) return finish(acceptAll({ ...o, rows, keys, slug, projectId, token: g.token, memoryFile, projectMemory, projectCwd: where }), { ...o, token: g.token });
 
-  // L7: the rule step's history read starts now when the user agreed to it (D18), and the
-  // rules each learning has are noted before anything changes ("also removes rule 7", D2).
+  // The rules each learning has, noted before anything changes ("also removes rule 7", D2).
   const before = ruleOwners(handle);
-  const read = previewConsent(handle) === "on" && ruleOffersPossible(handle, keys) ? (o.startRead ?? startPreviewRead)({ cwd: o.cwd, env: o.env, home: o.home }) : null;
-  const accepted = [];
-  const onApply = async (applied) => {
-    for (const r of applied) accepted.push(...r.ids);
-    await o.onApply?.(applied);
-  };
-  const after = (code, applied) => rulesAfter({ ...o, keys, slug, projectId, token: g.token, dialogProven: g.dialogProven, applied, before, accepted, read, hadChecklist: Boolean(applied), plain: isPlain(o), code, started });
+  const onApply = async (applied) => o.onApply?.(applied);
+  const after = (code, applied) => rulesAfter({ ...o, keys, token: g.token, applied, before, code });
 
   const stdout = o.stdout ?? process.stdout;
   const stdin = o.stdin ?? process.stdin;
@@ -142,21 +118,17 @@ export async function reviewChecklist(o) {
   // input gets the line mode, which reads answers).
   const raw = Boolean(stdin?.isTTY && typeof stdin.setRawMode === "function");
   const plain = o.plain || !raw || env.TERM === "dumb" || (Number(stdout.rows) || 24) < 12;
-  try {
-    if (plain) {
-      const pm = await plainMode({ ...o, rows, keys, slug, projectId, token: g.token, header, memoryFile, projectMemory, projectCwd: where, onApply });
-      return await after(pm.code, pm.applied);
-    }
-    // The line reader lets go of stdin first: the checklist reads raw keys.
-    o.release?.();
-    const r = await openChecklist({ handle, keys, token: g.token, stdin, stdout, rows, header, slug, projectId, memoryFile, projectMemory, projectCwd: where, onApply });
-    const code = report(out, r);
-    if (r.ended === "signal") return code;
-    if (r.ended === "error") return (await finish(null, { ...o, keys, token: g.token }), code); // the snapshot still follows the store
-    return await after(code, r.ended === "applied" ? r.applied : null);
-  } finally {
-    read?.stop?.();
+  if (plain) {
+    const pm = await plainMode({ ...o, rows, keys, slug, projectId, token: g.token, header, memoryFile, projectMemory, projectCwd: where, onApply });
+    return await after(pm.code, pm.applied);
   }
+  // The line reader lets go of stdin first: the checklist reads raw keys.
+  o.release?.();
+  const r = await openChecklist({ handle, keys, token: g.token, stdin, stdout, rows, header, slug, projectId, memoryFile, projectMemory, projectCwd: where, onApply });
+  const code = report(out, r);
+  if (r.ended === "signal") return code;
+  if (r.ended === "error") return (await finish(null, { ...o, keys, token: g.token }), code); // the snapshot still follows the store
+  return await after(code, r.ended === "applied" ? r.applied : null);
 }
 
 const isPlain = (o) => {
@@ -166,40 +138,24 @@ const isPlain = (o) => {
   return Boolean(o.plain || !(stdin?.isTTY && typeof stdin.setRawMode === "function") || env.TERM === "dumb" || (Number(stdout.rows) || 24) < 12);
 };
 
-// Could the rule step have something to offer once the checklist is done? (rows that
-// derive to a rule, or older offers): only then is the history read worth starting.
-const ruleOffersPossible = (handle, keys) => ruleOffers(handle, { keys, max: 1 }).length > 0 || checklistRows(handle, keys).some((r) => r.kind === "note");
-
 /**
- * After the checklist (L7 D2, D17): confirm the removal of rules whose learning this run took
- * away, offer rules, then settle and rebuild the snapshot (afterReview). → the exit code.
+ * After the checklist (L7 D2): ask about the rules whose learning this run took away, then settle and rebuild the
+ * snapshot (afterReview). `afterRuleStep`: the host's own step (the API's `afterRules`). → the exit code.
  */
 async function rulesAfter(o) {
   const out = o.out;
-  const t0 = Date.now();
-  const code = o.code ?? 0;
-  const input = o.plain ? plainInput(o.ask) : rawInput(o.stdin ?? process.stdin, o.stdout ?? process.stdout);
-  let confirmed = [];
   const gone = o.applied ? [...(o.applied.forgotten ?? []), ...(o.applied.deleted ?? [])] : [];
   const left = gone.length ? rulesLeftBy(o.handle, o.before, gone) : [];
-  if (left.length) confirmed = await confirmRemovals({ rules: left, out, tty: o.tty, confirm: o.confirmCode, proven: o.dialogProven === true, command: o.command });
-  let step = { added: [], seconds: 0 };
-  try {
-    step = await ruleStep({ handle: o.handle, token: o.token, keys: o.keys, projectId: o.projectId, justAccepted: o.accepted ?? [], out, input, read: o.read ?? null, cwd: o.cwd, env: o.env, home: o.home, startRead: o.startRead });
-  } catch (e) {
-    out(`The rule step stopped: ${e?.message ?? e}. Nothing more was changed.`);
-  }
-  // L7b (ask 5): the starter policy's "offer once" runs here, after the rule step, with this run's token.
+  const confirmed = left.length ? await confirmRemovals({ rules: left, out, command: o.command, ...(isPlain(o) ? { ask: o.ask } : {}) }) : [];
   if (typeof o.afterRuleStep === "function") {
     try {
-      await o.afterRuleStep({ handle: o.handle, token: o.token, out, input, keys: o.keys });
+      await o.afterRuleStep({ out, ...(isPlain(o) ? { ask: o.ask } : {}) });
     } catch (e) {
-      out(`The starter safety policy's offer stopped: ${e?.message ?? e}.`);
+      out(`The host's review step stopped: ${e?.message ?? e}.`);
     }
   }
-  if (step.offered) noteStepSeconds(o.handle, { projectId: o.projectId, slug: o.slug, step: step.seconds, total: Math.round((Date.now() - (o.started ?? t0)) / 100) / 10, hadChecklist: o.hadChecklist });
   await finish(null, { ...o, confirmed });
-  return code;
+  return o.code ?? 0;
 }
 
 /** afterReview at the end of a token run: move or end rules as the run decided, rebuild guards.json. */
@@ -209,7 +165,7 @@ async function finish(codeP, o) {
     const r = await afterReview(o.handle, o.token, { ...(o.root ? { root: o.root } : {}), confirmed: o.confirmed ?? [], cmd: o.cmdName ?? null });
     if (r?.switch?.why) o.out(r.switch.why);
     for (const l of r?.switch?.codex ?? []) o.out(l.trim());
-    if (r?.pending?.length) o.out(`${r.pending.length === 1 ? "Rule" : "Rules"} ${r.pending.join(", ")} still ${r.pending.length === 1 ? "has" : "have"} no learning in use: keep ${r.pending.length === 1 ? "it" : "them"} or remove ${r.pending.length === 1 ? "it" : "them"} with the typed code.`);
+    if (r?.pending?.length) o.out(`${r.pending.length === 1 ? "Rule" : "Rules"} ${r.pending.join(", ")} still ${r.pending.length === 1 ? "has" : "have"} no learning in use: keep ${r.pending.length === 1 ? "it" : "them"} or remove ${r.pending.length === 1 ? "it" : "them"}: \`${(o.command ?? ((v) => `ad ${v}`))(`rules rm ${r.pending[0]}`)}\`.`);
   } catch (e) {
     o.out(`The rules file wasn't rebuilt (${e?.message ?? e}); it keeps the rules it had until the next review.`);
   }
@@ -250,7 +206,7 @@ function report(out, r) {
 }
 
 // --accept-all: group 1's unflagged, unmarked notes across every page (with --with-agent,
-// group 2's too), after the count is typed back. Never flagged, file, history or removed rows.
+// group 2's too), after one y/N (--yes answers it). Never flagged, file, history or removed rows.
 async function acceptAll(o) {
   const groups = o.withAgent ? ["new", "agent"] : ["new"];
   const take = o.rows.filter((r) => groups.includes(r.group) && r.kind === "note" && !r.flagged && !r.secret && !r.accepted);
@@ -259,10 +215,8 @@ async function acceptAll(o) {
     o.out(o.withAgent || !agent ? "Nothing to accept in bulk here (flagged notes are decided one at a time)." : `Nothing new from your prompts to accept in bulk here; the agent's notes need ${(o.command ?? ((v) => `ad ${v}`))("review --accept-all --with-agent")}.`);
     return 1;
   }
-  o.out(`Accept these ${take.length}?`);
   for (const r of take) o.out(`  #${r.ids[0]} ${clean(r.text)} · ${clean(r.source)}`);
-  const typed = String(await o.ask(`Type ${take.length} to accept them: `)).trim();
-  if (typed !== String(take.length)) {
+  if (!(await yesNo({ question: `Accept these ${take.length}?`, yes: o.yes, ask: o.ask }))) {
     o.out("Not confirmed: nothing changed.");
     return 1;
   }

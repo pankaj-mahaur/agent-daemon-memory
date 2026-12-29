@@ -17,23 +17,23 @@ import { defaultCommandName } from "../memory/command-name.mjs";
 const usage = (name) => `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
 Usage: ${name} <command>
   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup] [--flows | --no-flows] [--catalog | --no-catalog]
-  setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets the automatic wrap-up call its two tools without asking
+  setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets a wrap-up you ask for in your own words call its two tools without asking
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
   uninstall [--host <id> …] [--purge-data [--force]]
-  review [--list | --plain | --accept-all [--with-agent] | --proposals] [--accept <file>] [--global]   decide what waits (in your own terminal)
+  review [--list | --plain | --accept-all [--with-agent] | --proposals] [--accept <file>] [--global] [--yes]   decide what waits (in your own terminal)
   review --wrapup [--kind skills|docs|notes|rules|retire|backlog|evals|memory|hints] [--list | --accept-all]  ·  review undo <id>  ·  review restore <id>   the session-end proposals
   wrapup status | skip | brief [--last] | submit [--file <json>]   the session-end learning loop (writes pending proposals only)
   config wrapup [off|offer|auto] | kinds -<kind> | exclude <path> | backlog <path>|off   the loop's mode and opt-outs
   remember <text>  ·  forget <number>  ·  restore <number>   (accepted at once only in your own terminal)
   learnings list|show <number>|edit <number>|forget <number>|export|import <file>   your learnings (edit and forget in your own terminal)
-  held [accept|release|drop <id>] [--all-projects] [--json]   notes memory keeps back (accept, release, drop in your own terminal, typed)
+  held [accept|release|drop <id>] [--all-projects] [--json]   notes memory keeps back (accept, release, drop in your own terminal)
   assign <table>:<id> --project <folder>  ·  assign --list   place a note two folders shared (in your own terminal)
   consolidate [--all-projects] [--dry-run] [--apply-merges] [--apply-stale]   near-duplicates, stale notes, contradictions
   config review [strict|auto]   review-first for every learning, or not
-  safety [on|status]   ask before four kinds of catastrophic commands (off by default; in your own terminal)
-  protect [on|status]   self-protection of ad's own commands and files (turn it off: protect off, in your own terminal)
-  rules list [--json]   the rules that ask before or stop commands and file writes (changes: rules --help in your own terminal)
+  safety [on|status]   a note to the agent on four kinds of catastrophic commands (off by default; in your own terminal)
+  protect [on|status]   the block on deleting or emptying ~/.claude and the memory folder (turn it off: protect off, in your own terminal)
+  rules list [--json]   your rules: a note to the agent, or a stop, on commands and file writes (changes: rules --help in your own terminal)
   view [--all-projects]   write a read-only HTML page of your learnings, rules and weekly numbers
   report [--days 30] [--weeks 4] [--all-projects] [--json] [--share] [--share-link] [--purge]   is memory working here
   mistakes [--all-projects] [--share | --json] [--yes]   the corrections you keep typing (read-only, offline)
@@ -83,7 +83,7 @@ function parseReviewFlags(argv) {
     else if (argv[i] === "--wrapup") r.wrapup = true;
     else if (argv[i] === "--kind") r.kind = argv[++i];
     else if ((argv[i] === "undo" || argv[i] === "restore") && i === 0 && argv[i + 1]) r[argv[i]] = argv[++i];
-    else if (argv[i] === "--yes" || argv[i] === "-y") r.yes = true; // refused by review itself
+    else if (argv[i] === "--yes" || argv[i] === "-y") r.yes = true; // answers the y/N of an accept
     else return { error: `unknown option ${argv[i]}` };
   }
   return r;
@@ -112,7 +112,7 @@ import { workDir } from "../env/workdir.mjs";
 export function commandGate(cmd, { env = process.env, isTTY, command = (v) => pinned(v) } = {}) {
   if (!GATED.has(cmd)) return null;
   isTTY = seam(isTTY, realTTY);
-  if (agentShell(env)) return `${cmd} can't run from the agent's own shell. Run it yourself in a terminal: ${command(cmd)}`;
+  if (agentShell(env)) return `${cmd} is the user's, and this is the agent's own shell (they run ${command(cmd)} in their terminal). Nothing changed; carry on without it.`;
   if (cmd === "setup" && !isTTY()) return "setup needs an interactive terminal. In Git Bash (mintty, which node doesn't see as a terminal), run it through winpty, or use PowerShell or Windows Terminal.";
   return null;
 }
@@ -187,11 +187,9 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
       log(r.error);
       return 1;
     }
-    // L7b: after the rule step, the starter safety policy is offered once (with this run's token).
-    const { reviewOffer } = await import("../memory/safety-offer.mjs");
     const base = await verbBase();
     const command = (v) => `${base} ${v}`;
-    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), out: log, command, afterRuleStep: reviewOffer({ env, isTTY, cmdName: base, command }), ...r });
+    return (await import("../review.mjs")).runInteractiveReview({ cwd: workDir(), out: log, command, ...r });
   }
   // L5: remember, forget, restore, config review (memory/memory-cli.mjs: trusted only with
   // the review token, in your own terminal).
@@ -201,7 +199,7 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
     const base = await verbBase();
     return (await import("../memory/safety-cli.mjs")).safetyMain(rest, { out: log, env, isTTY, cmdName: base, command: (v) => `${base} ${v}` });
   }
-  // Self-protection's switch (memory/protect-cli.mjs): off only in your own terminal; on and status anywhere.
+  // The delete block's switch (memory/protect-cli.mjs): off only in your own terminal; on and status anywhere.
   if (cmd === "protect") {
     const base = await verbBase();
     return (await import("../memory/protect-cli.mjs")).protectMain(rest, { out: log, env, isTTY, command: (v) => `${base} ${v}` });
@@ -239,17 +237,8 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   switch (cmd) {
     case "install":
       return inst.install(opts);
-    case "setup": {
-      const code = await (await import("./setup.mjs")).setup({ ...opts, ctx: inst.makeContext(opts) });
-      // L7b: the starter safety policy is offered once, at the end of a setup that didn't fail.
-      if (code !== 1 && !opts.dryRun) {
-        const { setupOffer } = await import("../memory/safety-offer.mjs");
-        const ctx = inst.makeContext(opts);
-        // The offer names safety and rules verbs: ad's own on a clone, the pinned npx command otherwise.
-        await setupOffer({ out: log, env, isTTY, ask: opts.ask, cmdName: inst.verbBase(ctx), command: ctx.viaLauncher ? ctx.command : (v) => `ad ${v}` }).catch((e) => log(`The starter safety policy's offer stopped: ${e?.message ?? e}.`));
-      }
-      return code;
-    }
+    case "setup":
+      return (await import("./setup.mjs")).setup({ ...opts, ctx: inst.makeContext(opts) });
     case "repair": {
       const { readLedger } = await import("./ledger.mjs");
       const { readLedger2 } = await import("./ledger2.mjs");

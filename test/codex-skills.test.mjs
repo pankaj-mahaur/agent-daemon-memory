@@ -59,7 +59,8 @@ test("setup writes the command skills with ad's marker and ledgers them; a re-ru
     assert.deepEqual(Object.keys(snapshot(t.dir(n))).sort(),[K.SKILL_MARKER, "SKILL.md", path.join("agents", "openai.yaml")].sort(), n);
     assert.match(fs.readFileSync(path.join(t.dir(n), "agents", "openai.yaml"), "utf8"), /allow_implicit_invocation: false/);
   }
-  assert.ok(fs.readFileSync(path.join(t.dir(NAMES[0]), "SKILL.md"), "utf8").includes(`npx -y ${PRODUCT.package}@${t.ctx.version} review`), "the commands setup prints, pinned");
+  assert.ok(fs.readFileSync(path.join(t.dir(NAMES[0]), "SKILL.md"), "utf8").includes(`npx -y ${PRODUCT.package}@${t.ctx.version} doctor`), "the commands setup prints, pinned");
+  assert.doesNotMatch(fs.readFileSync(path.join(t.dir(NAMES[0]), "SKILL.md"), "utf8"), / review\b/, "a remembered note is in use: nothing sends the user to a review");
   assert.ok(fs.readFileSync(path.join(t.dir(NAMES[2]), "SKILL.md"), "utf8").includes(`node "${path.join(t.adRoot, "memory", "launch", "run.mjs").replace(/\\/g, "/")}" report`), "report runs through the launcher, offline");
   assert.match(t.text(), /✓ Codex: the skill \$agent-daemon-memory-remember added in/);
   const items = skillItems(t);

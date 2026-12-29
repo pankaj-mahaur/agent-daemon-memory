@@ -10,13 +10,13 @@
 // typed yes for the summary. A flagged row (the injection screen) can be viewed, edited until it
 // is clean, or rejected, never applied. Applying is apply.mjs behind the review token.
 
+import { yesNo } from "../security/user-only.mjs";
 import { neutralizeText } from "../digest/sanitize.mjs";
 import { KINDS, kindsOfWord, tierOf, batchable, textOnly, bindKind, slotOf, digestGroup } from "./kinds.mjs";
 import { applyProposal, rejectProposal, rereviewProposal, undoProposal, undoRecord } from "./apply.mjs";
 import { getProposal, listProposals, restore, sweep, updateProposal } from "./store.mjs";
 import { currentBase, targetText, expectedDiff, previewAppend, skillFiles } from "./targets.mjs";
 import { memoryTarget } from "./places.mjs";
-import { resetReminder } from "./hooks.mjs";
 import { validateProposal } from "./schema.mjs";
 import { contentFlags, skillRisks, markHidden } from "./screen.mjs";
 import { scrub } from "./scrub.mjs";
@@ -209,9 +209,8 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
     out("Wrap-up: nothing waits for review.");
     return 0;
   }
-  resetReminder(cwd);
 
-  if (opts.acceptAll) return acceptAll({ cwd, pending, kinds, out, ask, gate, env, now });
+  if (opts.acceptAll) return acceptAll({ cwd, pending, kinds, out, ask, yes: opts.yes, gate, env, now });
 
   for (const l of overflowLines(cwd, { now })) out(l);
   const picked = new Set();
@@ -283,7 +282,7 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
         out("Nothing picked.");
         continue;
       }
-      const done = await applyPicked({ cwd, chosen, out, ask, gate, env, now });
+      const done = await applyPicked({ cwd, chosen, out, ask, yes: opts.yes, gate, env, now });
       for (const id of done) {
         picked.delete(id);
         rows = rows.filter((r) => r.id !== id);
@@ -308,9 +307,9 @@ export async function runWrapupReview({ cwd, out, ask, gate, isTTY, command = (v
   return 0;
 }
 
-async function applyPicked({ cwd, chosen, out, ask, gate, env, now }) {
+async function applyPicked({ cwd, chosen, out, ask, yes = false, gate, env, now }) {
   const tierC = chosen.filter((p) => tierOf(p.kind) === "C");
-  // One typed yes for the summary of tier C rows (never as part of a batch key).
+  // One y/N for the summary of tier C rows (never as part of a batch key).
   const g = await gate();
   if (!g.token) {
     out(g.refused ?? "applying needs your own terminal.");
@@ -318,14 +317,14 @@ async function applyPicked({ cwd, chosen, out, ask, gate, env, now }) {
   }
   const scopes = {};
   for (const p of chosen.filter((x) => x.kind === "skill-new")) {
-    const a = String((await ask(`Where should the new skill "${clean(p.target, 60)}" go? p = this project (.claude/skills), u = your user skills folder, other = skip: `)) ?? "").trim().toLowerCase();
-    scopes[p.id] = a === "p" ? "project" : a === "u" ? "user" : null;
+    const name = clean(p.target, 60);
+    if (await yesNo({ question: `Put the new skill "${name}" in this project (.claude/skills)?`, yes, ask })) scopes[p.id] = "project";
+    else scopes[p.id] = (await yesNo({ question: `Put "${name}" in your user skills folder instead?`, ask })) ? "user" : null;
   }
   if (tierC.length) {
     out(`These change what your agents do (${tierC.length}):`);
     for (const p of tierC) out(`  - ${clean(p.title, 60)} [${detail(p)}]${skillRisks(p).length ? ` ADDS ${skillRisks(p).join(", ").toUpperCase()}` : ""}`);
-    const yes = String((await ask("Type yes to apply them: ")) ?? "").trim().toLowerCase();
-    if (yes !== "yes") {
+    if (!(await yesNo({ question: "Apply them?", yes, ask }))) {
       out("Skills and rules not applied.");
       chosen = chosen.filter((p) => tierOf(p.kind) !== "C");
     }
@@ -347,7 +346,7 @@ async function applyPicked({ cwd, chosen, out, ask, gate, env, now }) {
   return done;
 }
 
-async function acceptAll({ cwd, pending, kinds, out, ask, gate, env, now }) {
+async function acceptAll({ cwd, pending, kinds, out, ask, yes = false, gate, env, now }) {
   // A record from before version 2 signatures is never applied in a batch: it is looked at on its own first.
   const eligible = pending.filter((p) => batchable(p.kind) && !p.flagged && p.sv === 2);
   if (kinds && kinds.every((k) => tierOf(k) === "C")) {
@@ -365,8 +364,7 @@ async function acceptAll({ cwd, pending, kinds, out, ask, gate, env, now }) {
   }
   out(`${eligible.length} proposal${eligible.length === 1 ? "" : "s"} would be applied:`);
   eligible.forEach((p, i) => out(rowLine(p, i + 1, true)));
-  const typed = String((await ask(`Type ${eligible.length} to confirm: `)) ?? "").trim();
-  if (typed !== String(eligible.length)) {
+  if (!(await yesNo({ question: `Apply ${eligible.length === 1 ? "it" : `these ${eligible.length}`}?`, yes, ask }))) {
     out("Not confirmed: nothing applied.");
     return 1;
   }

@@ -5,9 +5,8 @@
 import "./arm-seams.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { makeWorld, fixtureSessions } from "../testkit/wrapup-fixtures.mjs";
-import { endPhrase, optsOut, wrapCommand } from "../src/wrapup/phrases.mjs";
-import { decide } from "../src/wrapup/gate.mjs";
+import { makeWorld } from "../testkit/wrapup-fixtures.mjs";
+import { optsOut, wrapCommand } from "../src/wrapup/phrases.mjs";
 import { scrub, holdsSecret } from "../src/wrapup/scrub.mjs";
 import { applyEdits, unifiedDiff } from "../src/wrapup/diff.mjs";
 import { parseAnswer, validateProposal } from "../src/wrapup/schema.mjs";
@@ -16,11 +15,6 @@ import { kindsOfWord, refusedPath, tierOf, batchable } from "../src/wrapup/kinds
 
 const world = makeWorld();
 after(() => world.cleanup());
-
-test("end phrases: English and Hinglish, typed prompts only; negations, quotes, code and questions are no end", () => {
-  for (const yes of ["bye", "ok bye", "thanks, bye!", "done for today", "that's it for today", "wrapping up", "kal milte hain", "session khatam", "aaj ka kaam ho gaya", "chalo bye", "Thanks, that is all for now. Bye!", "ok thanks bye", "ok, done for today"]) assert.ok(endPhrase(yes), yes);
-  for (const no of ["don't say bye yet", "not yet done for today", "what does bye do in this repo?", "add a bye endpoint to the api and write tests for the whole module with the new fixtures and docs please", 'the string "bye" is printed', "`bye`", "> bye", "```\nbye\n```", "nahi bye mat bolo", "", "good morning", "add a bye endpoint to the api", "wrap up this function in a try/catch", "I'm done with step 1, now do step 2", "tata steel ticker add", "end the session cookie after 5 minutes", "fix the parser and then say bye to the old api", "done for today's standup notes parser please"]) assert.equal(endPhrase(no), null, no);
-});
 
 test("opt-outs and the typed command", () => {
   assert.ok(optsOut("no wrap-up please"));
@@ -32,36 +26,6 @@ test("opt-outs and the typed command", () => {
   assert.equal(wrapCommand("$agent-daemon-memory-wrap-up").args, "");
   assert.equal(wrapCommand("please /wrap-up"), null);
   assert.equal(wrapCommand("/wrap-uptown"), null);
-});
-
-test("the gate decides every fixture session as expected", () => {
-  for (const f of fixtureSessions(world)) {
-    const facts = { edits: f.entries.some((e) => /"name":"Edit"|"name":"Write"/.test(e)), corrections: f.state.corrections };
-    const d = decide({ trigger: "stop", mode: "auto", state: { flow: f.state.flow }, facts: { ...facts, skillFailures: 0 }, session: f.session ?? {} });
-    assert.deepEqual({ action: d.action, reason: d.reason }, f.expect, f.name);
-  }
-});
-
-test("the gate: trivial = no edits and no corrections; once per session; modes; caps", () => {
-  const base = { trigger: "stop", mode: "auto", facts: { edits: true, corrections: 0 } };
-  assert.equal(decide({ ...base, facts: { edits: false, corrections: 0 } }).reason, "trivial");
-  assert.equal(decide({ ...base, facts: { edits: false, corrections: 1 } }).action, "run");
-  for (const status of ["blocked", "done", "offered", "skipped", "typed"]) assert.equal(decide({ ...base, state: { status } }).reason, `already-${status}`);
-  assert.equal(decide({ ...base, mode: "off" }).reason, "off");
-  assert.equal(decide({ ...base, mode: "offer" }).action, "offer");
-  for (const m of ["guided", "step-through", "read-only"]) assert.equal(decide({ ...base, workModes: [m] }).action, "offer", m);
-  for (const m of ["nonstop", "loop"]) assert.equal(decide({ ...base, workModes: [m] }).action, "skip", m);
-  for (const m of ["part-by-part", "parallel", "commit-each", "ship", "plan-only"]) assert.equal(decide({ ...base, workModes: [m] }).action, "run", m);
-  assert.equal(decide({ ...base, queue: { autoToday: 5 } }).reason, "daily-cap");
-  assert.equal(decide({ ...base, queue: { pending: 30 } }).reason, "queue-full");
-  assert.equal(decide({ ...base, queue: { ignored: true } }).action, "offer");
-  assert.equal(decide({ ...base, state: { optout: true } }).reason, "opted-out");
-  // the typed command is always allowed, even in read-only, off or after a pass; not for a subagent
-  assert.equal(decide({ trigger: "typed", mode: "off", workModes: ["read-only"], state: { status: "done" } }).action, "run");
-  assert.equal(decide({ trigger: "typed", mode: "auto", session: { subagent: true } }).action, "skip");
-  // the marker offers a non-trivial ended session, never a trivial one
-  assert.equal(decide({ trigger: "marker", mode: "auto", facts: { edits: true } }).action, "offer");
-  assert.equal(decide({ trigger: "marker", mode: "auto", facts: {} }).reason, "trivial");
 });
 
 test("scrub: secrets, home paths, e-mail, other users' folders, phone numbers; timestamps survive", () => {

@@ -95,7 +95,7 @@ test("--purge-data: not confirmed keeps the packs' data; confirmed deletes every
   assert.deepEqual(there(no.adRoot).sort(), [...exportExcluded()].sort(), "not confirmed: the packs' data stays");
   assert.match(no.asked.join("\n"), /plan, handoff, map and skill records the packs kept \(with their key and settings\) and the catalog's copies of installed items/, "the prompt names the packs' data");
 
-  const yes = home("delete my memory");
+  const yes = home("y");
   assert.equal(await S.setup({ ctx: yes.ctx, hosts: [HOST] }), 0, yes.text());
   seedPacks(yes.adRoot);
   yes.lines.length = 0;

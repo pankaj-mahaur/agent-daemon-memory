@@ -2,6 +2,21 @@
   "$comment": "Where the engine's name may appear, with the reason (own-harness D2). Read by scripts/check-brand.mjs. `path` is a file, a folder (trailing slash) or a glob (`*` within a segment, `**` across); `rules` are the lint rules the entry exempts; `match` (a regex) narrows an entry to the hits whose text matches, and the brand word must sit inside the matched part. An entry that matches nothing is reported as stale, and test/check-brand.test.mjs fails on it: rewording an allowed line means updating its entry. Everything not listed here is a baseline hit that a plan part removes.",
   "entries": [
     {
+      "path": "test/delete-block.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the delete block reads each host's calls: Codex's apply_patch and its [shell, -lc, script] form are what the test judges"
+    },
+    {
+      "path": "test/flows-enforce-cleanup.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "codex-host",
+      "reason": "imports the uninstall step that lives in src/flows/codex-host.mjs; the matchers it cleans were Claude Code's"
+    },
+    {
       "path": "**",
       "rules": [
         "A"
@@ -335,74 +350,6 @@
         "A"
       ],
       "reason": "the launcher's tool.before decision when it can't run the guard copy (L7 D10): a Codex host (--host codex, its turn_id) can't show an ask, so it denies"
-    },
-    {
-      "path": "src/hooks/self-protect.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "self-protection reads each host's shell call (L7 D12): Codex's exec argv and its [shell, -lc, script] form, and nested agents (claude, codex) whose homes moved are what it judges"
-    },
-    {
-      "path": "src/hooks/self-protect-words.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the word lists self-protection acts on (L7 D12b): nested agents by name and their home variables (CLAUDE_CONFIG_DIR, CODEX_HOME)"
-    },
-    {
-      "path": "test/self-protect-glob-link.test.mjs",
-      "rules": ["A"],
-      "reason": "self-protection of the hosts' config folders against globs, links and run-time targets: the folder names are what the test deletes"
-    },
-    {
-      "path": "test/self-protect-host-dirs.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "self-protection of the hosts' default folders when CLAUDE_CONFIG_DIR or CODEX_HOME names another one: the variables are what the test sets"
-    },
-    {
-      "path": "test/l7-self-protect.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "self-protection per host: Codex payloads and argv arrays, and nested agents started with a moved home, are what the tests check"
-    },
-    {
-      "path": "test/l7-protect-switch.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the self-protection switch: nested agents started with a moved home (Claude Code, Codex) are among the spellings of `protect off` the agent can't run"
-    },
-    {
-      "path": "src/hooks/self-protect-state.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "ad's state protection (L7 D12c): the host folders it protects by name (Claude Code's config dir, session-env and plugin records, CODEX_HOME) and Codex's apply_patch calls"
-    },
-    {
-      "path": "test/l7-state.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the state protection per host: Codex apply_patch payloads and Claude Code's config folders are what the tests check"
-    },
-    {
-      "path": "test/l7-host.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "host config protection (L7 D12d): Claude Code's settings files and Codex's config are what the tests check"
-    },
-    {
-      "path": "test/l7-gate.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "the self-protection gate per host (L7 Done-when 2): Codex payloads (turn_id, apply_patch forms) and Claude Code's are replayed"
     },
     {
       "path": "test/l7-allow-once.test.mjs",
@@ -822,21 +769,6 @@
       "reason": "L7b: the starter-policy corpus items name their host (claude-code or codex) (the user's own Codex host, not ad's engine)"
     },
     {
-      "path": "src/memory/rule-step.mjs",
-      "rules": [
-        "A",
-        "C"
-      ],
-      "reason": "L7 P4: the rule step says how a rule decides in each of the user's hosts (Codex can't ask, so it stops) and offers a preview over their Codex history (the user's own Codex host, not ad's engine)"
-    },
-    {
-      "path": "src/memory/rule-preview.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "L7 P4: the preview reads the user's Claude Code and Codex transcripts of the last 30 days (the user's own Codex host, not ad's engine)"
-    },
-    {
       "path": "src/memory/rules-cli.mjs",
       "rules": [
         "A",
@@ -849,16 +781,7 @@
       "rules": [
         "A"
       ],
-      "reason": "L7 P4: a rule's pattern may not name the user's Codex config (.codex/hooks.json, config.toml), which self-protection covers (the user's own Codex host, not ad's engine)"
-    },
-    {
-      "path": "src/memory/memory-cli.mjs",
-      "rules": [
-        "A",
-        "C"
-      ],
-      "match": "Codex history",
-      "reason": "L7 P4: `config history-preview` names the user's Codex history the preview reads (the user's own Codex host, not ad's engine)"
+      "reason": "L7 P4: a rule's pattern may not name the user's Codex config (.codex/hooks.json, config.toml), which hold ad's hook (the user's own Codex host, not ad's engine)"
     },
     {
       "path": "src/memory/memory-cli.mjs",
@@ -896,7 +819,7 @@
       "rules": [
         "A"
       ],
-      "match": "and in Codex, which can't ask",
+      "match": "in Codex you see a line",
       "reason": "L7b: how the starter safety policy decides in the user's hosts (the user's own Codex host, not ad's engine)"
     },
     {
@@ -985,13 +908,6 @@
       "reason": "flows F2 tests: brake fixtures for the presets rendered for the user's own Codex CLI"
     },
     {
-      "path": "test/flows-o15.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "enforcement wiring tests: assert the user's own Codex CLI never gets the Workflow and Agent matchers"
-    },
-    {
       "path": "src/flows/cli.mjs",
       "rules": [
         "A"
@@ -1020,13 +936,6 @@
         "A"
       ],
       "reason": "runs every command the rendered flows skills carry, for each host including the user's own Codex CLI"
-    },
-    {
-      "path": "test/flows-build-inplace.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "checks the build preset's rendered text for each host including the user's own Codex CLI"
     },
     {
       "path": "test/flows-codex*.test.mjs",
@@ -1191,6 +1100,13 @@
         "A"
       ],
       "reason": "M5 phase 2: names the user's own Codex CLI as a host (its typed wrap-up skill, the hooks setup writes for it)"
+    },
+    {
+      "path": "src/memory/injection-flags.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the injection screen knows the agents a planted line addresses by name (you, the agent, claude, codex)"
     },
     {
       "path": "src/wrapup/*.mjs",
@@ -1562,24 +1478,9 @@
       "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
     },
     {
-      "path": "src/packs/plan/approve-hook.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
-    },
-    {
       "path": "src/packs/plan/command.mjs",
       "rules": [
         "A"
-      ],
-      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
-    },
-    {
-      "path": "src/packs/plan/render.mjs",
-      "rules": [
-        "A",
-        "C"
       ],
       "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
     },
@@ -1591,22 +1492,7 @@
       "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
     },
     {
-      "path": "src/packs/plan/tools.mjs",
-      "rules": [
-        "A",
-        "C"
-      ],
-      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
-    },
-    {
       "path": "src/packs/skills.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
-    },
-    {
-      "path": "test/plan-approve-hook.test.mjs",
       "rules": [
         "A"
       ],
@@ -1621,13 +1507,6 @@
     },
     {
       "path": "test/plan-session-bind.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
-    },
-    {
-      "path": "test/plan-tools-closed.test.mjs",
       "rules": [
         "A"
       ],
@@ -1658,22 +1537,6 @@
       "reason": "packs-2 M1: names the user's own Codex CLI host (its typed form of the map command, `$agent-daemon-memory-map`); not ad's engine"
     },
     {
-      "path": "docs/hosts.md",
-      "rules": [
-        "A"
-      ],
-      "match": "Plan pack on Codex|On Codex the plan's approve code.*",
-      "reason": "packs-2 PL1: names the user's own Codex CLI host (where the plan's approve code is read); not ad's engine"
-    },
-    {
-      "path": "docs/security.md",
-      "rules": [
-        "A"
-      ],
-      "match": "on Codex that is not verified",
-      "reason": "packs-2 PL1: names the user's own Codex CLI host (a block reason is not verified to stay out of the model's context there); not ad's engine"
-    },
-    {
       "path": "test/plan-codex-no-agents.test.mjs",
       "rules": [
         "A"
@@ -1687,20 +1550,6 @@
       ],
       "match": "New \\(plan pack, PL2.*",
       "reason": "packs-2 PL2: says the user's own Codex CLI host gets no reviewer agents and no plan-review skill"
-    },
-    {
-      "path": "test/plan-guard-codex.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "packs-2 PL3: checks the plan gate on the user's own Codex CLI host (its apply_patch writes, its typed form, no ask there)"
-    },
-    {
-      "path": "test/plan-guard-plugin-only.test.mjs",
-      "rules": [
-        "A"
-      ],
-      "reason": "packs-2 PL3: checks the plan gate's rows run for both hosts, the user's own Codex CLI included"
     },
     {
       "path": "test/catalog-render.test.mjs",
@@ -1753,6 +1602,20 @@
       ],
       "match": "On Codex ask for|`packs project-setup --host codex`",
       "reason": "project setup: what a user of the Codex CLI asks for, as there is no plain-sentence trigger there"
+    },
+    {
+      "path": "test/flows-no-questions.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "checks that no rendered preset text asks or waits, for each host including the user's own Codex CLI"
+    },
+    {
+      "path": "test/plan-old-records.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "packs-2 PL1: names the user's own Codex CLI as a host (its typed command form `$agent-daemon-memory-plan`, its per-call session id, its skills folder); not ad's engine"
     }
   ]
 }

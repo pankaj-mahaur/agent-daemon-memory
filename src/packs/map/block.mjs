@@ -56,7 +56,7 @@ export async function mapBlock(ctx) {
   if (!stale.length) return null;
   const head = `${MAP_DOC}: ${stale.length} of ${r.sections.length} section${r.sections.length === 1 ? "" : "s"} may be stale (the files their anchors cover changed since the map was last checked; map built at ${short(r.indexHead)}, HEAD ${short(r.head)}, history ${r.history}).`;
   const tail = [
-    `This is computed from file contents, not from the doc. Patch the stale sections only: one doc-update proposal for ${MAP_DOC} with edits that replace each stale section's text (at most ${MAX_PATCHES} map proposals in this wrap-up, inside the 3 non-learning proposals). Leave the other sections alone. Read the changed files first; a renamed or deleted path in a claim is corrected or dropped.`,
+    `This is computed from file contents, not from the doc. Patch the stale sections only: in the file itself (the map-write skill says how), or in a wrap-up as one doc-update proposal for ${MAP_DOC} with edits that replace each stale section's text (at most ${MAX_PATCHES} map proposals, inside the 3 non-learning proposals). Leave the other sections alone. Read the changed files first; a renamed or deleted path in a claim is corrected or dropped.`,
   ];
   const lines = [];
   let used = head.length + tail.join("\n").length + 130; // (room for the "more stale" line)

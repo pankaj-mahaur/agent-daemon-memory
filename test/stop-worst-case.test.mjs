@@ -25,7 +25,8 @@ function world() {
   fs.writeFileSync(path.join(project, "index.js"), "export {};\n");
   g("add", "-A");
   g("commit", "-q", "-m", "init");
-  // Code changed in the working tree, and a transcript that edited it: verify's Stop step has a claim to check, so it asks git.
+  // Code changed in the working tree: the handoff draft has something to record, so it asks git. (An earlier hook made the ad root.)
+  fs.mkdirSync(path.join(home, ".agent-daemon"), { recursive: true, mode: 0o700 });
   fs.writeFileSync(path.join(project, "a.js"), "export const a = 1;\n");
   const transcript = path.join(home, "transcript.jsonl");
   fs.writeFileSync(transcript, `${JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id: "e1", name: "Edit", input: { file_path: path.join(project, "a.js") } }] } })}\n`);
@@ -48,7 +49,7 @@ test("stop-worst-case: every git call sleeps 3 s; the Stop ends under the shared
   const slow = { ...env, PATH: `${w.bin}${path.delimiter}${env.PATH}` };
   const fast = stopRun(env, w, "fast");
   assert.equal(fast.r.status, 0, fast.r.stderr);
-  assert.equal(JSON.parse(fast.r.stdout).decision, "block", "the control: with git at its normal speed verify's step blocks (a done claim over unverified code)");
+  assert.deepEqual(JSON.parse(fast.r.stdout), {}, "a done claim over unverified code: nothing blocks, nothing is said");
   const { ms, r } = stopRun(slow, w, "slow");
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotThrow(() => JSON.parse(r.stdout), r.stdout);

@@ -38,15 +38,13 @@ function graph(starts) {
 
 // The tool.before path: the modules bin/hook.mjs loads for it (its other events load theirs
 // only on their own branches), and the launcher's guard copy entry.
-const TOOL_BEFORE = ["src/hooks/io.mjs", "src/hooks/hook-log.mjs", "src/hooks/routes.mjs", "src/hooks/host-capabilities.mjs", "src/hooks/tool-before.mjs", "src/hooks/guards.mjs", "src/hooks/self-protect.mjs", "src/memory/launch/run.mjs"];
+const TOOL_BEFORE = ["src/hooks/io.mjs", "src/hooks/hook-log.mjs", "src/hooks/routes.mjs", "src/hooks/host-capabilities.mjs", "src/hooks/tool-before.mjs", "src/hooks/guards.mjs", "src/hooks/delete-block.mjs", "src/hooks/delete-block-switch.mjs", "src/memory/launch/run.mjs"];
 const JOBS = ["src/memory/guards-refresh-job.mjs", "src/memory/migrate-job.mjs", "src/memory/recall-context-job.mjs"];
 
 // Modules in these graphs that may import child_process, and how each picks its program.
 const SPAWNERS = {
-  "src/hooks/tmux-sessions.mjs": "tmux only from TRUSTED_TMUX (absolute, root-owned file and folder)",
   "src/hooks/detached.mjs": "process.execPath",
   "src/memory/ancestry.mjs": "/bin/ps, or Windows PowerShell by absolute path under the loader's Windows folder",
-  "src/memory/dialog-code.mjs": "/usr/bin/osascript, /usr/bin/zenity, or Windows PowerShell by absolute path",
   "src/process-identity.mjs": "/bin/ps, or systemTool() (absolute, under SystemRoot)",
   "src/safe-spawn.mjs": "its PATH-resolving helpers are never called from these graphs (checked below)",
 };
@@ -86,16 +84,12 @@ function check(files) {
   return problems;
 }
 
-test("the tool.before graph spawns nothing found through PATH, and only tmux-sessions spawns at all", () => {
+test("the tool.before graph spawns nothing at all", () => {
   const files = graph(TOOL_BEFORE);
-  assert.ok(files.includes("src/hooks/self-protect.mjs") && files.includes("src/hooks/tmux-sessions.mjs"), files.join(" "));
+  assert.ok(files.includes("src/hooks/delete-block.mjs") && files.includes("src/hooks/tool-before.mjs"), files.join(" "));
   assert.deepEqual(check(files), []);
-  const spawners = files.filter((f) => /child_process["']/.test(fs.readFileSync(path.join(RUNTIME, f), "utf8").replace(/\/\/.*$/gm, "")) && /from\s+["']node:child_process["']/.test(fs.readFileSync(path.join(RUNTIME, f), "utf8")));
-  assert.deepEqual(spawners, ["src/hooks/tmux-sessions.mjs"]);
-  // tmux runs only from the fixed list, by the path trustedTmux() found.
-  const ts = fs.readFileSync(path.join(RUNTIME, "src/hooks/tmux-sessions.mjs"), "utf8");
-  assert.match(ts, /spawn\(bin, \["-S", socket, "has-session"/);
-  assert.match(ts, /export const TRUSTED_TMUX = \["\/usr\/bin\/tmux", "\/bin\/tmux", "\/usr\/local\/bin\/tmux"\]/);
+  const spawners = files.filter((f) => /from\s+["'](?:node:)?child_process["']/.test(fs.readFileSync(path.join(RUNTIME, f), "utf8")));
+  assert.deepEqual(spawners, []);
 });
 
 test("the background jobs' graphs (guards-refresh, migrate, recall-context) spawn nothing found through PATH", () => {

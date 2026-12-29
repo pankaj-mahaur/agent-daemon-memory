@@ -7,7 +7,7 @@
 //                          exact call, consuming each with an exclusive create (the only
 //                          files the hook makes in the guard state; they only make rules
 //                          stricter: a consumed token can't be used again)
-//   allowOnceView(entry)   the review service's side: the call as the code prompt shows it
+//   allowOnceView(entry)   the review service's side: the call as the user reads it
 //
 // Pure except tryAllowOnce's marker files. Hook path: no store, no dependencies.
 
@@ -136,7 +136,7 @@ export function tryAllowOnce(snapshot, { callHash, projectId, ruleIds, root, now
 }
 
 /**
- * The call as the review service shows it before the typed code: every field that runs,
+ * The call as `rules allow-once` shows it: every field that runs,
  * LF and TAB made visible, anything outside printable ASCII escaped (look-alike letters
  * can't pass for others), and each rule's matched parts.
  */

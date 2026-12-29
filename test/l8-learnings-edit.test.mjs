@@ -28,9 +28,9 @@ const { testReviewToken } = await import("../testkit/memory-trust.mjs");
 
 // No test may reach a real terminal or editor: on Windows a console handle (CONIN$) opens
 // even under CI and a read on it waits forever. Each call injects these (a test that needs
-// a terminal passes its own): no controlling terminal for the typed code, no TTY for the
+// a terminal passes its own): no TTY for the
 // editor, and an empty answer to any prompt.
-const NO_TERMINAL = Object.freeze({ tty: null, isTTY: () => false, ask: async () => "" });
+const NO_TERMINAL = Object.freeze({ isTTY: () => false, ask: async () => "" });
 
 const opened = [];
 after(() => {
@@ -118,7 +118,7 @@ test("unreviewed notes change in place: provisional and held back go back to pen
   for (const [id, words] of [[prov, "prefer small, focused commits"], [held, "keep tokens out of the logs"], [legacy, "an older writer's note, reworded"]]) {
     const r = await edit(h, [String(id), "--text", words]);
     assert.equal(r.code, 0, r.text);
-    assert.match(r.text, /waits for your review/);
+    assert.match(r.text, /It is in use in this project, not reviewed\./);
     const x = row(h, id);
     assert.equal(x.text, words);
     assert.equal(x.accepted_by, null, "never accepted by an edit");
@@ -128,6 +128,12 @@ test("unreviewed notes change in place: provisional and held back go back to pen
   assert.deepEqual([row(h, held).status, row(h, held).quarantine_reason, row(h, held).applied_to], ["pending", null, null]);
   const { pendingSql } = await import("../src/memory/trust.mjs");
   assert.ok(h.get(`SELECT 1 AS x FROM learnings WHERE id = ? AND ${pendingSql()}`, [legacy]));
+  // Under review-first it isn't in use, and the line says so.
+  (await import("../src/memory/review-mode.mjs")).setReviewStrict(h);
+  const strict = await edit(h, [String(prov), "--text", "prefer small commits, one topic each"]);
+  assert.equal(strict.code, 0, strict.text);
+  assert.match(strict.text, /Review-first is on, so it is used after /);
+  assert.doesNotMatch(strict.text, /in use/);
 });
 
 test("the new words pass remember's screens: a secret, an instruction to the agent, empty, same, too long, a duplicate, a closed note", async () => {
@@ -180,7 +186,7 @@ test("a forget for good takes the whole chain: no row keeps any earlier words", 
   await edit(h, [String(second), "--text", "third words about pnpm"]);
   const third = row(h, second).superseded_by;
   const lines = [];
-  await learningsMain("forget", [String(third)], { ...NO_TERMINAL, out: (l) => lines.push(l), handle: h, cwd: CWD, command: (v) => `ad ${v}`, token: TOKEN, ask: async () => String(third) });
+  await learningsMain("forget", [String(third)], { ...NO_TERMINAL, out: (l) => lines.push(l), handle: h, cwd: CWD, command: (v) => `ad ${v}`, token: TOKEN, ask: async () => "y" });
   assert.equal(h.get("SELECT COUNT(*) AS n FROM learnings WHERE text LIKE '%words about pnpm%'").n, 0, lines.join("\n"));
 });
 

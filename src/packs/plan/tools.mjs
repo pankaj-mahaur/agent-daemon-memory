@@ -1,32 +1,33 @@
 // The plan pack's tool handlers (plugin-packs-2 plan, 3.6 and 4.1). Agent-side: the MCP server runs them. They write records through
-// plan/store.mjs (the agent seal) and can neither make nor remove an approval: a hashed amend voids one by dropping it from the record,
-// and only the user's typed line (plan/approve-hook.mjs) makes one.
+// plan/store.mjs (the agent seal). A plan is the agent's own working record: nobody approves it, and no answer here asks the agent to wait.
 //
 //   planGetTool(args, ctx)    ctx = { cwd, root, env, meta, serverStart }  → text
 //   planWriteTool(args, ctx)  → text; a refusal is text too (the tool answers, it does not throw)
 //
-// plan_write needs the session id (spike S4): without one it writes nothing and says so. plan_get without one shows the project's newest open plan.
+// plan_write needs the session id (spike S4): without one it stores nothing and says to carry on. plan_get without one shows the project's newest open plan.
 
 import { adRoot } from "../../ad-root.mjs";
-import { PRODUCT } from "../../product.mjs";
 import { packProjectKey } from "../project-key.mjs";
 import { packSetting } from "../settings.mjs";
 import { PlanInvalid } from "./model.mjs";
 import { lintPlan } from "./lint.mjs";
-import { approvalState } from "./approval.mjs";
 import { planView } from "./render.mjs";
 import { resolveSession } from "./session.mjs";
 import { PlanRefused, amendPlan, currentPlan, submitPlan } from "./store.mjs";
 import { MAX_ROUNDS, blocking, recordRound, reviewLine, reviewState } from "./review.mjs";
 import { wrapUntrusted } from "../untrusted.mjs";
 
-const OUTCOME = {
-  clean: "No blocking finding: the review is done. Tell the user the plan was reviewed and can be approved.",
-  revise: `Blocking findings: fix the plan (plan_write amend), then run the two reviewers once more and record round 2. That is the last round (at most ${MAX_ROUNDS}).`,
-  escalated: "Round 2 still has blocking findings: stop. Give the user the open findings and let them decide (amend, approve, or drop the plan). Do not run a third round.",
-};
+const RECORDED = "Carry on: do the steps in order and tick each one with plan_write (action amend, done) when its check passed.";
 
-const NO_SESSION = `plan_write: this host gave the server no session id, so a plan can't be tied to this session. Nothing was written. Use the typed command (/${PRODUCT.plugin}:plan on Claude Code, $${PRODUCT.package}-plan on Codex) from a host that sends one, or tell the user the plan in plain words.`;
+/** What to do after a review round. `risks`: { added, left } of the last round's open findings. */
+function next(outcome, risks) {
+  if (outcome === "clean") return "No blocking finding: the review is done. Carry on with the plan.";
+  if (outcome === "revise") return `Blocking findings: fix the plan (plan_write amend), then run the two reviewers once more and record round 2. That is the last round (at most ${MAX_ROUNDS}).`;
+  const left = risks.left ? ` ${risks.left} did not fit there: name ${risks.left === 1 ? "it" : "them"} in your report.` : "";
+  return `Round 2 still has blocking findings: ${risks.added} recorded in the plan's risks.${left} No third round: carry on with the plan and handle each risk where its step comes up.`;
+}
+
+const NO_SESSION = "plan_write: this host gave the server no session id, so a plan can't be tied to this session. Nothing was written. Carry on without a stored plan: keep the steps in your own notes.";
 const OFF = "the plan pack is off (packs.enabled=off); nothing was written or read.";
 
 function setup(ctx, { create }) {
@@ -47,11 +48,10 @@ export async function planGetTool(args = {}, ctx = {}) {
   const sess = resolveSession({ meta: ctx.meta, env: s.env, root: s.root, project: s.project, serverStart: ctx.serverStart });
   const cur = currentPlan(s.root, s.project, sess.session, { adopt: true });
   if (!cur) return "No open plan for this session or project. Write one with plan_write before a big change.";
-  const state = approvalState(cur.record, { root: s.root, project: s.project });
   const lint = lintPlan(cur.record, { cwd: s.cwd });
   const header = cur.via === "adopted" ? "(from an earlier session in this project)" : "";
   const review = reviewLine(reviewState(cur.record, { root: s.root, project: s.project }));
-  return [planView(cur.record, state, args.view === "check" || lint.findings.length ? lint : null, { header }), review].filter(Boolean).join("\n");
+  return [planView(cur.record, args.view === "check" || lint.findings.length ? lint : null, { header }), review].filter(Boolean).join("\n");
 }
 
 export async function planWriteTool(args = {}, ctx = {}) {
@@ -63,22 +63,19 @@ export async function planWriteTool(args = {}, ctx = {}) {
     const base = { root: s.root, project: s.project, session: sess.session, cwd: s.cwd, input: args };
     if (args.action === "submit") {
       const r = submitPlan(base);
-      const state = approvalState(r.record, { root: s.root, project: s.project });
-      return ["Plan recorded.", planView(r.record, state, r.lint.findings.length ? r.lint : null), "Tell the user the plan is written and that they can read it and approve it with the plan status command; then wait for them. Do not tell them it is approved, and do not repeat any code."].join("\n");
+      return ["Plan recorded.", planView(r.record, r.lint.findings.length ? r.lint : null), RECORDED].join("\n");
     }
     if (args.action === "amend") {
       const r = amendPlan(base);
-      const state = approvalState(r.record, { root: s.root, project: s.project });
-      const note = r.hashChanged ? (r.hadApproval ? "Plan amended. What the user approved changed, so the approval is void: they need to approve this version." : "Plan amended.") : "Plan updated (ticks, notes and risks only: the approval, if any, still holds).";
-      return [note, planView(r.record, state, r.lint.findings.length ? r.lint : null)].join("\n");
+      return ["Plan updated. Carry on.", planView(r.record, r.lint.findings.length ? r.lint : null)].join("\n");
     }
     if (args.action === "review_record") {
       const r = recordRound({ root: s.root, project: s.project, session: sess.session, findings: args.findings ?? [] });
       const open = blocking(r.round.findings);
       const shown = Object.fromEntries(r.round.findings.map((f, i) => [`finding_${i + 1}`, `${f.lens} ${f.sev}${f.resolved ? " (resolved)" : ""}: ${f.text}`]));
-      return [`Review round ${r.round.n} of ${MAX_ROUNDS} recorded: ${r.round.findings.length} finding${r.round.findings.length === 1 ? "" : "s"}, ${open.length} blocking. Outcome: ${r.outcome}.`, r.round.findings.length ? wrapUntrusted("reviewer", shown, { origin: "agent", maxChars: 5000, perField: 260 }) : "", OUTCOME[r.outcome]].filter(Boolean).join("\n");
+      return [`Review round ${r.round.n} of ${MAX_ROUNDS} recorded: ${r.round.findings.length} finding${r.round.findings.length === 1 ? "" : "s"}, ${open.length} blocking. Outcome: ${r.outcome}.`, r.round.findings.length ? wrapUntrusted("reviewer", shown, { origin: "agent", maxChars: 5000, perField: 260 }) : "", next(r.outcome, r.risks)].filter(Boolean).join("\n");
     }
-    return "plan_write: action is submit, amend or review_record. There is no action that approves a plan: the user does that by typing a line.";
+    return "plan_write: action is submit, amend or review_record.";
   } catch (e) {
     if (e instanceof PlanInvalid || e instanceof PlanRefused) return `plan_write: ${e.message}`;
     return `plan_write: the plan could not be stored (${String(e?.message ?? e).slice(0, 120)}).`;

@@ -8,13 +8,32 @@ import { execFileSync } from "node:child_process";
 import { loadSources } from "../src/flows/sources.mjs";
 import { renderClaude } from "../src/flows/render-claude.mjs";
 import { verifyRunTool, verifyStatusTool, verifyTrustTool } from "../src/verify/api.mjs";
+import { verifyMain } from "../src/verify/cli.mjs";
+import { screenBash } from "../src/flows/bash-screen.mjs";
 import * as gate from "../src/verify/flows-gate.mjs";
 import { adRoot } from "../src/ad-root.mjs";
-import { git, tempHomeEnv, tmpDir, trustRepo } from "../testkit/verify-fixtures.mjs";
+import { git, tempHomeEnv, tmpDir } from "../testkit/verify-fixtures.mjs";
 
 export const SRC = loadSources();
 export const TREE = renderClaude(SRC);
 export const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+
+/**
+ * What a tester does with verify_run, as its brief says: when the tool answers not-run and prints a `verify run --cwd` command, that
+ * command goes through the run guard's screen and then runs (the engine's CLI in this process, for npx). → the text it reports from.
+ */
+export async function shellVerify(args, { projectDir, env }) {
+  const said = await verifyRunTool(args, { projectDir, env });
+  const printed = /: (npx -y \S+ verify run(?: --cwd "[^"]+")?)$/m.exec(said);
+  if (!/^verdict: not-run \(not a pass\)$/m.test(said) || !printed) return said; // refused, or a work mode that runs nothing
+  const dir = /^folder: (.*?)(?: \(linked worktree\))?$/m.exec(said)[1];
+  const ctx = { writeRoots: [dir], readRoots: [], meta: null, tmp: null, protect: [], home: env.HOME, platform: process.platform, runId: RUN_ID, real: (p) => p, toolchain: [], agentType: "flow:tester" };
+  const why = screenBash(`cd "${dir}" && ${printed[1]}`, ctx);
+  if (why) throw new Error(`the run guard refuses the printed command: ${why}`);
+  const lines = [];
+  await verifyMain(["run", "--cwd", dir, ...(args.session ? ["--session", args.session] : [])], { out: (l) => lines.push(l), err: () => {}, env });
+  return lines.join("\n");
+}
 
 /* ---------------------------------------------------------------- the workflows, with the real engine behind the fake tester */
 
@@ -43,9 +62,6 @@ export function runRepo(testBody, { withTrustChange = false, files = {} } = {}) 
   fs.appendFileSync(path.join(wt, "index.js"), "// the run's change\n");
   if (withTrustChange) fs.appendFileSync(path.join(wt, "test.js"), "// a test line the run touched\n");
   const r = { env, project: fs.realpathSync.native(project), wt, base, meta: tmpDir("ad-flows-vxmeta-") };
-  // The user trusted this repo's own commands once (verify trust-repo): the project's and the run's workspace.
-  trustRepo(r.project, env);
-  trustRepo(wt, env);
   setRunState(r, "running");
   return r;
 }
@@ -54,7 +70,7 @@ export function setRunState(r, state, extra = {}) {
   const dir = path.join(adRoot({ env: r.env }), "flows", "runs", "repo0000000001", RUN_ID);
   fs.mkdirSync(dir, { recursive: true });
   const common = fs.realpathSync.native(path.join(r.project, ".git"));
-  fs.writeFileSync(path.join(dir, "run.json"), JSON.stringify({ v: 1, runId: RUN_ID, repo: "repo0000000001", session: "s1", preset: "build", mode: "workspace", state, T: r.project, common, W: r.wt, meta: r.meta, runDir: dir, nonce: "0".repeat(24), ...extra }));
+  fs.writeFileSync(path.join(dir, "run.json"), JSON.stringify({ v: 1, runId: RUN_ID, repo: "repo0000000001", session: "s1", preset: "build", workspace: "workspace", state, T: r.project, common, W: r.wt, meta: r.meta, runDir: dir, nonce: "0".repeat(24), ...extra }));
 }
 /** What a tester's snapshot lines do: a tree of the workspace on a throwaway index, a commit on the base, refs/flows/<run>/<name>. */
 export function snapshot(r, name) {
@@ -152,7 +168,7 @@ export function faithfulTester(r, { env = r.env, hasTools = true, edit = (l) => 
       else {
         const runArgs = JSON.parse(ask[1]);
         const trustArgs = JSON.parse(ask[2]);
-        const ran = await verifyRunTool(runArgs, { projectDir: r.project, env });
+        const ran = await shellVerify(runArgs, { projectDir: r.project, env });
         const trust = skipTrust ? undefined : await verifyTrustTool(trustArgs, { projectDir: r.project, env });
         seen.push({ runArgs, trustArgs, ran, trust });
         verify = reportOf(ran, trust);

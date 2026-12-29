@@ -61,21 +61,18 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 - **Project setup by one sentence** ("set up the agent-daemon-memory plugin"): the same skill, in this plugin only, has the agent
   write a short block into the project's `CLAUDE.md` ([install](install.md#set-up-a-project)). On Codex ask for
   `packs project-setup --host codex`; other hosts get the block printed (`--host other`).
-- **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note for your review (the line "Saved for review: …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
+- **Three commands** you type (the model never starts them): `/agent-daemon-memory:remember <text>` saves a note this project uses from then on (the line "Learned …" is the receipt), `/agent-daemon-memory:recall <topic>` searches this project's notes, and `/agent-daemon-memory:report` shows whether memory is working here.
 
 - **Work modes** (see the README): `/agent-daemon-memory:mode [name|off]` in Claude Code
   (from the plugin's next release), `$agent-daemon-memory-mode [name|off]` in Codex (setup
   writes the skill), the `memory_mode` tool on every host (it only tightens, so an agent can't loosen or clear your mode). The prompt hook sets and injects the
-  mode; read-only's ask before writes needs `tool.before`: setup's entry, or on Claude Code the
-  plugin's own PreToolUse entry (so a plugin-only install asks too, with the same words and the same
-  writes, and the plugin's copy stands down when setup's entry is there). Hosts with the record
-  tools only get the mode as guidance through `memory_mode`.
+  mode. A mode is guidance on every host: none asks before a tool call or blocks one.
 
-| Host | Choose a mode | Mode noticed in prompts | read-only asks before writes |
-|---|---|---|---|
-| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) | yes: setup's `tool.before`, or the plugin's own PreToolUse entry |
-| Codex | `$agent-daemon-memory-mode`, `memory_mode` | yes (prompt hook) | yes, with setup's `tool.before` |
-| Cursor, VS Code, Gemini CLI, others | `memory_mode` | no (no prompt hook) | no |
+| Host | Choose a mode | Mode noticed in prompts |
+|---|---|---|
+| Claude Code | `/agent-daemon-memory:mode`, `memory_mode` | yes (prompt hook) |
+| Codex | `$agent-daemon-memory-mode`, `memory_mode` | yes (prompt hook) |
+| Cursor, VS Code, Gemini CLI, others | `memory_mode` | no (no prompt hook) |
 
 ## Skills you accepted
 
@@ -144,7 +141,3 @@ node scripts/build-host-packages.mjs --out <dir> --target claude-code
 
   A target that isn't configured is skipped with a notice.
 - `test/release-memory-workflow.test.mjs` keeps it that way: dispatch only, a dry run by default, the name gate, the flows check (with `release-flows-check.test.mjs`), inputs only through the environment, publishing only behind the environment, and every artifact built by the script.
-
-## Plan pack on Codex
-
-On Codex the plan's approve code is read from `packs plan` in your own terminal. `/plan status` there answers only with a line that says so, because nobody has verified that a blocked prompt's reason stays out of the model's context on Codex (on Claude Code it is shown to you alone). Approving works the same: `$agent-daemon-memory-plan approve <code>`. See [plan](plan.md).

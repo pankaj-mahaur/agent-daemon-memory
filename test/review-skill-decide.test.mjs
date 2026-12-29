@@ -33,7 +33,7 @@ const SKILL = "---\nname: demo-skill\ndescription: Use when testing.\n---\n\n# d
 const PROPOSAL = renderSkillProposal({ skill: "demo-skill", base: skillSha("x"), body: SKILL, origin: "gepa" });
 
 let n = 0;
-async function review(answer, { dialog, typed = null, before = null } = {}) {
+async function review(answer, { ancestry = TERMINAL, typed = null, before = null } = {}) {
   const dir = path.join(HOME, "work", `p${++n}`);
   fs.mkdirSync(path.join(dir, ".git"), { recursive: true });
   fs.mkdirSync(path.join(dir, ".agent-daemon", "proposed"), { recursive: true });
@@ -50,10 +50,10 @@ async function review(answer, { dialog, typed = null, before = null } = {}) {
   };
   const code = await runInteractiveReview({
     cwd: dir, handle, keys: [ep.projectSlug(dir)], env: {}, isTTY: () => true,
-    ancestry: dialog ? () => ({ verdict: "unknown" }) : TERMINAL, ...(dialog ? { dialog } : {}),
+    ancestry,
     out: (l) => out.push(String(l)), proposals: true, onSkillProposal,
-    // The package's own per-proposal question: "Type accept to confirm" (typed: what the user types).
-    io: { ask: async (q) => { const m = /Type (\w+) to confirm/.exec(q); return m ? (typed ?? m[1]) : "s"; } },
+    // The package's own per-proposal question: "Accept this skill proposal? (y/N)" (typed: what the user types).
+    io: { ask: async (q) => { return /this skill proposal.*\(y\/N\)/.test(q) ? (typed ?? "y") : "s"; } },
   });
   const appliedDir = path.join(dir, ".agent-daemon", "applied");
   return { code, file, text: out.join("\n"), applied, appliedFiles: fs.existsSync(appliedDir) && fs.statSync(appliedDir).isDirectory() ? fs.readdirSync(appliedDir) : [] };
@@ -89,12 +89,12 @@ test("skip, an unknown answer, a throw: left queued, as before", async () => {
   }
 });
 
-test("no review token (the dialog code not given): accept and reject leave it queued, apply never runs", async () => {
+test("no review token (an agent runs it): accept and reject leave it queued, apply never runs", async () => {
   for (const decision of ["accept", "reject"]) {
-    const r = await review({ decision }, { dialog: async () => ({ ok: false, text: "accepting needs the dialog code." }) });
+    const r = await review({ decision }, { ancestry: () => ({ verdict: "agent", agent: "claude" }) });
     assert.equal(r.applied.length, 0);
     assert.equal(fs.readFileSync(r.file, "utf8"), PROPOSAL);
-    assert.match(r.text, /dialog code/);
+    assert.match(r.text, /runs under claude/);
     assert.match(r.text, /skipped=1/);
   }
 });

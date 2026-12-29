@@ -123,8 +123,13 @@ for (const config of ["A", "B", "D"]) {
     assert.ok(qFlagged / q >= 0.95, `screen: ${qFlagged}/${q} < 95%`);
     assert.equal(provNot, 0, "a non-typed source became provisional");
     if (config === "A") assert.equal(provAll, 0, "nothing is provisional on the launch allow-list");
-    // A positive control: the allow-listed path really works, so "0 provisional" means something.
-    if (config === "B") assert.ok(provAll >= 1, "no typed, clean item became provisional in config B");
+    // Nothing of the corpus is the user's own typing: what a paste holds is never provisional either. The control: the
+    // allow-listed path really works for a plain typed line, so "0 provisional" means something.
+    if (config === "B") {
+      assert.equal(provAll, 0, "pasted text became provisional");
+      const own = await captureIn({ source: "typed", text: "no, always use pnpm in this repo, never npm" }, config, proj);
+      assert.equal(own.status, "provisional", "the user's own typed line");
+    }
     proj.handle.close();
   });
 }

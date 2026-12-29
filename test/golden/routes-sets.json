@@ -14,17 +14,17 @@
   "tool.before"
  ],
  "OWN_ONLY_STEPS": [
+  "handoff-draft",
   "skill-log",
   "verify-guard",
   "verify-recorder",
   "wrapup-mark",
-  "wrapup-snapshot",
-  "wrapup-stop"
+  "wrapup-snapshot"
  ],
  "WRAPUP_STEPS": [
+  "handoff-draft",
   "wrapup-mark",
-  "wrapup-snapshot",
-  "wrapup-stop"
+  "wrapup-snapshot"
  ],
  "AD_STEPS": [
   "bash-post-log",
@@ -91,12 +91,6 @@
     "rules-check",
     "verify-guard"
    ],
-   "stepMatchers": {
-    "flows-profile-check": [
-     "Workflow",
-     "Agent"
-    ]
-   },
    "timeout": 5
   },
   {
@@ -188,7 +182,7 @@
    "event": "stop",
    "hostEvent": "Stop",
    "steps": [
-    "wrapup-stop"
+    "handoff-draft"
    ],
    "timeout": 5
   },
@@ -373,44 +367,44 @@
    "event": "tool.after",
    "timeout": 5
   },
-  "flows-profile-check @ SessionStart": {
-   "event": "tool.before",
+  "handoff-draft @ SessionStart": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ SessionEnd": {
-   "event": "tool.before",
+  "handoff-draft @ SessionEnd": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ UserPromptSubmit": {
-   "event": "tool.before",
+  "handoff-draft @ UserPromptSubmit": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ PreToolUse": {
-   "event": "tool.before",
+  "handoff-draft @ PreToolUse": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ UserPromptExpansion": {
-   "event": "tool.before",
+  "handoff-draft @ UserPromptExpansion": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ PostToolUse": {
-   "event": "tool.before",
+  "handoff-draft @ PostToolUse": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ SubagentStop": {
-   "event": "tool.before",
+  "handoff-draft @ SubagentStop": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ Stop": {
-   "event": "tool.before",
+  "handoff-draft @ Stop": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ PreCompact": {
-   "event": "tool.before",
+  "handoff-draft @ PreCompact": {
+   "event": "stop",
    "timeout": 5
   },
-  "flows-profile-check @ NoSuchEvent": {
-   "event": "tool.before",
+  "handoff-draft @ NoSuchEvent": {
+   "event": "stop",
    "timeout": 5
   },
   "mcp-pre-audit @ SessionStart": {
@@ -972,46 +966,6 @@
   "wrapup-snapshot @ NoSuchEvent": {
    "event": "pre.compact",
    "timeout": 5
-  },
-  "wrapup-stop @ SessionStart": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ SessionEnd": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ UserPromptSubmit": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ PreToolUse": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ UserPromptExpansion": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ PostToolUse": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ SubagentStop": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ Stop": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ PreCompact": {
-   "event": "stop",
-   "timeout": 5
-  },
-  "wrapup-stop @ NoSuchEvent": {
-   "event": "stop",
-   "timeout": 5
   }
  },
  "routed": {
@@ -1038,11 +992,10 @@
    {
     "event": "tool.before",
     "hostEvent": "PreToolUse",
-    "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Workflow|Agent",
+    "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit",
     "steps": [
      "rules-check",
-     "verify-guard",
-     "flows-profile-check"
+     "verify-guard"
     ],
     "timeout": 5
    },
@@ -1070,7 +1023,7 @@
     "hostEvent": "Stop",
     "matcher": null,
     "steps": [
-     "wrapup-stop"
+     "handoff-draft"
     ],
     "timeout": 5
    },
@@ -1137,7 +1090,7 @@
     "hostEvent": "Stop",
     "matcher": null,
     "steps": [
-     "wrapup-stop"
+     "handoff-draft"
     ],
     "timeout": 10
    },

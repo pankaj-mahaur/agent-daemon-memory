@@ -3,7 +3,7 @@
 // A repo controls more of git than it looks: `.gitattributes` names a filter or a textconv driver, and
 // the repo's own `.git/config` says what command that driver runs. `git add` (the tree fingerprint),
 // `git diff`, `git status` and `git worktree add` (clean, smudge and process filters, textconv, hooks)
-// would run it, in the Stop hook, in verify_status and in verify_run, under the user's account.
+// would run it, in a hook, in verify_status and in verify_run, under the user's account.
 //
 //   safeGit(dir, env, { drop })       -> run(args, { timeout, maxBuffer, stdio, extra, input }) -> stdout text
 //   safeGitInvocation(resolved, dir, env, { extra, drop })  -> { args, env }: the `-c` arguments and the environment

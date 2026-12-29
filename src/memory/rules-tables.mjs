@@ -10,7 +10,7 @@
 // Triggers:
 //   - a learning deleted (forget for good, a rejection) ORPHANS its rules (learning_id
 //     NULL, orphaned_at set, the reason replaced so none of the forgotten words stay):
-//     they stay enforced until the user removes them with the typed code (design D1–D2),
+//     they stay enforced until the user removes them (design D1–D2),
 //     so no rule ends silently;
 //   - any change to rules, and a status or superseded_by change of a learning that has a
 //     rule, bump

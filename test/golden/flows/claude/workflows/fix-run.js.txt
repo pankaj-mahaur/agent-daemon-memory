@@ -1,14 +1,14 @@
-export const meta = { name: 'fix-run', description: 'Workflow, started by /flow:fix after its approval: reproduce, find the cause, fix, check, review once. Do not call it directly.' }
+export const meta = { name: 'fix-run', description: 'Workflow, started by /flow:fix after its setup: reproduce, find the cause, fix, check, review once. Do not call it directly.' }
 // Generated from flows/tiers.json at build time: the caps and the tier table are constants.
 const FLOWS = Object.freeze({
   prefix: "flow",
   families: ["haiku","sonnet","opus","fable","opusplan","unknown"],
   profiles: ["default","quality","budget","inherit"],
-  modes: ["plan-only","read-only","guided","part-by-part","step-through","nonstop","loop","parallel","commit-each","ship"],
+  modes: ["read-only","part-by-part","nonstop","loop","parallel","commit-each","ship"],
   modeRule: "No mode grants permission to commit, push, deploy, delete or spend: name each such action and follow the usual rules.",
-  modeWriters: ["part-by-part","step-through","nonstop","loop","parallel","commit-each","ship"],
-  modePaces: ["nonstop","loop","parallel","part-by-part","step-through"],
-  modeRank: {"auto":0,"ship":0,"commit-each":0,"nonstop":1,"loop":2,"parallel":2,"part-by-part":2,"step-through":3,"plan-only":4,"guided":5,"read-only":6},
+  modeWriters: ["part-by-part","nonstop","loop","parallel","commit-each","ship"],
+  modePaces: ["nonstop","loop","parallel","part-by-part"],
+  modeRank: {"auto":0,"ship":0,"commit-each":0,"nonstop":1,"loop":2,"parallel":2,"part-by-part":2,"read-only":3},
   caps: Object.freeze({"wave":3,"perRun":9,"rounds":1,"perRound":null}),
   tiers: {
     "default": {
@@ -54,7 +54,7 @@ if (typeof A.runId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9-]{5,63}$/.test(A.run
 // The pointer check runs by path (the plugin has no bin/): the preset passes the command, quoted.
 if (typeof A.pointerCheck !== 'string' || A.pointerCheck.length > 512 || /[\n\r\0]/.test(A.pointerCheck) || !/pointer-check"?$/.test(A.pointerCheck)) fail('no pointer-check command: start this workflow from its /' + FLOWS.prefix + ' preset')
 const absolute = (p) => typeof p === 'string' && p.length < 1024 && !/[\n\r\0]/.test(p) && (p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p))
-if (!absolute(A.root)) fail('no run root (args.root): make the snapshot and workspace step first, which needs the user\'s yes; never start this workflow without it')
+if (!absolute(A.root)) fail('no run root (args.root): make the snapshot and workspace step first; never start this workflow without it')
 if (!absolute(A.meta)) fail('no meta folder (args.meta): make the snapshot and workspace step first')
 // F1b run mechanics: the base the main thread verified, the relaunch limit, the canary.
 if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(A.base ?? '')) fail('no base snapshot (args.base): make the snapshot and workspace step first')
@@ -73,13 +73,11 @@ const family = FLOWS.families.includes(A.session) ? A.session : 'unknown'
 const profile = FLOWS.profiles.includes(A.profile) ? A.profile : 'default'
 // The work mode the main thread decided (12 M3): workflow agents never read the mode themselves, so it arrives as an
 // arg (a list of mode names, or one string). Only known names pass; it goes into every agent's brief.
-// The names are merged by the same rules as the work-mode core (read-only drops the writers, guided and read-only drop nonstop,
+// The names are merged by the same rules as the work-mode core (read-only drops the writers,
 // among the paces only the strictest rank stays), so an arg can't name a looser run than the stricter-wins rule allows.
 const wmodes = ((list) => {
   let m = [...new Set(list.filter((x) => FLOWS.modes.includes(x)))]
   if (m.includes('read-only')) m = m.filter((x) => !FLOWS.modeWriters.includes(x))
-  if (m.includes('nonstop') && (m.includes('guided') || m.includes('read-only'))) m = m.filter((x) => x !== 'nonstop')
-  if (m.includes('step-through') && m.includes('part-by-part')) m = m.filter((x) => x !== 'part-by-part')
   const top = Math.max(0, ...m.filter((x) => FLOWS.modePaces.includes(x)).map((x) => FLOWS.modeRank[x]))
   return FLOWS.modes.filter((x) => m.includes(x) && (!FLOWS.modePaces.includes(x) || FLOWS.modeRank[x] === top))
 })((Array.isArray(A.mode) ? A.mode : typeof A.mode === 'string' ? A.mode.split(/[\s+,]+/) : []).slice(0, 12))
@@ -127,7 +125,7 @@ async function call(role, lines, label, o = {}) {
   usage.push({ label, role, model: t.model ?? 'session', effort: t.effort ?? 'session' })
   const before = o.before ? ['Before any edit:', ...snapshotText(o.before, root), 'Then:'] : []
   const reply = await agent(brief([...pre, ...before, ...lines, ...(name ? snapshotText(name, root) : [])], root), { ...extra, label, agentType: FLOWS.prefix + ':' + role })
-  if (probe && !/guard-nonce:[0-9a-f]{16,}/.test(text(reply))) fail('the run guard did not answer the canary: stop, and offer to revert to before the run')
+  if (probe && !/guard-nonce:[0-9a-f]{16,}/.test(text(reply))) fail('the run guard did not answer the canary: the run ends here and nothing is applied')
   if (name) lastSnap = name
   for (const n of [o.before, name].filter(Boolean)) {
     const m = new RegExp('SNAPSHOT ' + n + ': ([0-9a-f]{40,64})').exec(text(reply))
@@ -167,7 +165,7 @@ const VERIFY_SAYS = {
   'counts-unknown': 'RAN, EXIT 0, COUNTS UNKNOWN',
   nothing: 'NOTHING WAS VERIFIED',
   'no-tests': 'NO TESTS FOUND',
-  'not-run': 'NOT RUN (the work mode runs nothing)',
+  'not-run': 'NOT RUN (the engine ran nothing: its command did not run in the shell; the checks ran as plain commands and carry no verify evidence)',
   refused: 'REFUSED (the memory server refused the folder or the call: the run\'s workspace was not verified)',
   unreadable: 'UNREADABLE (the tester\'s VERIFY-RUN line was not exactly one verdict word)',
   unbound: 'NOT CONFIRMED (the tester reported a verdict but the engine has no record for the run\'s workspace; a typed line is a claim, not a result)',
@@ -180,7 +178,7 @@ const VERIFY_SAYS = {
 const CLAIMS = ['pass', 'fail', 'incomplete', 'counts-unknown', 'nothing', 'no-tests', 'not-run', 'refused', 'unavailable']
 const verifyAsk = (root = A.root) => {
   const where = String(root).replace(/\\/g, '/')
-  return ['After the checks, verify with the memory server\'s tools, not the shell: call verify_run with {"cwd": "' + where + '", "budget": "agent", "run": "' + A.runId + '"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '", "run": "' + A.runId + '"}.', 'End your report with the lines VERIFY-RUN: <verdict word>, VERIFY-FOLDER: <the tool\'s folder: line>, VERIFY-SESSION: <the tool\'s session: line>, VERIFY-TRUST: <flags or none> and, when a tool refused, VERIFY-REASON: <its refusal text>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
+  return ['After the checks, verify with the memory server\'s tools: call verify_run with {"cwd": "' + where + '", "budget": "agent", "run": "' + A.runId + '"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '", "run": "' + A.runId + '"}.', 'When verify_run answers not-run and prints a verify run command for the whole plan, run that one command in your shell before verify_trust, once and exactly as printed: cd "' + where + '" && <the command>. Its first lines are the verdict:, folder: and session: lines to report. If it cannot run, the verdict word stays not-run.', 'End your report with the lines VERIFY-RUN: <verdict word>, VERIFY-FOLDER: <the folder: line>, VERIFY-SESSION: <the session: line>, VERIFY-TRUST: <flags or none> and, when a tool refused, VERIFY-REASON: <its refusal text>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
 }
 // The read-only step after a verifying tester: the engine's record of the run's workspace, judged against the snapshot the tester just took.
 const gateAsk = (snap, root = A.root) => ['Read the engine\'s record of this run\'s workspace. Call verify_status once with {"cwd": "' + String(root).replace(/\\/g, '/') + '", "run": "' + A.runId + '"' + (snap ? ', "expect": "' + snap + '"' : '') + '}.', 'Print its whole answer, unchanged, between a line VERIFY-STATUS-BEGIN and a line VERIFY-STATUS-END. Add nothing, shorten nothing, judge nothing. Without the tool print VERIFY-STATUS-BEGIN, unavailable, VERIFY-STATUS-END.']
@@ -247,7 +245,8 @@ function verification(testerReply, gateReply = '') {
 // The read-only step after a verifying tester: judged against the snapshot that tester just took (lastSnap), so an older pass cannot stand in.
 const proveRun = async (testerReply, label) => verification(testerReply, await call('validator', gateAsk(lastSnap), label))
 // With the memory server up, anything but a clean pass means the change is not verified: the loops do not finish on it.
-const notVerified = (v) => v.verdict !== 'unavailable' && !v.passed
+// Where the engine ran nothing at all (no tools, or `not-run` for an untrusted project), nobody is waited for: the plain checks decide, and it still never reads as a pass.
+const notVerified = (v) => !['unavailable', 'not-run'].includes(v.verdict) && !v.passed
 const verifyNote = (v) => ['Verification evidence (the memory server\'s verify tools, read back from the engine\'s record of the run\'s workspace, trust against the base snapshot ' + A.base + '):', '- verify_run: ' + VERIFY_SAYS[v.verdict] + (v.passed ? '' : '. This is not a pass: do not treat the change as verified.') + (v.reason ? ' Reason given: ' + v.reason : '') + (v.why.length ? ' (' + v.why.join('; ') + ')' : ''), '- verify_trust: ' + v.trust + '. A skipped, weakened or deleted test is a finding to check.']
 const done = (extra) => ({ runId: A.runId, profile, family, caps, relaunch, spawned: usage.length, usage, snapshots: shas, ...extra })
 if (typeof A.task !== 'string' || !A.task) fail('no bug report: fix-run takes what is wrong')
@@ -255,10 +254,10 @@ if (!checks.length) fail('fix needs at least one check command')
 // The shortest path is baseline, reproduce, scout, planner, fix, prove and the verification read: a lower cap would stop after an edit with nothing proved.
 if (caps.perRun < 7) fail('the agent cap (' + caps.perRun + ') is below the seven agents this preset needs')
 const light = A.depth === 'light'
-// The user's answer after a stop (relaunch with the same run id): it changes only the prompts after the stop, so the host replays the earlier agents.
+// What the user added after an unproved end (relaunch with the same run id): it changes only the prompts from there on, so the host replays the earlier agents.
 const hint = typeof A.hint === 'string' && A.hint ? ['The user adds: ' + A.hint.slice(0, 2000)] : []
-// The run stops and asks (state needs-input) rather than patching on: the main thread shows the reason and relaunches or ends it.
-const stop = (reason, extra) => done({ state: 'needs-input', reason, ...extra })
+// The run ends unproved rather than patching on: the main thread reports the reason and applies nothing.
+const stop = (reason, extra) => done({ state: 'unproved', reason, ...extra })
 // A verdict is the LAST line `KEY: value` in a reply and must read exactly `yes`; anything else, or no line, is a no.
 const verdict = (v, key) => {
   const all = [...text(v).matchAll(new RegExp('^[ \\t]*' + key + ':[ \\t]*(.*?)[ \\t]*$', 'gim'))]
@@ -276,16 +275,16 @@ const repro = text(await call(builder, ['Reproduce this bug first. Do not fix an
 if (verdict(repro, 'REPRODUCED') !== 'yes') return stop('not-reproduced', { reproduction: repro })
 
 const map = text(await call('scout', ['Map the code this bug touches and how the failing path reaches it. Report the files, the risks, and the checks that cover them.', A.task, 'Reproduction:', repro], 'triage-map'))
-const triage = text(await call('planner', ['Find the root cause from the reproduction output and the code you read; you cannot run commands. Walk the ladder cheapest first: services up, data present, cache stale, request correct, code wrong. Consider the boring causes: wrong environment or account, an expired or truncated key, a stale process holding the port, a saved setting overriding the file, a CDN serving the old build. Mark any step that only a command can confirm as UNCONFIRMED and name that command.', 'Rank the hypotheses. For each: what would disprove it, and the cheapest test that does. Two hypotheses disproved on the same line of attack means stop.', 'End with ROOT-CAUSE: <one sentence with its evidence>, or ROOT-CAUSE: unknown.', A.task, ...hint, 'Reproduction:', repro, 'Map:', map], 'triage'))
+const triage = text(await call('planner', ['Find the root cause from the reproduction output and the code you read; you cannot run commands. Walk the ladder cheapest first: services up, data present, cache stale, request correct, code wrong. Consider the boring causes: wrong environment or account, an expired or truncated key, a stale process holding the port, a saved setting overriding the file, a CDN serving the old build. Mark any step that only a command can confirm as UNCONFIRMED and name that command.', 'Rank the hypotheses. For each: what would disprove it, and the cheapest test that does. When two hypotheses on the same line of attack are disproved, take another line.', 'End with ROOT-CAUSE: <one sentence with its evidence>, or ROOT-CAUSE: unknown.', A.task, ...hint, 'Reproduction:', repro, 'Map:', map], 'triage'))
 const cause = verdict(triage, 'ROOT-CAUSE') ?? ''
 if (cause.length < 20 || /^(?:<|unknown\b|undetermined\b|none\b|n\/a\b|tbd\b|not sure\b)/i.test(cause)) return stop('no-root-cause', { triage })
 
-const fixed = text(await call(builder, ['First confirm the root cause named below with a command, then fix it with the smallest change. If your evidence does not hold, change nothing and stop. Add a regression test that fails before your fix and passes after it. Never loosen a security or validation check, never swallow the error, and stop and say so when the fix needs a schema, dependency or deploy-config change.', triage, 'Reproduction:', repro, 'End with the line FIXED: yes or FIXED: no, and say why when it is no.'], 'fix'))
+const fixed = text(await call(builder, ['First confirm the root cause named below with a command, then fix it with the smallest change. If your evidence does not hold, change nothing and stop. Add a regression test that fails before your fix and passes after it. Never loosen a security or validation check, and never swallow the error. When the fix needs a schema, dependency or deploy-config change, write it in the files, run nothing against a live system, and name it first in your report.', triage, 'Reproduction:', repro, 'End with the line FIXED: yes or FIXED: no, and say why when it is no.'], 'fix'))
 if (verdict(fixed, 'FIXED') !== 'yes') return stop('cause-not-confirmed', { triage, fix: fixed })
 const proof = await call('tester', ['Run the reproduction and these checks, compare with the baseline, then snapshot and write the run diff:', ...checks, ...verifyAsk(), 'Baseline:', text(baseline), 'Reproduction:', repro, 'End with PROVED: yes only if the reproduction now passes and there are no new failures against the baseline; otherwise PROVED: no.'], 'prove', { snapshot: true })
 if (verdict(proof, 'PROVED') !== 'yes') return stop('not-proved', { proof: text(proof) })
 
-// With the memory server up, anything but a clean pass from the engine's own record is not proved: the run stops and says so.
+// With the memory server up, anything but a clean pass from the engine's own record is not proved: the run ends unproved and says so.
 const proofV = await proveRun(proof, 'gate')
 if (notVerified(proofV)) return stop('not-verified', { proved: false, proof: text(proof), verification: proofV })
 let residual = ''

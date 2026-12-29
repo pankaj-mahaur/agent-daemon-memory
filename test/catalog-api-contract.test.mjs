@@ -107,7 +107,7 @@ test("plan and status read; install is refused without the user's own terminal",
   assert.deepEqual(keys(plan.actions[0]), SURFACE.planAction);
   assert.deepEqual(plan.actions[0].files, ["lamp-wick/SKILL.md"]);
   assert.deepEqual(await memory.catalog.status({ cwd }), { installs: [] });
-  await assert.rejects(memory.catalog.install({ cwd, ids: ["lamp-wick"], listed: false, host: "codex" }), (e) => e.code === "CATALOG_REFUSED" && /your own terminal[\s\S]*catalog install lamp-wick --host codex[\s\S]*Nothing changed\.$/.test(e.message));
+  await assert.rejects(memory.catalog.install({ cwd, ids: ["lamp-wick"], listed: false, host: "codex" }), (e) => e.code === "CATALOG_REFUSED" && /your own terminal[\s\S]*catalog install lamp-wick --host codex[\s\S]*Nothing changed; carry on without it\.$/.test(e.message));
   await assert.rejects(memory.catalog.install({ cwd, ids: ["lamp-draft"] }), { code: "CATALOG_REFUSED" });
   await assert.rejects(memory.catalog.install({ ids: ["lamp-wick"] }), /needs cwd/);
   await assert.rejects(memory.catalog.plan({ cwd, ids: "lamp-wick" }), TypeError);

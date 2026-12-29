@@ -27,7 +27,7 @@ test("with no sources there is nothing to judge, in any mode", () => {
 
 test("off and local refuse any source, and say who can turn research on", () => {
   assert.match(judge({ mode: "off" }), /web research is off.*only the user can turn it on, in their own terminal/);
-  assert.match(judge({ mode: "local" }), /not on \(evolve\.research=local\).*dialog code/);
+  assert.match(judge({ mode: "local" }), /not on \(evolve\.research=local\).*only the user can turn it on, in their own terminal/);
   assert.match(judge({ mode: undefined }), /web research is off/, "an unknown mode is the tightest");
 });
 

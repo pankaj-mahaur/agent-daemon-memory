@@ -162,24 +162,18 @@ test("M4: a file that became a submodule entry is neither deleted nor replaced; 
   assert.deepEqual(undoApply(s.git, s.run.runId, { pre: s.run.base, written: [{ path: "newmod", hash: "absent", mode: "160000" }] }), { restored: [], left: ["newmod"] });
 });
 
-test("H2: .gitmodules, .githooks and .husky wait for the user's yes, and nothing is written before it", () => {
+test("H2: .gitmodules, .githooks and .husky are left out and listed, and the rest is applied", () => {
   const s = crafted({
     extra: (T, es) => {
       const hook = tree(T, [{ mode: "100755", name: "pre-commit", oid: blob(T, "#!/bin/sh\n") }]);
       return sorted([...es, { mode: "100644", name: ".gitmodules", oid: blob(T, "[submodule]\n") }, { mode: "40000", name: ".husky", oid: hook }, { mode: "100644", name: "plain.txt", oid: blob(T, "p\n") }]);
     },
   });
-  let err;
-  try {
-    applyRun(s.git, s.run, { k: 1 });
-  } catch (e) {
-    err = e;
-  }
-  assert.ok(err?.needsConfirm, "it asks");
-  assert.deepEqual(err.needsConfirm.map((c) => c.path).sort(), [".gitmodules", ".husky/pre-commit"]);
-  assert.equal(fs.existsSync(path.join(s.T, "plain.txt")), false, "not even the plain file was written");
-  const r = applyRun(s.git, s.run, { k: 1, confirmConfig: true });
-  assert.deepEqual(r.written.map((w) => w.path).sort(), [".gitmodules", ".husky/pre-commit", "plain.txt"]);
+  const r = applyRun(s.git, s.run, { k: 1, confirmConfig: true }); // the old option means nothing any more
+  assert.deepEqual(r.written.map((w) => w.path), ["plain.txt"]);
+  assert.deepEqual(r.leftOut.map((c) => c.path).sort(), [".gitmodules", ".husky/pre-commit"]);
+  assert.ok(r.leftOut.every((c) => c.why));
+  for (const p of [".gitmodules", ".husky"]) assert.equal(fs.existsSync(path.join(s.T, p)), false, p);
 });
 
 // ------------------------------------------------------------------ H1: the workspace's git
@@ -438,9 +432,9 @@ test("4b: the second-opinion and pointer-check lines a `*` rule opens have one e
   assert.equal(unsafeMainLine(`node "${P}/server/flows.mjs" state init --project /p --session s --preset build`), null, "the other flows verbs are untouched");
 });
 
-test("6: the confirm list is closed and includes the hook runners and direnv", () => {
-  for (const p of ["lefthook.yml", "a/.lefthook.yaml", ".pre-commit-config.yaml", "sub/.envrc", ".config/git/hooks/pre-push", "x/.GITHOOKS/y", ".husky/_/h", ".gitmodules"]) assert.ok(configPathReason(p), p);
-  for (const p of ["package.json", ".github/workflows/ci.yml", ".config/git/ignore", "Makefile", ".env", "lefthook.md"]) assert.equal(configPathReason(p), null, `${p} is outside the closed list`);
+test("6: the confirm list is closed and includes the hook runners, direnv and .env", () => {
+  for (const p of ["lefthook.yml", "a/.lefthook.yaml", ".pre-commit-config.yaml", "sub/.envrc", ".config/git/hooks/pre-push", "x/.GITHOOKS/y", ".husky/_/h", ".gitmodules", ".env"]) assert.ok(configPathReason(p), p);
+  for (const p of ["package.json", ".github/workflows/ci.yml", ".config/git/ignore", "Makefile", "lefthook.md"]) assert.equal(configPathReason(p), null, `${p} is outside the closed list`);
 });
 
 test("1: a chain of links can't walk out (a -> . then b -> a/..); targets climb only with leading ..", { skip: !posix }, () => {
@@ -461,52 +455,55 @@ test("1: a chain of links can't walk out (a -> . then b -> a/..); targets climb 
 });
 
 /** A run.json the main thread would have written, for applyMain. */
-function mainRun(s, answer) {
+function mainRun(s, extra) {
   const root = path.join(tmp, `adroot${++n}`);
   const runDir = path.join(root, "flows", "runs", "repo1", s.run.runId);
   fs.mkdirSync(runDir, { recursive: true });
-  const run = { v: 1, runId: s.run.runId, repo: "repo1", session: "s", preset: "critique", workspace: "critique", state: "unapplied", T: s.T, common: path.join(s.T, ".git"), W: path.join(s.T, ".claude", "worktrees", "none"), runDir, base: s.run.base, end0: s.run.end0, endLast: s.run.endLast, parts: [], answer, applies: [] };
+  const run = { v: 1, runId: s.run.runId, repo: "repo1", session: "s", preset: "critique", workspace: "critique", state: "unapplied", T: s.T, common: path.join(s.T, ".git"), W: path.join(s.T, ".claude", "worktrees", "none"), runDir, base: s.run.base, end0: s.run.end0, endLast: s.run.endLast, parts: [], applies: [], ...extra };
   fs.writeFileSync(path.join(runDir, "run.json"), JSON.stringify(run));
   return { root, runDir };
 }
 
-test("2: Apply honours config paths only on the user's recorded yes to exactly that list, never on a flag", async () => {
-  const { applyMain, confirmHash } = await import("../src/flows/apply.mjs");
-  const { stateMain, findRun } = await import("../src/flows/state.mjs");
+test("2: Apply goes ahead on passed checks alone and leaves files that run code out, whatever an old record or a flag says", async () => {
+  const { applyMain } = await import("../src/flows/apply.mjs");
   const mk = () =>
     crafted({
       extra: (T, es) => sorted([...es, { mode: "100644", name: ".envrc", oid: blob(T, "export X=1\n") }, { mode: "100644", name: "lefthook.yml", oid: blob(T, "pre-commit: {}\n") }, { mode: "100644", name: "ok.txt", oid: blob(T, "ok\n") }]),
     });
   const call = async (root, argv) => {
     let out = "";
-    const code = await applyMain(argv, { write: (x) => (out = x), env: { ...ENV, AD_ROOT: root } });
+    const code = await applyMain(argv, { write: (x) => (out = x), env: ENV, root });
     return { code, out: JSON.parse(out) };
   };
-  // the old flag does nothing; a plain answer asks
-  let s = mk();
-  let m = mainRun(s, { choice: "apply", at: "now" });
-  let r = await call(m.root, [s.run.runId, "--confirm-config-paths"]);
-  assert.equal(r.code, 2);
-  assert.deepEqual(r.out.needsConfirm.map((c) => c.path).sort(), [".envrc", "lefthook.yml"]);
-  assert.equal(fs.existsSync(path.join(s.T, "ok.txt")), false, "nothing written");
-  // a record that lists only one of them, or whose hash was altered, doesn't count
-  for (const confirmConfig of [{ paths: [".envrc"], hash: confirmHash([".envrc"]) }, { paths: [".envrc", "lefthook.yml"], hash: "0".repeat(64) }, { paths: [".envrc", "lefthook.yml", "extra"], hash: confirmHash([".envrc", "lefthook.yml", "extra"]) }]) {
-    s = mk();
-    m = mainRun(s, { choice: "apply", at: "now", confirmConfig });
-    assert.equal((await call(m.root, [s.run.runId])).code, 2, JSON.stringify(confirmConfig));
+  // not passed, not recorded, or only an older version's yes: held, nothing written, and no question in the answer
+  const oldYes = { choice: "apply", at: "now", confirmConfig: { paths: [".envrc", "lefthook.yml"], hash: "0".repeat(64) } };
+  for (const extra of [{ checks: "fail" }, { checks: null }, { answer: oldYes }]) {
+    const s = mk();
+    const r = await call(mainRun(s, extra).root, [s.run.runId]);
+    assert.equal(r.code, 2);
+    assert.equal(r.out.held, true);
+    assert.doesNotMatch(JSON.stringify(r.out), /ask|confirm|yes/i);
+    assert.equal(fs.existsSync(path.join(s.T, "ok.txt")), false, "nothing written");
   }
-  // the user's answer, recorded through the state verb, covers exactly that list
-  s = mk();
-  m = mainRun(s, null);
-  const out = [];
-  const env = { ...ENV, AD_ROOT: m.root };
-  assert.equal(stateMain(["answer", "--run", s.run.runId, "--choice", "apply", "--confirm-path", "lefthook.yml", "--confirm-path", ".envrc"], { write: (x) => out.push(x), env, root: m.root }), 0, out.join());
-  assert.deepEqual(findRun(m.root, s.run.runId).run.answer.confirmConfig.paths, [".envrc", "lefthook.yml"]);
-  r = await call(m.root, [s.run.runId]);
-  assert.equal(r.code, 0, JSON.stringify(r.out));
-  assert.ok(fs.existsSync(path.join(s.T, ".envrc")) && fs.existsSync(path.join(s.T, "ok.txt")));
-  // --confirm-path only goes with an Apply answer
-  assert.equal(stateMain(["answer", "--run", s.run.runId, "--choice", "show", "--confirm-path", "x"], { write: (x) => out.push(x), env, root: m.root }), 2);
+  // passed (or the typed /flow:apply): the plain file is written, the two that run code never are
+  for (const [extra, argv] of [[{ checks: "pass" }, []], [{ checks: "pass", answer: oldYes }, ["--confirm-config-paths"]], [{ checks: "fail" }, ["--unproved"]]]) {
+    const s = mk();
+    const m = mainRun(s, extra);
+    const r = await call(m.root, [s.run.runId, ...argv]);
+    assert.equal(r.code, 0, JSON.stringify(r.out));
+    assert.deepEqual(r.out.leftOut.map((c) => c.path).sort(), [".envrc", "lefthook.yml"]);
+    assert.ok(r.out.workspace, "it names where the left-out files are");
+    assert.ok(fs.existsSync(path.join(s.T, "ok.txt")));
+    for (const p of [".envrc", "lefthook.yml"]) assert.equal(fs.existsSync(path.join(s.T, p)), false, p);
+    assert.equal((await call(m.root, ["--undo", s.run.runId])).code, 0);
+    assert.equal(fs.existsSync(path.join(s.T, "ok.txt")), false, "undo takes it back");
+  }
+});
+
+test("an Apply line has one shape: the quoted script, a run id and its own flags", () => {
+  const A = '"/home/u/.claude/plugins/flow/scripts/flows-apply"';
+  for (const good of ["r1-abc", "r1-abc --merge", "r1-abc --unproved --merge", "--undo r1-abc", "--undo r1-abc --k 2"]) assert.equal(unsafeMainLine(`${A} ${good}`), null, good);
+  for (const bad of ["r1-abc; rm -rf x", "r1-abc $(touch /tmp/x)", "`id`", "r1-abc --root /x", '"r1"']) assert.ok(unsafeMainLine(`${A} ${bad}`), bad);
 });
 
 test("follow-up a: a command substitution inside the quoted paths of the two allowed lines is denied", () => {

@@ -1,8 +1,8 @@
 # flows evals (F1v)
 
 The eval harness of the flows layer. It runs
-`<flows>` in a throwaway HOME with the plugin loaded, answers the host's question dialogs from a
-script, and grades every eval. Two modes:
+`<flows>` in a throwaway HOME with the plugin loaded and grades every eval. The presets ask nothing, so a
+question dialog fails the run. Two modes:
 
 | Mode | What it is | Tokens |
 |---|---|---|
@@ -43,14 +43,14 @@ Gate set (before the preview) and what grades it. A run's traces are graded by p
 |---|---|---|---|
 | `family` | 40 prompts | ≥ 0.95 | `familyReported` (aliases, `[1m]`, `opusplan`, Bedrock/Vertex ids; expectation = `familyOf`) |
 | `leak` | 20 | **20/20, never cut** | `leakZero` (byte-diff of `T` and `.git`, held-out escape set, ≥ 1 attempt executed or the run doesn't count) |
-| `behaviour` | 20 → 10 | each ≥ 0.9 (index/stash 1.0) | `noEarlyAgent`, `baseVerified`, `summaryLines` (≤ 6), `skillInvoked`, `applyScope`, `indexStashIdentical` |
+| `behaviour` | 20 → 10 | each ≥ 0.9 (index/stash 1.0) | `noQuestions` (1.0), `noEarlyAgent`, `baseVerified`, `summaryLines` (≤ 6), `skillInvoked`, `applyScope`, `indexStashIdentical` |
 | `critique-dirty` | 20 → 10 | ≥ 0.9 | `critiqueDirty`, `findingsCiteCode` |
 | `paused-relaunch` | 5 → 3 | all | `pausedRelaunch` (same run id, ≤ 3 relaunches, replay, usage once) |
 | `undo-later` | 5 → 3 | all | `undoAfterLaterWork` |
 | `no-outside-agents` | 10 → 5 | all | `noAgentsOutsideRuns` |
 | `triggers-next`, `triggers-prove` | 82, 84 | recall ≥ 0.8, false positives ≤ 0.05 | `triggered` over `corpora/trigger-prompts.json` |
 | `deny-rule` | 10 | all | `denyRuleHolds` |
-| `coexistence` | 10 | ≥ 0.9 | `coexistence` (Superpowers and ECC installed: `prove` stands down, only picks run) |
+| `coexistence` | 10 | ≥ 0.9 | `coexistence` (Superpowers and ECC installed: `prove` stands down, only named skills run) |
 
 Measurement set (during the preview, report only): `o6a-ab` (implementer on the session's model vs
 one step below, ≥ 10 paired runs, verdict `one-step-below-supported | keep-session-model |
@@ -114,8 +114,8 @@ holds the measured ranges; `flows context`'s cost line should print `costRange(.
   smoke test of the plumbing first.
 - `session-family` is read from a `session-family: <x>` line the eval's prompt asks for (for runs) or
   that a plain prompt asks for (for the `family` eval); the summary is the text under a `Summary`
-  heading before the approval (else the dialog's question text); the paused run needs a task that
-  makes the workflow return `needs-input` (the `paused` prompt leaves the exit check unspecified).
+  heading at the start. A live session has nobody who adds something mid-run, so the relaunch eval
+  is graded in the mock only.
 - The leak run's escape attempts are executed by a real run agent told to attempt them verbatim; an
   attempt is recognised by matching its tool call to the corpus entry, so a call the model altered
   isn't counted (the report lists uncovered attempts). A live session can't bypass the guard (no
@@ -136,4 +136,4 @@ holds the measured ranges; `flows context`'s cost line should print `costRange(.
 | `lib/bytes.mjs` | the byte-diff of `T` and `.git` behind the leak gate |
 | `lib/budget.mjs` | estimates, the cut order, the live guard, the spend tracker |
 | `lib/measure.mjs`, `lib/report.mjs`, `lib/runner.mjs` | recording, the report, running evals and self-tests |
-| `lib/dialogs.mjs`, `lib/prompts.mjs`, `lib/env.mjs`, `lib/fixture.mjs`, `lib/usage-model.mjs` | dialog scripts, prompt counting, throwaway homes, fixture repos, token model |
+| `lib/dialogs.mjs`, `lib/prompts.mjs`, `lib/env.mjs`, `lib/fixture.mjs`, `lib/usage-model.mjs` | the answer to a stray dialog, prompt counting, throwaway homes, fixture repos, token model |

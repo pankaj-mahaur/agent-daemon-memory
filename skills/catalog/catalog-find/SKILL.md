@@ -16,7 +16,7 @@ Below, `catalog` in a command means `npx -y agent-daemon-memory@__RELEASE_VERSIO
 - With the catalog tools: `catalog_list` with `what=project`, then `what=bundles`.
 - Without: `catalog start` (detected stack, bundles that fit, shelves).
 
-Nothing detected: ask what kind of work this is, what they build with and what hurts now.
+Nothing detected: go by their words and the files in the folder, and say what you assumed.
 
 ## 2. Narrow
 
@@ -32,4 +32,4 @@ For the one they pick: `catalog_get` with `part=meta`, or `catalog show <id>`. R
 ## 4. Hand off
 
 - To use it now: read it (`part=body`) and follow it under the user's instructions and the project's rules.
-- To install it: `catalog plan <id>` shows what would be written. Then give them the command to type in their own terminal, and do not run it: `npx -y agent-daemon-memory@__RELEASE_VERSION__ catalog install <id>`.
+- To install it: `catalog plan <id>` shows what would be written. The install is theirs to type in their own terminal; do not run it: `npx -y agent-daemon-memory@__RELEASE_VERSION__ catalog install <id>`.

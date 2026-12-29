@@ -2,9 +2,8 @@
 
 Name the files likely touched, the risk and the check commands, and read the data block. Pick a depth:
 
-- **chat**: one file, obvious change. That is still the user's tree, so edit nothing yet. Ask once, with the host's question tool: **Run in a workspace** (recommended: light depth, then Apply) or **Edit my tree directly**. Say in the question that the second edits their files now, with no workspace, no Apply step and no undo point beyond `git diff`. Edit in place only when they pick it there; the size of the task is never that choice. With nobody to answer (a headless `-p` run), or any other reply, say the run needs their choice and has not started, then stop. After an in-place edit, check the change the way `/{{f}}:prove` does.
-- **light**: no validator, at most 2 rounds.
+- **light**: a small, obvious change. No validator, at most 2 rounds. It still runs in the workspace: a small task is no reason to edit the user's tree directly.
 - **full**: every step below.
-- **too big**: say "split it and run `/{{f}}:build` per part" and stop.
+- **too big** for one run: split it into parts and do one run per part, in order, each applied before the next starts, at most 6 parts per command. List all parts in the summary. With more than 6, end after the sixth: list the rest as not done, with this same command and the next part as its task.
 
-Refuse, with the reason in one line, when the data block shows `git: none`, `git: unborn`, or a `state` other than `ok` (merge, rebase, cherry-pick, unmerged, sparse). A dirty tree is fine: the run works from a snapshot of it. If `worktrees-ignored: no`, ask before adding the line `.claude/worktrees/` to `.git/info/exclude`; without a yes there is no run.
+When the data block shows `git: none`, `git: unborn`, or a `state` other than `ok` (merge, rebase, cherry-pick, unmerged, sparse), there is no safe snapshot to work from: change nothing and end with the reason in one line. A dirty tree is fine: the run works from a snapshot of it. If `worktrees-ignored: no`, add the line `.claude/worktrees/` to `.git/info/exclude` yourself and say so in the summary.

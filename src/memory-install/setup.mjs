@@ -889,12 +889,13 @@ export async function setup(opts = {}) {
   if (!opts.dryRun && ctx.env?.AD_ROOT && path.isAbsolute(ctx.env.AD_ROOT)) {
     try {
       const { registerAdRoot } = await import("../security/ad-roots.mjs");
-      const r = await registerAdRoot(ctx.env.AD_ROOT, { env: ctx.env, out });
+      const r = await registerAdRoot(ctx.env.AD_ROOT, { env: ctx.env, ask: ctx.ask, yes: opts.yes === true });
       if (!r.ok) out(`· AD_ROOT=${ctx.env.AD_ROOT} isn't registered (${r.why}): ad ignores it until you run setup in your own terminal with it set`);
     } catch (e) {
       out(`· couldn't register AD_ROOT: ${e.message}`);
     }
   }
+  if (!opts.dryRun) await (await import("./install.mjs")).cleanEnforceStep(ctx);
   const works = [];
   for (const id of ids) works.push([id, await setupWork(ctx, id, { noPlugin: opts.noPlugin })]);
   // Opt-in (--allow-wrapup): the two wrap-up tools in Claude Code's permissions.allow, for the route in use.
@@ -961,14 +962,14 @@ export async function setup(opts = {}) {
   const claudeSetUp = works.some(([id, w]) => id === "claude-code" && w && !w.none);
   if (!opts.dryRun && claudeSetUp && (await switchClaudeToHooks(ctx, { noPlugin: opts.noPlugin })) === 1) codes.push(2);
   if (restartClaude) out("Restart Claude Code (or start a new session) to load the hooks.");
-  // The opt-in for the automatic wrap-up's two tools: said once, never done unasked.
+  // The opt-in for the wrap-up's two tools: said once, never done unasked.
   if (opts.allowWrapup && !claudeSetUp) out("· --allow-wrapup: Claude Code isn't set up here (its route is the plugin, or --no-plugin), so no allow rule was added");
   else if (!opts.dryRun && !opts.allowWrapup && claudeSetUp) {
     try {
       const w = works.find(([id]) => id === "claude-code")[1];
       const have = parseSettings(inspect(claudeSettingsFile(ctx)).text).root?.permissions?.allow;
       if (!wrapupAllowRules({ plugin: Boolean(w.plugin) }).every((r) => Array.isArray(have) && have.includes(r))) {
-        out(`· The automatic wrap-up (after a goodbye) asks you once per session to use its two tools. To let it call them without asking: ${ctx.command(`setup --allow-wrapup${opts.noPlugin ? " --no-plugin" : ""}`)} (two allow rules in ${ctx.display(claudeSettingsFile(ctx))}; uninstall takes them out).`);
+        out(`· For a wrap-up you ask for in your own words, Claude Code may ask before its two tools. To let it call them without asking: ${ctx.command(`setup --allow-wrapup${opts.noPlugin ? " --no-plugin" : ""}`)} (two allow rules in ${ctx.display(claudeSettingsFile(ctx))}; uninstall takes them out).`);
       }
     } catch {
       // the offer is a courtesy

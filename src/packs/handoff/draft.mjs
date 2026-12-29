@@ -1,4 +1,4 @@
-// The draft writer (packs-2 plan 4.2, decision D1): facts only, no model text, never a prompt for the user. Called by the Stop row (an `after`
+// The draft writer (packs-2 plan 4.2, decision D1): facts, plus the notes this session already wrote (notes.mjs); never a prompt for the user. Called by the Stop row (an `after`
 // step: it runs even when an earlier row blocked and it cannot block), the PreCompact row, `wrapup_brief`, and the typed / CLI `handoff save`.
 // SessionEnd only stamps `endedAt` (no git there).
 //
@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { adRoot } from "../../ad-root.mjs";
 import { captureFacts } from "./capture.mjs";
 import { sweepGoneBranches } from "./expiry.mjs";
-import { buildRecord, latestAcross, namesFor, parseName, projectKeysFor, readNamed, repoKeyOf, saveRecord, HANDOFF_STORE } from "./record.mjs";
+import { FRESH_MS, buildRecord, latestAcross, namesFor, parseName, projectKeysFor, readNamed, repoKeyOf, saveRecord, HANDOFF_STORE } from "./record.mjs";
 import { listRecords, writeRecord } from "../store.mjs";
 
 const hostOf = (h) => (h === "claude" || h === "codex" ? h : "other");
@@ -22,6 +22,16 @@ const pointerPath = (root, session) => path.join(root, "state", "packs", "handof
 
 const same = (prev, f) =>
   !!prev && prev.head === f.head && prev.dirtyHash === f.dirtyHash && (prev.verify?.verdict ?? null) === (f.verify?.verdict ?? null) && (prev.verify?.at ?? null) === (f.verify?.at ?? null) && (prev.failCount ?? 0) === (f.failCount ?? 0);
+
+/**
+ * The notes of the previous draft that this new one keeps: those the same session wrote (or one of the two is not known), for 12 hours. Another
+ * session's notes do not follow into a draft of newer work: they said where that session stopped.
+ */
+function carriedNotes(rec, session, now) {
+  const at = Number.isFinite(rec.notesAt) ? rec.notesAt : rec.capturedAt;
+  if (!rec.notes || now - at >= FRESH_MS || (rec.notesSession && session && rec.notesSession !== session)) return {};
+  return { notes: rec.notes, notesAt: at, notesSession: rec.notesSession ?? null };
+}
 
 /**
  * @param {{ cwd: string, session?: string|null, host?: string|null, source: "stop"|"precompact"|"brief"|"typed", env?: object, now?: number,
@@ -49,7 +59,7 @@ export async function writeDraft(o) {
     }
     // A pin follows "latest": the new draft takes it and the older record lets go, so a pin never gets stuck on a record nothing shows any more.
     const carry = prev.ok && prev.rec.pinned === true;
-    const rec = buildRecord({ session: o.session ?? null, host: hostOf(o.host), source: o.source, facts: got.facts, now, pinned: carry });
+    const rec = buildRecord({ session: o.session ?? null, host: hostOf(o.host), source: o.source, facts: got.facts, now, pinned: carry, ...(prev.ok ? carriedNotes(prev.rec, o.session ?? null, now) : {}) });
     const { name } = saveRecord(root, projectKey, key, rec, { now });
     if (carry) rewritePin(root, prev.projectKey, prev.name, false);
     leavePointer(root, o.session, projectKey, key, name);
@@ -122,7 +132,7 @@ export function stampEnded({ session, env = process.env, now = Date.now(), root:
     const root = givenRoot ?? adRoot({ env });
     const p = JSON.parse(fs.readFileSync(pointerPath(root, session), "utf8"));
     const r = readNamed(root, p.projectKey, p.name);
-    if (!r.ok || r.rec.notes || r.rec.endedAt) return false; // reviewed notes are sealed to their record: leave it as it is
+    if (!r.ok || r.rec.endedAt) return false;
     // (a read-modify-write with no lock, like rewritePin: a draft or a pin written in between can lose this stamp, which is harmless)
     const next = { ...r.rec, endedAt: now };
     delete next.mac;

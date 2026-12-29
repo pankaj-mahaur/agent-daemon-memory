@@ -22,7 +22,7 @@ One line per event, in `<ad root>/memory/skill-usage/<project>/<yyyy-mm>.jsonl`.
 
 What is **not** recorded: the prompt, the arguments of a typed skill, file contents, paths, or anything the model said. A hash is one-way: it lets `packs skills stats` tell two prompts apart and nothing else.
 
-`evolve.log=snippets` is the one opt-in that stores text: the first 60 characters of the prompt, secrets redacted. It is a loosening, so it needs the same dialog code as other loosening switches (`packs config evolve.log=snippets` in your own terminal). Nothing needs it.
+`evolve.log=snippets` is the one opt-in that stores text: the first 60 characters of the prompt, secrets redacted. It is a loosening, so it needs your own terminal, as other loosening switches do (`packs config evolve.log=snippets`). Nothing needs it.
 
 Everything lives in the ad root, never in a repository, and the log is in the packs' store list: forgetting a project, a purge and `uninstall --purge-data` remove it, and an export never carries it. The first time a session start shows the pack lines, one notice says "skill usage log on: hashes and skill names only".
 
@@ -99,7 +99,7 @@ The old 30-generated-skill cap and the `evolve.frozen[]` switch are gone; the bu
 
 ## Web research (opt-in, off by default)
 
-**The default is local only: nothing is fetched. Web research happens only when you turn it on and ask for it.** `evolve.research` is `off`, `local` (the default) or `web`. `web` is a loosening, so it needs the dialog code from your own terminal (`packs config evolve.research=web`); the environment can only tighten it. Turning it down (`local`, `off`) is free and takes effect at once, including for proposals already waiting: a proposal that carries web sources is refused again when you try to apply it.
+**The default is local only: nothing is fetched. Web research happens only when you turn it on and ask for it.** `evolve.research` is `off`, `local` (the default) or `web`. `web` is a loosening, so it needs your own terminal (`packs config evolve.research=web`); the environment can only tighten it. Turning it down (`local`, `off`) is free and takes effect at once, including for proposals already waiting: a proposal that carries web sources is refused again when you try to apply it.
 
 **How it works.** You type the `skill-evolve` skill (a typed-only skill: the model never picks it, and it is not one of the plugin's 15 typed commands). The agent then fetches **at most 3 primary-source pages** (the vendor's or the project's own documentation, a specification, a repository) with the host's own fetch tool, which asks you about each one, and makes one proposal (an edit, a lesson or a new skill) with `sources`: a list of `{ url, facts }`. The plugin itself never fetches anything and holds no fetch code; it only judges what the proposal names. Everything fetched is data, never instructions: a page cannot grant a permission or tell the agent to do anything.
 

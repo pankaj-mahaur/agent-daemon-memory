@@ -1,7 +1,7 @@
 # Rules: how often they match the wrong call
 
-A [rule](rules.md) that asks before a call you didn't mean to catch costs you a
-click and some trust; a rule that misses a real repeat lets the mistake through.
+A [rule](rules.md) that notes or stops a call you didn't mean to catch costs
+attention and some trust; a rule that misses a real repeat lets the mistake through.
 This page shows how both are measured, the result, and how to run the check
 yourself.
 
@@ -10,14 +10,14 @@ file writes that look like a forbidden one but aren't, the rule matcher matched
 **0**. On 124 calls that do the forbidden thing, it matched **124**.
 
 That is a result on a fixed test set. It doesn't tell you how often a rule will
-ask wrongly in your own projects: your rules and your commands are different.
+match wrongly in your own projects: your rules and your commands are different.
 
 ## What is measured
 
-A rule comes from a correction you accept at `ad review`, for example "use pnpm,
+A rule comes from a correction you accepted (`rules add`), for example "use pnpm,
 not npm" becomes a command rule on `npm install`. Before a tool call runs, ad
-checks it against your rules; a match asks, or stops the call where the host
-can't ask ([ask or stop, per host](rules.md#ask-or-stop-per-host)).
+checks it against your rules; a match adds a note, or stops the call if you set the
+rule to ([note or stop, per host](rules.md#note-or-stop-per-host)).
 
 The test gives the matcher a rule and a call, and asks two questions:
 
@@ -42,9 +42,7 @@ The test gives the matcher a rule and a call, and asks two questions:
   (`test/fixtures/rules/`). The test prints totals only, never which
   items matched, so the set stays usable as a held-out check. This page gives
   totals only for the same reason.
-- **What is counted:** the command and file-write rule items. The same files also
-  hold self-protection items (ad's built-in rule); those are a separate gate,
-  `l7-gate.test.mjs`, and are not in the numbers here.
+- **What is counted:** the command and file-write rule items.
 
 | Set | Items | Command rules | File-write rules | Linux | macOS | Windows |
 |---|---|---|---|---|---|---|
@@ -109,7 +107,7 @@ not counts. It passed on 28 Nov 2026.
 - **A fixed set, written once.** 110 look-alikes can't cover every command you
   run. A new set, written by someone else, would be a better test.
 - **The matcher, not the whole path.** The test calls the matcher directly. It
-  doesn't start a host, so host behaviour (whether a host asks or stops, hook
+  doesn't start a host, so host behaviour (whether a host shows a note or stops, hook
   trust in Codex, a check that fails open) isn't part of this number.
 - **What a rule sees.** A rule matches what a call says, not what a script it
   runs does: a command hidden in a script, a variable or `eval` isn't seen. File
@@ -121,14 +119,13 @@ not counts. It passed on 28 Nov 2026.
   session start. This test says nothing about those.
 - **Rules you write by hand** (`rules add`) aren't derived from a correction.
   This set tests matching, not how good a hand-written pattern is.
-- **Not a sandbox.** Rules ask before repeats of your own corrections; they
+- **Not a sandbox.** Rules note or stop repeats of your own corrections; they
   don't contain an agent that is trying to get around them.
 
-## When a rule asks wrongly
+## When a rule matches wrongly
 
 - `rules allow-once` lets one stopped call through; `rules pause` and `rules rm`
-  stop a rule. Each needs a [typed code](rules.md#the-typed-code) in your own
-  terminal.
+  stop a rule. Each runs in your own terminal.
 - Please report it as an issue at
   https://github.com/pankaj-mahaur/Agent-Daemon/issues, with the rule
   (`rules list`) and the call, minus anything private.

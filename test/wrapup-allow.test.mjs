@@ -59,7 +59,7 @@ test("setup --allow-wrapup: the two plugin-route rules join the user's list, led
   const t = home({ model: "opus", permissions: { allow: ["Bash(ls)"], deny: ["Read(.env)"] } });
   assert.equal(await S.setup({ ctx: t.ctx }), 0, t.text());
   assert.deepEqual(t.settings().permissions, { allow: ["Bash(ls)"], deny: ["Read(.env)"] }, "no flag, no rule");
-  assert.match(t.text(), /The automatic wrap-up \(after a goodbye\) asks you once per session to use its two tools\. To let it call them without asking: .*setup --allow-wrapup/);
+  assert.match(t.text(), /For a wrap-up you ask for in your own words, Claude Code may ask before its two tools\. To let it call them without asking: .*setup --allow-wrapup/);
   t.lines.length = 0;
   assert.equal(await S.setup({ ctx: t.ctx, allowWrapup: true }), 0, t.text());
   assert.deepEqual(t.settings().permissions, { allow: ["Bash(ls)", ...PLUGIN_RULES], deny: ["Read(.env)"] });

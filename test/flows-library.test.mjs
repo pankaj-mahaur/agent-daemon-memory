@@ -143,13 +143,14 @@ test("names: none is a host built-in or memory name; the two renamed items keep 
   assert.equal(new Set(ids).size, ids.length, "names are unique across the new packs");
 });
 
-test("every item states its stops and its finish line, and prints (never runs) a push", () => {
+test("every item states its defaults and its finish line, asks nothing, and prints (never runs) a push", () => {
   for (const p of Object.values(LOADED)) {
     for (const it of p.items) {
       const where = `${p.name}/${it.id}`;
       assert.match(it.body, /^## Done means$/m, `${where}: Done means`);
       assert.match(it.body, /^## Failure modes$/m, `${where}: Failure modes`);
-      assert.match(it.body, /^## Stop and ask$|^## Limits$|^\*\*Not when\*\*/m, `${where}: when to stop`);
+      assert.match(it.body, /^## Defaults$|^\*\*Not when\*\*/m, `${where}: what to do where a choice is open`);
+      assert.doesNotMatch(it.body, /^## Stop and ask$/m, where);
       // `git push` appears only inside a print block
       let inPrint = false;
       for (const line of it.body.split("\n")) {

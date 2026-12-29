@@ -1,16 +1,16 @@
 # Session-end learning
 
-At the end of a session that did something, the memory plugin turns what happened into
-**proposals**: a skill, a doc edit, a note, a handoff, a test gap. Every proposal waits in
-your review queue. Nothing becomes active, and no file changes, until you accept it with
-your own review command in your own terminal.
+When you type the wrap-up command, the memory plugin turns what happened in the session into
+notes and **drafts**. A clean note (a learning, a recurring mistake) is in use in this project at once,
+tagged `unreviewed` for the agent. A draft (a skill, a doc edit, a rule, a test gap) changes nothing until
+you apply it with your own review command; nobody waits for that and nothing reminds you of it.
 
 The plugin makes no model call. A deterministic collector builds a small brief; your own
 session's model does the one pass; a deterministic submit step validates, scrubs, dedups
-and stores. Cost is bounded: a gate, a 6k-token brief, 3k tokens out, one pass per session.
+and stores. Cost is bounded: a 6k-token brief, 3k tokens out, one pass per session.
 
 ```
-signal -> gate (code) -> brief (code) -> one pass in your session -> submit (code) -> review (you)
+you type it -> brief (code) -> one pass in your session -> submit (code) -> notes in use, drafts kept
 ```
 
 ## When it runs
@@ -18,23 +18,17 @@ signal -> gate (code) -> brief (code) -> one pass in your session -> submit (cod
 | Signal | What happens |
 |---|---|
 | You type `/agent-daemon-memory:wrap-up` | The pass runs now, in this session. `skip` skips this session; `--last` wraps up the earlier session that ended without one. |
-| You type an end phrase ("bye", "done for today", "kal milte hain") | The prompt hook records it. No model call. The phrase must be the whole prompt or a whole clause at its start or end, with only filler words beside it ("ok, thanks, bye"). "Add a bye endpoint", "wrap up this function", "I'm done with step 1, now step 2" and "end the session cookie after 5 minutes" are not goodbyes. |
-| The next Stop after an end phrase | The Stop hook asks the host for **one** continuation, at most once per session, if the session was not trivial. |
-| SessionEnd | A marker is written for a session that did something and got no pass. |
+| SessionEnd | A marker is written for a session that did something and got no pass, for `--last`. Nothing is shown. |
 | PreCompact | A snapshot of the counters and the files touched. It never blocks. |
-| The next session start | One line: `wrap-up: N proposals ready`, and once, an offer for the session that ended without a wrap-up. |
+| The next session start | Drafts that expired or whose file changed are cleared away. Nothing is shown. |
 
-**Trivial** means no edits and no corrections: the gate skips it, silently. Subagent,
-headless, `ad` worker and flow-run sessions are skipped. Negations ("don't say bye"), quoted
-text, code and questions are no end signal.
+Nothing here runs at the end of a turn: no Stop hook asks for a wrap-up, blocks a reply or prints a line.
+Subagent, headless, `ad` worker and flow-run sessions leave no marker, and neither does a session with
+no edits and no corrections.
 
-The Stop block's reason names the session (`Call wrapup_brief with session "<id>"`), and `/wrap-up` passes the host's session id, so a brief is always the session you mean. Without a name, `wrapup_brief` works only when exactly one session is active in the project (touched in the last 20 minutes and not yet wrapped up); with two it refuses rather than guess. Cost line: about 4-8k tokens.
+`/wrap-up` passes the host's session id, so a brief is always the session you mean. Without a name, `wrapup_brief` works only when exactly one session is active in the project (touched in the last 20 minutes and not yet wrapped up); with two it refuses rather than guess. Cost: about 4-8k tokens.
 
-The plan pack adds a Stop step after verification's (`plan-stop`, with 800 ms of the shared deadline): in plan-only mode it blocks once per session when the session crossed a plan threshold with no approved plan, never inside `stop_hook_active`; in every other mode it only records the changed-line count for the next write-time nudge and prints nothing ([plan](plan.md#the-gate)). The handoff pack adds one more Stop step, last: it writes the facts-only handoff draft even when an earlier step blocked the turn, and never blocks ([handoff](handoff.md)). The Stop step is one entry in a shared list (`src/hooks/stop-steps.mjs`). The first step that
-blocks wins the turn: verification's Stop step goes first ([the Stop check](verification.md#the-stop-check)), so a block from it beats this one,
-and the wrap-up waits for the next Stop without spending its once-per-session block. A Stop step running in another process (verification on its own) writes its block to a shared state file (`<ad root>/state/stop-blocks/`, `src/hooks/stop-state.mjs`); the wrap-up skips its turn while another step's block is pending there (stale after ten minutes). The
-block's reason is short, names no command, and is registered as a generated prompt, so it is
-never captured as something you said.
+The plugin's one Stop step is the handoff draft ([handoff](handoff.md)): it writes facts to a file and says nothing. Whatever a Stop step returns is dropped (`src/hooks/stop-steps.mjs`), so none can block a turn.
 
 ## What gets proposed
 
@@ -44,8 +38,8 @@ never captured as something you said.
 | `skill-update`, `skill-lesson` | The named edits (or one appended bullet) applied to that skill | C |
 | `doc-update` | The named edits applied to an existing doc: a README, a CHANGELOG, a file under `docs/` | B |
 | `doc-new` | A new file under an existing docs folder | B |
-| `learning` | A note, accepted into this project's memory | A |
-| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff draft and sealed as approved by you ([handoff](handoff.md)). The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
+| `learning` | A note in this project's memory. A clean one is saved at once, not reviewed, and is no draft; this row is for one that was flagged and edited clean, or saved by an older version | A |
+| `handoff` | Notes (next action, blockers, decisions, dead ends) added to this worktree's latest handoff at once, marked as written by the agent and not reviewed ([handoff](handoff.md)); it waits for the review only when its text was flagged or there is no git repository. The body is the notes as JSON; the older free-text handoff is refused. Counts against the cap of 3 non-learning proposals. | A |
 | `test-gap` | One line in `handoffs/test-gaps.md`. Never test code. | A |
 | `memory-file` | One note in the project's memory file, in the digest's own format and dedup. It steers future agents like a rule: tier C, never batch. | C |
 | `recurring-mistake` | A note naming a mistake that came back, with the count the store holds for the note it points at; it links to the mistakes report. | A |
@@ -133,8 +127,7 @@ A `doc-new` or `doc-update` for `docs/architecture.md` is the [project map](proj
   is refused too. Only what the proposal touches is judged: a stale anchor in a section it leaves alone, and a line that was already in
   the doc, do not block an edit elsewhere. A new `docs/architecture.md` must have markers, and an edit cannot remove all of them. When
   git does not answer, the proposal is refused (the anchors cannot be checked).
-- **At apply**, in your own review, the version you applied is sealed as accepted and the index is rebuilt; the line the review prints
-  says so. An undo puts the old text back and the acceptance goes with it. Review shows a map proposal like any doc: a diff.
+- **At apply** the index is rebuilt; the line the review prints says so. Review shows a map proposal like any doc: a diff.
 - When files a map section covers have changed, the brief carries a "project map: stale sections" block (at most 1,500 characters, stale sections only,
   computed from file contents; none when nothing anchored changed). The agent patches those sections with `doc-update` edits, at most 3 map proposals in
   a session, inside the 3 proposals of other kinds. See [project-map.md](project-map.md#when-the-map-goes-stale).
@@ -154,7 +147,7 @@ them. Rows are sorted handoff, notes, test gaps, docs, skills. Keys:
 | `v N` | view the diff or the draft, why, the evidence quotes and any flags |
 | `e N` | edit in your editor; the edit is scrubbed and screened again, and is what is applied |
 | `x N` | reject; it is not proposed again |
-| `y` | apply what is picked; asks for the review token first. Tier C rows need their own typed `yes`; a new skill asks where it goes. |
+| `y` | apply what is picked; it needs your own terminal. Tier C rows get one y/N of their own; a new skill asks where it goes. |
 
 Words for `--kind`: `skills`, `docs`, `notes`, plus `rules`, `retire`, `memory`, `stale`, `mistakes`,
 `backlog`, `evals` and `hints`. `a` never picks a rule, a memory line, a retired skill (tier C) or a setup hint. The typed `yes` lists every tier C proposal with its whole text (a rule, a memory line): nothing is cut.
@@ -166,7 +159,7 @@ has no stored diff and no base hash: `v N` shows what it would add to the file *
 apply writes that same thing. `review undo` of a rule or a backlog line puts the file back exactly when nothing changed since; when a later rule or item sits on top, only that proposal's own exact line comes out (once, outside ad's blocks; the heading goes with the last rule). If the line was edited or is there twice, nothing is touched and it says so: undo the later one first, or take the line out by hand.
 
 `review --list` prints and changes nothing. `review --wrapup --kind docs --accept-all` applies
-the ready docs after you type the count; skills and rules are never accepted in a batch.
+the ready docs after a y/N; skills and rules are never accepted in a batch.
 `review undo <id>` restores what an accepted proposal changed, unless the file changed since
 (then it says so and touches nothing). `review restore <id>` brings back an expired one.
 
@@ -208,28 +201,21 @@ loop never stages, commits or pushes.
 - **Skill front matter is read strictly.** `src/wrapup/frontmatter.mjs` reads a new skill's front matter key by key and refuses what could make a key mean something else: quoted keys (escapes decoded), merge keys (`<<`), anchors, aliases and tags, flow mappings, complex keys, tabs, duplicate keys, a `...` line (it never closes the block). A root mapping indented as a whole is read key by key at the first key's indent, and an anchor-looking line inside a block scalar (`|`, `>`) is text. The powers `allowed-tools`, `hooks`, `context`, `agent` and `shell` are named in the row ("ADDS HOOKS") whatever the spelling; a key outside `name`, `description` and a short list of display keys (`license`, `metadata`, `version`, `compatibility`, `when_to_use`, `argument-hint`, `disable-model-invocation`, `user-invocable`) flags the proposal. Every proposal's text, front matter included, is also scanned line by line for the same powers.
 - **The record is bound to where it lives.** A signature (version 2) covers the project, this ad root's own id (`<ad root>/memory/wrapup.rootid`) and the status, so a record can't be moved to another project or install, nor a rejected or applied one turned back into a pending one. Signatures are lowercase hex. A record signed before version 2 still verifies under the old scheme but is shown as `RE-REVIEW`, is skipped by every batch accept and is never applied as it is: accepting it once re-signs it, and you look at it and accept it again.
 - **The queue can't be filled with junk.** The 30-proposal cap counts the proposals that screened clean; flagged ones wait apart and are capped at 20 themselves, so flagged junk can't block a real wrap-up.
-- **Self-protection.** `review` (anything but `--list`), `review undo`, and turning the loop up
+- **Your own terminal.** `review` (anything but `--list`), `review undo`, and turning the loop up
   are token-only: an agent's shell is refused. `wrapup brief`, `wrapup submit`, `wrapup skip`
   write pending data only and may run anywhere.
 
 ## Modes and opt-outs
 
-`config wrapup off|offer|auto` (default **auto**: one pass per non-trivial session, still
-review-gated). Turning it up needs your own terminal; turning it down needs nothing. The first use writes the settings file; a damaged file, or one deleted after that, reads as `offer`, never as the default. Switched off (the setting or `AD_WRAPUP=off`) also means `wrapup_submit` stores nothing, unless you ran the command yourself. At most 8 proposals per session counts across calls, and one brief takes one answer.
-
-| Work mode | Behaviour |
-|---|---|
-| auto, part-by-part, parallel, plan-only, commit-each, ship | normal |
-| guided, step-through, read-only | offer only; no Stop block |
-| nonstop, loop | no block mid-run; an unattended end leaves the SessionEnd marker |
+`config wrapup off|offer|auto` (default **auto**). `offer` and `auto` do the same now: the pass runs when you
+type the command. Turning it up needs your own terminal; turning it down needs nothing. The first use writes the settings file; a damaged file, or one deleted after that, reads as `offer`, never as the default. Switched off (the setting or `AD_WRAPUP=off`) also means `wrapup_submit` stores nothing, unless you ran the command yourself. At most 8 proposals per session counts across calls, and one brief takes one answer.
 
 `config wrapup backlog <path>|off` chooses or clears the backlog file for the project you are in (choosing needs your own terminal; `off` needs nothing). A damaged or deleted settings file chooses none.
 
 Opt-outs: `config wrapup off`; `/agent-daemon-memory:wrap-up skip` (this session); the words "no
 wrap-up" in a prompt; `AD_WRAPUP=off` (CI, scripts); per kind (`config wrapup kinds -skill -doc`);
 per path (`config wrapup exclude docs/internal/`); a setup without the `wrapup-*` steps. Off means
-no state, no marker, no gate work and no notice. After three passes in a row where nothing was
-accepted, the loop drops to offer.
+no state and no marker.
 
 ## Where it lives
 
@@ -239,14 +225,14 @@ Per project, under `<ad root>/memory/wrapup/<project>/`: `sessions/`, `pending/`
 
 ## Hosts
 
-**Claude Code** gets everything above: the typed command, the Stop block, the SessionEnd marker and the PreCompact snapshot.
+**Claude Code** gets everything above: the typed command, the SessionEnd marker and the PreCompact snapshot.
 
-**Codex keeps the typed command only**, `$agent-daemon-memory-wrap-up`, written by `setup` as a skill. `setup` writes no Stop, SessionEnd or PreCompact hook for Codex. The W0 results of the design are no-go for them: Stop was not re-run on a live Codex 0.174 for this release, SessionEnd was never spiked there, and PreCompact is Claude Code's alone. The routes exist in the code and Codex's hook budget for SessionEnd is 3 s, so the decision is one line in `setup` once a live spike (a real Codex session, a mock model, hooks trusted) says go. Until then a Codex session is wrapped up when you type the skill, with `--last` for the one before.
+**Codex keeps the typed command only**, `$agent-daemon-memory-wrap-up`, written by `setup` as a skill. `setup` writes no Stop, SessionEnd or PreCompact hook for Codex, so a Codex session is wrapped up when you type the skill, with `--last` for the one before.
 
-**The allow-rule offer (opt-in).** The typed command lists its two tools in its own `allowed-tools`, so it never asks. The automatic path (a Stop block after a goodbye) makes the host ask once per session to use `wrapup_brief` and `wrapup_submit`. `setup` says so after it sets Claude Code up; `setup --allow-wrapup` adds exactly two allow rules for the route in use (the plugin's tool names, or with `--no-plugin` the plain server's) to `permissions.allow` in your user settings. Each is a ledger item: a rule you had already stays yours, a rule you removed is simply gone, `setup --dry-run` shows what it would add, and `uninstall` takes out only the ones ad added, only from the closed set of those two names, leaving the file as it was byte for byte. Nothing is added unasked.
+**The allow-rule offer (opt-in).** The typed command lists its two tools in its own `allowed-tools`, so it never asks. For a wrap-up you ask for in your own words, `setup --allow-wrapup` adds exactly two allow rules for the route in use (the plugin's tool names, or with `--no-plugin` the plain server's) to `permissions.allow` in your user settings. Each is a ledger item: a rule you had already stays yours, a rule you removed is simply gone, `setup --dry-run` shows what it would add, and `uninstall` takes out only the ones ad added, only from the closed set of those two names, leaving the file as it was byte for byte. Nothing is added unasked.
 
 ## Not built yet
 
-Hosts without hooks (a typed command and the tools only); Codex's Stop, SessionEnd and a Codex
+Hosts without hooks (a typed command and the tools only); Codex's SessionEnd and a Codex
 drafter (see Hosts); the background drafter; ad's `session-close` deferral and the flows `retro`
 entrance; `guard-rule` and `skill-merge` (see What gets proposed).

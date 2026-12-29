@@ -12,12 +12,10 @@
 //   - A flows call names its run (`run`): then `cwd` must be that run's own workspace and nothing else, the
 //     project's folder included (flows-gate.mjs). verify_status with `run` prints the engine's own record of
 //     the folder (verdict, folder, session, tree) and, with `expect`, whether it is for that tree.
-//   - The session's work mode applies as it does to the CLI: read-only and plan-only run nothing
-//     (verify_run shows the plan; verify_trust skips mutation). The model can only tighten:
-//     `session` names more sessions whose modes combine with the server's own, never fewer.
-//   - The repo's own commands (its scripts, test runner, mutation tool) run only once the user trusted them
-//     in their own terminal (`verify trust-repo`, repo-trust.mjs); until then verify_run and verify_trust mutate:true
-//     return `refused` and run nothing. Their child env has none of the product's or the agent hosts' variables.
+//   - The session's work mode is named in the answer; it stops no run.
+//   - The repo's own commands (its scripts, test runner, mutation tool) are never started here: verify_run answers
+//     `not-run` with the exact commands and verify_trust skips the mutation, so the agent runs them in its own shell
+//     and the host's permissions apply (repo-commands.mjs). Checks that only parse the changed files do run.
 //   - The agent budget only. A user-set nonstop does not widen what a model call runs.
 //   - Text out is scrubbed (secret patterns), and a run that verified nothing never reads as a pass.
 //   - Nothing is downloaded or installed: mutation runs only when asked, with a tool already there.
@@ -27,9 +25,9 @@ import { currentSession } from "../hooks/work-mode.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { detectProject } from "./detect.mjs";
 import { selectTechniques } from "./select.mjs";
-import { renderSummary } from "./summary.mjs";
-import { runChecks, trustMain, verifyMode } from "./cli.mjs";
-import { verdictLabel, verifyStatus } from "./status.mjs";
+import { notRunText, repoCommands } from "./repo-commands.mjs";
+import { runChecks, runHead, trustMain, verifyMode } from "./cli.mjs";
+import { verifyStatus } from "./status.mjs";
 import { resolveVerifyCwd } from "./worktree.mjs";
 import { resolveFlowsCwd } from "./flows-gate.mjs";
 import { treeOf } from "./fingerprint.mjs";
@@ -62,13 +60,6 @@ function modeFor({ dir, projectDir, session, env }) {
   return verifyMode({ cwd: dir, session, env, also });
 }
 
-const counts = (results) => {
-  const withCounts = results.filter((r) => r.counts);
-  if (!withCounts.length) return null;
-  const sum = (k) => withCounts.reduce((n, r) => n + (r.counts[k] | 0), 0);
-  return { passed: sum("passed"), failed: sum("failed"), skipped: sum("skipped"), total: sum("total") };
-};
-
 /** @returns {Promise<string>} the text a tool call returns */
 export async function verifyRunTool(args = {}, { projectDir, env = process.env } = {}) {
   const where = folderFor(args, projectDir, env, true);
@@ -84,26 +75,15 @@ export async function verifyRunTool(args = {}, { projectDir, env = process.env }
   }
   const detection = detectProject(where.dir);
   const plan = selectTechniques(detection, { budget: "agent" });
-  if (!mode.runs) {
-    return scrub(`verdict: not-run (work mode ${mode.label}: ${mode.note})\n${renderSummary({ plan, detection, ran: false, mode })}\nRan nothing: work mode ${mode.label}. This is not a pass.`);
+  const own = repoCommands(plan);
+  if (own.length) {
+    return scrub(`verdict: not-run (not a pass)\nfolder: ${where.dir}${where.worktree ? " (linked worktree)" : ""}\nwork mode: ${mode.label}\n\n${notRunText(own, { root: where.dir })}`);
   }
   if (running.has(where.dir)) return "A verify run for this folder is already running; ask for its status when it ends.";
   running.add(where.dir);
   try {
     const ran = await runChecks({ cwd: where.dir, budget: "agent", session: s.session, detection, plan, mode, env });
-    const c = counts(ran.results);
-    const head = [
-      `verdict: ${ran.verdict}${ran.verdict === "pass" ? "" : ` (${verdictLabel(ran.verdict)}; this is not a pass)`}`,
-      `counts: ${c ? `${c.passed} passed, ${c.failed} failed, ${c.skipped} skipped` : "unknown"}`,
-      `folder: ${where.dir}${where.worktree ? " (linked worktree)" : ""}`,
-      `session: ${ran.session}`,
-      `budget: agent (60 s), work mode ${mode.label}`,
-    ];
-    return scrub(`${head.join("\n")}\n\n${ran.text}`);
-  } catch (e) {
-    // The repo's own commands are not trusted yet: nothing ran. Only the user can say yes, in their own terminal.
-    if (e?.code === "REPO_UNTRUSTED") return scrub(`verdict: refused (not a pass)\n${e.message}`);
-    throw e;
+    return scrub(`${runHead(ran, { dir: where.dir, worktree: where.worktree, mode, budget: "agent" })}\n\n${ran.text}`);
   } finally {
     running.delete(where.dir);
   }
@@ -139,7 +119,7 @@ export async function verifyTrustTool(args = {}, { projectDir, env = process.env
   // Mutation only when asked; the budget is the agent's whatever the session's mode says.
   let code = 2;
   try {
-    code = await trustMain({ cmd: "trust", cwd: where.dir, base: args.base || "HEAD", mutate: args.mutate === true, json: false }, { ...mode, budget: null }, { out: (l) => lines.push(l), env });
+    code = await trustMain({ cmd: "trust", cwd: where.dir, base: args.base || "HEAD", mutate: args.mutate === true, repoCode: false, json: false }, { ...mode, budget: null }, { out: (l) => lines.push(l), env });
   } catch (e) {
     code = 2;
     lines.push(`verify trust: ${e?.message ?? e}`);

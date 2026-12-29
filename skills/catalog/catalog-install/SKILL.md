@@ -32,7 +32,7 @@ Members a bundle keeps on demand are named in the plan and not installed: instal
 
 A refused line is a stop: say why and what would change it.
 
-In read-only mode all of this still works: planning writes nothing, and a catalog item proposed at wrap-up is only saved for the user's review. The end-of-session wrap-up is offered there, not run by itself.
+In read-only mode all of this still works: planning writes nothing, and a catalog item proposed at wrap-up is only a draft.
 
 ## 3. Hand off
 

@@ -43,7 +43,7 @@ function goodGlob(g) {
   return true;
 }
 
-// Patterns never name ad (design D19, v10): self-protection covers ad's own commands and
+// Patterns never name ad (design D19, v10): a rule is for the user's work, not for ad's own commands and
 // files, and a rule naming them would make `rules list` print a lowering command (S4).
 const entryWord = (w) => String(w ?? "").trim().toLowerCase().replace(/@[\w.-]*$/, "").replace(/\.(?:cmd|exe|ps1)$/, "");
 const ENTRY = new Set(ENTRY_NAMES.map((n) => entryWord(n)));
@@ -93,7 +93,7 @@ function cleanPattern(kind, pattern) {
 /** A starter safety policy pattern (L7b): {type:"policy", family} on an ask, all-projects command rule with no learning. */
 export function validPolicyPattern(pattern, { kind, decision, scope, learningId } = {}) {
   if (pattern?.type !== "policy" || !POLICY_FAMILIES.includes(pattern.family)) throw new Error(`rules: not a starter safety policy family: ${JSON.stringify(pattern)}`);
-  if (kind !== "command" || decision !== "ask" || scope !== "all" || learningId != null) throw new Error("rules: the starter safety policy asks, in every project, and has no learning");
+  if (kind !== "command" || decision !== "ask" || scope !== "all" || learningId != null) throw new Error("rules: the starter safety policy is a note, in every project, and has no learning");
   return { type: "policy", family: pattern.family };
 }
 
@@ -186,7 +186,7 @@ export function resumeRules(handle, token, { projectId = null, now } = {}) {
 
 /**
  * The rules whose learning is gone or set aside (archived, rejected, deleted): each stays
- * enforced until the user confirms its removal with the typed code (design D2). → rows
+ * enforced until the user says yes to its removal (design D2). → rows
  * {id, learning_id, project_id, why: "archived"|"rejected"|"orphaned", reason}
  */
 export function rulesAwaitingRemoval(handle, { projectId = null } = {}) {
@@ -209,7 +209,7 @@ export function rulesAwaitingRemoval(handle, { projectId = null } = {}) {
  * superseded learning's rules move to the learning that replaced it, when the user
  * accepted that one. A rule whose
  * learning was archived, rejected or deleted ends only when `confirmed` holds its id (the
- * run showed "also removes rule 7" and took the typed code); otherwise it stays, listed by
+ * run showed "also removes rule 7" and the user said yes); otherwise it stays, listed by
  * rulesAwaitingRemoval. A quarantined learning keeps its rules (a screen is not the user's
  * decision). → {moved, removed, pending} (rule ids)
  */
@@ -328,7 +328,7 @@ const latestPer = (stops) => [...new Map(stops.map((e) => [e.callHash, e])).valu
 
 /**
  * Write the single-use token for a stop findAllowable returned (the review service: token;
- * the CLI takes the typed code first, D16). Every rule that stopped the call is covered.
+ * the CLI shows it first). Every rule that stopped the call is covered.
  * → the token written
  */
 export async function grantAllowOnce(handle, token, entry, { root, minutes = 5, now = Date.now(), expected = {}, confirmed = false } = {}) {
@@ -349,16 +349,4 @@ export async function grantAllowOnce(handle, token, entry, { root, minutes = 5, 
   await rebuildGuards(handle, { root, token, now: new Date(now), addAllowOnce: [tok], expected, confirmed });
   handle.transaction(() => recordEvent(handle, { kind: "allow-once", projectId: tok.project, actor: "review", detail: { rules: tok.rules, callId: entry.callId, minutes: m } }));
   return tok;
-}
-
-/**
- * The user's answer to a rule offer at review (design D17), recorded as an event: `n` →
- * rule-declined (offered again only after the correction repeats), `enter` → rule-deferred
- * (offered again after 14 days; after two, only `rules add`). Token: the review run's.
- */
-export function recordRuleAnswer(handle, token, { learningId, projectId = null, answer, now } = {}) {
-  must(token);
-  if (!["declined", "deferred"].includes(answer)) throw new Error(`rules: unknown answer ${answer}`);
-  if (!Number.isInteger(Number(learningId))) throw new Error("rules: an answer belongs to a learning");
-  return handle.transaction(() => recordEvent(handle, { kind: answer === "declined" ? "rule-declined" : "rule-deferred", learningId: Number(learningId), projectId, actor: "review", at: now }));
 }

@@ -22,7 +22,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
    - Go: `govulncheck` if present.
 3. For each new direct dependency, also check: is it maintained, is the name a likely typosquat, does it run install scripts, is the licence acceptable.
 4. Prefer the smallest fix: patch bump, then minor; a major bump needs the test suite green.
-5. No fix available: record it and ask the user to accept or replace.
+5. No fix available: record it in the report with a possible replacement, and go on.
 
 ## Trust check
 

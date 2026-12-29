@@ -1,16 +1,19 @@
-// `held` (ad memory held): the notes memory is keeping back from sessions, and the
-// user's way to accept, release or drop them (plan P0.8b, D49).
+// `held` (ad memory held): the notes and user facts nobody reviewed or the screen held back,
+// and the user's way to accept, release or drop them (plan P0.8b, D49). Optional: nothing
+// waits for it.
 //
-//   pending      — written by an agent about itself; accept makes it active
+//   pending      — not reviewed, in use in its project already (tagged unreviewed when an agent
+//                  or a tool wrote it); accept takes the tag off
 //   quarantined  — the injection screen or the secret check held it back;
 //                  release makes an injection-held note active (never one
 //                  holding a secret); drop clears its text
 //
 // accept / release / drop refuse inside an agent's tool shell and without a
-// terminal (security/agent-shell.mjs), then ask the user to type the id.
+// terminal (security/agent-shell.mjs), then ask one plain y/N.
 
 import { defaultCommandName } from "./command-name.mjs";
-import { refuseInAgentShell, confirmTyped } from "../security/agent-shell.mjs";
+import { refuseInAgentShell } from "../security/agent-shell.mjs";
+import { yesNo } from "../security/user-only.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { neutralizeText } from "../digest/sanitize.mjs";
 import { isProjectId, projectClause } from "./projects.mjs";
@@ -52,9 +55,6 @@ export function heldNotes(handle, keys) {
   return [...learnings, ...facts];
 }
 
-/** command: how the user types this package's verbs ("ad memory" from ad). */
-export const heldLine = (n, command = defaultCommandName()) => `${n} memory notes are waiting or held back. Review: ${command} held`;
-
 /**
  * @param {string|undefined} sub  undefined (list) | "accept" | "release" | "drop"
  * @param {{ ref?: string, keys: string[]|null, handle: any, json?: boolean,
@@ -62,7 +62,7 @@ export const heldLine = (n, command = defaultCommandName()) => `${n} memory note
  *           out?: (line:string)=>void, command?: string }} deps
  * @returns {Promise<number>} exit code
  */
-export async function memoryHeld(sub, { ref, keys, handle, json = false, env = process.env, isTTY, io, out = (l) => console.log(l), ancestry, dialog, command = defaultCommandName(), rulesCmd = null }) {
+export async function memoryHeld(sub, { ref, keys, handle, json = false, env = process.env, isTTY, io, out = (l) => console.log(l), ancestry, yes = false, command = defaultCommandName(), rulesCmd = null }) {
   if (!sub || sub === "list") {
     const rows = heldNotes(handle, keys);
     if (json) {
@@ -70,10 +70,10 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
       return 0;
     }
     if (!rows.length) {
-      out("No memory notes are waiting or held back.");
+      out("No memory notes are unreviewed or held back.");
       return 0;
     }
-    out(`${rows.length} memory notes are waiting or held back.`);
+    out(`${rows.length} memory notes are not reviewed (pending: in use in their project) or held back (quarantined: never used).`);
     for (const r of rows) out(`  ${r.ref.padEnd(6)} ${r.status.padEnd(11)} ${String(r.why).padEnd(24)} ${String(r.at ?? "").slice(0, 10)}  ${r.preview}`);
     out(`Accept: ${command} held accept <id> · release: … release <id> · drop: … drop <id>`);
     return 0;
@@ -87,7 +87,7 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     out(refused);
     return 2;
   }
-  const gate = await reviewToken({ env, ...(isTTY ? { isTTY } : {}), ...(ancestry ? { ancestry } : {}), ...(dialog ? { dialog } : {}), ask: io?.ask, out });
+  const gate = await reviewToken({ env, ...(isTTY ? { isTTY } : {}), ...(ancestry ? { ancestry } : {}) });
   if (gate.refused) {
     out(gate.refused);
     return 2;
@@ -98,23 +98,23 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     return 1;
   }
   if (sub === "accept" && row.status !== "pending") {
-    out(`Note ${row.ref} is held back (${row.why}), not waiting: use release or drop.`);
+    out(`Note ${row.ref} is held back (${row.why}): use release or drop.`);
     return 1;
   }
   if (sub === "release" && row.status !== "quarantined") {
-    out(`Note ${row.ref} is waiting, not held back: use accept.`);
+    out(`Note ${row.ref} is not held back: use accept.`);
     return 1;
   }
   if (sub === "release" && /^secret:/.test(row.why)) {
     out(`Note ${row.ref} holds a secret, so it can't go back into memory. Drop it: ${command} held drop ${row.ref}`);
     return 1;
   }
-  if (!(await confirmTyped({ expected: row.ref, io }))) {
+  if (!(await yesNo({ question: `${sub[0].toUpperCase()}${sub.slice(1)} ${row.ref}?`, yes, ask: io?.ask }))) {
     out("Not confirmed: nothing changed.");
     return 1;
   }
   const table = row.kind === "fact" ? "user_facts" : "learnings";
-  // L7 D2: a dropped learning's rule ends only with the typed code; every token run ends with afterReview.
+  // L7 D2: a dropped learning's rule ends only with a yes; every token run ends with afterReview.
   const R = await import("./rule-removal.mjs");
   const before = R.ruleOwners(handle);
   if (sub === "drop") {
@@ -125,6 +125,6 @@ export async function memoryHeld(sub, { ref, keys, handle, json = false, env = p
     else acceptLearning(handle, gate.token, row.id, { appliedTo: null });
     out(`${sub === "accept" ? "Accepted" : "Released"} ${row.ref}: it is served in this project from the next session.`);
   }
-  await R.settleRun({ handle, token: gate.token, before, changed: sub === "drop" && row.kind !== "fact" ? [row.id] : [], out, tty: io?.tty, proven: gate.dialogProven === true, verb: "Dropping", command: (v) => `${rulesCmd ?? command} ${v}`, cmdName: rulesCmd });
+  await R.settleRun({ handle, token: gate.token, before, changed: sub === "drop" && row.kind !== "fact" ? [row.id] : [], out, ask: io?.ask, yes, verb: "Dropping", command: (v) => `${rulesCmd ?? command} ${v}`, cmdName: rulesCmd });
   return 0;
 }

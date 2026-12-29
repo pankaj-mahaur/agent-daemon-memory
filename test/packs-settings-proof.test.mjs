@@ -1,4 +1,4 @@
-// P0.2: the dialog-code path of the packs' switches (needs the armed gate stand-ins: it runs in your own terminal and nightly,
+// P0.2: the user-only path of the packs' switches (needs the armed gate stand-ins: it runs in your own terminal and nightly,
 // not inside an agent's shell). A loosening takes the proof userOnlyConfirm issues; with it the value is sealed and counts.
 
 import "./arm-seams.mjs";
@@ -21,15 +21,15 @@ test("a loosening: refused from an agent's terminal, taken with the user's proof
   const agent = { interactive: true, ancestry: () => ({ verdict: "agent", agent: "claude" }) };
   const user = { interactive: true, ancestry: () => ({ verdict: "terminal", root: "alacritty" }) };
   const early = await userProof();
-  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...agent, proof: early }), /user's decision.*claude process/s);
-  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...user }), /needs the code from the dialog/);
-  assert.throws(() => setPackSetting("plan.gate", "off", { env, ...user, proof: {} }), /needs the code from the dialog/);
-  assert.equal(packSetting("plan.gate", { env }), "auto");
-  assert.equal(setPackSetting("plan.gate", "off", { env, ...user, proof: await userProof() }), "off");
-  assert.equal(packSetting("plan.gate", { env }), "off");
+  assert.throws(() => setPackSetting("evolve.log", "snippets", { env, ...agent, proof: early }), /user's decision.*runs under claude/s);
+  assert.throws(() => setPackSetting("evolve.log", "snippets", { env, ...user }), /user-only gate's proof/);
+  assert.throws(() => setPackSetting("evolve.log", "snippets", { env, ...user, proof: {} }), /user-only gate's proof/);
+  assert.equal(packSetting("evolve.log", { env }), "on");
+  assert.equal(setPackSetting("evolve.log", "snippets", { env, ...user, proof: await userProof() }), "snippets");
+  assert.equal(packSetting("evolve.log", { env }), "snippets");
   assert.equal(setPackSetting("evolve.research", "web", { env, ...user, proof: await userProof() }), "web");
   assert.equal(packSetting("evolve.research", { env }), "web");
-  assert.equal(packSetting("plan.gate", { env }), "off", "the earlier loosening is kept");
+  assert.equal(packSetting("evolve.log", { env }), "snippets", "the earlier loosening is kept");
   assert.equal(packSettingsFileNote({ env }), null);
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, "hooks", "pack-settings-epoch.json"), "utf8")).epoch, 2, "one epoch step per write");
   assert.equal(setPackSetting("packs.enabled", "off", { env, ...user, proof: await userProof() }), "off");

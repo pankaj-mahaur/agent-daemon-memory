@@ -30,7 +30,7 @@ for (const plugin of [false, true]) {
   test(`tool-before-row-failure (plugin=${plugin}): a deny from an earlier row survives a later row's failure, and the failure is logged`, async () => {
     const r = await withRows(async (ctx) => { ctx.call.out = DENY; }, async () => { throw new Error("guard broke"); }, { plugin });
     assert.deepEqual(JSON.parse(r.stdout), DENY);
-    assert.match(log(r), plugin ? /verify guard failed \(the call ran unasked\): guard broke/ : /tool\.before failed \(it ran unchecked\): guard broke/);
+    assert.match(log(r), plugin ? /verify guard failed \(the call ran unchecked\): guard broke/ : /tool\.before failed \(it ran unchecked\): guard broke/);
   });
   test(`tool-before-row-failure (plugin=${plugin}): with nothing decided, a failing row answers {} and the later rows do not run`, async () => {
     let later = false;

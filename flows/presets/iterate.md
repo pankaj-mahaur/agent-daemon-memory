@@ -1,6 +1,6 @@
 ---
 name: iterate
-description: "Build in rounds until the checks pass the bar you pick, in its own workspace, then apply it when you say so. Typed only: /{{f}}:iterate <task>."
+description: "Build in rounds until the checks pass the exit bar, in its own workspace, then apply it to your tree. Typed only: /{{f}}:iterate <task>."
 argument-hint: "<task> [--plan]"
 context: true
 script: iterate-run
@@ -19,15 +19,11 @@ Task: $ARGUMENTS
 
 {{> size-up}}
 
-`iterate` needs at least one exit check: a command whose result says whether the task is done. Without one, ask for it.
+`iterate` needs at least one exit check: a command whose result says whether the task is done. Find it yourself in the project's scripts, CI files and docs (tests first, then type check, lint, build). When there is none, write the smallest test that shows the task is done and use that.
 
-{{> start-question}}
+The exit bar is **strict** (no medium-or-worse finding) with **no new failures**. Use **standard** (no critical or high), or **fix everything**, only when the task text says so. With `--plan`, take the plan from `/{{f}}:plan` instead of planning.
 
-This preset's own question, the exit bar: **strict** (the default: no medium-or-worse finding) or **standard** (no critical or high), each with **no new failures** (the default) or **fix everything**. With `--plan`, take the plan from `/{{f}}:plan` instead of planning.
-
-{{> approval}}
-
-There is no plan step: the approval has the same summary, cost line and picks, then **Run** or **Cancel**.
+{{> choices}}
 
 {{> workspace}}
 
@@ -35,7 +31,7 @@ There is no plan step: the approval has the same summary, cost line and picks, t
 
 ### Rounds
 
-Each round: implement or fix (`implementer`; one escalation one tier up when there is no progress twice in a row, then stop and ask) → verify and diff (`tester`) → review when the run's diff changed (`reviewer`, `validator`) → when the checks pass the bar, the `evaluator` decides whether to stop. Caps: {{caps}}. When the baseline already fails and the user picked "fix everything", pause and show the failing count first. A plateau ends as a result: "as good as it got: N medium findings left", listed.
+Each round: implement or fix (`implementer`; one escalation one tier up when there is no progress twice in a row, then end with the result so far) → verify and diff (`tester`) → review when the run's diff changed (`reviewer`, `validator`) → when the checks pass the bar, the `evaluator` decides whether to stop. Caps: {{caps}}. When the baseline already fails, say the failing count in one line and go on. A plateau ends as a result: "as good as it got: N medium findings left", listed; it is applied when the checks pass and no critical or high finding is open.
 
 {{> workflow}}
 

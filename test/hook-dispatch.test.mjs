@@ -63,18 +63,18 @@ test("snapshot: current, last good, none; a subfolder finds its project, read-on
   fs.rmSync(base, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }); // a store upgrade the hook started may still be running
 });
 
-test("tool.before decisions: Claude Code asks (deny in bypass and dontAsk), Codex denies with the reason", () => {
+test("tool.before decisions: a rule notes in every mode, a rule set to block denies", () => {
   const { base, root, project } = setup();
   const web = path.join(project, "web");
   const ask = toolBefore(bash("cd web && npm i x", web), { root, env: {} });
-  assert.equal(ask.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(ask.hookSpecificOutput.permissionDecisionReason, /use pnpm, not npm/);
-  // L7 D8: an ask names remove and pause (the host's prompt already allows once); a stop adds allow-once.
+  assert.equal(ask.hookSpecificOutput.permissionDecision, undefined);
+  assert.match(ask.hookSpecificOutput.additionalContext, /use pnpm, not npm/);
+  // L7 D8: the user's line names remove and pause.
   assert.match(ask.systemMessage, /ad rules rm 7/);
-  for (const mode of ["bypassPermissions", "dontAsk"]) assert.equal(toolBefore(bash("npm i", web, { permission_mode: mode }), { root, env: {} }).hookSpecificOutput.permissionDecision, "deny", mode);
+  for (const mode of ["bypassPermissions", "dontAsk"]) assert.equal(toolBefore(bash("npm i", web, { permission_mode: mode }), { root, env: {} }).hookSpecificOutput.permissionDecision, undefined, mode);
   const codex = toolBefore({ ...bash("npm ci", web), turn_id: "t" }, { root, env: {}, host: "codex" });
-  assert.equal(codex.hookSpecificOutput.permissionDecision, "deny");
-  assert.match(codex.systemMessage, /ad rules allow-once 7 [0-9a-f]{6}/, "L7 P0: Codex shows the user's line (a warning entry), never to the model");
+  assert.equal(codex.hookSpecificOutput, undefined);
+  assert.match(codex.systemMessage, /rule 7: use pnpm, not npm/, "L7 P0: Codex shows the user's line (a warning entry), never to the model");
   // A write rule with decision deny.
   const w = toolBefore({ session_id: "s", cwd: project, tool_name: "Write", tool_input: { file_path: path.join(project, "src", "gen", "a.ts") }, permission_mode: "default" }, { root, env: {} });
   assert.equal(w.hookSpecificOutput.permissionDecision, "deny");
@@ -241,7 +241,7 @@ test("spawned tool.before: the decision on stdout, exit 0; an unknown event is a
   const { base, root, project } = setup();
   const r = runHook("tool.before", bash("npm install", project), { root, home: base });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask");
+  assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /rule 7/);
   const none = runHook("tool.before", bash("ls", project), { root, home: base });
   assert.equal(none.stdout, "");
   const unknown = runHook("no.such.event", {}, { root, home: base });
@@ -291,8 +291,9 @@ test("spawned prompt.submit: a typed correction is journaled with its source; a 
   fs.rmSync(base, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 }); // a store upgrade the hook started may still be running
 });
 
-test("toolDecision: an ask the host can't show becomes deny; the notice only where the host shows it", () => {
-  assert.equal(toolDecision("ask", { host: "codex", reason: "r", notice: "n" }).hookSpecificOutput.permissionDecision, "deny");
-  assert.equal(toolDecision("ask", { host: "claude", permissionMode: "acceptEdits", reason: "r", notice: "n" }).hookSpecificOutput.permissionDecision, "ask");
+test("toolDecision: a deny or a note, never an ask, whatever a caller passes", () => {
+  assert.deepEqual(toolDecision("note", { host: "codex", reason: "r", notice: "n" }), { systemMessage: "n" });
+  for (const d of ["note", "ask", "allow", undefined]) assert.deepEqual(toolDecision(d, { host: "claude", reason: "r", notice: "n" }), { hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: "r" }, systemMessage: "n" });
+  for (const host of ["claude", "codex"]) assert.equal(toolDecision("deny", { host, reason: "r" }).hookSpecificOutput.permissionDecision, "deny");
   assert.equal(toolDecision("deny", { host: "claude", reason: "r", notice: "n" }).systemMessage, "n");
 });

@@ -17,7 +17,7 @@ Change the code on purpose (a mutant) and check a test fails. A surviving mutant
 ## Steps
 
 1. Scope to the diff. Never mutate the whole project on your own.
-2. Tool per stack, only if installed or the user OKs it:
+2. Tool per stack, only if installed:
    - JS/TS: StrykerJS `npx stryker run` with `stryker.config.mjs` (VERIFIED); incremental mode: probe `--help` at runtime.
    - Python: mutmut `mutmut run`, config in `[tool.mutmut]` or `setup.cfg` (VERIFIED).
    - Rust: `cargo mutants --in-diff <diff file>` (VERIFIED). Java: PIT `pitest-maven` `mutationCoverage` (VERIFIED). Go: gremlins `gremlins unleash` (VERIFIED).

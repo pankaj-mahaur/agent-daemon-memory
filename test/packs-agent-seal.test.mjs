@@ -29,7 +29,7 @@ test("the agent purposes are frozen and share no value with the user's", () => {
   assert.ok(Object.isFrozen(AGENT_SEAL_PURPOSE));
   const user = new Set(Object.values(SEAL_PURPOSE));
   for (const v of Object.values(AGENT_SEAL_PURPOSE)) assert.equal(user.has(v), false, `${v} is a user-seal purpose`);
-  assert.deepEqual(Object.values(AGENT_SEAL_PURPOSE).sort(), ["handoff-bound", "handoff-record", "map-index", "plan-record", "plan-round", "skill-evals"]);
+  assert.deepEqual(Object.values(AGENT_SEAL_PURPOSE).sort(), ["handoff-record", "map-index", "plan-record", "plan-round", "skill-evals"]);
   assert.throws(() => {
     AGENT_SEAL_PURPOSE.extra = "x";
   }, TypeError);
@@ -125,7 +125,7 @@ test("the module imports nothing from user-seal and names no user-seal purpose",
   const code = text.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
   assert.doesNotMatch(code, /user-seal|user-only|user-proof/);
   for (const v of Object.values(SEAL_PURPOSE)) assert.equal(text.includes(`"${v}"`), false, `names ${v}`);
-  for (const v of ["verify-settings", "pack-settings", "pack-settings-epoch", "plan-approve", "map-accepted", "handoff-reviewed"]) assert.equal(text.includes(v), false, `mentions ${v}`);
+  for (const v of ["verify-settings", "pack-settings", "pack-settings-epoch", "handoff-reviewed"]) assert.equal(text.includes(v), false, `mentions ${v}`);
 });
 
 test("F3: sealing is over the record as JSON keeps it: undefined dropped, NaN, Infinity and BigInt refused", () => {

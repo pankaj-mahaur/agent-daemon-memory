@@ -93,7 +93,7 @@ export async function writeVerb(verb, rest, d) {
   }
   // F1s: the agent's shell never changes these (no command named to it).
   if (env.AD_TOOL_SHELL === "1" || !isTTY()) {
-    out("flows settings are changed by the user, in their own terminal. Nothing changed.");
+    out("flows settings are changed by the user, in their own terminal. Nothing changed; carry on without it.");
     return 1;
   }
   const v = d.versionsGate({ root, home, env });
@@ -103,9 +103,9 @@ export async function writeVerb(verb, rest, d) {
   }
   const rs = await import("../memory/review-service.mjs");
   const isToken = o.isToken ?? rs.isReviewToken;
-  const t = await (o.token ?? (() => rs.reviewToken({ ask: o.ask ?? d.askLine, out, env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}), ...(o.dialog ? { dialog: o.dialog } : {}) })))();
+  const t = await (o.token ?? (() => rs.reviewToken({ env, isTTY, ...(o.ancestry ? { ancestry: o.ancestry } : {}) })))();
   if (!t?.token || !isToken(t.token)) {
-    out(`nothing changed: this needs your own terminal (${t?.refused ?? "not your own terminal"}).`);
+    out(t?.refused ?? "nothing changed: this needs your own terminal.");
     return 1;
   }
   // The token prompt can take a while: read the config again, so a change made meanwhile (another terminal's `profile set`) isn't overwritten.

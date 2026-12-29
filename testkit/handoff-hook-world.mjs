@@ -1,5 +1,5 @@
 // A temp home with a real repository whose code changed and a transcript that edited it, for tests that run the real hook entry: the same
-// world test/stop-worst-case.test.mjs uses (verify's Stop step has a claim to check, so it asks git and may block), plus a slow-git stand-in.
+// world test/stop-worst-case.test.mjs uses (the handoff draft asks git), plus a slow-git stand-in.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,6 +11,8 @@ export function hookWorld(prefix = "handoff-hook-") {
   const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   const project = path.join(home, "work", "app");
   fs.mkdirSync(project, { recursive: true });
+  // The store refuses to write where there is no ad root yet; in a real session an earlier hook (session start) made it.
+  fs.mkdirSync(path.join(home, ".agent-daemon"), { mode: 0o700 });
   const g = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...a], { cwd: project, windowsHide: true });
   g("init", "-q", "-b", "feat/hook-world");
   fs.writeFileSync(path.join(project, "index.js"), "export {};\n");

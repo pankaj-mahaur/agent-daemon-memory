@@ -20,6 +20,7 @@ import path from "node:path";
 import { adRoot } from "../ad-root.mjs";
 import { getContext, PACKAGE_ROOT } from "../env/context.mjs";
 import { PRODUCT, pinnedCommand, command as pinned } from "../product.mjs";
+import { yesToPurge } from "../security/user-only.mjs";
 import { findOnPath, resolveCommand } from "../safe-spawn.mjs";
 import { HOSTS, SERVER_NAME, claudePluginEnabled, codexHasAdHooks, deadLegacyHooks, hostById, packsIn, packsOf, withPacks, withoutPacks } from "./hosts.mjs";
 import { backup, inspect, sha256, writeChecked } from "./fsx.mjs";
@@ -95,7 +96,7 @@ export function makeContext(o = {}) {
     isTTY: o.isTTY ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY)),
     /**
      * Rules exist (L7 D13): removing or lowering tool.before or the marker then needs the review
-     * token and the typed code. The snapshot's count, or guards.active (a missing snapshot never
+     * token and a yes. The snapshot's count, or guards.active (a missing snapshot never
      * lets uninstall lower enforcement tokenless).
      */
     rulesExist:
@@ -111,11 +112,9 @@ export function makeContext(o = {}) {
         const { confirmInOwnTerminal } = await import("../review.mjs");
         const g = await (o.ownTerminal ?? confirmInOwnTerminal)({ ask: o.ask ?? (async () => ""), out: o.out ?? ((l) => console.log(l)), env, isTTY: o.isTTY ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY)) });
         if (!g.ok) return false;
-        // It lowers enforcement while rules exist: the typed code too (L7 D16).
-        const { confirmTypedCode } = await import("../memory/typed-code.mjs");
-        const c = await confirmTypedCode({ what: "Remove or lower ad's rules check while rules exist", proven: g.dialogProven === true, tty: o.tty, code: o.code?.() });
-        if (!c.ok) (o.out ?? ((l) => console.log(l)))(`· ${c.text}`);
-        return c.ok;
+        // It lowers enforcement while rules exist: one plain question.
+        const { yesNo } = await import("../security/user-only.mjs");
+        return yesNo({ question: "Remove or lower ad's rules check while rules exist?", yes: o.yes === true, ...(o.ask ? { ask: o.ask } : {}) });
       }),
     claudeVersion: o.claudeVersion ?? (async () => (await import("../hooks/hook-doctor.mjs")).claudeCodeVersion()),
     /** What the user types for a verb: the pinned npx command, or ad's own from a clone. */
@@ -283,7 +282,7 @@ export function installLauncher(ctx, { now } = {}) {
     fs.renameSync(tmp, path.join(dir, name));
   };
   // No downgrade without the token while rules exist (L7 D10, S1): an older package keeps
-  // the newer launcher and guard record (the token and the typed code allow it, P3).
+  // the newer launcher and guard record (the token and a yes allow it, P3).
   const guard = readGuard(ctx.root);
   const newer = sentinelExists(ctx.root) && !ctx.allowGuardDowngrade ? [launcherVersion(dir), guard.version].find((v) => v && cmpVersion(v, ctx.version) > 0) : null;
   if (newer) ctx.out?.(`· the rules check stays at ${newer}: rules exist, and going back to ${ctx.version} needs your review in your own terminal`);
@@ -490,6 +489,7 @@ export async function install(opts = {}) {
     flowsOpts = { ...opts, hosts: ["codex"] };
     unhonoured = true;
   }
+  if (!opts.dryRun) await cleanEnforceStep(ctx);
   const code = await installMemory({ ...opts, ctx });
   // The flow plugin is offered after memory's own steps (a repair never offers it).
   if (code === 1 || (opts.verb === "repair" && !opts.flows)) return code;
@@ -498,6 +498,16 @@ export async function install(opts = {}) {
     return 2;
   });
   return f === 0 && !unhonoured ? code : 2;
+}
+
+/** The removed `flows enforce` left a wider hook matcher: put back (flows/enforce-cleanup.mjs). A problem is said, never fatal. */
+export async function cleanEnforceStep(ctx) {
+  try {
+    const { cleanEnforce } = await import("../flows/enforce-cleanup.mjs");
+    for (const l of (await cleanEnforce({ home: ctx.home, env: ctx.env, root: ctx.root })).lines) ctx.out(`· ${l}`);
+  } catch (e) {
+    ctx.out(`· hooks: the matcher an older \`flows enforce\` widened wasn't put back (${e.message})`);
+  }
 }
 
 async function installMemory(opts) {
@@ -1140,8 +1150,6 @@ async function removeCli(ctx, rec) {
   return `removed with \`claude mcp remove\`${got.otherScope ? ` (the ${got.otherScope}-scope one you added yourself stays)` : ""}`;
 }
 
-const PURGE_WORD = "delete my memory";
-
 async function purgeData(ctx, adOwned, opts) {
   const { out } = ctx;
   const adEntries = adOwned;
@@ -1150,8 +1158,7 @@ async function purgeData(ctx, adOwned, opts) {
     out("Memory data kept: ad itself uses the same memory. Uninstall ad first, or add --force.");
     return 1;
   }
-  const answer = String(await ctx.ask(`This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings) and the catalog's copies of installed items with its record of them, in ${ctx.display(ctx.root)}. Type "${PURGE_WORD}" to confirm: `)).trim();
-  if (answer !== PURGE_WORD) {
+  if (!(await yesToPurge({ question: `This deletes every memory note and everything verification kept (summaries, evidence, settings), and the plan, handoff, map and skill records the packs kept (with their key and settings) and the catalog's copies of installed items with its record of them, in ${ctx.display(ctx.root)}. Delete it?`, yes: opts.yes, ask: ctx.ask, env: ctx.env }))) {
     out("Not confirmed: memory data kept.");
     return 1;
   }

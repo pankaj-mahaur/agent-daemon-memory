@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { cleanup, commitAll, git, mapped } from "../testkit/map-drift-fixtures.mjs";
-import { acceptNow } from "../testkit/map-fixtures.mjs";
 import { collectBriefBlocks } from "../src/packs/brief-blocks.mjs";
 import { BLOCK_MAX, mapBlock } from "../src/packs/map/block.mjs";
 import { briefBlocks } from "../src/packs/map/index.mjs";
@@ -78,7 +77,6 @@ test("the registry row: the brief builder gets the block through collectBriefBlo
   const row = briefBlocks[0];
   assert.equal(row.max, 1500);
   assert.deepEqual(await collectBriefBlocks(ctxOf(m), [{ pack: "map", item: row }]), []);
-  acceptNow(m, {});
   git(m.cwd, ["rm", "-q", "src/wrapup/apply.mjs"]);
   commitAll(m.cwd, "delete");
   const got = await collectBriefBlocks(ctxOf(m), [{ pack: "map", item: row }]);
@@ -92,7 +90,6 @@ test("the registry row: the brief builder gets the block through collectBriefBlo
 
 test("the session line says nothing of staleness while HEAD has not moved, or when nothing under the anchors changed", async () => {
   const m = mapped();
-  acceptNow(m, {});
   const ctx = { cwd: m.cwd, env: m.env, source: "startup", host: "claude-code", now: Date.now(), deadline: Date.now() + 700 };
   assert.doesNotMatch((await mapSessionLine(ctx)).full, /stale/);
   fs.writeFileSync(path.join(m.cwd, "README.md"), "# moved on\n");

@@ -122,7 +122,7 @@ test("accept is refused from the agent's shell, without a terminal, and without 
   ]) {
     const r = await run(["overlay", "accept"], t, o);
     assert.equal(r.code, 1, why);
-    assert.match(r.out, /own terminal/, why);
+    assert.match(r.out, /own terminal|no terminal/, why);
     assert.equal(fs.existsSync(acceptedPath(t.root, t.dir)), false, `${why}: nothing accepted`);
     for (const sub of ["forget"]) assert.equal((await run(["overlay", sub], t, o)).code, 1, `${why}: ${sub}`);
   }
@@ -221,10 +221,4 @@ test("an accepted copy made for another project, or with repeated profiles, appl
   fs.mkdirSync(path.dirname(acceptedPath(b.root, b.dir)), { recursive: true });
   fs.copyFileSync(acceptedPath(a.root, a.dir), acceptedPath(b.root, b.dir));
   assert.equal(overlayState({ project: b.dir, root: b.root }).state, "invalid");
-});
-
-test("L7: overlay accept and forget need the token from the agent's shell; show and lint read", async () => {
-  const { verbClass } = await import("../src/hooks/self-protect.mjs");
-  for (const s of ["accept", "forget"]) assert.equal(verbClass("ad", ["flows", "overlay", s]).cls, "token", s);
-  for (const s of [[], ["lint"]]) assert.equal(verbClass("ad", ["flows", "overlay", ...s]).cls, "read");
 });

@@ -1,5 +1,5 @@
 // packs-2 P0.3: the `packs` command line (src/packs/cli.mjs): status, off, config; the launcher verb and the plugin's server/packs.mjs.
-// What needs the dialog code is in packs-cli-dialog.test.mjs (it uses the armed gate stand-ins and runs in your own terminal and nightly).
+// What needs the user's terminal is in packs-cli-user.test.mjs (it uses the armed gate stand-ins and runs in your own terminal and nightly).
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -47,7 +47,7 @@ test("status: every switch with its value, default and opt-out command, plus the
   }
   assert.equal(optOutCommand("packs.enabled"), "packs off");
   assert.match(r.out, /packs\.enabled\s+on\s+on\s+packs off/);
-  assert.match(r.out, /plan\.gate\s+auto\s+auto\s+packs config plan\.gate=off/);
+  assert.match(r.out, /evolve\.log\s+on\s+on\s+packs config evolve\.log=off/);
   assert.match(r.out, /Data: nothing recorded yet/);
   assert.match(r.out, /Session-start lines:/);
   for (const l of CODEX_LIMITS) assert.ok(r.out.includes(l));
@@ -69,11 +69,11 @@ test("status --json is the same facts as data", async () => {
 
 test("status: a switch that is not at its default shows its source; packs off shows as OFF", async () => {
   const f = fixture();
-  writeSealedPackSettings(f.root, { "packs.enabled": "off", "plan.gate": "block" });
+  writeSealedPackSettings(f.root, { "packs.enabled": "off", "evolve.log": "off" });
   const s = await packsStatus({ env: f.env, home: f.home, cwd: f.home });
   assert.equal(s.enabled, false);
   assert.match(renderStatus(s), /packs: OFF/);
-  assert.match(renderStatus(s), /plan\.gate\s+block \(settings\)/);
+  assert.match(renderStatus(s), /evolve\.log\s+off \(settings\)/);
   const env2 = { ...f.env, AD_HANDOFF_INJECT: "off" };
   const s2 = await packsStatus({ env: env2, home: f.home, cwd: f.home });
   assert.match(renderStatus(s2), /handoff\.inject\s+off \(env\)/);
@@ -92,22 +92,22 @@ test("status: a swapped key reads as 'integrity failed, key changed', and says w
 
 test("status: a settings file whose loosening is ignored is said so", async () => {
   const f = fixture();
-  fs.writeFileSync(path.join(f.root, "memory", "pack-settings.json"), JSON.stringify({ "plan.gate": "off" }));
+  fs.writeFileSync(path.join(f.root, "memory", "pack-settings.json"), JSON.stringify({ "evolve.log": "snippets" }));
   const r = await run(["status"], f);
   assert.match(r.out, /Settings: the settings file is not sealed/);
-  assert.match(r.out, /plan\.gate\s+auto\s+auto/, "and the value still reads as the default");
+  assert.match(r.out, /evolve\.log\s+on\s+on/, "and the value still reads as the default");
 });
 
 test("usage: no argument is exit 2, help is 0, an unknown command and bad config arguments are 2 with the usage", async () => {
   const f = fixture();
   assert.deepEqual([await run([], f)].map((r) => [r.code, r.out]), [[2, PACKS_USAGE]]);
   assert.deepEqual([await run(["help"], f)].map((r) => [r.code, r.out]), [[0, PACKS_USAGE]]);
-  for (const argv of [["frobnicate"], ["off", "now"], ["config", "plan.gate"], ["config", "nope=1"], ["config", "plan.gate=sometimes"], ["config", "=x"]]) {
+  for (const argv of [["frobnicate"], ["off", "now"], ["config", "evolve.log"], ["config", "nope=1"], ["config", "evolve.log=sometimes"], ["config", "=x"]]) {
     const r = await run(argv, f);
     assert.equal(r.code, 2, argv.join(" "));
     assert.ok(r.err.length > 0, argv.join(" "));
   }
-  assert.match((await run(["config", "plan.gate=sometimes"], f)).err, /plan\.gate takes block, auto, warn, off/);
+  assert.match((await run(["config", "evolve.log=sometimes"], f)).err, /evolve\.log takes off, on, snippets/);
   assert.match((await run(["config", "nope=1"], f)).err, /unknown switch "nope"/);
   assert.ok(!fs.existsSync(path.join(f.root, "memory", "pack-settings.json")), "a refused call writes nothing");
 });
@@ -118,14 +118,14 @@ test("config with no argument lists the values; tightening is free and sealed; t
   assert.equal(list.code, 0);
   assert.match(list.out, /^switch\s+value/);
   assert.ok(!list.out.includes("Data:"));
-  const r = await run(["config", "handoff.inject=off", "plan.gate=block", "evolve.log=off"], f);
+  const r = await run(["config", "handoff.inject=off", "map.inject=off", "evolve.log=off"], f);
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /handoff\.inject=off/);
-  assert.match(r.out, /plan\.gate=block/);
+  assert.match(r.out, /map\.inject=off/);
   const j = JSON.parse((await run(["status", "--json"], f)).out);
   const val = (k) => j.switches.find((s) => s.key === k).value;
   assert.equal(val("handoff.inject"), "off");
-  assert.equal(val("plan.gate"), "block");
+  assert.equal(val("map.inject"), "off");
   assert.equal(val("evolve.log"), "off");
   // the file is sealed (a hand-edit that loosens it reads as the default)
   const file = path.join(f.root, "memory", "pack-settings.json");
@@ -134,13 +134,26 @@ test("config with no argument lists the values; tightening is free and sealed; t
   assert.equal((fs.statSync(file).mode & 0o777).toString(8), process.platform === "win32" ? (fs.statSync(file).mode & 0o777).toString(8) : "600");
 });
 
-test("a loosening without the user's own terminal and dialog changes nothing (here: no terminal, or an agent's shell)", async () => {
+test("config plan.gate: the switch of an older version is accepted, does nothing and says so, from any shell; other pairs of the call still apply", async () => {
   const f = fixture();
-  for (const argv of [["off"], ["config", "plan.gate=warn"], ["config", "handoff.inject=off", "evolve.research=web"]]) {
+  for (const v of ["off", "warn", "block", "auto"]) {
+    const r = await run(["config", `plan.gate=${v}`], f);
+    assert.deepEqual([r.code, r.err], [0, ""], v);
+    assert.match(r.out, /^plan\.gate: there is no plan gate any more, so this switch does nothing$/);
+  }
+  assert.ok(!fs.existsSync(path.join(f.root, "memory", "pack-settings.json")), "nothing written");
+  assert.equal((await run(["config", "plan.gate=off", "map.inject=off"], f)).code, 0);
+  const j = JSON.parse((await run(["status", "--json"], f)).out);
+  assert.equal(j.switches.find((s) => s.key === "map.inject").value, "off");
+  assert.equal(j.switches.some((s) => s.key === "plan.gate"), false);
+});
+
+test("a loosening without the user's own terminal changes nothing, in one line that says to carry on (here: no terminal, or an agent's shell)", async () => {
+  const f = fixture();
+  for (const argv of [["off"], ["config", "evolve.log=snippets"], ["config", "handoff.inject=off", "evolve.research=web"]]) {
     const r = await run(argv, f);
     assert.equal(r.code, 2, argv.join(" "));
-    assert.match(r.err, /nothing changed/, r.err);
-    assert.match(r.err, /user's decision|interactive terminal|terminal/, r.err);
+    assert.match(r.err, /the user's.*Nothing changed; carry on without it\.$/, r.err);
   }
   assert.ok(!fs.existsSync(path.join(f.root, "memory", "pack-settings.json")), "nothing written, not even the tightening in the same call");
   assert.ok(!fs.existsSync(path.join(f.root, "memory", "wrapup.key")), "and no key made for a refused write");
@@ -173,7 +186,7 @@ test("the built plugin tree ships server/packs.mjs and it runs offline (status, 
   assert.match(r.stdout, /Codex limits:/);
   const off = spawnSync(process.execPath, [entry, "off"], { cwd: env.HOME, env, encoding: "utf8", timeout: 60_000, windowsHide: true });
   assert.equal(off.status, 2);
-  assert.match(off.stderr, /nothing changed/);
+  assert.match(off.stderr, /[Nn]othing changed/);
   assert.ok(!fs.existsSync(path.join(env.AD_ROOT, "memory", "pack-settings.json")));
 });
 
@@ -234,13 +247,13 @@ test("status: Codex with no hooks file is 'not set up', not 'shows'; with one it
 
 test("config with several keys is one sealed write: one epoch step, all applied; a bad key anywhere applies none", async () => {
   const f = fixture();
-  const r = await run(["config", "handoff.inject=off", "plan.gate=block", "evolve.log=off"], f);
+  const r = await run(["config", "handoff.inject=off", "map.inject=off", "evolve.log=off"], f);
   assert.equal(r.code, 0, r.err);
   assert.equal(JSON.parse(fs.readFileSync(path.join(f.root, "hooks", "pack-settings-epoch.json"), "utf8")).epoch, 1, "one epoch step for the whole call");
   const { setPackSettings } = await import("../src/packs/settings-write.mjs");
   const before = fs.readFileSync(path.join(f.root, "memory", "pack-settings.json"), "utf8");
-  assert.throws(() => setPackSettings([["plan.gate", "warn"], ["nope", "x"]], { env: f.env }), /unknown pack setting nope/);
-  assert.throws(() => setPackSettings([["map.inject", "off"], ["plan.gate", "sometimes"]], { env: f.env }), /plan\.gate takes/);
+  assert.throws(() => setPackSettings([["map.inject", "on"], ["nope", "x"]], { env: f.env }), /unknown pack setting nope/);
+  assert.throws(() => setPackSettings([["map.inject", "off"], ["evolve.log", "sometimes"]], { env: f.env }), /evolve\.log takes/);
   assert.equal(fs.readFileSync(path.join(f.root, "memory", "pack-settings.json"), "utf8"), before, "nothing applied");
   assert.throws(() => setPackSettings([], { env: f.env }), /no switch/);
 });

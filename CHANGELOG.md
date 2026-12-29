@@ -2,12 +2,32 @@
 
 ## Unreleased
 
-- **Fewer false alarms from self-protection.** Four kinds of whole command now pass: a Python edit that only opens ordinary
-  files named by plain strings, one look at a path (`test -x`, `[ -f … ]`, `command -v`), `timeout` before `node`, `npx` or
-  `ad` named by its path, and ad's own launcher with `status`, `protect status` or `help`. With anything else on the line,
-  the check judges it as before ([rules](docs/rules.md#self-protection)).
-- Fixed: on Linux, `protect off` and the other commands that ask for a dialog code work through `npx`. They used to
-  refuse without showing the dialog.
+- **Breaking: nothing in the plugin asks you, waits for you or blocks the end of a turn any more.** No hook opens a
+  question, no command needs a dialog or a typed code, and an agent that works alone is never held up. In detail:
+  - **Plans need no approval.** A plan is recorded and the work goes on. The approve code, the write gate and the Stop step
+    are gone; `plan.gate` is accepted and does nothing ([plans](docs/plan.md)).
+  - **The work modes `plan-only`, `guided` and `step-through` are gone**, and no phrase such as "make a plan" sets a
+    stricter mode. `read-only` is guidance. A saved mode that no longer exists reads as `auto`.
+  - **Notes are used without a review.** What you type is active in that project from the next session. What an agent wrote
+    is served too, marked `unreviewed`, and never fills the session start or becomes a rule. Flagged text and secrets stay
+    out. `review` is an optional clean-up list; `config review strict` brings the old way back ([review](docs/review.md)).
+  - **Handoff notes and the project map** reach the next session at once, marked as not reviewed.
+  - **Verification** never holds a turn. `verify_run` starts none of the repository's own code: it names the command, and the
+    agent runs it in its own shell. `verify trust-repo` and the `stopcheck` setting are gone ([verification](docs/verification.md)).
+  - **Self-protection is replaced by one small block**: deleting, moving away or emptying `~/.claude` or the memory folder is
+    refused, and nothing else is. It is on after the update, also where self-protection was off; `protect off` in your own
+    terminal turns it off. It doesn't see a delete inside a script file ([security](docs/security.md)).
+  - **Your own rules** keep working: a rule that asked is now a short note to the agent, a rule that blocks still blocks.
+    `flows enforce`, the safety offer and `config history-preview` are gone.
+  - **Commands in your own terminal** ask one y/N at most and take `--yes`. An agent that tries one is told that it is yours
+    and to carry on.
+- **Flows run to their end.** A typed preset takes sensible defaults, lists its choices and applies its result by itself when
+  the checks pass, with an undo point. Files that run code by themselves (hook folders, agents' and editors' settings, `.env`)
+  are left out and listed, a result whose recorded verdict is not a pass is not applied, and a large project stops after six
+  parts with the command that continues.
+- A removed or rejected note can't be saved again by an agent.
+- Fixed: verify calls inside a flow run were always refused.
+- Fixed: undoing an applied flow result keeps each file's own permissions.
 - Fixed: `handoff` commands and tools wait for a slow git as long as they are meant to (2 to 3 seconds, not 700 ms), and a
   git that runs out of time is never read as a detached HEAD.
 - Fixed: on Windows, the signing-key creator could take another process's new key file for its own unfinished one and

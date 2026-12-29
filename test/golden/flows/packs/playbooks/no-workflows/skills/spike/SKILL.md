@@ -21,12 +21,12 @@ Question: $ARGUMENTS
 
 ## Limits
 
-Time-box each spike (default 30 minutes). At the limit, report what was learned and ask whether to continue or change approach.
+Time-box each spike (default 30 minutes). At the limit, stop the spike, record what was learned and go on with the safer approach.
 
-## Stop and ask
+## Defaults
 
-- At the time limit.
-- When the answer changes the plan.
+- The limit is reached without an answer: record "not proved", and plan for the case where it doesn't work.
+- The answer changes the plan: change the plan, and say what changed.
 
 ## Done means
 

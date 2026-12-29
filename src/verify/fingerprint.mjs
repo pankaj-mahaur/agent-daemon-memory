@@ -5,8 +5,6 @@
 // not a pass for round 2's edits.
 //
 //   treeOf(dir, {env})        the tree sha of dir's working tree, or null (not a git folder, a git error)
-//   startTreeOf(dir, {env, deadline})  start treeOf's git calls now, in the background (the Stop hook, before its modules load)
-//   takeStartedTree(dir, env)  the started fingerprint's promise for dir (once), or null; cancelStartedTrees() kills the rest
 //   treeOfRef(dir, ref, env)  the tree sha of a ref or sha in dir's repository, or null
 //
 // git runs with no shell and no fsmonitor; the index is a temporary file in the verify folder and never the
@@ -16,7 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { verifyDir, writePrivate } from "./state.mjs";
-import { safeGit, safeGitAsync } from "./git-safe.mjs";
+import { safeGit } from "./git-safe.mjs";
 
 export const META_FOLDER = ".flows-meta";
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
@@ -227,68 +225,6 @@ export function treeOf(dir, { env = process.env, timeoutMs = 30000, deadline = I
   }
 }
 
-// The Stop hook starts the fingerprint as soon as it has read its payload, so its git processes run while the hook's modules
-// load, not after them (Windows: about 3 x 60-90 ms per Stop). The steps are treeOf's own (TREE_STEPS, finishTree); only the
-// waiting is async. A start nobody takes is cancelled: its git is killed and its temporary index removed.
-// Keyed by the resolved folder: the dispatcher and verify-stop both pass the payload's cwd, and path.resolve evens out the spelling.
-const started = new Map(); // key -> { promise, cancel }
-const startKey = (dir, env) => `${path.resolve(dir)}\0${env?.HOME ?? ""}`;
-
-// `gate` (optional): a promise of whether the Stop fingerprints at all (verify/stop.mjs shouldFingerprint). Only `read-tree HEAD` runs
-// before it answers; it writes nothing but the temporary index. `add -A`, the call that writes objects, waits for a yes.
-export function startTreeOf(dir, { env = process.env, deadline = Infinity, timeoutMs = 30000, gate = null } = {}) {
-  const key = startKey(dir, env);
-  if (started.has(key)) return;
-  const track = { cancelled: false, current: null };
-  const left = () => Math.max(1, Math.min(timeoutMs, deadline - Date.now()));
-  const promise = (async () => {
-    let index = null;
-    try {
-      index = tempIndex(dir, env, "-a"); // inside the try: a verify folder that can't be made is a null, never a rejection
-      freshIndex(index);
-      const e = { GIT_INDEX_FILE: index };
-      const run = safeGitAsync(dir, env);
-      let sha = "";
-      for (const args of TREE_STEPS) {
-        if (args === TREE_STEPS[1] && gate && !(await Promise.resolve(gate).catch(() => false))) track.cancelled = true;
-        if (track.cancelled) return null;
-        track.current = run(args, { extra: e, timeout: left() });
-        sha = (await track.current).trim();
-      }
-      if (track.cancelled) return null;
-      return finishTree(dir, safeGit(dir, env), e, { timeoutMs, deadline }, index, sha);
-    } catch {
-      return null;
-    } finally {
-      if (index) dropIndex(index);
-    }
-  })().catch(() => null);
-  const cancel = () => {
-    track.cancelled = true;
-    try {
-      track.current?.cancel?.();
-    } catch {
-      // gone
-    }
-  };
-  started.set(key, { promise, cancel });
-}
-
-/** The fingerprint startTreeOf began for dir (handed out once), or null when none was started. */
-export function takeStartedTree(dir, env = process.env) {
-  const key = startKey(dir, env);
-  const s = started.get(key);
-  if (!s) return null;
-  started.delete(key);
-  return s.promise;
-}
-
-/** Cancel every started fingerprint nobody took: none may hold the hook process open or leave git writing after it exits. */
-export function cancelStartedTrees() {
-  for (const s of started.values()) s.cancel();
-  started.clear();
-}
-
 export function treeOfRef(dir, ref, { env = process.env } = {}) {
   if (typeof ref !== "string" || !ref || ref.startsWith("-") || /[\0\r\n]/.test(ref) || ref.length > 200) return null;
   try {
@@ -299,38 +235,4 @@ export function treeOfRef(dir, ref, { env = process.env } = {}) {
   }
 }
 
-/** The paths that differ between two trees (or tree-ish refs) of dir's repository, or null on a git error. */
-export function changedPaths(dir, a, b, { env = process.env, timeoutMs = 30000, deadline = Infinity } = {}) {
-  for (const x of [a, b]) if (typeof x !== "string" || !x || x.startsWith("-") || /[\0\r\n]/.test(x) || x.length > 200) return null;
-  try {
-    return runGit(safeGit(dir, env), ["diff-tree", "-r", "--name-only", "--no-textconv", "-z", a, b], {}, { timeoutMs, deadline }).split("\0").filter(Boolean);
-  } catch {
-    return null;
-  }
-}
 
-/** A file's text at a tree-ish (tree, commit or ref) of dir's repository, or null (absent, or a git error). */
-export function fileAt(dir, ref, rel, { env = process.env } = {}) {
-  if (typeof ref !== "string" || !ref || ref.startsWith("-") || /[\0\r\n]/.test(ref) || /[\0\r\n]/.test(rel) || String(rel).startsWith(":")) return null;
-  try {
-    return safeGit(dir, env)(["show", `${ref}:${rel}`], { maxBuffer: 8 * 1024 * 1024, timeout: 10000 });
-  } catch {
-    return null;
-  }
-}
-
-/** Did a package.json's `scripts` differ between two tree-ishes? (A dependency bump is no script change.) Unreadable counts as changed. */
-export function scriptsChanged(dir, a, b, rel, { env = process.env } = {}) {
-  const scripts = (ref) => {
-    const text = fileAt(dir, ref, rel, { env });
-    if (text == null) return null;
-    try {
-      return JSON.stringify(JSON.parse(text).scripts ?? {});
-    } catch {
-      return "unparseable";
-    }
-  };
-  const x = scripts(a);
-  const y = scripts(b);
-  return x !== y;
-}

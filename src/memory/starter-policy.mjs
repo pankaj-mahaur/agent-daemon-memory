@@ -1,6 +1,6 @@
 // The starter safety policy (MCP launch plan L7b; D18, D41): off by default; turned on or
 // off only through the review service (D3: the user's own terminal). On, it is four rules in
-// L7's store — source 'policy', every project, ask — one per family (rules/policy.mjs), so
+// L7's store — source 'policy', every project, a note — one per family (rules/policy.mjs), so
 // guards.json, the rule switch, allow-once and pause treat them as rules. Nothing in
 // a repository can turn it off: it lives only in the user's store (D18: the user level
 // wins; a project's own rules can only add to it).
@@ -15,9 +15,8 @@ export { FAMILIES as POLICY_FAMILIES, FAMILY_TEXT };
 /** The project id policy rules carry (they apply everywhere: scope 'all'). */
 export const POLICY_PROJECT = "_policy";
 
-/** The words every policy surface uses: it asks before, it doesn't protect (D3, 04 §L7b). */
+/** The words every policy surface uses: it adds a note, it doesn't protect (D3, 04 §L7b). */
 export const POLICY_COPY = Object.freeze({
-  offer: "Ask before four kinds of catastrophic commands? (y/N)",
   limits: "A gate against accidents, not a sandbox: a command hidden in a script, a variable or eval isn't seen.",
 });
 
