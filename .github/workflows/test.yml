@@ -129,7 +129,7 @@ jobs:
           # In three shards (of two, the one that drew the slowest files took 16 to 20 minutes on Windows), and six
           # minutes a file: the largest files need over three on the Windows runners.
           # The flows suites run in their own job below (12 v16.2: split to fit the 20/30-minute limits); everything else here.
-          files=$(find test -name '*.test.mjs' -not -name 'flows-*' -not -name 'release-flows-*' -not -name 'hook-latency*' -not -name 'skill-log-latency*' -not -name 'catalog-detect-cache*' | sort)
+          files=$(find test -name '*.test.mjs' -not -name 'flows-*' -not -name 'release-flows-*' -not -name 'hook-latency*' -not -name 'skill-log-latency*' -not -name 'catalog-detect-cache*' -not -name 'catalog-reviewed-tree*' | sort)
           node --test --test-timeout=360000 --test-shard=${{ matrix.shard }} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=test-results.tap $files
 
       - name: Upload TAP output
@@ -139,6 +139,14 @@ jobs:
           name: tap-${{ matrix.os }}-node${{ matrix.node }}-${{ strategy.job-index }}
           path: test-results.tap
           if-no-files-found: ignore
+
+      # Alone: it builds a released copy of the tree and runs three catalog suites in it. Beside the other files a slow
+      # Windows runner once needed more than the six minutes a file gets.
+      - name: Released tree (alone)
+        if: ${{ !cancelled() && steps.suite.outcome != 'skipped' && matrix.shard == '1/3' }}
+        timeout-minutes: 10
+        shell: bash
+        run: node --test --test-concurrency=1 --test-timeout=360000 test/catalog-reviewed-tree.test.mjs
 
       # One file at a time: beside other test files a shared runner measures its own load, not the hooks.
       # This step and the next also run after a failed suite, so one failed test does not hide the timings.
