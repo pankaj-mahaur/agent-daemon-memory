@@ -6,32 +6,20 @@
   },
   "metadata": {
     "description": "Agent Daemon's plugins for Claude Code.",
-    "version": "3.6.0-beta.2"
+    "version": "3.6.0-beta.3"
   },
   "plugins": [
     {
       "name": "agent-daemon-memory",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/pankaj-mahaur/agent-daemon-memory.git",
-        "path": "plugins/agent-daemon-memory",
-        "ref": "agent-daemon-memory--v3.6.0-beta.2",
-        "sha": "eb434530821a0dd5fa9575f2ddcacaa43cd67d3e"
-      },
+      "source": "./plugins/agent-daemon-memory",
       "description": "Local memory for coding agents: lessons and corrections from past sessions in this project, recalled when they matter. Nothing leaves your computer.",
-      "version": "3.6.0-beta.2"
+      "version": "3.6.0-beta.3"
     },
     {
       "name": "flow",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/pankaj-mahaur/agent-daemon-memory.git",
-        "path": "plugins/flow",
-        "ref": "flow--v3.6.0-beta.2",
-        "sha": "eb434530821a0dd5fa9575f2ddcacaa43cd67d3e"
-      },
+      "source": "./plugins/flow",
       "description": "Typed presets for Claude Code (build, iterate, critique, parallel, fix, project) that run in a guarded git workspace and apply back per file, with undo.",
-      "version": "3.6.0-beta.2",
+      "version": "3.6.0-beta.3",
       "dependencies": [
         {
           "name": "agent-daemon-memory",

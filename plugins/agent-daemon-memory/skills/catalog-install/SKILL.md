@@ -9,7 +9,7 @@ argument-hint: "[item or bundle]"
 
 The user started this to put catalog items in place. You plan and explain; they type the command that writes.
 
-Below, `catalog` in a command means `npx -y agent-daemon-memory@3.6.0-beta.2 catalog`. Its `plan`, `status`, `verify` and `doctor` commands write nothing.
+Below, `catalog` in a command means `npx -y agent-daemon-memory@3.6.0-beta.3 catalog`. Its `plan`, `status`, `verify` and `doctor` commands write nothing.
 
 Never run `catalog install`, `uninstall`, `update`, `pin`, `unpin`, `adapt` or `use` (`use --print` only reads), and never write the files yourself in their place. They run only in the user's own terminal.
 
@@ -38,7 +38,7 @@ In read-only mode all of this still works: planning writes nothing, and a catalo
 
 Print the one command, with the same options as the plan, for them to type:
 
-`npx -y agent-daemon-memory@3.6.0-beta.2 catalog install <id>`
+`npx -y agent-daemon-memory@3.6.0-beta.3 catalog install <id>`
 
 It prints the plan again and asks before writing. A rule is never installed: the plan says where they place it.
 

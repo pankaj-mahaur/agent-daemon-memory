@@ -8,13 +8,13 @@ when_to_use: "Start of a non-trivial task, a repeated chore, or when asked what 
 
 The catalog holds reviewed procedures, templates and checklists. Find one before writing your own.
 
-Below, `catalog` in a command means `npx -y agent-daemon-memory@3.6.0-beta.2 catalog`. Its `find`, `show`, `browse` and `list` commands only read.
+Below, `catalog` in a command means `npx -y agent-daemon-memory@3.6.0-beta.3 catalog`. Its `find`, `show`, `browse` and `list` commands only read.
 
 ## 1. Route
 
 - `catalog_search` is in your tool list: call it with the task in plain words and the facts you know (what the project is built with).
 - It is not: read `references/shelves.md`, then one `references/idx-<category>.md`. A row marked proposed is not reviewed yet: skip it.
-- The user wants the tools: they run `npx -y agent-daemon-memory@3.6.0-beta.2 packs config catalog.serve=on` in their own terminal, then reconnect or start a new session.
+- The user wants the tools: they run `npx -y agent-daemon-memory@3.6.0-beta.3 packs config catalog.serve=on` in their own terminal, then reconnect or start a new session.
 
 ## 2. Pick
 
