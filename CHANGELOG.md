@@ -5,6 +5,7 @@
 - **An agent can run the update when you ask for it.** `npx agent-daemon-memory@beta update` brings memory that is already
   set up to that version, with no question and no terminal. It adds no host, changes none of your choices and never goes
   back to an older version ([install](docs/install.md)). The first install, setup and uninstall stay yours.
+- Fixed: on a busy Windows computer, two session starts at the same moment could still both show the start banner.
 
 ## 3.6.0-beta.2 (beta)
 
