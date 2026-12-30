@@ -494,7 +494,7 @@ export async function install(opts = {}) {
   if (!opts.dryRun) await cleanEnforceStep(ctx);
   const code = await installMemory({ ...opts, ctx });
   // The flow plugin is offered after memory's own steps (a repair never offers it).
-  if (code === 1 || ctx.updating || (opts.verb === "repair" && !opts.flows)) return code;
+  if (code === 1 || (opts.verb === "repair" && !opts.flows)) return code;
   const f = await FI.flowsStep(ctx, flowsOpts).catch((e) => {
     ctx.out(`✗ flow: ${e.message}`);
     return 2;

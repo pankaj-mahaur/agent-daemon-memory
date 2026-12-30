@@ -135,7 +135,8 @@ export function planCodexSkills(ctx) {
     // ad wrote it (its marker, this name) and nobody changed it since.
     if (marker?.name !== name) return { ...base, action: "keep", why: "a skill of that name that isn't ad's; left as it is" };
     if (marker.sha256 !== live) return { ...base, action: "keep", why: "you changed it, so it was left as it is" };
-    if (live === item.value.sha256) return { ...base, action: "same", item };
+    // The same text under an older version's stamp is written again, or doctor calls it old for good.
+    if (live === item.value.sha256 && marker.version === ctx.version) return { ...base, action: "same", item };
     return { ...base, action: "update", files, item };
   });
 }

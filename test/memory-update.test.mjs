@@ -149,3 +149,30 @@ test("an update refreshes the hooks setup wrote, without a terminal, and makes n
   assert.match(w.read(files[1]), /echo mine/);
   assert.deepEqual(keys(), []);
 });
+
+test("an update brings Codex's flow files and every skill's version stamp along, and adds no flow that wasn't there", async () => {
+  const stamps = (w) => {
+    const dir = path.join(w.home, ".codex", "skills");
+    // memory's skills carry a stamp; flow's folders and agent files are in flow's own record
+    const own = fs.readdirSync(dir).map((n) => [n, path.join(dir, n, ".ad-skill.json")]).filter(([, f]) => fs.existsSync(f)).map(([n, f]) => [n, JSON.parse(fs.readFileSync(f, "utf8")).version]);
+    const record = path.join(w.root, "flows", "ledger.json");
+    const flow = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, "utf8")).items.map((i) => [`flow:${i.file}`, i.version]) : [];
+    return Object.fromEntries([...own, ...flow]);
+  };
+  const w = world();
+  const first = await w.install(OLD, { hosts: ["codex"], noPlugin: true, noFlows: false, flows: true }, true);
+  assert.equal(first.code, 0, first.out);
+  const before = stamps(w);
+  assert.ok(Object.keys(before).some((n) => n.startsWith("flow:")), Object.keys(before).join(" "));
+  const r = await w.update(NEW);
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(stamps(w), Object.fromEntries(Object.keys(before).map((n) => [n, NEW])));
+
+  const plain = world();
+  await plain.install(OLD, { hosts: ["codex"], noPlugin: true }, true);
+  const had = Object.keys(stamps(plain));
+  const p = await plain.update(NEW);
+  assert.equal(p.code, 0, p.out);
+  assert.doesNotMatch(p.out, /flow adds|Also add/);
+  assert.deepEqual(Object.keys(stamps(plain)), had);
+});

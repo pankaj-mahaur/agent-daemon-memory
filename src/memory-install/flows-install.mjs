@@ -495,8 +495,8 @@ export async function flowsStep(ctx, opts = {}) {
     hosts = [have.claude && "claude-code", have.codex && "codex"].filter(Boolean);
   }
   if (!go) {
-    // A flow plugin you installed yourself needs no offer.
-    if (have.there) return 0;
+    // A flow plugin you installed yourself needs no offer, and an update offers nothing.
+    if (have.there || ctx.updating) return 0;
     const hint = `flow adds the /flow:build, /flow:fix and /flow:critique presets (optional): ${ctx.command("install --flows")}`;
     if (opts.dryRun || opts.yes || !ctx.isTTY?.()) {
       ctx.out(`· ${hint}`);
