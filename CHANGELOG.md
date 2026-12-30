@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.6.0-beta.3 (beta)
 
 - **An agent can run the update when you ask for it.** `npx agent-daemon-memory@beta update` brings memory that is already
   set up to that version, with no question and no terminal. It adds no host, changes none of your choices and never goes
