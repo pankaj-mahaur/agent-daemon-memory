@@ -123,6 +123,8 @@ export function makeContext(o = {}) {
     platform: o.platform ?? process.platform,
     beforeWrite: o.beforeWrite,
     noSetup: o.noSetup,
+    /** `update` (update.mjs): refresh what is set up, ask nothing, add nothing the user didn't have. */
+    updating: o.updating === true,
     /** Only a host that injects it may install from a project's own node_modules copy. */
     allowProjectInstall: o.allowProjectInstall ?? getContext().allowProjectInstall,
   };
@@ -492,7 +494,7 @@ export async function install(opts = {}) {
   if (!opts.dryRun) await cleanEnforceStep(ctx);
   const code = await installMemory({ ...opts, ctx });
   // The flow plugin is offered after memory's own steps (a repair never offers it).
-  if (code === 1 || (opts.verb === "repair" && !opts.flows)) return code;
+  if (code === 1 || ctx.updating || (opts.verb === "repair" && !opts.flows)) return code;
   const f = await FI.flowsStep(ctx, flowsOpts).catch((e) => {
     ctx.out(`✗ flow: ${e.message}`);
     return 2;
@@ -532,16 +534,16 @@ async function installMemory(opts) {
   for (const s of mcp.setupPlans.filter((x) => x.w.none)) for (const n of s.w.notes) ctx.out(n);
   const todo = mcp.setupPlans.filter((s) => s.writes.length);
   if (!todo.length) {
-    if (ctx.isTTY() && mcp.code !== 1) await consentedImport(ctx, opts);
+    if (ctx.isTTY() && mcp.code !== 1 && !ctx.updating) await consentedImport(ctx, opts);
     return mcp.code;
   }
-  if (!ctx.isTTY()) {
+  if (!ctx.isTTY() && !ctx.updating) {
     ctx.out(`Finish in a terminal (the hooks need one): ${ctx.command(opts.noPlugin ? "setup --no-plugin" : "setup")}`);
     return mcp.code === 1 ? 1 : 2;
   }
   const code = await setup({ ctx, hosts: todo.map((s) => s.id), noPlugin: opts.noPlugin });
   // After a setup that did something (1: nothing was done, so there is nothing to build on).
-  if (code !== 1) await consentedImport(ctx, opts);
+  if (code !== 1 && !ctx.updating) await consentedImport(ctx, opts);
   return code === mcp.code ? code : 2;
 }
 
@@ -614,7 +616,7 @@ async function installMcp(ctx, opts) {
   }
   const ledger = readLedger(ctx.root);
   // --no-setup: no preview, no question on setup's behalf.
-  const setupPlans = opts.noSetup || ctx.noSetup ? [] : await pendingSetup(ctx, found.map((h) => h.id).filter((id) => SETUP_HOSTS.includes(id)), opts);
+  const setupPlans = opts.noSetup || ctx.noSetup ? [] : await pendingSetup(ctx, found.map((h) => h.id).filter((id) => SETUP_HOSTS.includes(id) && (!ctx.updating || opts.setupHosts.includes(id))), opts);
   // Claude Code's prompt hook is added by this run's setup (in a terminal): it captures, so
   // the record tools stay off from the start (else doctor's capture.double right after install).
   const hooksComing = (id) => ctx.isTTY() && !opts.dryRun && setupPlans.some((s) => s.id === id && s.writes.some((r) => !r.error && r.event === "prompt.submit"));
@@ -622,8 +624,14 @@ async function installMcp(ctx, opts) {
   // setup prints the /plugin lines, and the plugin brings the server, so install must not add one too.
   const autoCap = !opts.capture || opts.capture === "auto";
   const pluginRoute = autoCap && !opts.noPlugin && setupPlans.some((s) => s.id === "claude-code" && s.w.none);
-  const plans = [];
-  for (const h of found) plans.push(await planHost(ctx, h, { capture: autoCap && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.capture, adopt: opts.adopt, catalog: opts.catalog, ledger, pluginRoute }));
+  let plans = [];
+  for (const h of found) plans.push(await planHost(ctx, h, { capture: autoCap && h.id === "claude-code" && hooksComing(h.id) ? "hooks" : opts.captureOf?.[h.id] ?? opts.capture, adopt: opts.adopt, catalog: opts.catalog, ledger, pluginRoute }));
+  // An update brings only what is there: a host ad added no entry to gets none, and an entry the user took out stays out.
+  if (ctx.updating) {
+    plans = plans.filter((p) => ledger.hosts[p.host.id]);
+    for (const p of plans.filter((x) => x.action === "add")) out(`  ${p.host.name.padEnd(12)} no memory entry there now, so none is added (install adds one)`);
+    plans = plans.filter((p) => p.action !== "add");
+  }
   for (const p of plans) out(planLine(ctx, p));
   // The plugin starts the server with its own fixed arguments: the catalog's tools have the user's switch there.
   if (opts.catalog && plans.some((p) => p.action === "plugin" || p.action === "plugin-route")) {
