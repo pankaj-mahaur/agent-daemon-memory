@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.6.0-beta.2 (beta)
 
 - **Breaking: nothing in the plugin asks you, waits for you or blocks the end of a turn any more.** No hook opens a
   question, no command needs a dialog or a typed code, and an agent that works alone is never held up. In detail:
