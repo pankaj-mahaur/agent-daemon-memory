@@ -851,6 +851,13 @@
       "reason": "A4: fake CODEX_HOME and Codex config fixtures for install/doctor, not ad's engine"
     },
     {
+      "path": "test/memory-update.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "A4: fake CODEX_HOME and Codex config fixtures for update, not ad's engine"
+    },
+    {
       "path": "src/flows/*codex*.mjs",
       "rules": [
         "A",

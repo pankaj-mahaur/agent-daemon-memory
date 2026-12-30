@@ -123,7 +123,7 @@ npx agent-daemon-memory status     # what is installed where
 ## Update and uninstall
 
 ```sh
-npx agent-daemon-memory install      # updates the copy the hosts start
+npx agent-daemon-memory update       # brings what is set up to this version; you can ask your agent to run it
 npx agent-daemon-memory uninstall         # --host <id> for one host; memory data stays
 npx agent-daemon-memory uninstall --purge-data   # also deletes the memory database (one y/N)
 ```

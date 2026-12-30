@@ -876,7 +876,7 @@ export async function setup(opts = {}) {
   }
   out(`${ctx.viaLauncher ? PRODUCT.package : "ad memory"} — setup${opts.dryRun ? " (dry run: nothing written)" : ""}`);
   // The signing key that seals the user's switches is made here (setup runs in the user's own terminal) or by a user-only command, never by sealing.
-  if (!opts.dryRun) {
+  if (!opts.dryRun && !ctx.updating) {
     try {
       const { ensureSealKey } = await import("../security/user-seal.mjs");
       ensureSealKey(ctx.root);
@@ -886,7 +886,7 @@ export async function setup(opts = {}) {
   }
   // An AD_ROOT other than the default is used only when the user registered it (security/ad-roots.mjs): setup, run in the
   // user's own terminal, is where they do.
-  if (!opts.dryRun && ctx.env?.AD_ROOT && path.isAbsolute(ctx.env.AD_ROOT)) {
+  if (!opts.dryRun && !ctx.updating && ctx.env?.AD_ROOT && path.isAbsolute(ctx.env.AD_ROOT)) {
     try {
       const { registerAdRoot } = await import("../security/ad-roots.mjs");
       const r = await registerAdRoot(ctx.env.AD_ROOT, { env: ctx.env, ask: ctx.ask, yes: opts.yes === true });

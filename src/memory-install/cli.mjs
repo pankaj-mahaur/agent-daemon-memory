@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // agent-daemon-memory — ad's memory for other agents (P5.3).
 //   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--adopt] [--no-plugin] [--no-setup] [--flows | --no-flows] [--catalog | --no-catalog]
+//   update [--dry-run]   bring memory that is already set up to this version; an agent may run it when you ask for it
 //   setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks and the agent-shell marker
 //   doctor [--json]   accept --host claude-code|codex|cursor|vscode|gemini [--surface …] [--recall …] [--out <file>]   repair [--host <id>] [--adopt]   status [--json]
 //   uninstall [--host <id> …] [--purge-data [--force]]
@@ -17,6 +18,7 @@ import { defaultCommandName } from "../memory/command-name.mjs";
 const usage = (name) => `${PRODUCT.package}: the agent-daemon memory server for Claude Code, Codex, Cursor, VS Code and Gemini CLI.
 Usage: ${name} <command>
   install [--host <id> …] [--yes] [--dry-run] [--capture auto|hooks|tools] [--no-plugin] [--no-setup] [--flows | --no-flows] [--catalog | --no-catalog]
+  update [--dry-run]   bring memory that is already set up to this version; an agent may run it when you ask for it
   setup [--host claude-code|codex] [--no-plugin] [--allow-wrapup] [--dry-run]   the hooks (in your own terminal); --allow-wrapup also lets a wrap-up you ask for in your own words call its two tools without asking
   doctor [--json]  ·  repair [--host <id>]  ·  status [--json]
   accept --host claude-code|codex|cursor|vscode|gemini [--surface cli|desktop|vscode] [--recall passed|failed] [--out <file>]   write a beta acceptance record
@@ -112,7 +114,10 @@ import { workDir } from "../env/workdir.mjs";
 export function commandGate(cmd, { env = process.env, isTTY, command = (v) => pinned(v) } = {}) {
   if (!GATED.has(cmd)) return null;
   isTTY = seam(isTTY, realTTY);
-  if (agentShell(env)) return `${cmd} is the user's, and this is the agent's own shell (they run ${command(cmd)} in their terminal). Nothing changed; carry on without it.`;
+  if (agentShell(env)) {
+    const update = cmd === "uninstall" ? "" : ` To bring memory that is already set up to this version, run ${command("update")} here.`;
+    return `${cmd} is the user's, and this is the agent's own shell (they run ${command(cmd)} in their terminal). Nothing changed; carry on without it.${update}`;
+  }
   if (cmd === "setup" && !isTTY()) return "setup needs an interactive terminal. In Git Bash (mintty, which node doesn't see as a terminal), run it through winpty, or use PowerShell or Windows Terminal.";
   return null;
 }
@@ -237,6 +242,8 @@ export async function main(argv = process.argv.slice(2), { log = (l) => console.
   switch (cmd) {
     case "install":
       return inst.install(opts);
+    case "update":
+      return (await import("./update.mjs")).update({ ...opts, asAd }, rest);
     case "setup":
       return (await import("./setup.mjs")).setup({ ...opts, ctx: inst.makeContext(opts) });
     case "repair": {

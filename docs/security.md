@@ -81,6 +81,9 @@ passes and how to switch it off: [rules](rules.md#the-delete-block). It replaced
 self-protection, which also stopped writes to ad's files, host settings and startup files: those
 are not checked any more, so your host's own permissions decide them.
 
+**Updates.** An agent may run `update`, which only refreshes an install you made: the same hosts and choices, never an
+older version ([install](install.md)). `install`, `setup`, `repair` and `uninstall` stay yours.
+
 **Your own settings.** The commands that loosen a setting (`protect off`, `verify config guard=off`,
 `packs off` and a `packs config` that loosens, registering an `AD_ROOT`,
 `rules rm`, `rules pause`, `safety off`) share one gate. It refuses with the agent-shell marker

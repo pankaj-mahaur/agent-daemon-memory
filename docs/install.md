@@ -171,7 +171,7 @@ entries, then prints `Finish in a terminal: npx -y agent-daemon-memory@<version>
 setup` and exits 2. `install --no-setup` adds only the MCP entries, with their
 own exit code (for scripts and CI). In Git Bash (mintty) node sees no terminal: use `winpty`,
 PowerShell or Windows Terminal. `install`, `setup`, `repair` and `uninstall` all
-refuse to run from the agent's own shell.
+refuse to run from the agent's own shell; `update` runs there too (below).
 
 ## Set up a project
 
@@ -375,8 +375,12 @@ knowing.
 host's settings; the older `install-ledger.json` stays as it is, for earlier
 versions of the package.
 
-An `npx agent-daemon-memory install` of a newer version updates the copy the
-launcher starts, even when every host is already set up. `--purge-data` also deletes the memory database and the verification state
+`npx agent-daemon-memory update` brings memory that is already set up to that version: the copy the
+launcher starts, and the entries, hooks and Codex skills ad wrote. You can ask your agent to run it: it
+asks nothing and needs no terminal. It keeps your choices: it adds no host, changes no capture and no
+switch, puts back no memory entry you removed, never goes back to an older version, and offers nothing
+new. The Claude Code plugin updates through `/plugin`, not here. `--dry-run` shows what it would do.
+An `install` of a newer version updates the same things and may ask about new ones. `--purge-data` also deletes the memory database and the verification state
 (`~/.agent-daemon/verify`: summaries, evidence, settings) and the plan, handoff, map and skill
 records the packs kept (their stores under `memory/`, their key and their switches; uninstall alone lists them
 under "Left on disk" and keeps them) after a yes; it refuses while ad itself uses the same memory,
