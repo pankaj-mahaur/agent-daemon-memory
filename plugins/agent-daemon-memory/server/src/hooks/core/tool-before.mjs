@@ -1,16 +1,15 @@
-// tool.before's rows (packs-2 P0.1a): the dispatcher's old toolBeforeMain (ad's and the launcher's entry) and pluginGuardMain (the
-// plugin's own PreToolUse entry), moved here unchanged and cut along the line that was already there: the rules check (self-protection
-// and the rules) and the trust guard. One table (step-table.mjs "tool.before") serves both entries; a row's `plugin` field says which.
+// tool.before's rows (packs-2 P0.1a), one table (step-table.mjs "tool.before") for two entries: ad's / the launcher's (runToolBefore)
+// and the plugin's own PreToolUse entry (runPluginGuard); a row's `plugin` field says which.
+//
+// The delete block comes first in both (hooks/delete-block.mjs: a deny on deleting, moving away or emptying the host's folder and the
+// memory folder). Then ad's entry checks the user's rules, and the verify guard records a weakened test. Nothing here asks.
 //
 // ad's entry (L7 D5, D10; fail-open since 28 Nov 2026): the whole payload. When the check itself breaks — an unreadable payload, rules
 // that can't be read or trusted while guards.active exists, an internal error — the call runs: the failure goes to the hook log (doctor
-// counts it) and, while rules are active, the user gets a notice that the call ran unchecked. Only a check that ran and matched (a rule,
-// self-protection) asks or stops.
+// counts it) and, while rules are active, the user gets a notice that the call ran unchecked.
 //
-// The plugin's entry (the edit tools and the shell): self-protection, the work mode's read-only ask, then the trust guard. The rules
-// check stays the setup entry's, and so does self-protection when that entry is installed: both pass through when setup's
-// `rules-check` entry runs (D21), so nothing runs twice. A plugin-only install has no other entry, so without this its shell and
-// file tools would reach no check at all. Fails open, like the setup entry (a failure goes to the hook log).
+// The plugin's entry (the edit tools and the shell): the rules check stays the setup entry's, and so does the delete block when that entry
+// is installed: both pass through when setup's `rules-check` entry runs (D21), so nothing runs twice. Fails open, like the setup entry.
 
 import { rowsFor } from "../step-table.mjs";
 
@@ -26,15 +25,13 @@ export async function runToolBefore(ctx) {
   const { hostOf } = await import("../host-capabilities.mjs");
   const host = input ? hostOf(input, { flag: hostFlag }) : hostOf(/"turn_id"\s*:/.test(raw) ? { turn_id: "?" } : {}, { flag: hostFlag });
   const tb = await import("../tool-before.mjs");
-  const call = (ctx.call = { input, why, host, tb, out: null, warning: null, checkFail: null, spOff: false });
+  const call = (ctx.call = { input, why, host, tb, out: null, warning: null, checkFail: null });
   await runRows(ctx, host, false);
   // A row that failed was logged and ended the chain; what it had decided so far stands, and the answer is that or {}.
   if (call.failed) {
     print(call.out ?? {});
     return 0;
   }
-  // The user switched self-protection off (`protect off`): the check made no decision for this call.
-  if (call.spOff) await log("self-protect: off");
   if (call.checkFail) await log(`couldn't check a call (it ran unchecked): ${call.checkFail}`);
   if (call.warning) await log(call.warning);
   if (call.out) print(call.out);
@@ -54,7 +51,7 @@ async function runRows(ctx, host, plugin) {
       await row.run(ctx);
     } catch (err) {
       call.failed = true;
-      await ctx.log(plugin ? `${row.name.replaceAll("-", " ")} failed (the call ran unasked): ${err?.message ?? err}` : `tool.before failed (it ran unchecked): ${err?.message ?? err}`);
+      await ctx.log(plugin ? `${row.name.replaceAll("-", " ")} failed (the call ran unchecked): ${err?.message ?? err}` : `tool.before failed (it ran unchecked): ${err?.message ?? err}`);
       return;
     }
   }
@@ -72,31 +69,43 @@ export async function runPluginGuard(ctx) {
     await runRows(ctx, host, true);
     print(ctx.call.out ?? {});
   } catch (err) {
-    await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);
+    await log(`verify guard failed (the call ran unchecked): ${err?.message ?? err}`);
     print({});
   }
   return 0;
 }
 
-/** The rules check: ad's entry runs self-protection, the rules, the work mode and the tmux record; the plugin's runs self-protection only. */
+/** The rules check: ad's entry runs the delete block and the user's rules; the plugin's runs the delete block only. */
 export async function rulesCheck(ctx) {
-  return ctx.plugin ? pluginSelfProtect(ctx) : adRulesCheck(ctx);
+  return ctx.plugin ? pluginDeleteBlock(ctx) : adRulesCheck(ctx);
 }
 
-async function pluginSelfProtect(ctx) {
+/** The delete block's deny for this call, or null: nothing kept is touched, or the user switched it off. */
+async function blockedDelete(input, host) {
+  const hit = (await import("../delete-block.mjs")).deleteBlock(input, { host });
+  if (!hit) return null;
+  const { adRoot } = await import("../../ad-root.mjs");
+  const root = adRoot();
+  if ((await import("../delete-block-switch.mjs")).readSwitch({ root }).off) return null;
+  const { toolDecision } = await import("../host-capabilities.mjs");
+  const { PRODUCT, command } = await import("../../product.mjs");
+  const mode = typeof input?.permission_mode === "string" ? input.permission_mode.slice(0, 40) : null;
+  (await import("../rule-events.mjs")).appendRuleEvent({ decision: "delete-block", host, mode });
+  return toolDecision("deny", {
+    host,
+    reason: `${PRODUCT.displayName} blocks this call: ${hit.why} (${hit.target}). Leave it in place, carry on with the rest of the work, and say so at the end.`,
+    notice: `${PRODUCT.displayName}: blocked a call that would delete, move away or empty ${hit.target} · switch this block off: \`${command("protect off")}\``,
+  });
+}
+
+async function pluginDeleteBlock(ctx) {
   const { log, pluginSkips } = ctx;
-  const call = ctx.call;
-  const { input, host } = call;
+  const { input, host } = ctx.call;
   try {
-    const tb = await import("../tool-before.mjs");
-    if (tb.selfProtectTriggered(input) && !(await pluginSkips("rules-check", host))) {
-      let spOff = false;
-      const sp = (await import("../self-protect.mjs")).selfProtect(input, { host, onOff: () => (spOff = true) });
-      if (spOff) await log("self-protect: off");
-      if (sp) call.out = tb.selfProtectDecision(sp, input, host);
-    }
+    const out = await blockedDelete(input, host);
+    if (out && !(await pluginSkips("rules-check", host))) ctx.call.out = out;
   } catch (err) {
-    await log(`self-protection failed in the plugin's entry (the call ran unchecked): ${err?.message ?? err}`);
+    await log(`the delete block failed in the plugin's entry (the call ran unchecked): ${err?.message ?? err}`);
   }
 }
 
@@ -117,64 +126,21 @@ async function adRulesCheck(ctx) {
     call.out = await failed("couldn't read this call");
     return;
   }
-  let selfProtect = null;
   try {
-    // Self-protection first, loaded only when the text needs it (D12 fast path).
-    selfProtect = tb.selfProtectTriggered(input) ? (await import("../self-protect.mjs")).selfProtect(input, { host, onOff: () => (call.spOff = true) }) : null;
-    call.out = tb.toolBefore(input, { host, onWarning: (w) => (call.warning = w), onCheckFail: (w) => (call.checkFail = w), selfProtect });
-    // Work mode read-only (hooks/work-mode.mjs): an ask before a write, only when nothing
-    // else decided. It never relaxes a rule's or self-protection's decision.
-    if (!call.out) {
-      try {
-        const WM = await import("../work-mode.mjs");
-        const why = WM.readOnlyReason(input, tb.callText(input), { host });
-        if (why) {
-          const { toolDecision } = await import("../host-capabilities.mjs");
-          call.out = toolDecision("ask", { host, permissionMode: input?.permission_mode, reason: why, notice: null });
-        }
-      } catch (err) {
-        await log(`couldn't read the work mode: ${err?.message ?? err}`);
-      }
-    }
-    // A `tmux new -s <name>` that runs without an ask: recorded before it runs, so keys sent
-    // to that session later aren't asked about (D12b). Not recorded → they ask.
-    if (!call.out && /\btmux\b/.test(tb.callText(input))) {
-      try {
-        (await import("../self-protect.mjs")).recordTmuxSessions(input, { host });
-      } catch (err) {
-        await log(`couldn't record a tmux session: ${err?.message ?? err}`);
-      }
-    }
+    call.out = await blockedDelete(input, host);
+  } catch (err) {
+    await log(`the delete block failed (the call ran unchecked): ${err?.message ?? err}`);
+  }
+  if (call.out) return;
+  try {
+    call.out = tb.toolBefore(input, { host, onWarning: (w) => (call.warning = w), onCheckFail: (w) => (call.checkFail = w) });
   } catch (err) {
     await log(`couldn't check a call against the rules (it ran unchecked): ${err?.message ?? err}`);
     call.out = await failed("couldn't check this call against your rules", input);
-    // Self-protection ran and decided before the rules failed: its decision stands.
-    if (selfProtect) call.out = tb.selfProtectDecision(selfProtect, input, host);
   }
 }
 
-/**
- * Work mode read-only, the plugin entry's copy (packs-2 P0.1b): the same ask, words and write test as ad's rules check (adRulesCheck),
- * only when nothing decided before it (self-protection wins), and not when ad's own `rules-check` entry runs it. Fails open.
- */
-export async function workModeAsk(ctx) {
-  const { log, pluginSkips } = ctx;
-  const call = ctx.call;
-  const { input, host } = call;
-  if (call.out) return;
-  try {
-    const WM = await import("../work-mode.mjs");
-    const why = WM.readOnlyReason(input, (await import("../tool-before.mjs")).callText(input), { host });
-    if (why && !(await pluginSkips("rules-check", host))) {
-      const { toolDecision } = await import("../host-capabilities.mjs");
-      call.out = toolDecision("ask", { host, permissionMode: input?.permission_mode, reason: why, notice: null });
-    }
-  } catch (err) {
-    await log(`couldn't read the work mode: ${err?.message ?? err}`);
-  }
-}
-
-/** The trust guard (verify): asks only, fails open. */
+/** The trust guard (verify): it records, never decides. Fails open. */
 export async function verifyGuard(ctx) {
   return ctx.plugin ? pluginVerifyGuard(ctx) : adVerifyGuard(ctx);
 }
@@ -200,7 +166,7 @@ async function adVerifyGuard(ctx) {
       await log(`couldn't bind the verify run to this session: ${err?.message ?? err}`);
     }
   }
-  // The trust guard (verify), when no rule or self-protection decided: asks only, fails open.
+  // The trust guard (verify), when nothing denied the call: it only records, and fails open.
   if (input && !call.out?.hookSpecificOutput?.permissionDecision) {
     try {
       const G = await import("../../verify/guard.mjs");
@@ -209,7 +175,7 @@ async function adVerifyGuard(ctx) {
         if (g) call.out = { ...(call.out ?? {}), ...g, ...(call.out?.systemMessage && g.systemMessage ? { systemMessage: `${call.out.systemMessage}\n${g.systemMessage}` } : {}) };
       }
     } catch (err) {
-      await log(`verify guard failed (the call ran unasked): ${err?.message ?? err}`);
+      await log(`verify guard failed (the call ran unchecked): ${err?.message ?? err}`);
     }
   }
 }

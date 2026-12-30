@@ -2,10 +2,12 @@
 //
 //   {format:1, id, project, session, title<=120, goal<=300, files:[{path|glob, mode:"new"|"edit"}]<=40,
 //    checklist:[{text<=160, done}]<=20, acceptance:[<=160]<=10, risks:[<=160]<=8, notes:[{text<=200, at}]<=20,
-//    hash, created, updated, rounds:[], approval:null|{...}, waiver:null}
+//    created, updated, rounds:[]}
 //
-// `hash` covers what the user approves: the title, goal, files (path or glob, and mode), the checklist TEXTS and the acceptance
-// criteria. A done tick, a note and the risks are outside it: they change as the work goes, and must not void an approval.
+// A record of an older version may also hold `hash`, `approval` and `waiver`: they are not read, and the next rewrite drops them.
+//
+// hashOf() names one version of the plan: the title, goal, files (path or glob, and mode), the checklist TEXTS and the acceptance
+// criteria. A done tick, a note and the risks are outside it: they change as the work goes, and a review round of the version still counts.
 
 import { createHash } from "node:crypto";
 
@@ -104,17 +106,11 @@ export function cleanFields(input, { partial = false } = {}) {
 /** The text of every free-text field, for the secret check (the record is refused when one holds a secret). */
 export const textsOf = (rec) => [rec.title, rec.goal, ...(rec.files ?? []).map((f) => f.path ?? f.glob), ...(rec.checklist ?? []).map((c) => c.text), ...(rec.acceptance ?? []), ...(rec.risks ?? []), ...(rec.notes ?? []).map((n) => n.text)].filter(Boolean);
 
-/** The hashed fields, in one fixed shape (a field's order and keys never change what is signed). */
+/** The hashed fields, in one fixed shape (a field's order and keys never change the hash). */
 const hashed = (rec) => [rec.title ?? "", rec.goal ?? "", (rec.files ?? []).map((f) => [f.path ?? f.glob ?? "", f.glob ? "glob" : "path", f.mode]), (rec.checklist ?? []).map((c) => c.text), rec.acceptance ?? []];
 
 /** sha256 over the title, goal, files, checklist texts and acceptance: recomputed from the fields, never taken from the record. */
 export const hashOf = (rec) => createHash("sha256").update(`ad-plan-v1\0${JSON.stringify(hashed(rec))}`).digest("hex");
-/** The short form of a hash (a display aid for ids and logs; what the user types is the keyed code below). */
-export const hash8 = (hash) => String(hash).slice(0, 8);
-
-/** The approve code as shown: 10 hex characters in two groups of 5 (the first 10 of the keyed code, see approval.mjs planCode). */
-export const formatCode = (code) => (typeof code === "string" && code.length >= 10 ? `${code.slice(0, 5)}-${code.slice(5, 10)}` : "");
-
 /** → { done, total } over the checklist. */
 export const progress = (rec) => ({ done: (rec.checklist ?? []).filter((c) => c.done === true).length, total: (rec.checklist ?? []).length });
 

@@ -7,7 +7,7 @@ Verified: <what changed, one line>
 - <technique>: `<exact command>` → exit <code>; <pass> passed, <fail> failed, <skip> skipped (<duration>)
   trust: red before the fix (<failing test name>), green after; hand mutation <what you changed> → red
   extra: <seed / execs / coverage delta / mutation score, when the technique has one>
-- <technique>: not run: <reason> (budget, no tool, needs the user's OK, needs a human or infra)
+- <technique>: not run: <reason> (budget, no tool, needs an OK, needs a human or infra)
 Test changes: <none | list: removed assertion in X (why), new skip in Y (why), snapshot Z updated (why)>
 Not verified: <what is still unproven>
 Next step: <one line>

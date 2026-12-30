@@ -13,23 +13,21 @@ export function versionRefusal(data, version = ownVersion()) {
   return `the catalog data (version ${data?.version ?? "unknown"}) and this program (version ${version ?? "unknown"}) differ: update the plugin and the package to one version. Nothing changed.`;
 }
 
-async function askLine(question) {
-  const rl = (await import("node:readline")).createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise((resolve) => rl.question(question, (a) => (rl.close(), resolve(a))));
-}
-
 /**
  * → null when the write may happen, else the one line to print. `command` is the verb as the user
- * would type it, `data` the opened catalog index. isTTY, ancestry and dialog count only under this
+ * would type it, `data` the opened catalog index. isTTY and ancestry count only under this
  * repo's own tests (memory/gate-env.mjs).
- * @param {{command: string, data: {version?: string}, env?: object, out?: Function, ask?: Function, isTTY?: Function, ancestry?: Function, dialog?: Function}} o
+ * @param {{command: string, data: {version?: string}, env?: object, isTTY?: Function, ancestry?: Function}} o
  */
-export async function catalogGate({ command, data, env = process.env, out = (line) => console.log(line), ask = askLine, isTTY, ancestry, dialog }) {
+export async function catalogGate({ command, data, env = process.env, isTTY, ancestry }) {
   const terminal = seam(isTTY, realTTY);
-  if (agentShell(env) || !terminal()) return `catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there. Nothing changed.`;
+  if (agentShell(env) || !terminal()) {
+    const now = agentShell(env) ? "No install is needed to use an item: `catalog show <id> --part body` gives its text. " : "";
+    return `${now}catalog changes are made by you, in your own terminal: run \`${commandLine(command)}\` there. Nothing changed; carry on without it.`;
+  }
   const differ = versionRefusal(data);
   if (differ) return differ;
-  const got = await reviewToken({ ask, out, env, isTTY, ancestry, dialog });
-  if (!got?.token || !isReviewToken(got.token)) return `this needs your own terminal (${got?.refused ?? "not your own terminal"}). Nothing changed.`;
+  const got = await reviewToken({ env, isTTY, ancestry });
+  if (!got?.token || !isReviewToken(got.token)) return got?.refused ?? "this needs your own terminal. Nothing changed.";
   return null;
 }

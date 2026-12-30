@@ -14,7 +14,10 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
-import { acceptedSql, pendingSql, statusSql } from "./trust.mjs";
+import { acceptedSql, factTagOf, originSql, pendingSql, statusSql, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
+import { isStrict } from "./review-mode.mjs";
+import { discardedBefore } from "./l5-tables.mjs";
+import { withheldReason } from "./render-safe.mjs";
 
 /* ------------------------------------------------------------------ */
 /* Lifecycle                                                           */
@@ -238,7 +241,7 @@ export async function insertLearning(learning) {
  * re-observation — the strongest confirmation signal we get — so it is
  * reinforced instead of stored again. A new project row gets a content hash
  * scoped to its project, so the same text in another project is its own row.
- * Returns the new id, or null (a re-observation; callers count inserts by it).
+ * Returns the new id, or null (a re-observation, or a note the user deleted before; callers count inserts by it).
  */
 export function writeLearning(handle, raw) {
   const l = redactLearning(raw);
@@ -252,6 +255,9 @@ export function writeLearning(handle, raw) {
     if (l.origin !== "agent") reinforceById(handle, same.id);
     return null;
   }
+  // A note the user deleted stays deleted, whoever writes it: only their own decision (a terminal's remember, a draft
+  // or a rewording they accept: `userDecided`) brings the words back.
+  if (!l.userDecided && l.projectSlug && discardedBefore(handle, nk, l.projectId, l.projectSlug)) return null;
   // Scoped by the project id when the writer knows it (P7.1a), so two folders that
   // share a slug never share a note; else by the slug, as before.
   const contentHash = scopedContentHash(l.projectId || l.projectSlug, l.text);
@@ -290,8 +296,8 @@ export function sameNote(handle, projectKey, text, nk = normKey(text), projectId
 }
 
 // Every learning write redacts secrets in text, evidence and tags first.
-// status: 'pending' (waits for the user in review; the default) or 'quarantined'
-// (held back: injection screen, secrets). Only the review service accepts a note
+// status: 'pending' (not reviewed; the default, recalled in its own project: trust.mjs
+// recallSql) or 'quarantined' (held back: injection screen, secrets). Only the review service accepts a note
 // (memory/review-service.mjs), so no writer here stores 'active': older ad, which
 // reads status = 'active', would serve it unreviewed.
 const INSERT_LEARNING_SQL = `INSERT OR IGNORE INTO learnings
@@ -421,17 +427,23 @@ export function learningVisibility(alias, keys, scope = "any") {
   return { sql: `${notQ} AND (${own} OR ${accepted} OR ${pendingHere})`, params: [...project.params, ...inSession.params] };
 }
 
+/** SQL: the user did not ask to remove this note (an older version only marked it: a `marked` event). */
+const hasEvents = new WeakMap();
+function notMarkedSql(handle, alias) {
+  if (!handle) return "1";
+  if (!hasEvents.has(handle)) hasEvents.set(handle, Boolean(handle.get("SELECT 1 AS x FROM sqlite_schema WHERE type = 'table' AND name = 'events'")));
+  return hasEvents.get(handle) ? `NOT EXISTS (SELECT 1 FROM events e WHERE e.kind = 'marked' AND e.learning_id = ${alias}.id)` : "1";
+}
+
 /**
  * SQL for the statuses a bound reader is served: accepted rows; with
- * includePending (the pull tools memory_search and memory_get, P5.2) also this
- * project's own pending notes, which the tools label unreviewed. No push
- * surface passes includePending.
+ * includePending (the memory server's pull tools, P5.2) also this project's own
+ * unreviewed notes, which the tools label. The push surfaces go through recallSql.
  */
-export function servedStatus(alias, keys, includePending = false) {
-  const a = `${alias || "learnings"}.`;
+export function servedStatus(alias, keys, includePending = false, handle = null) {
   if (!includePending || !keys?.length) return { sql: acceptedSql(alias || "learnings"), params: [] };
   const own = projectClause(alias || "learnings", keys);
-  return { sql: `(${acceptedSql(alias || "learnings")} OR (${pendingSql(alias || "learnings")} AND ${a}project_slug IS NOT NULL AND ${own.sql}))`, params: [...own.params] };
+  return { sql: `(${acceptedSql(alias || "learnings")} OR (${unreviewedSql(alias || "learnings")} AND ${notMarkedSql(handle, alias || "learnings")} AND ${own.sql}))`, params: [...own.params] };
 }
 
 /** SQL for "this user fact may be served to a reader bound to `keys`". */
@@ -468,7 +480,7 @@ export async function searchLearnings(query, opts = {}) {
   if (!safeQuery) return [];
 
   // A bound reader sees accepted rows (and, from the pull tools, this project's pending ones).
-  const st = keys ? servedStatus("l", keys, opts.includePending) : opts.status && opts.status !== "active" ? { sql: "l.status = ?", params: [opts.status] } : { sql: acceptedSql("l"), params: [] };
+  const st = keys ? servedStatus("l", keys, opts.includePending, handle) : opts.status && opts.status !== "active" ? { sql: "l.status = ?", params: [opts.status] } : { sql: acceptedSql("l"), params: [] };
   const vis = learningVisibility("l", keys, opts.scope ?? "any");
   const where = `learnings_fts MATCH ? AND ${st.sql} AND ${vis.sql}`;
   const params = [safeQuery, ...st.params, ...vis.params];
@@ -485,7 +497,7 @@ export async function searchLearnings(query, opts = {}) {
   // project's verdicts, so one project can't sink a lesson for every project.
   const fb = usefulnessFactor("l", keys);
   const rows = handle.all(
-    `SELECT l.id, l.text, l.evidence, l.category, l.confidence, l.project_slug, l.created_at, l.derivation, l.origin, ${statusSql("l")} AS status,
+    `SELECT l.id, l.text, l.evidence, l.category, l.confidence, l.project_slug, l.created_at, l.derivation, ${originSql("l")} AS origin, l.provenance, ${statusSql("l")} AS status,
             -bm25(learnings_fts) *
               pow(0.5, (julianday('now') - julianday(
                 MAX(COALESCE(l.last_verified_at, l.created_at), COALESCE(l.last_retrieved_at, l.created_at))
@@ -512,15 +524,17 @@ export async function listRecentLearnings(opts = {}) {
   const handle = await db();
   if (!handle) return [];
   const limit = opts.limit ?? 10;
-  const vis = learningVisibility("", keysOf(opts), opts.scope ?? "any");
-  let where = `${acceptedSql()} AND ${vis.sql}`;
-  const params = [...vis.params];
+  const keys = keysOf(opts);
+  const vis = learningVisibility("", keys, opts.scope ?? "any");
+  const st = servedStatus("", keys, opts.includePending, handle);
+  let where = `${st.sql} AND ${vis.sql}`;
+  const params = [...st.params, ...vis.params];
   if (opts.category) {
     where += " AND category = ?";
     params.push(opts.category);
   }
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, origin
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
        FROM learnings
       WHERE ${where}
       ORDER BY created_at DESC
@@ -554,11 +568,11 @@ export async function getLearningsByIds(ids, opts = {}) {
   // Without keys (--allow-cross-project): every project's accepted notes, and with
   // includePending the waiting ones (labelled); never held-back, hidden or rejected ones.
   const vis = learningVisibility("", keys);
-  const st = keys ? servedStatus("", keys, opts.includePending) : { sql: opts.includePending ? `(${acceptedSql()} OR ${pendingSql()})` : acceptedSql(), params: [] };
+  const st = keys ? servedStatus("", keys, opts.includePending, handle) : { sql: opts.includePending ? `(${acceptedSql()} OR (${pendingSql()} AND ${notMarkedSql(handle, "learnings")}))` : acceptedSql(), params: [] };
   return handle.all(
     `SELECT id, session_id, project_slug, category, text, evidence, confidence,
             observed_count, retrieval_count, usefulness, tags, applied_to, ${statusSql()} AS status,
-            created_at, last_verified_at, derivation, origin
+            created_at, last_verified_at, derivation, ${originSql()} AS origin, provenance
        FROM learnings
       WHERE id IN (${placeholders}) AND ${st.sql} AND ${vis.sql}
       ORDER BY id ASC`,
@@ -587,11 +601,12 @@ export async function learningTimeline(id, opts = {}) {
   // Without keys (--allow-cross-project): accepted notes of every project, nothing held back.
   const vis = learningVisibility("", keys);
   const nvis = vis;
+  const st = servedStatus("", keys, opts.includePending, handle);
 
   const learning = handle.get(
-    `SELECT id, session_id, project_slug, category, text, confidence, created_at
-       FROM learnings WHERE id = ? AND ${acceptedSql()} AND ${vis.sql} LIMIT 1`,
-    [lid, ...vis.params]
+    `SELECT id, session_id, project_slug, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
+       FROM learnings WHERE id = ? AND ${st.sql} AND ${vis.sql} LIMIT 1`,
+    [lid, ...st.params, ...vis.params]
   );
   if (!learning) return null;
 
@@ -604,12 +619,12 @@ export async function learningTimeline(id, opts = {}) {
       [learning.session_id]
     ) || null;
     neighbors = handle.all(
-      `SELECT id, category, text, confidence, created_at
+      `SELECT id, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
          FROM learnings
-        WHERE session_id = ? AND id != ? AND ${acceptedSql()} AND ${nvis.sql}
+        WHERE session_id = ? AND id != ? AND ${st.sql} AND ${nvis.sql}
         ORDER BY created_at ASC, id ASC
         LIMIT ?`,
-      [learning.session_id, lid, ...nvis.params, limit]
+      [learning.session_id, lid, ...st.params, ...nvis.params, limit]
     );
   }
   return { learning, session, neighbors };
@@ -639,12 +654,12 @@ export async function searchLearningsByFile(file, opts = {}) {
   const vis = learningVisibility("", keys, opts.scope ?? "any");
   // LIKE wildcards in the path are literal ("%" must not match every tagged row).
   const lit = (v) => v.replace(/[\\%_]/g, (c) => "\\" + c);
-  const byStatus = keys || status === "active" ? acceptedSql() : "status = ?";
-  const where = `tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${byStatus} AND ${vis.sql}`;
-  const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...(keys || status === "active" ? [] : [status]), ...vis.params];
+  const st = keys || status === "active" ? servedStatus("", keys, opts.includePending, handle) : { sql: "status = ?", params: [status] };
+  const where = `tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql}`;
+  const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...st.params, ...vis.params];
 
   return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, origin
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, ${originSql()} AS origin, provenance, ${statusSql()} AS status
        FROM learnings
       WHERE ${where}
       ORDER BY confidence DESC, created_at DESC
@@ -817,6 +832,13 @@ export async function stats() {
  * }} fact
  * @returns {Promise<{ id: number | null, observed: number, projects: string[] } | null>}
  */
+/** Did the user remove this text as a note of the project (hidden, turned down, held back, or deleted for good)? */
+function removedNote(handle, text, slug) {
+  const nk = normKey(text);
+  if (discardedBefore(handle, nk, null, slug)) return true;
+  return Boolean(handle.get("SELECT 1 AS x FROM learnings WHERE (norm_key = ? OR text = ?) AND project_slug = ? AND status IN ('hidden', 'rejected', 'quarantined') LIMIT 1", [nk, text, slug]));
+}
+
 export async function observeUserFact(input) {
   // Agent-written text never becomes a fact about the user.
   if (input.origin === "agent") return null;
@@ -828,16 +850,19 @@ export async function observeUserFact(input) {
 
   const existing = handle.get(
     `SELECT id, observed_count, projects, confidence, status, accepted_by FROM user_facts
-      WHERE content_hash = ? AND status IN ('active', 'pending') LIMIT 1`,
+      WHERE content_hash = ? ORDER BY status IN ('active', 'pending') DESC LIMIT 1`,
     [contentHash]
   );
+  // Turned down, removed or held back before, as a fact or as this project's note: seeing it again changes nothing.
+  if (existing && !["active", "pending"].includes(existing.status)) return null;
+  if (!existing?.accepted_by && fact.projectSlug && removedNote(handle, fact.text, fact.projectSlug)) return null;
 
   if (existing) {
     let projects = [];
     try { projects = JSON.parse(existing.projects || "[]"); } catch { /* reset */ }
     // A fact's projects are where it is served. An accepted fact stays where the user
     // accepted it: seeing it in another project counts, but only review widens it
-    // (ad memory promote). A pending fact isn't served anywhere yet.
+    // (ad memory promote). A fact nobody reviewed is served, tagged, only where it was seen.
     const accepted = existing.status === "active" && existing.accepted_by;
     if (fact.projectSlug && !projects.includes(fact.projectSlug) && !accepted) projects.push(fact.projectSlug);
     handle.run(
@@ -854,8 +879,8 @@ export async function observeUserFact(input) {
 
   const projects = fact.projectSlug ? [fact.projectSlug] : [];
   const r = handle.run(
-    `INSERT INTO user_facts (category, text, evidence, confidence, source_session, observed_count, last_observed_at, projects, content_hash, origin, status)
-     VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, 'pending')`,
+    `INSERT INTO user_facts (category, text, evidence, confidence, source_session, observed_count, last_observed_at, projects, content_hash, origin, provenance, status)
+     VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 'pending')`,
     [
       fact.category,
       fact.text,
@@ -865,7 +890,8 @@ export async function observeUserFact(input) {
       now,
       JSON.stringify(projects),
       contentHash,
-      fact.origin === "user" ? "user" : "unknown"
+      fact.origin === "user" ? "user" : "unknown",
+      PROVENANCES.includes(fact.provenance) ? fact.provenance : null
     ]
   );
   return { id: r.lastInsertRowid, observed: 1, projects };
@@ -889,34 +915,56 @@ export async function topUserFacts({ limit = 5, projectKeys, projectSlug } = {})
   );
 }
 
-/** Learnings and user facts visible to a reader bound to projectKeys (memory_stats). */
+/**
+ * The user facts a reader bound to `keys` gets: accepted ones, and the ones nobody reviewed that were seen in that
+ * project (labelled by factTagOf). An unreviewed one is judged as it is read, whoever wrote the row: text the screen
+ * holds back, text with a secret, and text the user removed as a note stay out, and nothing is said about them.
+ * With review-first (`config review strict`), and for a reader with no project, accepted ones only.
+ */
+function servedFacts(handle, keys, limit) {
+  const vis = factVisibility("", keys);
+  const open = keys?.length && !isStrict(handle) ? unreviewedFactSql() : "0";
+  const rows = handle.all(
+    `SELECT id, category, text, evidence, confidence, observed_count, last_observed_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
+       FROM user_facts WHERE (${acceptedSql()} OR ${open}) AND ${vis.sql}
+      ORDER BY confidence DESC, observed_count DESC`,
+    vis.params
+  );
+  const removed = (text) => {
+    const p = projectClause("", keys);
+    return Boolean(handle.get(`SELECT 1 AS x FROM learnings WHERE (norm_key = ? OR text = ?) AND status IN ('hidden', 'rejected', 'quarantined') AND ${p.sql} LIMIT 1`, [normKey(text), text, ...p.params]));
+  };
+  const out = [];
+  for (const { evidence, ...r } of rows) {
+    if (out.length >= limit) break;
+    if (r.status === "pending" && (withheldReason(r.text, { evidence, origin: r.origin }) !== null || removed(r.text))) continue;
+    out.push(r);
+  }
+  return out;
+}
+
+/** Learnings and user facts visible to a reader bound to projectKeys (memory_stats): the ones the tools serve. */
 export async function projectStats({ projectKeys }) {
   const handle = await db();
   if (!handle) return null;
   const keys = keysOf({ projectKeys }) ?? [];
   const lv = learningVisibility("", keys);
-  const fv = factVisibility("", keys);
+  const st = servedStatus("", keys, true, handle);
   return {
-    learnings: handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${acceptedSql()} AND ${lv.sql}`, lv.params).n,
-    facts: handle.get(`SELECT COUNT(*) AS n FROM user_facts WHERE ${acceptedSql()} AND ${fv.sql}`, fv.params).n,
+    learnings: handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${st.sql} AND ${lv.sql}`, [...st.params, ...lv.params]).n,
+    facts: servedFacts(handle, keys, Infinity).length,
   };
 }
 
 /**
  * User facts visible to a reader bound to projectKeys (the MCP
- * `user_facts_list` tool): facts observed in one of those projects, or
- * accepted as global.
+ * `user_facts_list` tool): facts observed in one of those projects
+ * (unreviewed ones too, status "pending"), or accepted as global.
  */
 export async function listUserFacts({ projectKeys, limit = 20 } = {}) {
   const handle = await db();
   if (!handle) return [];
-  const vis = factVisibility("", keysOf({ projectKeys }) ?? []);
-  return handle.all(
-    `SELECT id, category, text, confidence, observed_count, last_observed_at, origin
-       FROM user_facts WHERE ${acceptedSql()} AND ${vis.sql}
-      ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
-    [...vis.params, limit]
-  );
+  return servedFacts(handle, keysOf({ projectKeys }) ?? [], limit);
 }
 
 /**
@@ -999,13 +1047,15 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
 
   // scope "global" (L6): global facts only, and a note the agent asked to forget is never
   // sent untagged here.
-  const fvis = scope === "global" ? { sql: "global_accepted_at IS NOT NULL", params: [] } : factVisibility("", keys);
   const inUse = scope === "global" ? "(status = 'active' AND accepted_by IS NOT NULL)" : acceptedSql();
-  const facts = handle.all(
-    `SELECT category, text, origin FROM user_facts WHERE ${inUse} AND ${fvis.sql}
-      ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
-    [...fvis.params, factLimit]
-  );
+  // This project's unreviewed facts come with their tag in the line (never with scope "global").
+  const facts = scope === "global"
+    ? handle.all(
+        `SELECT category, text, origin FROM user_facts WHERE ${inUse} AND global_accepted_at IS NOT NULL
+          ORDER BY confidence DESC, observed_count DESC LIMIT ?`,
+        [factLimit]
+      )
+    : servedFacts(handle, keys, factLimit).map((f) => (factTagOf(f) ? { ...f, text: `${f.text} [${factTagOf(f)}]` } : f));
 
   const vis = learningVisibility("", keys, scope);
   const where = `${inUse} AND confidence >= 0.6 AND ${vis.sql}`;

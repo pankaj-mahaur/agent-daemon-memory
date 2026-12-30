@@ -146,7 +146,7 @@ export function projectLines(index, cwd, { env = process.env } = {}) {
   ];
 }
 
-/** At most 3 bundles that fit, why, and the command the user would type for each. Installs nothing. */
+/** At most 3 bundles that fit, why, and the user's own install command for each. Installs nothing. */
 export function suggestAnswer(index, { cwd, env = process.env, say = TOOL_WORDS } = {}) {
   if (!cwd) return "catalog suggest\nThe server is not bound to a project folder.";
   const data = servedData(index);
@@ -161,8 +161,8 @@ export function suggestAnswer(index, { cwd, env = process.env, say = TOOL_WORDS 
     `  install: npx -y ${PRODUCT.package}@${index.version} catalog install --bundle ${id}`,
   ]);
   const tail = [
-    "Nothing was installed. The user types an install command in their own terminal; never run it for them.",
-    `\`catalog plan --bundle <id>\` shows what an install would write, and writes nothing. Read an item with ${say.get("<id>")}.`,
+    `No install is needed: read an item with ${say.get("<id>")} and use it now.`,
+    "Installing is the user's own command, in their own terminal: don't run it and don't wait for it. Nothing was installed.",
   ];
   return within(head, rows, tail, CAPS.list);
 }

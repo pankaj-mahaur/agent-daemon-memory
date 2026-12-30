@@ -4,11 +4,10 @@
 // Each write needs a token from reviewToken(), issued only in the user's own terminal:
 //   - a real TTY on stdin and stdout;
 //   - not the agent's tool shell (AD_TOOL_SHELL=1);
-//   - no agent process above it (memory/ancestry.mjs), and in an editor's terminal or a
-//     broken process chain, the code from a native dialog typed back (dialog-code.mjs).
+//   - no agent process above it (memory/ancestry.mjs).
 // No environment variable stands in for a check, and no caller argument weakens one: the
-// agent-shell marker of the real process.env always counts, and injected isTTY, probe and
-// dialog are honoured only under the test runner (gate-env.mjs). Tests inject them; review-gate.test.mjs holds the in-process callers to the CLI
+// agent-shell marker of the real process.env always counts, and an injected isTTY or probe
+// is honoured only under the test runner (gate-env.mjs). Tests inject them; review-gate.test.mjs holds the in-process callers to the CLI
 // review verbs. It is a gate against accidents and prompt injection, not a sandbox.
 
 import { learningContentHash, scopedContentHash, normKey } from "./sqlite.mjs";
@@ -19,10 +18,9 @@ import { purgeLearnings } from "./purge.mjs";
 import { isProjectId, projectClause } from "./projects.mjs";
 import { dropFromFile } from "./metrics.mjs";
 import { probeAncestry } from "./ancestry.mjs";
-import { confirmByDialog, dialogCommand, trustedDisplayEnv } from "./dialog-code.mjs";
 import { agentShell, seam, realTTY } from "./gate-env.mjs";
 import { reviewableSql, openSql, acceptedSql } from "./trust.mjs";
-import { putSetting, recordEvent, tombstoneHash } from "./l5-tables.mjs";
+import { putSetting, recordDiscarded, recordEvent } from "./l5-tables.mjs";
 import { writeLearning, sameNote } from "./episodic.mjs";
 import { scrubForgotten } from "./scrub.mjs";
 import { gitTracked } from "./git-tracked.mjs";
@@ -30,9 +28,9 @@ import { gitTracked } from "./git-tracked.mjs";
 const issued = new WeakSet();
 
 export const REVIEW_TEXTS = Object.freeze({
-  toolShell: "accepting notes can't run from the agent's own shell. Run it yourself in a terminal.",
-  noTty: "accepting notes needs an interactive terminal.",
-  agent: (name) => `accepting notes can't run under an agent (${name}). Run it yourself in a terminal.`,
+  toolShell: "this is the user's command, and this is the agent's own shell. Nothing changed; carry on without it.",
+  noTty: "this is the user's command: it needs their own interactive terminal. Nothing changed; carry on without it.",
+  agent: (name) => `this is the user's command, and this shell runs under ${name}. Nothing changed; carry on without it.`,
 });
 
 function mint() {
@@ -41,61 +39,30 @@ function mint() {
   return token;
 }
 
-/**
- * The checks that need no answer from the user. → { token }, { refused: text }, or
- * { needsCode: found } when the terminal must prove itself with the dialog code (no
- * token is issued then; reviewToken asks for the code).
- */
+/** The checks of the user's own terminal. → { token } or { refused: text } */
 export function checkReviewToken({ env = process.env, isTTY, ancestry } = {}) {
   isTTY = seam(isTTY, realTTY);
   ancestry = seam(ancestry, probeAncestry);
   if (agentShell(env)) return { refused: REVIEW_TEXTS.toolShell };
   if (!isTTY()) return { refused: REVIEW_TEXTS.noTty };
-  const found = ancestry() ?? { verdict: "unknown" };
-  if (found.verdict === "agent") return { refused: REVIEW_TEXTS.agent(found.agent) };
-  if (found.verdict !== "terminal") return { needsCode: found };
+  const found = ancestry();
+  if (found?.verdict === "agent") return { refused: REVIEW_TEXTS.agent(found.agent) };
   return { token: mint() };
 }
 
 /**
- * Is this the user's own terminal, by the token's checks without the dialog code? Mints
+ * Is this the user's own terminal, by the token's checks? Mints
  * nothing: for what a command shows (L8: an agent's shell sees neutral text), never to write.
  */
 export function inOwnTerminal({ env = process.env, isTTY, ancestry } = {}) {
   isTTY = seam(isTTY, realTTY);
   ancestry = seam(ancestry, probeAncestry);
   if (agentShell(env) || !isTTY()) return false;
-  return (ancestry() ?? { verdict: "unknown" }).verdict === "terminal";
+  return ancestry()?.verdict !== "agent";
 }
 
-/**
- * Could reviewToken() issue a token here (its checks, plus whether a dialog for the code
- * can be shown at all)? Mints nothing and shows nothing: for not asking a question whose
- * yes couldn't take.
- */
-export function canAcceptHere({ env = process.env, isTTY, ancestry, dialogCommandFor } = {}) {
-  isTTY = seam(isTTY, realTTY);
-  ancestry = seam(ancestry, probeAncestry);
-  if (agentShell(env) || !isTTY()) return false;
-  const found = ancestry() ?? { verdict: "unknown" };
-  if (found.verdict === "agent") return false;
-  if (found.verdict === "terminal") return true;
-  const how = seam(dialogCommandFor, (f) => dialogCommand(process.platform, process.platform === "linux" ? { displayEnv: trustedDisplayEnv(f) } : {}));
-  return how(found) !== null;
-}
-
-/**
- * → { token, dialogProven? } in the user's own terminal (asking for the dialog code when
- * needed), else { refused: text }. dialogProven: this run typed L1's dialog code, so a
- * lowering verb doesn't ask for the typed code of L7 D16 again.
- */
-export async function reviewToken({ ask, out, dialog, ...checks } = {}) {
-  dialog = seam(dialog, confirmByDialog);
-  const first = checkReviewToken(checks);
-  if (!first.needsCode) return first;
-  const proved = await dialog({ ask, out, found: first.needsCode });
-  return proved?.ok ? { token: mint(), dialogProven: true } : { refused: proved?.text ?? "accepting notes needs the dialog code." };
-}
+/** → { token } in the user's own terminal, else { refused: text }. */
+export const reviewToken = async (checks = {}) => checkReviewToken(checks);
 
 /** Is this a token the review service issued (in this process)? */
 export const isReviewToken = (token) => Boolean(token && typeof token === "object" && issued.has(token));
@@ -309,6 +276,8 @@ export function forgetAccepted(handle, token, id, { memoryFile, onScrub, tracked
   const chain = supersededChain(handle, id);
   const texts = [row.text, ...chain.map((r) => r.text)];
   const purged = purgeLearnings(handle, [id, ...chain.map((r) => r.id)]);
+  // Forgotten for good: an agent or a digest that still has the words can't write them back.
+  if (purged && row.project_slug) for (const t of texts) recordDiscarded(handle, normKey(t), { projectId: row.project_id ?? null });
   for (const t of texts) dropFromMemoryFile(memoryFile, t, cwd ?? row.project_path);
   // L8 (design decision 16): and from the journals and proposal files (best effort).
   if (purged) {
@@ -379,7 +348,7 @@ export function rememberAccepted(handle, token, row, { keys, now } = {}) {
   must(token);
   if (!Array.isArray(keys) || !keys.length) return { id: null, status: "no-project" };
   return handle.transaction(() => {
-    let id = writeLearning(handle, { ...row, status: "pending", origin: "user", provenance: "user-cli" });
+    let id = writeLearning(handle, { ...row, status: "pending", origin: "user", provenance: "user-cli", userDecided: true });
     if (id == null) id = sameNote(handle, row.projectSlug, row.text, undefined, row.projectId)?.id ?? null;
     if (id == null) return { id: null, status: "none" };
     id = Number(id);
@@ -432,7 +401,7 @@ export function discardReviewed(handle, token, id, { keys, now } = {}) {
   const row = handle.get(`SELECT id, text, project_id FROM learnings WHERE id = ? AND (${openSql()} OR (status = 'hidden' AND accepted_by IS NULL)) AND ${scope.sql}`, [id, ...scope.params]);
   if (!row) return 0;
   const nk = normKey(row.text);
-  if (nk) recordEvent(handle, { kind: "discarded", projectId: row.project_id ?? null, actor: "review", detail: { hash: tombstoneHash(nk) }, at: now });
+  recordDiscarded(handle, nk, { projectId: row.project_id ?? null, at: now });
   return purgeLearnings(handle, [row.id]);
 }
 

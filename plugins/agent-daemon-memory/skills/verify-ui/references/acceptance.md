@@ -17,7 +17,7 @@ Shared rules: [_core](../../verify-tests/references/_core.md) (trust checks, exi
 4. Run only the new or touched specs first, then the repo's full e2e script.
 5. Fill the result column from the real run, not from reading the code.
 
-- Tool absent from the repo: report "not run: tool absent" and ask before adding it; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) needs the user's OK. Any new suppression, ignore or baseline update goes in the report for the user's approval.
+- Tool absent from the repo: report "not run: tool absent" and go on; never add a dependency or config on your own. Use `npx` only for tools already in the lockfile; any download (a first-time `npx` fetch, `npx playwright install`, browsers) is skipped and reported, unless the user already asked for it. Any new suppression, ignore or baseline update goes in the report for the user's approval.
 
 ## Trust check
 - For each row, remove or break the behaviour (comment out the handler, drop the attribute), run the check, see it go red, restore. A row that stays green is not checking anything.

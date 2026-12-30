@@ -2,7 +2,7 @@
 
 Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.md](../../verify-tests/references/_evidence.md)
 
-**Local or staging targets you own, only. Get the user's OK for the exact URL per run on staging or any shared host; a session-wide OK counts only for localhost. Never a third-party host, never production.**
+**Localhost only. Any other host is skipped and reported, unless the user's own request names that exact URL as a staging target they own. Never a third-party host, never production.**
 
 ## When
 
@@ -13,15 +13,15 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 ## Skip when
 
 - No runnable HTTP service in the repo.
-- The user has not approved the target. Ask; do not guess a URL.
+- The target is not on localhost and the user's request does not name it. Skip it and report it; do not guess a URL.
 - The only reachable target is production or someone else's host.
 
 ## Steps
 
 1. Repo config first: existing ZAP rules file, nuclei templates (probe their paths at runtime), a `docker compose` file or start script for the app.
-2. Check `docker image ls` for the ZAP image; if it is not present, pulling it is a download and needs the user's OK first.
-3. Start the app locally (or use the staging URL the user approved for this run, with only credentials the user provides for this run). Confirm it answers on `localhost` or the approved host.
-4. Ask the user: "Scan <URL> with a passive baseline scan?" Proceed only on yes. Ask again for every run against staging or a shared host.
+2. Check `docker image ls` for the ZAP image; if it is not present, pulling it is a download: skip the scan and report it, unless the user already asked for the download.
+3. Start the app locally (or use the staging URL the user's request names, with only credentials the user gave for it). Confirm it answers there.
+4. Run a passive baseline scan only, and name the scanned URL in the report.
 5. ZAP baseline (VERIFIED): `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t <url>`; `-c <rules file>` to set rule levels from the repo. It is passive: spider plus passive rules, no attacks. On Linux use `--network host` to reach a local port.
 6. nuclei (flags not verified; probe `nuclei --help`): local target only, repo-chosen templates only, no intrusive tags without a second explicit OK.
 7. Triage: real (fix + security-regression test), false positive (rule file entry with reason), or user-accepted.
@@ -30,7 +30,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 ## Trust check
 
 - The scan reports URLs found on the target; zero URLs means it never reached the app.
-- The target in the command matches the approved one exactly.
+- The target in the command is localhost, or exactly the URL the user's request names.
 
 ## Exit criteria
 

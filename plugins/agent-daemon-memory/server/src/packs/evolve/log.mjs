@@ -4,7 +4,7 @@
 //   <ad root>/memory/skill-usage/<projectKey>/<yyyy-mm>.jsonl     one line a record, at most 200 bytes, at most 2 MB a month
 //
 // What a line holds: hashes, skill names, counters and codes. NEVER prompt text, unless evolve.log=snippets (the user opted in with the
-// dialog code): then `x` carries the first words of the prompt, secrets redacted, still inside the 200 bytes. With evolve.log=off (or
+// user's own terminal): then `x` carries the first words of the prompt, secrets redacted, still inside the 200 bytes. With evolve.log=off (or
 // packs.enabled=off) nothing is written, here or in the hook's state files. Nothing is written inside the repository: the root is the
 // ad root. Node built-ins and the packs' own link-safe folder walk only (no SQLite, no git): a hook loads this.
 //

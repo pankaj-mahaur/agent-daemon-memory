@@ -25,10 +25,10 @@ export async function spawnContextJob(ctx) {
  * profile together.
  * @param {object} handle  an open store
  * @param {{cwd: string, keys: string[], product: string,
- *          review?: string|null, budget?: number, now?: number, spawn?: Function|false}} o
+ *          budget?: number, now?: number, spawn?: Function|false}} o
  * @returns {Promise<{text: string, ids: number[], tokens: number, fallback: boolean} | null>}
  */
-export async function sessionBrief(handle, { cwd, keys, product, review = null, budget, now = Date.now(), spawn }) {
+export async function sessionBrief(handle, { cwd, keys, product, budget, now = Date.now(), spawn }) {
   if (!handle || !keys?.length) return null;
   const projectId = keys.find(isProjectId) ?? null;
   if (!briefAllowed(recallMode(handle, projectId))) return null;
@@ -37,7 +37,6 @@ export async function sessionBrief(handle, { cwd, keys, product, review = null, 
     cwd,
     keys,
     product,
-    review,
     ...(budget ? { budget } : {}),
     now,
     // The job starts after the brief is built, never awaited (the hook exits at once).

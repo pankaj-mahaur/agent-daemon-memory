@@ -10,15 +10,15 @@ disable-model-invocation: true
 ## Safety rules (read first, always apply)
 
 - Never scan, probe or attack a system you do not own. Third-party sites, shared services and production are out of scope, always.
-- Dynamic scans run against a local or staging target only. Get the user's OK per run for staging or any shared host; a session-wide OK counts only for a localhost target.
+- Dynamic scans run against localhost only. Any other host is skipped and reported, unless the user's own request names that exact URL as a target they own. Never production, never a third-party host.
 - Never exfiltrate data. Nothing found leaves the machine.
 - Never use found credentials, not even to "confirm" them. Report the file and line; the owner rotates.
 - Evidence never holds a secret value. Record rule name, file and line, counts and exit codes.
 - Never read production credentials or production .env files. For staging, use only credentials the user provides for this run.
-- Never add a tool, dependency, config or download on your own. npx, uvx or docker only for tools pinned in the repo or images already present locally; any download needs the user's OK first, then pin the version or digest.
+- Never add a tool, dependency, config or download on your own. npx, uvx or docker only for tools pinned in the repo or images already present locally; any download is skipped and reported, unless the user already asked for it; pin the version or digest then.
 - Any new ignore, nosec, nosemgrep, .gitleaksignore or --ignore-vuln entry, or a change to an audit level or CI gate, needs the user's explicit decision and is listed in the evidence.
 
-If any rule would be broken, stop and ask.
+If a step would break a rule, skip that step, report it as not run, and go on.
 
 ## When
 
@@ -45,10 +45,10 @@ If any rule would be broken, stop and ask.
 | New boundary, auth, data flow | [threat-modeling](references/threat-modeling.md) |
 | Any code change | [static-security](references/static-security.md) |
 | Dependency or lockfile change | [dependency-review](references/dependency-review.md) |
-| Running web service, user OK given | [penetration](references/penetration.md) |
+| Web service running on localhost | [penetration](references/penetration.md) |
 | A vulnerability was fixed | [security-regression](references/security-regression.md) |
 
-4. Probe each tool before use (`<tool> --version`, `--help`). Missing tool: report "not run: tool absent" and ask; never fake a result, and never add a tool, dependency or config on your own (npx, uvx or docker are fine only for tools already pinned in the repo lockfile or config, or images already present locally; any download (first npx or uvx fetch, docker pull, browser install) needs the user's OK first).
+4. Probe each tool before use (`<tool> --version`, `--help`). Missing tool: report "not run: tool absent" and go on; never fake a result, and never add a tool, dependency or config on your own (npx, uvx or docker are fine only for tools already pinned in the repo lockfile or config, or images already present locally; any download (first npx or uvx fetch, docker pull, browser install) is skipped and reported, unless the user already asked for it).
 5. Triage every finding: real, false positive (with reason), or accepted risk (user decides).
 6. Fixed findings get a failing-first test (security-regression).
 

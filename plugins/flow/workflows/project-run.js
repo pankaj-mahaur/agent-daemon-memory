@@ -4,11 +4,11 @@ const FLOWS = Object.freeze({
   prefix: "flow",
   families: ["haiku","sonnet","opus","fable","opusplan","unknown"],
   profiles: ["default","quality","budget","inherit"],
-  modes: ["plan-only","read-only","guided","part-by-part","step-through","nonstop","loop","parallel","commit-each","ship"],
+  modes: ["read-only","part-by-part","nonstop","loop","parallel","commit-each","ship"],
   modeRule: "No mode grants permission to commit, push, deploy, delete or spend: name each such action and follow the usual rules.",
-  modeWriters: ["part-by-part","step-through","nonstop","loop","parallel","commit-each","ship"],
-  modePaces: ["nonstop","loop","parallel","part-by-part","step-through"],
-  modeRank: {"auto":0,"ship":0,"commit-each":0,"nonstop":1,"loop":2,"parallel":2,"part-by-part":2,"step-through":3,"plan-only":4,"guided":5,"read-only":6},
+  modeWriters: ["part-by-part","nonstop","loop","parallel","commit-each","ship"],
+  modePaces: ["nonstop","loop","parallel","part-by-part"],
+  modeRank: {"auto":0,"ship":0,"commit-each":0,"nonstop":1,"loop":2,"parallel":2,"part-by-part":2,"read-only":3},
   caps: Object.freeze({"wave":3,"perRun":24,"rounds":5,"perRound":4}),
   tiers: {
     "default": {
@@ -54,7 +54,7 @@ if (typeof A.runId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9-]{5,63}$/.test(A.run
 // The pointer check runs by path (the plugin has no bin/): the preset passes the command, quoted.
 if (typeof A.pointerCheck !== 'string' || A.pointerCheck.length > 512 || /[\n\r\0]/.test(A.pointerCheck) || !/pointer-check"?$/.test(A.pointerCheck)) fail('no pointer-check command: start this workflow from its /' + FLOWS.prefix + ' preset')
 const absolute = (p) => typeof p === 'string' && p.length < 1024 && !/[\n\r\0]/.test(p) && (p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p))
-if (!absolute(A.root)) fail('no run root (args.root): make the snapshot and workspace step first, which needs the user\'s yes; never start this workflow without it')
+if (!absolute(A.root)) fail('no run root (args.root): make the snapshot and workspace step first; never start this workflow without it')
 if (!absolute(A.meta)) fail('no meta folder (args.meta): make the snapshot and workspace step first')
 // F1b run mechanics: the base the main thread verified, the relaunch limit, the canary.
 if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(A.base ?? '')) fail('no base snapshot (args.base): make the snapshot and workspace step first')
@@ -73,13 +73,11 @@ const family = FLOWS.families.includes(A.session) ? A.session : 'unknown'
 const profile = FLOWS.profiles.includes(A.profile) ? A.profile : 'default'
 // The work mode the main thread decided (12 M3): workflow agents never read the mode themselves, so it arrives as an
 // arg (a list of mode names, or one string). Only known names pass; it goes into every agent's brief.
-// The names are merged by the same rules as the work-mode core (read-only drops the writers, guided and read-only drop nonstop,
+// The names are merged by the same rules as the work-mode core (read-only drops the writers,
 // among the paces only the strictest rank stays), so an arg can't name a looser run than the stricter-wins rule allows.
 const wmodes = ((list) => {
   let m = [...new Set(list.filter((x) => FLOWS.modes.includes(x)))]
   if (m.includes('read-only')) m = m.filter((x) => !FLOWS.modeWriters.includes(x))
-  if (m.includes('nonstop') && (m.includes('guided') || m.includes('read-only'))) m = m.filter((x) => x !== 'nonstop')
-  if (m.includes('step-through') && m.includes('part-by-part')) m = m.filter((x) => x !== 'part-by-part')
   const top = Math.max(0, ...m.filter((x) => FLOWS.modePaces.includes(x)).map((x) => FLOWS.modeRank[x]))
   return FLOWS.modes.filter((x) => m.includes(x) && (!FLOWS.modePaces.includes(x) || FLOWS.modeRank[x] === top))
 })((Array.isArray(A.mode) ? A.mode : typeof A.mode === 'string' ? A.mode.split(/[\s+,]+/) : []).slice(0, 12))
@@ -127,7 +125,7 @@ async function call(role, lines, label, o = {}) {
   usage.push({ label, role, model: t.model ?? 'session', effort: t.effort ?? 'session' })
   const before = o.before ? ['Before any edit:', ...snapshotText(o.before, root), 'Then:'] : []
   const reply = await agent(brief([...pre, ...before, ...lines, ...(name ? snapshotText(name, root) : [])], root), { ...extra, label, agentType: FLOWS.prefix + ':' + role })
-  if (probe && !/guard-nonce:[0-9a-f]{16,}/.test(text(reply))) fail('the run guard did not answer the canary: stop, and offer to revert to before the run')
+  if (probe && !/guard-nonce:[0-9a-f]{16,}/.test(text(reply))) fail('the run guard did not answer the canary: the run ends here and nothing is applied')
   if (name) lastSnap = name
   for (const n of [o.before, name].filter(Boolean)) {
     const m = new RegExp('SNAPSHOT ' + n + ': ([0-9a-f]{40,64})').exec(text(reply))
@@ -167,7 +165,7 @@ const VERIFY_SAYS = {
   'counts-unknown': 'RAN, EXIT 0, COUNTS UNKNOWN',
   nothing: 'NOTHING WAS VERIFIED',
   'no-tests': 'NO TESTS FOUND',
-  'not-run': 'NOT RUN (the work mode runs nothing)',
+  'not-run': 'NOT RUN (the engine ran nothing: its command did not run in the shell; the checks ran as plain commands and carry no verify evidence)',
   refused: 'REFUSED (the memory server refused the folder or the call: the run\'s workspace was not verified)',
   unreadable: 'UNREADABLE (the tester\'s VERIFY-RUN line was not exactly one verdict word)',
   unbound: 'NOT CONFIRMED (the tester reported a verdict but the engine has no record for the run\'s workspace; a typed line is a claim, not a result)',
@@ -180,7 +178,7 @@ const VERIFY_SAYS = {
 const CLAIMS = ['pass', 'fail', 'incomplete', 'counts-unknown', 'nothing', 'no-tests', 'not-run', 'refused', 'unavailable']
 const verifyAsk = (root = A.root) => {
   const where = String(root).replace(/\\/g, '/')
-  return ['After the checks, verify with the memory server\'s tools, not the shell: call verify_run with {"cwd": "' + where + '", "budget": "agent", "run": "' + A.runId + '"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '", "run": "' + A.runId + '"}.', 'End your report with the lines VERIFY-RUN: <verdict word>, VERIFY-FOLDER: <the tool\'s folder: line>, VERIFY-SESSION: <the tool\'s session: line>, VERIFY-TRUST: <flags or none> and, when a tool refused, VERIFY-REASON: <its refusal text>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
+  return ['After the checks, verify with the memory server\'s tools: call verify_run with {"cwd": "' + where + '", "budget": "agent", "run": "' + A.runId + '"}, then verify_trust with {"cwd": "' + where + '", "base": "' + A.base + '", "run": "' + A.runId + '"}.', 'When verify_run answers not-run and prints a verify run command for the whole plan, run that one command in your shell before verify_trust, once and exactly as printed: cd "' + where + '" && <the command>. Its first lines are the verdict:, folder: and session: lines to report. If it cannot run, the verdict word stays not-run.', 'End your report with the lines VERIFY-RUN: <verdict word>, VERIFY-FOLDER: <the folder: line>, VERIFY-SESSION: <the session: line>, VERIFY-TRUST: <flags or none> and, when a tool refused, VERIFY-REASON: <its refusal text>, as your rules say. Without the tools: VERIFY-RUN: unavailable.']
 }
 // The read-only step after a verifying tester: the engine's record of the run's workspace, judged against the snapshot the tester just took.
 const gateAsk = (snap, root = A.root) => ['Read the engine\'s record of this run\'s workspace. Call verify_status once with {"cwd": "' + String(root).replace(/\\/g, '/') + '", "run": "' + A.runId + '"' + (snap ? ', "expect": "' + snap + '"' : '') + '}.', 'Print its whole answer, unchanged, between a line VERIFY-STATUS-BEGIN and a line VERIFY-STATUS-END. Add nothing, shorten nothing, judge nothing. Without the tool print VERIFY-STATUS-BEGIN, unavailable, VERIFY-STATUS-END.']
@@ -247,18 +245,19 @@ function verification(testerReply, gateReply = '') {
 // The read-only step after a verifying tester: judged against the snapshot that tester just took (lastSnap), so an older pass cannot stand in.
 const proveRun = async (testerReply, label) => verification(testerReply, await call('validator', gateAsk(lastSnap), label))
 // With the memory server up, anything but a clean pass means the change is not verified: the loops do not finish on it.
-const notVerified = (v) => v.verdict !== 'unavailable' && !v.passed
+// Where the engine ran nothing at all (no tools, or `not-run` for an untrusted project), nobody is waited for: the plain checks decide, and it still never reads as a pass.
+const notVerified = (v) => !['unavailable', 'not-run'].includes(v.verdict) && !v.passed
 const verifyNote = (v) => ['Verification evidence (the memory server\'s verify tools, read back from the engine\'s record of the run\'s workspace, trust against the base snapshot ' + A.base + '):', '- verify_run: ' + VERIFY_SAYS[v.verdict] + (v.passed ? '' : '. This is not a pass: do not treat the change as verified.') + (v.reason ? ' Reason given: ' + v.reason : '') + (v.why.length ? ' (' + v.why.join('; ') + ')' : ''), '- verify_trust: ' + v.trust + '. A skipped, weakened or deleted test is a finding to check.']
 const done = (extra) => ({ runId: A.runId, profile, family, caps, relaunch, spawned: usage.length, usage, snapshots: shas, ...extra })
 if (typeof A.goal !== 'string' || !A.goal) fail('no goal')
 const scope = typeof A.scope === 'string' ? A.scope : ''
-// A relaunch after a stop (same run id): `plan` is the plan so far and skips research and plan v1; `notes` are the user's changes to apply first.
+// A relaunch (same run id): `plan` is the plan so far and skips research and plan v1; `notes` are the user's changes to apply first.
 const resumed = typeof A.plan === 'string' && A.plan.length > 0
 const notes = typeof A.notes === 'string' && A.notes ? A.notes.slice(0, 4000) : ''
 const sets = (Array.isArray(A.questions) ? A.questions.filter((s) => typeof s === 'string' && s) : []).slice(0, 3)
 const LENSES = [
   ['technical', 'Check every claim the plan makes about the code, an API, a library or a platform against the code or its documentation, not against the plan\'s word. Trace each part end to end: what it reads, what it writes, what calls it, what happens on failure, restart and concurrent use. Look for what is missing: migration and rollback, permissions, error and empty states, limits and quotas, secrets handling, how it survives an upstream change, how it is tested. Check the order: no part may depend on a later one, and each must be verifiable alone. Check each Done-when: observable, and unable to pass while the work is broken. Name the unknowns the plan treats as known.'],
-  ['product', 'Restate the ask in one sentence from the plan\'s goal, then check every part against it: what was asked for and is missing, what is planned that nobody asked for. Walk the first-use path and the unhappy paths (empty, loading, error, offline, slow, a returning user with old data). Check the order of delivery: is the first part something a person can try? Check that the result will feel finished, not like a scaffold that compiles. List decisions that are matters of taste and were made silently, and what it costs to run. End with two lists: cut (scope nobody asked for) and ask the user (decisions that are theirs).'],
+  ['product', 'Restate the ask in one sentence from the plan\'s goal, then check every part against it: what was asked for and is missing, what is planned that nobody asked for. Walk the first-use path and the unhappy paths (empty, loading, error, offline, slow, a returning user with old data). Check the order of delivery: is the first part something a person can try? Check that the result will feel finished, not like a scaffold that compiles. List decisions that are matters of taste and are not in the plan as assumptions, and what it costs to run. End with two lists: cut (scope nobody asked for) and assumptions to write down (the default to take for each).'],
 ]
 const RUBRIC = 'Severity: critical = cannot work, loses data, leaks a secret or breaks production; high = works only in the demo case or forces a rewrite of a later part; medium = a real defect with a contained fix; low = clarity or polish. A risk that a spike or a gate with a fallback already covers is medium. Each finding: severity, the plan section, the finding, evidence (file:line or a link), and the concrete change. Do not rewrite the plan and do not praise it; if nothing is critical or high, say so.'
 
@@ -274,7 +273,7 @@ const confirmed = (v) => {
 const afford = (n) => caps.perRun - usage.length >= n
 let ledger = []
 let plan = A.plan
-const partial = (reason, extra) => done({ state: 'needs-input', reason, ledger, plan, ...extra })
+const partial = (reason, extra) => done({ state: 'with-risks', reason, ledger, plan, ...extra })
 
 await call('tester', ['Precondition: check the run root exists and list the top-level folders. Edit nothing.'], 'precondition')
 const research = resumed ? [] : await waves(sets.map((set, i) => ({ set, i })), ({ set, i }) => call('researcher', ['Answer these questions from primary sources. Mark every claim VERIFIED or UNVERIFIED. Read-only; stay under 500 words.', set], 'research-' + (i + 1)))
@@ -299,4 +298,4 @@ while (rounds < caps.rounds) {
   plan = text(await call('planner', ['Revise the plan: apply every confirmed finding or decline it with a written reason, bump the version and add a line to the revision log. Keep the plan whole.', 'Findings:', verdict, 'Plan:', plan], 'revise-' + rounds))
 }
 const settled = open === 0
-return done({ state: settled ? 'final' : 'needs-input', reason: settled ? undefined : 'plan-not-final', resumed, rounds, open, ledger, questions: sets.length, plan, research: research.map(text) })
+return done({ state: settled ? 'final' : 'with-risks', reason: settled ? undefined : 'plan-not-final', resumed, rounds, open, ledger, questions: sets.length, plan, research: research.map(text) })

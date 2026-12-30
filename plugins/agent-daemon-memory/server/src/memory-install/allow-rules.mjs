@@ -1,5 +1,5 @@
 // The allow rules `setup --allow-wrapup` may add to the user's Claude Code settings (opt-in, 13 §5.2, O-5): the two
-// wrap-up tools, so the automatic path (the Stop hook asks the host's model to call them) doesn't ask once per session.
+// wrap-up tools, so a wrap-up asked for in the user's own words doesn't stop for the host's permission question on its own tools.
 // Nothing else is ever allowed here: the set is closed, and ad's ledger and uninstall only recognise these names.
 // The typed /wrap-up command lists the tools in its own allowed-tools and needs none of this.
 

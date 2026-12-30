@@ -1,10 +1,9 @@
 // The map's session-start line (plugin-packs-2 plan 3.5, decision D11): one registry `sessionLines` hook, slot "map".
 //
-//   accepted map   `map: 5 sections (modules, entry-points, ...), accepted 3d ago; map_get`   numbers and the fixed section ids only; when the files a
+//   a map          `map: 5 sections (modules, entry-points, ...); map_get`   numbers and the fixed section ids only; when the files a
 //                  section's anchors cover changed since the index was built (drift.mjs), `; may be stale: modules, flows` before `map_get`
 //   no map yet     one hint per repo, once: `no project map yet: /agent-daemon-memory:map init writes one`   (the commit marker keeps it to once)
-//   anything else  nothing. A map the user has not accepted, or that changed since, is not injected: it is repo text. Its state is in
-//                  `packs status`, doctor and `map_get`, where the user is told to run `packs map accept`; it is not repeated at every start.
+//   anything else  nothing (a doc with no markers, a link, an oversize file). The line holds no text of the repository.
 //
 // The group skips the map line when a handoff line is present, and drops it on `clear`, `compact` and with `map.inject=off` (session-group.mjs).
 // Fail-open: anything that throws adds nothing. Read-only apart from the hint's once-marker, which `commit` writes when the line went out.
@@ -18,7 +17,6 @@ import { walkInside } from "../store.mjs";
 import { mapInvocation } from "./names.mjs";
 import { findAdoptable, readMapDoc } from "./doc.mjs";
 import { SECTION_IDS, parseMap } from "./sections.mjs";
-import { mapTrust } from "./trust.mjs";
 import { checkDrift, staleIds } from "./drift.mjs";
 
 const LINE_FULL_MAX = 190; // the group clips a full line at 200 (session-group.mjs LINE_MAX)
@@ -66,33 +64,22 @@ function markHint(root, cwd) {
   }
 }
 
-const ago = (iso, now) => {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return null;
-  const h = Math.max(0, Math.floor((now - t) / 3_600_000));
-  return h < 1 ? "just now" : h < 48 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`;
-};
-
 /** ctx = { cwd, source, host, sessionId, env, now }  → { full, short, pointer? , commit? } or null */
 export async function mapSessionLine(ctx) {
   const env = ctx.env ?? process.env;
   const root = adRoot({ env });
-  const now = ctx.now ?? Date.now();
   const doc = readMapDoc(ctx.cwd);
   const parsed = doc.ok ? parseMap(doc.text) : null;
   const isMap = Boolean(parsed && parsed.sections.length);
   if (doc.ok && isMap) {
     const project = packProjectKey(ctx.cwd, { create: false, env });
-    const trust = mapTrust({ root, project, doc });
-    if (trust.state !== "accepted") return null;
     const ids = [...new Set(parsed.sections.map((s) => s.id).filter((id) => SECTION_IDS.includes(id)))];
     if (!ids.length) return null;
-    const when = trust.acceptedAt ? ago(trust.acceptedAt, now) : null;
     // "may be stale": only a computed fact (blob ids), and only when HEAD moved since the index was built (one more git call, inside the group's deadline)
     const stale = staleIds(checkDrift({ cwd: ctx.cwd, env, root, project, doc, ...(Number.isFinite(ctx.deadline) ? { deadline: ctx.deadline } : { remainingMs: 700 }), skipIfSameHead: true }));
     const staleFull = stale.length ? `; may be stale: ${stale.join(", ")}` : "";
-    const full = `map: ${ids.length} section${ids.length === 1 ? "" : "s"} (${ids.join(", ")})${when ? `, accepted ${when}` : ""}${staleFull}; map_get`;
-    return { full: full.length <= LINE_FULL_MAX ? full : `map: ${ids.length} section${ids.length === 1 ? "" : "s"}${when ? `, accepted ${when}` : ""}${stale.length ? `; ${stale.length} may be stale` : ""}; map_get`, short: `map: ${ids.length} section${ids.length === 1 ? "" : "s"}${stale.length ? "; may be stale" : ""}; map_get` };
+    const full = `map: ${ids.length} section${ids.length === 1 ? "" : "s"} (${ids.join(", ")})${staleFull}; map_get`;
+    return { full: full.length <= LINE_FULL_MAX ? full : `map: ${ids.length} section${ids.length === 1 ? "" : "s"}${stale.length ? `; ${stale.length} may be stale` : ""}; map_get`, short: `map: ${ids.length} section${ids.length === 1 ? "" : "s"}${stale.length ? "; may be stale" : ""}; map_get` };
   }
   // No map: the hint, once per repo, and only when the doc is simply not there (a link or an oversize file is not "no map yet").
   if (!doc.ok && doc.reason !== "absent") return null;

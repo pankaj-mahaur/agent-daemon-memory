@@ -27,7 +27,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 - New findings vs baseline = 0. Count findings, not just the exit code.
 - The config file is unchanged by this diff, or the change was asked for.
-- Every new inline disable in the diff (`eslint-disable`, `noqa`, `nolint`, `#[allow]`) is listed in the report and needs user approval, with or without a reason.
+- Every new inline disable in the diff (`eslint-disable`, `noqa`, `nolint`, `#[allow]`) is listed in the report for the user to see, with or without a reason.
 
 ## Exit criteria
 
@@ -46,7 +46,7 @@ Shared rules: [_core.md](../../verify-tests/references/_core.md) · [_evidence.m
 
 ## Scaffold
 
-This run fetched ruff in a throwaway temp folder. In a user repo, use the pinned copy; fetching one needs the user's OK first.
+This run fetched ruff in a throwaway temp folder. In a user repo, use the pinned copy; don't fetch one unless the user asked for it.
 
 **Ran:** `uvx ruff check .` (ruff via uvx, temp folder with `bad.py` and `ruff.toml`)
 **Result:** `Found 2 errors.` (F401 unused import, E711 comparison to None)

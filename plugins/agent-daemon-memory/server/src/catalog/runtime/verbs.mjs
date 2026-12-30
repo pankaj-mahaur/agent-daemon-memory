@@ -105,7 +105,7 @@ async function ask(question) {
   return new Promise((resolve) => rl.question(question, (a) => (rl.close(), resolve(a))));
 }
 
-/** -> the exit code. `seams` (isTTY, ancestry, dialog, ask) count only under this repo's own tests, in the gate. */
+/** -> the exit code. `seams` (isTTY, ancestry) count only under this repo's own tests, in the gate. */
 export async function verbMain(verb, argv, { index, out, err, env, cwd, seams = {} }) {
   const req = parse(verb, argv);
   const ctx = installContext({ index, cwd, env });

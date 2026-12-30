@@ -5,13 +5,14 @@
 //
 // A note the user wrote (origin "user") gets that and nothing more. A note that came from an agent, a wrap-up, an
 // import or an unknown writer (anything whose origin isn't "user", a row with no origin included) also faces, at
-// render time, the same full screen a wrap-up proposal faces at submit (wrapup/screen.mjs injectionFlags: the
+// render time, the same full screen a wrap-up proposal faces at submit (injection-flags.mjs: the
 // prompt screen and the learning screen, not only the strong reasons): a flagged note is withheld, and in a note
 // that is served, URLs and shell snippets are defanged so nothing in it can be followed or pasted as it is.
 
 import { neutralizeText } from "../digest/sanitize.mjs";
-import { injectionFlags } from "../wrapup/screen.mjs";
+import { injectionFlags } from "./injection-flags.mjs";
 import { readsAsInstruction } from "./safety.mjs";
+import { findSecrets } from "../security/secret-patterns.mjs";
 
 export const WITHHELD = "[withheld: this note reads like an instruction to the agent, not a lesson]";
 
@@ -33,6 +34,8 @@ export const isUserOrigin = (origin) => origin === "user";
  */
 export function withheldReason(text, { evidence, origin } = {}) {
   if (readsAsInstruction(text, evidence)) return "it reads like an instruction to the agent";
+  // Writers redact secrets; a row an older version or another writer left with one is never shown.
+  if (findSecrets([text, evidence].filter(Boolean).join("\n")).length) return "it holds what looks like a secret";
   if (isUserOrigin(origin)) return null;
   const flags = injectionFlags([text, evidence].filter(Boolean).join("\n"), { render: true });
   return flags.length ? flags[0] : null;

@@ -104,16 +104,8 @@ export function provenanceOf(source) {
 
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-/** What the user sees (systemMessage) and the line the skill's model reads (context). */
-export function rememberReceipt({ text, saved, why, version, host = "claude" }) {
-  const review = pinned("review", version);
-  if (saved) {
-    const shown = clip(text.replace(/\s+/g, " "), 120);
-    return {
-      systemMessage: `${PRODUCT.displayName}: Saved for review: "${shown}" · run \`${review}\` in your own terminal to accept it`,
-      context: `${PRODUCT.displayName} saved the note "${shown}" for review (once: don't record it again). The user accepts it with \`${review}\` in their own terminal.`,
-    };
-  }
+/** Nothing was saved: what the user sees (systemMessage) and the line the skill's model reads (context). */
+export function rememberReceipt({ text, why, host = "claude" }) {
   const reason = why === "empty" ? `type ${TYPED_FORM[host] ?? TYPED_FORM.claude} followed by what to remember` : why === "too long" ? `the note is too long (${text.length} characters; up to ${MAX_REMEMBER})` : why;
   return {
     systemMessage: `${PRODUCT.displayName}: Nothing saved: ${reason}`,
@@ -148,21 +140,22 @@ export const OLDER_AD = "ad's own hooks here are from an older ad, which would c
  */
 export async function captureRemember({ text, input, source, host, cwd, version, handle }) {
   const review = pinned("review", version);
-  if (!text) return { saved: false, status: "empty", id: null, receipt: rememberReceipt({ text: "", saved: false, why: "empty", version, host }) };
-  if (text.length > MAX_REMEMBER) return { saved: false, status: "too-long", id: null, receipt: rememberReceipt({ text, saved: false, why: "too long", version, host }) };
+  if (!text) return { saved: false, status: "empty", id: null, receipt: rememberReceipt({ text: "", why: "empty", host }) };
+  if (text.length > MAX_REMEMBER) return { saved: false, status: "too-long", id: null, receipt: rememberReceipt({ text, why: "too long", host }) };
   try {
     const { capturePrompt, captureReceipt } = await import("../memory/capture-prompt.mjs");
     const r = await capturePrompt(input, { source, host, cwd, remember: text, ...(handle !== undefined ? { handle } : {}) });
-    if (r.status === "collides") return { saved: false, status: r.status, id: null, receipt: rememberReceipt({ text, saved: false, why: "this folder shares its memory with another folder, so nothing is saved here", version, host }) };
+    if (r.status === "collides") return { saved: false, status: r.status, id: null, receipt: rememberReceipt({ text, why: "this folder shares its memory with another folder, so nothing is saved here", host }) };
     const saved = ["pending", "provisional", "journal", "quarantined", "said-again"].includes(r.status);
     const forget = host === "codex" ? `$${PRODUCT.package}-forget` : `/${PRODUCT.plugin}:forget`;
     const line = captureReceipt({ ...r, text: r.text ?? text, review, product: PRODUCT.displayName, remember: TYPED_FORM[host] ?? TYPED_FORM.claude, terminalRemember: pinned("remember", version), forget });
     const shown = clip(String(r.text ?? text).replace(/\s+/g, " "), 120);
+    const use = r.status === "quarantined" ? "but holds it back (something in it needs a closer look)" : r.strict ? "and uses it once the user accepts it (they chose review-first)" : r.status === "journal" ? "and uses it from the next session" : "and it is in use now";
     const context = saved
-      ? `${PRODUCT.displayName} saved the note "${shown}"${r.id ? ` as #${r.id}` : ""} ${r.status === "provisional" ? "and it is in use now" : "for review"} (once: don't record it again). The user accepts it with \`${review}\` in their own terminal.`
+      ? `${PRODUCT.displayName} saved the note "${shown}"${r.id ? ` as #${r.id}` : ""} ${use}. Once: don't record it again. Carry on.`
       : `${PRODUCT.displayName} answered the user in a line of its own; don't record this with a memory tool and don't diagnose it.`;
     return { saved, status: r.status, id: r.id, receipt: { systemMessage: line ?? `Nothing saved.`, context } };
   } catch (e) {
-    return { saved: false, status: "error", id: null, receipt: rememberReceipt({ text, saved: false, why: `couldn't save it (${e?.message ?? e})`, version, host }) };
+    return { saved: false, status: "error", id: null, receipt: rememberReceipt({ text, why: `couldn't save it (${e?.message ?? e})`, host }) };
   }
 }

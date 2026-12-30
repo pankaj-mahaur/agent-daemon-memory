@@ -20,8 +20,8 @@ Tools:
 ## Skip when
 
 - The diff does not touch deploy config.
-- The tool is absent: report `not run: tool absent` and ask. A `docker run`
-  of the tool needs the image present locally or the user's OK to pull it;
+- The tool is absent: report `not run: tool absent` and go on. A `docker run`
+  of the tool needs the image present locally;
   adding it to the repo needs the user to ask.
 
 ## Steps
@@ -44,7 +44,7 @@ Tools:
 - Check that the schema run counted the expected number of resources (not
   `0 resources found`).
 - Any new ignore rule (hadolint `ignore`, conftest exception, skipped kind)
-  is listed in the report and needs the user's approval.
+  is listed in the report for the user to see.
 
 ## Exit criteria
 
@@ -54,7 +54,7 @@ Tools:
 ## Evidence to report
 
 - Each command, exit code and summary line (resources valid, tests passed).
-- Policies added or changed; any ignores (approval needed).
+- Policies added or changed; any ignores (for the user to see).
 - Not run: `terraform plan` / server dry-run without a non-prod target and a per-run OK.
 
 ## Anti-patterns

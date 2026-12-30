@@ -1,6 +1,6 @@
 // What the review gates read: the REAL process, never a caller's arguments. A gate refuses
 // when either the env it was handed or this process's own env carries the agent-shell
-// marker, and it reads the real terminal, the real ancestry probe and the real dialog.
+// marker, and it reads the real terminal and the real ancestry probe.
 // The only stand-ins are for this repo's own tests (see the markers below); the published
 // package is built without them. No public API option turns them on.
 
@@ -25,6 +25,6 @@ export const realTTY = () => Boolean(process.stdin.isTTY && process.stdout.isTTY
 /**
  * Stand-ins this package's own tests set for the API's gated verbs (createMemory takes none
  * from its callers). Read only through seam(), so they count only under node's test runner.
- * @type {{isTTY?: () => boolean, ancestry?: Function, dialog?: Function}}
+ * @type {{isTTY?: () => boolean, ancestry?: Function}}
  */
 export const testSeams = {};

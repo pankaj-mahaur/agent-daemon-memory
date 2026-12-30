@@ -21,9 +21,9 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 5. Keep the final promotion manual: a human promotes (the human runs `kubectl argo rollouts promote`; the agent never does, or a Flagger confirm webhook). Abort must roll back automatically. Unverified tool names: probe at runtime.
 6. Validate offline: schema check (kubeconform with the CRD schemas) or at least a YAML parse; run PromQL queries against a non-prod Prometheus only through the remote gate below.
 
-- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, stop and ask.
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, skip the step and report it as not run.
 - Never read or use prod credentials or secrets; DSNs, tokens and keys stay in env and out of logs and reports.
-- If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) needs the user's OK first.
+- If a tool named here is absent, report `not run: tool absent` and go on. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) is skipped and reported, unless the user already asked for it.
 
 ## Trust check
 
@@ -31,7 +31,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - New metrics are `dryRun: true`; the diff does not flip an existing gate to dry run to make a rollout pass.
 - Abort and rollback are automatic; full promotion is not.
 - Queries use no user ids, URLs or IPs as labels.
-- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report for the user to see.
 
 ## Exit criteria
 

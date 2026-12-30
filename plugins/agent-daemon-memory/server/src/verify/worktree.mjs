@@ -50,6 +50,13 @@ export function commonDir(dir, env = process.env) {
   return out ? real(path.resolve(dir, out)) : null;
 }
 
+/** Is dir in a linked work tree (its own git folder is not the repository's shared one)? */
+export function isLinkedWorktree(dir, env = process.env) {
+  const own = git(dir, ["rev-parse", "--absolute-git-dir"], env)?.trim();
+  const common = commonDir(dir, env);
+  return Boolean(own && common && !samePath(real(own), common));
+}
+
 /** The top (real path) of the work tree dir is in, or null. */
 function topLevel(dir, env) {
   const out = git(dir, ["rev-parse", "--show-toplevel"], env)?.trim();

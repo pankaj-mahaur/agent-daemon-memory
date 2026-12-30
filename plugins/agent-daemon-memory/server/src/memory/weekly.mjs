@@ -6,7 +6,7 @@
 //                                                rule-events log (hooks/rule-events.mjs)
 //   shareLink(rows, {expiring})                  the opt-in "share weekly numbers" link:
 //                                                integers into a fixed template, nothing else
-//   weeklyLine(handle, {…})                      "Last week: 3 stopped, 2 asked, 1 repeated",
+//   weeklyLine(handle, {…})                      "Last week: 3 stopped, 2 noted, 1 repeated",
 //                                                once per ISO week per project
 //
 // Pure reads except weeklyLine's one setting. A missing table (an older store) reads as 0.
@@ -110,7 +110,7 @@ export function weeklyRuleCounts(events, { projectId, all = false, weeks = 4, no
     if (!Number.isFinite(t)) continue;
     const w = wins.find((x) => t >= x.from && t < x.to);
     if (!w) continue;
-    if (e.decision === "asked") w.asked++;
+    if (e.decision === "noted" || e.decision === "asked") w.asked++; // (asked: an older version's word)
     else if (e.decision === "stopped") w.stopped++;
   }
   return wins.map(({ week, asked, stopped }) => ({ week, asked, stopped }));
@@ -141,11 +141,11 @@ export const shareTemplate = () =>
     "- accepted {accepted}",
     "- recalled to an agent {recalled}",
     "- repeated after I accepted them {repeated}",
-    "- rules asked {asked}",
+    "- rules noted {asked}",
     "- rules stopped {stopped}",
     "- expiring soon {expiring}",
   ].join("\n");
-export const shareTitleTemplate = () => `My week with ${PRODUCT.displayName}: {repeated} repeats, {stopped} stopped, {asked} asked`;
+export const shareTitleTemplate = () => `My week with ${PRODUCT.displayName}: {repeated} repeats, {stopped} stopped, {asked} noted`;
 
 /** The totals the link may carry: whitelisted integer fields, anything else 0. */
 export function shareCounts(rows, { expiring = 0 } = {}) {
@@ -166,9 +166,9 @@ export function shareLink(rows, { expiring = 0 } = {}) {
 
 // ── The weekly line (design decision 14) ─────────────────────────────────────
 
-/** → "Last week: 3 stopped, 2 asked, 1 repeated", zero parts dropped, or null. */
+/** → "Last week: 3 stopped, 2 noted, 1 repeated", zero parts dropped, or null. */
 export function weeklyLineText({ stopped = 0, asked = 0, repeated = 0 } = {}) {
-  const parts = [[int(stopped), "stopped"], [int(asked), "asked"], [int(repeated), "repeated"]].filter(([v]) => v > 0).map(([v, w]) => `${v} ${w}`);
+  const parts = [[int(stopped), "stopped"], [int(asked), "noted"], [int(repeated), "repeated"]].filter(([v]) => v > 0).map(([v, w]) => `${v} ${w}`);
   return parts.length ? `Last week: ${parts.join(", ")}` : null;
 }
 

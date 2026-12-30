@@ -38,3 +38,6 @@ export const pinnedCommand = (verb, version) => `npx -y ${PRODUCT.package}@${ver
 
 /** The pinned command for a verb: this copy's own version unless one is given; plain only when neither is known. */
 export const command = (verb, version = ownVersion()) => (version ? pinnedCommand(verb, version) : `npx -y ${PRODUCT.package} ${verb}`);
+
+/** The flow plugin's name in a host's plugin records. */
+export const FLOWS_PLUGIN = "flow";
