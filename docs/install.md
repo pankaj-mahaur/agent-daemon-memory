@@ -33,7 +33,7 @@ To try memory without installing it (each session starts `agent-daemon-memory@3.
 - **Cursor:** paste this link into your browser's address bar (Cursor binds the server to the open folder):
 
   ```text
-  cursor://anysphere.cursor-deeplink/mcp/install?name=agent-daemon-memory&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImFnZW50LWRhZW1vbi1tZW1vcnlAMy42LjAtYmV0YS4xIiwic2VydmUiLCItLWhvc3QiLCJjdXJzb3IiLCItLWNhcHR1cmUiLCJ0b29scyIsIi0tcHJvamVjdCIsIiR7d29ya3NwYWNlRm9sZGVyfSJdfQ%3D%3D
+  cursor://anysphere.cursor-deeplink/mcp/install?name=agent-daemon-memory&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImFnZW50LWRhZW1vbi1tZW1vcnlAMy42LjAtYmV0YS4yIiwic2VydmUiLCItLWhvc3QiLCJjdXJzb3IiLCItLWNhcHR1cmUiLCJ0b29scyIsIi0tcHJvamVjdCIsIiR7d29ya3NwYWNlRm9sZGVyfSJdfQ%3D%3D
   ```
 
 - **VS Code** (VS Code starts the server in the open folder; on Windows, run it from Git Bash: Windows PowerShell 5 strips the inner quotes):
