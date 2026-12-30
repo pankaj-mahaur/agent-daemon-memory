@@ -19,9 +19,9 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 5. Retries: bounded count, only on idempotent calls, with a per-try timeout shorter than the overall timeout.
 6. Validate offline: client-side schema check (kubeconform); `--dry-run=server` only through the remote gate below; else a YAML parse with a weight-sum check (partial).
 
-- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, stop and ask.
+- Remote gate: validate client-side only by default. Anything that contacts a cluster, registry, monitoring backend, error tracker, flag service or cloud API needs a named non-prod target and a per-run user OK. Check the target first: `kubectl config current-context` for clusters, the Prometheus URL, the tracker org/project, the flag service environment key. If it looks like prod or is unknown, skip the step and report it as not run.
 - Never read or use prod credentials or secrets; DSNs, tokens and keys stay in env and out of logs and reports.
-- If a tool named here is absent, report `not run: tool absent` and ask. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) needs the user's OK first.
+- If a tool named here is absent, report `not run: tool absent` and go on. Do not add a tool, dependency or config on your own. Use npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally; any download (first npx/uvx fetch, docker pull, a promtool or kubeconform binary) is skipped and reported, unless the user already asked for it.
 
 ## Trust check
 
@@ -29,7 +29,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 - Max ejection percent is below 100, so a bad breaker cannot drop all hosts.
 - Retries times per-try timeout fits inside the caller's timeout.
 - The rollback weight is written down and is one edit away.
-- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report and needs user approval.
+- Any loosened or tuned threshold, deleted or silenced alert, or flipped flag default in the diff is listed in the report for the user to see.
 
 ## Exit criteria
 

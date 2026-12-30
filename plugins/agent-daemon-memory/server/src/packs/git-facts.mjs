@@ -3,7 +3,6 @@
 // a hook, an attributes file) can run. There is no direct child_process in this file or anywhere under src/packs
 // (test/packs-git-safe.test.mjs).
 //
-//   numstat(dir, {from, to})      [{path, added, deleted, binary}] or null          git diff --numstat
 //   nameStatus(dir, {from, to})   [{status, path, from?, score?}] or null           git diff --name-status -M
 //   commonDir(dir)                the absolute, resolved git common dir, or null    one per repo, shared by its worktrees
 //   isAncestor(dir, a, b)         true | false | null (a commit that is not here)   git merge-base --is-ancestor
@@ -65,29 +64,6 @@ function revs(o) {
   const to = o.to ?? null;
   if (!safeRev(from) || (to !== null && !safeRev(to))) return null;
   return to === null ? [from] : [from, to];
-}
-
-/**
- * Line counts per changed file, tracked files only (an untracked file is in dirtyHash, not here). Renames are not followed:
- * a moved file is one deletion and one addition, so its counts are plain. A binary file has null counts and `binary: true`.
- * More than MAX_FILES files is null (too big to be a useful fact).
- */
-export function numstat(dir, o) {
-  o ??= {};
-  const r = revs(o);
-  if (!r) return null;
-  const out = git(dir, ["diff", "--numstat", "-z", "--no-renames", ...diffArgs, ...r, "--"], o);
-  if (out === null) return null;
-  const files = [];
-  for (const rec of out.split("\0")) {
-    if (!rec) continue;
-    const m = /^(\d+|-)\t(\d+|-)\t([\s\S]+)$/.exec(rec);
-    if (!m) return null;
-    const binary = m[1] === "-";
-    files.push({ path: m[3], added: binary ? null : Number(m[1]), deleted: binary ? null : Number(m[2]), binary });
-    if (files.length > MAX_FILES) return null;
-  }
-  return files;
 }
 
 /**
@@ -228,6 +204,19 @@ export function head(dir, o) {
 export function branch(dir, o) {
   const out = git(dir, ["symbolic-ref", "--short", "-q", "HEAD"], o)?.trim();
   return out && !/[\0\r\n]/.test(out) ? out : null;
+}
+
+/** branch(), but undefined when git had no time to answer: a caller that keys on the branch must not read that as detached. */
+export function branchInTime(dir, o) {
+  const ms = budgetMs(o ?? {});
+  if (!ms) return undefined;
+  if (!isDir(dir)) return null;
+  try {
+    const out = String(safeGit(dir, (o ?? {}).env ?? process.env)(["symbolic-ref", "--short", "-q", "HEAD"], { timeout: ms, maxBuffer: 64 * 1024 })).trim();
+    return out && !/[\0\r\n]/.test(out) ? out : null;
+  } catch (e) {
+    return e?.code === "ETIMEDOUT" || e?.signal ? undefined : null;
+  }
 }
 
 /** Does a local branch of this name exist? true | false | null (git cannot say). */

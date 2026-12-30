@@ -176,6 +176,29 @@ export function workspaceRunner(run, dir, opts = {}) {
   return gitRunner(dir, { allow: GIT_READ_ONLY.filter((c) => c !== "status"), ...opts, workspace: { gitDir } });
 }
 
+/**
+ * The hooks folder `core.hooksPath` names, relative to the tree `git` runs in (forward slashes, "" for the
+ * tree's top), or null when it is unset or outside the tree.
+ */
+export function hooksFolder(git) {
+  try {
+    const r = git(["config", "--get", "core.hooksPath"]);
+    const v = r.status === 0 ? r.out.toString("utf8").replace(/\n$/, "") : "";
+    if (!v || v.startsWith("~")) return null;
+    const top = realOr(must(git, ["rev-parse", "--show-toplevel"]));
+    const rel = path.relative(top, realOr(path.resolve(top, v)));
+    return rel.startsWith("..") || path.isAbsolute(rel) ? null : rel.replaceAll("\\", "/");
+  } catch {
+    return null;
+  }
+}
+
+/** The branch HEAD is on (`refs/heads/x`), or `detached at <sha>`. */
+export function headRef(git) {
+  const name = must(git, ["rev-parse", "--symbolic-full-name", "HEAD"]);
+  return name && name !== "HEAD" ? name : `detached at ${must(git, ["rev-parse", "-q", "--verify", "HEAD"])}`;
+}
+
 /** Run and return trimmed stdout, or throw with the subcommand named. */
 export function must(git, args, opts) {
   const r = git(args, opts);

@@ -225,12 +225,12 @@ const CHANGE_CUE = /\b(?:now|no longer|not anymore|anymore|instead|replac\w*|mov
 export const SUPERSEDE = Object.freeze({ overlap: 0.25, overlapWithCue: 0.2, minDays: 180, nearDuplicate: 0.85 });
 
 // Standing in the trust model (02 §2): an accepted note may replace an accepted or a
-// provisional one, a provisional note only a provisional one; a note the agent asked
-// to forget, or anything not in use, replaces nothing. A note without a status (the
-// corpora) counts as accepted.
+// provisional one, a provisional note (or the user's own typed words, not reviewed yet) only
+// one of its own kind or lower; a note the agent asked to forget, or an agent's note nobody
+// reviewed, replaces nothing. A note without a status (the corpora) counts as accepted.
 const LEVEL = { active: 2, "forget-requested": 2, provisional: 1 };
-const levelOf = (n) => (n.status === undefined ? 2 : LEVEL[n.status] ?? 0);
-const replacerLevel = (n) => (n.status === undefined || n.status === "active" ? 2 : n.status === "provisional" ? 1 : 0);
+const levelOf = (n) => (n.status === undefined ? 2 : n.status === "pending" && n.own ? 1 : LEVEL[n.status] ?? 0);
+const replacerLevel = (n) => (n.status === "forget-requested" ? 0 : levelOf(n));
 
 /**
  * Notes that a newer note of the same project replaces → Map(id → {by, overlap}).
@@ -277,7 +277,21 @@ export function supersededNotes(ix, { only = null, by = null, opts = SUPERSEDE }
 const COMMIT_SCOPE = /^\s*[\w./-]+(?:\([^)]*\))?!?:\s+/;
 const withoutScope = (c) => String(c ?? "").replace(COMMIT_SCOPE, "");
 
-export const BRIEF = Object.freeze({ relative: 0.25, offTopic: 0.5, coverage: 0.15, maxWork: 10, maxStanding: 5, fallback: 5, swap: true });
+export const BRIEF = Object.freeze({ relative: 0.25, offTopic: 0.5, coverage: 0.15, maxWork: 10, maxStanding: 5, maxUnreviewed: 2, fallback: 5, swap: true });
+
+/** A note an agent or a tool wrote and nobody reviewed (the user's own words and accepted notes are not). */
+const unreviewedNote = (n) => n.status === "pending" && !n.own;
+/** The first `max` rows: reviewed notes and the user's own words first, then at most `few` unreviewed ones that `usable` lets through (a note
+ *  that would be withheld takes no place from a clean one). */
+function trustedFirst(rows, max, few, usable) {
+  const trusted = rows.filter((r) => !unreviewedNote(r.note)).slice(0, max);
+  const others = [];
+  for (const r of rows) {
+    if (others.length >= Math.min(few, max - trusted.length)) break;
+    if (unreviewedNote(r.note) && usable(r.note)) others.push(r);
+  }
+  return [...trusted, ...others];
+}
 
 const MAX_HOPS = 4;
 // A replacement the ranking didn't select must say things changed (a change cue, ≥ 180
@@ -323,10 +337,11 @@ function swapInReplacers(ix, pick, candidates, standingIds, swapped, swappedIn) 
  * The session brief's notes, best first in each tier.
  * notes: {id, text, created, written?, status?, own?, standing?}. standing marks the notes
  * sent every session (the store adapter decides: provisional, recent own words).
+ * usable(note): would an unreviewed note be shown (not withheld)?
  * @returns {{standing: object[], work: object[], fallback: boolean, superseded: Map}}
  *   rows: {note, score, shared}
  */
-export function selectBrief(notes, context, { now = Date.now(), opts = BRIEF } = {}) {
+export function selectBrief(notes, context, { now = Date.now(), opts = BRIEF, usable = () => true } = {}) {
   const ix = indexNotes(notes);
   const q = contextQuery(context ?? {});
   const newest = (a, b) => time(b.created) - time(a.created);
@@ -366,7 +381,7 @@ export function selectBrief(notes, context, { now = Date.now(), opts = BRIEF } =
   const standingIds = new Set(pickStanding.map((n) => n.id));
   const swapped = new Map();
   const swappedIn = new Set();
-  let pickWork = work.filter((r) => !standingIds.has(r.note.id)).slice(0, fallback ? opts.fallback : opts.maxWork);
+  let pickWork = trustedFirst(work.filter((r) => !standingIds.has(r.note.id)), fallback ? opts.fallback : opts.maxWork, opts.maxUnreviewed ?? BRIEF.maxUnreviewed, usable);
   if (opts.swap && !fallback) pickWork = swapInReplacers(ix, pickWork, candidates, standingIds, swapped, swappedIn);
   const shown = new Set([...standingIds, ...pickWork.map((r) => r.note.id)]);
   // Selected notes replace one another by the full rule; a swapped-in note, which the

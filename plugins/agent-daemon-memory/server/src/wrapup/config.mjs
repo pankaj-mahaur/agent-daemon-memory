@@ -1,6 +1,5 @@
 // The wrap-up loop's settings (13 §8): `config wrapup <off|offer|auto>`, per-kind opt-outs,
-// AD_WRAPUP=off. A small JSON file in ad's own memory folder, which agent shells and the
-// agent's write tools are kept out of (hooks/self-protect.mjs protects <root>/memory).
+// AD_WRAPUP=off. A small JSON file in ad's own memory folder (<root>/memory).
 //
 // The default is `auto` (owner decision, 9 Dec 2026): a pass runs by itself once per
 // non-trivial session and only stores PENDING proposals; nothing is applied until the user

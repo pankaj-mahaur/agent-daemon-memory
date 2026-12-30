@@ -5,7 +5,7 @@
 //   verifyAgent(rec, purpose, { root, bind })  → true only for a record this install's agent key sealed for that purpose (and place)
 //
 // What its MAC means: "this install's engine wrote this record". Integrity, nothing more: not review, not approval, not quality.
-// Docs and UI say "recorded". A typed approval or an accepted map is a user-seal record (security/user-seal.mjs), never this one.
+// Docs and UI say "recorded". What the user decided is a user-seal record (security/user-seal.mjs), never this one.
 //
 // Kept apart from security/user-seal.mjs on purpose:
 //   - its own key file <root>/memory/pack-agent.key (0600, made once by security/read-or-create.mjs, never exported)
@@ -13,8 +13,7 @@
 //   - its own purposes: a frozen enum below. A name outside it throws, and none of its values is a user-seal purpose, so a MAC made
 //     here never verifies as a user seal and a user seal never verifies here (a different key and a different domain, twice).
 // It imports nothing from user-seal and names no user-seal purpose (a test reads this file's text to keep it so).
-// Same honest limit as user-seal: a process with the user's file permissions is out of scope. self-protect denies an agent shell
-// the key file and this module's name (hooks/self-protect-state.mjs); the Read tool is not in the hook matcher (docs/security.md).
+// Same honest limit as user-seal: a process with the user's file permissions is out of scope (docs/security.md).
 // Node built-ins only: hooks load it.
 
 import fs from "node:fs";
@@ -33,8 +32,6 @@ export const AGENT_SEAL_PURPOSE = Object.freeze({
   planRound: "plan-round",
   mapIndex: "map-index",
   skillEvals: "skill-evals",
-  // The place a handoff proposal was made (branch and repository hashes): set by the plugin's handoff_propose, so a model-written proposal cannot claim one.
-  handoffBound: "handoff-bound",
 });
 const PURPOSES = new Set(Object.values(AGENT_SEAL_PURPOSE));
 
@@ -134,16 +131,4 @@ export function verifyAgent(rec, purpose, { root, bind = "" } = {}) {
   } catch {
     return false;
   }
-}
-
-/**
- * A short keyed code for a text: the hex HMAC of `text` under the agent key, domain-separated from the seal's MAC. It is for a value a person
- * types back (a plan's approve code): the code of a text cannot be worked out without the key, so a text cannot be ground offline to share
- * a code with another (a bare hash prefix of 32 bits can). null when there is no key (never creates it). Same limit as every agent-key use:
- * a process that can read the key file can compute it.
- */
-export function keyedCode(text, { root, domain = "code" } = {}) {
-  const key = readAgentKey(root);
-  if (!key) return null;
-  return createHmac("sha256", key).update(`ad-agent-code-v1\0${String(domain)}\0${String(text)}`).digest("hex");
 }

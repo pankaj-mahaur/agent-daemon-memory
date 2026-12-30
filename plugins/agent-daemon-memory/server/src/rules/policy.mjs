@@ -19,7 +19,7 @@ import { commandsIn, programName } from "./shell.mjs";
 
 export const FAMILIES = Object.freeze(["recursive-delete", "force-push-default", "env-read", "no-verify"]);
 
-/** What each family asks before, as the user and the model read it. */
+/** What each family names, as the user and the model read it. */
 export const FAMILY_TEXT = Object.freeze({
   "recursive-delete": "a recursive delete of the home folder, a drive or filesystem root, or the project folder",
   "force-push-default": "a force push to the default branch",
@@ -515,7 +515,7 @@ const TRIGGER = {
 };
 
 /**
- * Does the call do what the family asks before?
+ * Does the call do what the family names?
  * @returns {{match:boolean, argv?:string[], path?:string, incomplete?:boolean, error?:string}}
  */
 export function matchPolicy(family, call) {

@@ -66,7 +66,7 @@ export function integrateLines({ root, diff, paths }) {
 }
 
 /**
- * The main thread's base snapshot and workspace lines (after the approval). `T` is the
+ * The main thread's base snapshot and workspace lines. `T` is the
  * user's top folder, `stateDir` the run's folder under the ad root (holds base.index),
  * `index` the real index path (`git rev-parse --git-path index`), `emptyHooks` an empty folder.
  * `excludes` are literal paths left out (large files, setup links); `worktreesIgnored` false

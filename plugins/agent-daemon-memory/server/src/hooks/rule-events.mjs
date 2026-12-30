@@ -1,8 +1,8 @@
 // The rule events log (MCP launch plan L7, design D11): adRoot()/hooks/rule-events.jsonl.
-// tool.before appends one line per ask, stop and allow-once pass; `report` and
+// tool.before appends one line per note, stop, blocked delete and allow-once pass; `report` and
 // `rules allow-once` read it. No command text is written here (P1b); the canonical call
 // a stop may be allowed once by arrives with allow-once (P1c). The file is ad's state
-// (self-protected); the hook never opens the memory store, so this is how it reports.
+//; the hook never opens the memory store, so this is how it reports.
 //
 // One line per event, one write() in append mode, capped at 256 KB with one rotation
 // (rule-events.jsonl.1), like hook.log.

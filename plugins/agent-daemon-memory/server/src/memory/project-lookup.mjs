@@ -1,5 +1,5 @@
 // The read-only half of the project registry (projects.mjs): find a folder's project id without writing anything and
-// without the registry lock, so a hook that only looks a project up (the plan gate on a write) loads neither the lock
+// without the registry lock, so a hook that only looks a project up (the catalog's, on a session start) loads neither the lock
 // nor the writer. projects.mjs re-exports these and adds the writes (resolveProject, transactRegistry, the marker).
 
 import fs from "node:fs";

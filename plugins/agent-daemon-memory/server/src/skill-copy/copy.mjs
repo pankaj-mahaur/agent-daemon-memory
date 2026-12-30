@@ -4,7 +4,7 @@
 //   1. Proposing writes only a proposal file into ad's review queue (the global proposed folder);
 //      no skill folder is touched. The same review gate as every skill proposal decides it
 //      (review.mjs: the D49 guard refuses the agent's own shell and a non-terminal, the user
-//      reads the whole copy and types `accept`).
+//      reads the whole copy and answers one y/N).
 //   2. An accepted proposal is written as a NEW skill folder <skill>-v<n> in the user-level
 //      skills folder of the host (~/.claude/skills or ~/.agents/skills). The original is never
 //      edited, and an existing folder is never overwritten.

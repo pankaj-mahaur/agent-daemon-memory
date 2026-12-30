@@ -15,7 +15,7 @@
 // A first-party prompt (L5 decision 4: may become a provisional note) also needs an
 // allow-list entry whose positive signal holds, the hook's parent to be that host's own
 // executable, and the running host's version at or above the entry's floor. The list is
-// empty at launch: every capture waits for review.
+// empty at launch: a capture is an ordinary unreviewed note (memory/trust.mjs recallSql).
 
 import fs from "node:fs";
 import path from "node:path";

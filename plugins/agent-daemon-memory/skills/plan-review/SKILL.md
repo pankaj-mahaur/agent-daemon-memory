@@ -1,7 +1,7 @@
 ---
 name: plan-review
-description: "Reviews the written plan before the user approves it: two read-only reviewers (technical and product) in parallel, fix, record the round, at most 2 rounds, then escalate. Claude Code only. Use when the plan-change skill offers a review, or plan-only mode needs one."
-when_to_use: "A plan was submitted and the user wants it reviewed, or the session is in plan-only mode and the approval needs a review round."
+description: "Reviews the written plan before the work starts: two read-only reviewers (technical and product) in parallel, fix, record the round, at most 2 rounds, then go on. Claude Code only. Use when the plan-change skill points here."
+when_to_use: "A plan was submitted and the user wants it reviewed, or the change is risky enough to review the plan first."
 disable-model-invocation: true
 allowed-tools: Agent, Read, Grep, Glob, mcp__plugin_agent-daemon-memory_agent-daemon-memory__plan_get, mcp__agent-daemon-memory__plan_get, mcp__plugin_agent-daemon-memory_agent-daemon-memory__plan_write, mcp__agent-daemon-memory__plan_write
 ---
@@ -12,7 +12,7 @@ Cost: one round is about 2-3 turns and 20-40k tokens (two subagents read the cod
 
 ## 1. Submit first
 
-Call `plan_get`. No plan for this session: write one first (`../plan-write/SKILL.md`). Note the plan's id; never look for its approve code.
+Call `plan_get`. No plan for this session: write one first (`../plan-write/SKILL.md`). Note the plan's id.
 
 ## 2. Two reviewers, in parallel
 
@@ -25,16 +25,15 @@ Each returns JSON only: `{"findings":[{"lens":"tech"|"product","sev":"critical"|
 
 ## 3. Fix, then record
 
-Fix what is right in the findings with `plan_write` amend (a changed title, goal, file, step or acceptance voids an approval). Then call `plan_write` with action `review_record` and the findings, marking the ones you fixed `resolved: true`. The answer gives the outcome:
+Fix what is right in the findings with `plan_write` amend. Then call `plan_write` with action `review_record` and the findings, marking the ones you fixed `resolved: true`. The answer gives the outcome:
 
-- `clean`: nothing blocks. Tell the user the plan was reviewed and they can approve it.
+- `clean`: nothing blocks. Go on with the plan.
 - `revise`: a critical or high finding is open. Fix it, run both reviewers once more, record round 2.
-- `escalated`: round 2 still blocks. Stop. Give the user the open findings in plain words and let them decide. Do not run a third round.
+- `risks`: round 2 still has open findings. They are now in the plan's risks. Go on with the plan, handle each risk where its step comes up, and name what stayed open in your final report. No third round.
 
-Note: a round counts for the version of the plan it reviewed. Amending a hashed field afterwards leaves no matching round; in plan-only mode the user then needs another round (if one is left) or types the `no-review` waiver.
+A round counts for the version of the plan it reviewed: amend first, record after.
 
 ## Rules
 
-- A review never approves, and you cannot approve a plan: there is no tool for it. Only the user's typed line approves a plan; in plan-only mode they may type `approve <code> no-review` to skip the review, and that waiver is recorded.
 - The reviewers read only (Read, Grep, Glob). Never give them other tools or ask them to change files.
 - Record what the reviewers found, not what you would like them to have found: do not drop or soften a finding to get `clean`.

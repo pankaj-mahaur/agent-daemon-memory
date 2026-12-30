@@ -11,8 +11,8 @@
 // Rows that only point at the note (injections, feedback) go with it; correction events
 // keep their counts but lose its text.
 
-import { recordEvent } from "./l5-tables.mjs";
-import { projectClause } from "./projects.mjs";
+import { latestEvent, recordDiscarded, recordEvent } from "./l5-tables.mjs";
+import { learningContentHash, normKey } from "./sqlite.mjs";
 
 const DAY = 86_400_000;
 export const HIDDEN_DAYS = 7;
@@ -103,6 +103,9 @@ export function purgeLearnings(handle, ids, { compact = true } = {}) {
     } catch {
       // older store without the table
     }
+    // The same words kept as a user fact go too, unless the user accepted the fact on its own.
+    const hashes = new Set(handle.all(`SELECT text FROM learnings WHERE id IN (${marks})`, list).map((r) => learningContentHash(r.text)));
+    for (const h of hashes) handle.run("DELETE FROM user_facts WHERE content_hash = ? AND accepted_by IS NULL", [h]);
     handle.run(`UPDATE learnings SET supersedes = NULL WHERE supersedes IN (${marks})`, list);
     handle.run(`UPDATE learnings SET superseded_by = NULL WHERE superseded_by IN (${marks})`, list);
     return handle.run(`DELETE FROM learnings WHERE id IN (${marks})`, list).changes;
@@ -123,10 +126,12 @@ export function retainNotes(handle, { now = Date.now() } = {}) {
   // A hidden note waits for its clock: status_at stays NULL until the user was shown it
   // (L5 decision 12), so a hide nobody saw is never purged.
   const stale = handle.all(
-    "SELECT id FROM learnings WHERE status = 'hidden' AND accepted_by IS NULL AND status_at IS NOT NULL AND status_at < ?",
+    "SELECT id, text, project_id FROM learnings WHERE status = 'hidden' AND accepted_by IS NULL AND status_at IS NOT NULL AND status_at < ?",
     [before(HIDDEN_DAYS)]
-  ).map((r) => r.id);
-  const purged = stale.length ? purgeLearnings(handle, stale, { compact: false }) : 0;
+  );
+  // What the user removed leaves its tombstone, so no agent writes it back. An agent's own removal leaves none.
+  for (const r of stale) if (["user", "review"].includes(latestEvent(handle, "hidden", r.id)?.actor)) recordDiscarded(handle, normKey(r.text), { projectId: r.project_id ?? null, actor: "user", at: now });
+  const purged = stale.length ? purgeLearnings(handle, stale.map((r) => r.id), { compact: false }) : 0;
   const expiring = handle.all(
     "SELECT id, project_id FROM learnings WHERE status = 'provisional' AND accepted_by IS NULL AND status_at IS NOT NULL AND status_at < ?",
     [before(PROVISIONAL_DAYS)]
@@ -166,16 +171,4 @@ export function pruneEvents(handle, { now = Date.now() } = {}) {
   } catch {
     return 0; // older store without the table
   }
-}
-
-/** Provisional notes of these projects that go back to pending within `days` (L5 decision 19). */
-export function expiringSoon(handle, keys, { days = 7, now = Date.now() } = {}) {
-  if (!Array.isArray(keys) || !keys.length) return 0;
-  const scope = projectClause("", keys);
-  const from = new Date(now - PROVISIONAL_DAYS * DAY).toISOString();
-  const to = new Date(now - (PROVISIONAL_DAYS - days) * DAY).toISOString();
-  return handle.get(
-    `SELECT COUNT(*) AS n FROM learnings WHERE status = 'provisional' AND accepted_by IS NULL AND status_at >= ? AND status_at < ? AND ${scope.sql}`,
-    [from, to, ...scope.params]
-  )?.n ?? 0;
 }

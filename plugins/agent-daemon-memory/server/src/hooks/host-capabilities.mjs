@@ -1,29 +1,25 @@
 // What each host can do with a hook's answer (plan 02 §3, from the L0 S-HOOKS
 // captures: Claude Code 2.1.314, Codex 0.164.0).
 //
-//                      ask            deny          shows systemMessage
-//   Claude Code        yes*           yes           yes
-//   Codex              no (fails open) yes (JSON)    yes (a warning entry; never the model)
+//                      deny          a note to the agent (additionalContext)   shows systemMessage
+//   Claude Code        yes           yes                                       yes
+//   Codex              yes (JSON)    no: the user's line only                  yes (a warning entry; never the model)
 //   A hook that crashes or times out lets the tool run on both (ad's rules check fails open).
-//   * in bypassPermissions and dontAsk a hook "ask" may be skipped, so it is sent as deny.
+//
+// No hook of this package asks: an ask stops an agent that works alone.
 //
 // The provisional allow-list (02 §2.1, L5 decision 4) is empty at launch: no host gives a
-// positive signal for a typed prompt yet, so every capture waits for review.
+// positive signal for a typed prompt yet, so every capture is an ordinary unreviewed note (in use in its project: memory/trust.mjs).
 
 export const HOSTS = Object.freeze({
   claude: {
     name: "Claude Code",
-    ask: true,
-    // The modes where a hook's ask reaches the user (S-HOOKS; auto reports default).
-    askModes: new Set(["default", "acceptEdits", "plan", "auto"]),
-    denyModes: new Set(["bypassPermissions", "dontAsk"]),
+    toolContext: true,
     systemMessage: true,
   },
   codex: {
     name: "Codex",
-    ask: false,
-    askModes: new Set(),
-    denyModes: new Set(),
+    toolContext: false,
     // L7 P0: Codex shows a hook's systemMessage to the user (a warning entry) and doesn't send it to the model.
     systemMessage: true,
   },
@@ -33,7 +29,7 @@ export const HOSTS = Object.freeze({
  * Hosts whose typed prompts may become provisional notes (L5 design decision 4). An entry
  * names a POSITIVE signal (a missing field is never enough), the first host version that
  * sends it, and where the host's own executable lives (the hook's parent must be it). It
- * stays empty until L6 serves provisional notes, L7's self-protection is live and the
+ * stays empty until L6 serves provisional notes and the
  * S-L5-PARENT spike shows a difference the agent can't fake between a hook and the
  * agent's own Bash tool (both are children of the host).
  * @type {{host:string, signal:string, minVersion:string, parentExe:RegExp}[]}
@@ -94,20 +90,16 @@ export function contextHost(input, { flag = null, plugin = false, env = process.
 }
 
 /**
- * The JSON a PreToolUse hook prints for a rule decision.
- * @param {"ask"|"deny"} decision  the rule's decision
- * @param {{host:string, permissionMode?:string, reason:string, notice?:string}} ctx
- *   reason: shown to the model; notice: the user's line (reason plus the allow-once and remove commands)
+ * The JSON a PreToolUse hook prints: a deny, or a note with which the call runs. Never an ask: any other decision is a note.
+ * @param {"deny"|"note"} decision
+ * @param {{host:string, reason:string, notice?:string}} ctx
+ *   reason: shown to the model; notice: the user's line (with the allow-once and remove commands)
  */
-export function toolDecision(decision, { host, permissionMode, reason, notice }) {
+export function toolDecision(decision, { host, reason, notice }) {
   const caps = HOSTS[host] ?? HOSTS.claude;
-  // An ask the host can't show, or may skip in this mode, becomes a deny with the reason.
-  // Only the modes known to show an ask ask; anything else — a bypass mode, a missing or
-  // garbled one, one a later version adds — denies (L7 D7).
-  const final = decision === "ask" && (!caps.ask || !caps.askModes.has(permissionMode)) ? "deny" : decision;
-  const out = {
-    hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: final, permissionDecisionReason: reason },
-  };
+  const out = {};
+  if (decision === "deny") out.hookSpecificOutput = { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason };
+  else if (caps.toolContext && reason) out.hookSpecificOutput = { hookEventName: "PreToolUse", additionalContext: reason };
   if (caps.systemMessage && notice) out.systemMessage = notice;
   return out;
 }

@@ -1,18 +1,17 @@
 // The two MCP tools of the loop, and the CLI verbs that mirror them (13 §3, §5.2):
 //   wrapup_brief   builds the capped, scrubbed brief of the session (data for the host's model)
-//   wrapup_submit  validates the model's answer and stores PENDING proposals
-// Neither can apply anything: this module imports no apply code and no review service, and
-// the tools are annotated as writing plugin data only. Applying is the user's own review
-// command (apply.mjs, behind the review token).
+//   wrapup_submit  validates the model's answer: clean learnings go to this project's memory as
+//                  unreviewed notes (submit.mjs), everything else is stored as a PENDING draft
+// Neither can apply a draft or accept a note: this module imports no apply code and no review
+// service, and the tools are annotated as writing plugin data only. Applying is the user's own
+// review command (apply.mjs, behind the review token).
 
 import { readJournal } from "../hooks/journal.mjs";
 import { effectiveMode } from "./config.mjs";
 import { buildBrief, saveBrief } from "./brief.mjs";
 import { clearPending, listPending, listSessions, readSession, updateSession } from "./state.mjs";
 import { notesForBrief } from "./notes.mjs";
-import { unflaggedPendingCount } from "./store.mjs";
 import { submit } from "./submit.mjs";
-import { MAX_PENDING } from "./util.mjs";
 
 /** The brief for the current session (or, with `last`, the newest session that ended without a pass). → text for the model. */
 /** A session is active while it was touched in the last 20 minutes and has not had its pass. */
@@ -43,7 +42,6 @@ export async function briefTool({ cwd, scope = "full", last = false, session: ho
     if (cur.status === "skipped") return "wrapup_brief: wrap-up was skipped for this session.";
     session = cur;
   }
-  if (unflaggedPendingCount(cwd) >= MAX_PENDING) return `wrapup_brief: ${MAX_PENDING} proposals already wait for the user's review; nothing more is drafted until some are decided.`;
   if (!last && !["typed", "blocked"].includes(cur.status ?? "")) updateSession(cwd, cur.session, (s) => ({ ...s, status: "typed", typed_at: now }));
   const journal = await readJournal({ cwd }).catch(() => null);
   const notes = scope === "lessons" ? null : await notesForBrief(cwd).catch(() => null);

@@ -12,7 +12,7 @@
 //   user_facts_list(), memory_feedback(id, verdict)
 //   verify_status(cwd?, session?, run?, expect?), verify_run(cwd?, budget?, session?, run?), verify_trust(cwd?, base?, mutate?, run?)
 // With --capture auto|tools (P5.2): memory_record_correction, memory_record_learning,
-// whose notes wait for the user's review (memory/capture.mjs).
+// whose notes are served tagged unreviewed (memory/capture.mjs).
 // Read-only except memory_feedback, memory_get's retrieval counter and the record
 // tools' pending notes. Local ~/.agent-daemon/episodic.db; no network.
 //

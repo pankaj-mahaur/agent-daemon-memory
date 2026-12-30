@@ -48,21 +48,21 @@ export const ROUTES = Object.freeze([
   { event: "session.start", hostEvent: "SessionStart", steps: ["session-start"], timeout: 10 },
   { ad: true, event: "session.end", hostEvent: "SessionEnd", steps: ["session-end"], timeout: 10 },
   { event: "prompt.submit", hostEvent: "UserPromptSubmit", steps: ["user-prompt-extract", "capability-route-advice", "query-retrieve"], timeout: 10 },
-  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit"], steps: ["rules-check", "verify-guard"], stepMatchers: { "flows-profile-check": ["Workflow", "Agent"] }, timeout: 5 },
+  { event: "tool.before", hostEvent: "PreToolUse", matcher: ["Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit"], steps: ["rules-check", "verify-guard"], timeout: 5 },
   { ad: true, event: "bash.guard", hostEvent: "PreToolUse", matcher: ["Bash"], steps: ["bash-pre-guard"], timeout: 5 },
   { ad: true, event: "mcp.audit", hostEvent: "PreToolUse", matcher: ["mcp__.*"], steps: ["mcp-pre-audit"], timeout: 5 },
   { ad: true, event: "skill.use", hostEvent: "PreToolUse", matcher: ["Skill"], steps: ["skill-use"], hosts: ["claude"], timeout: 5 },
   { ad: true, event: "skill.use", hostEvent: "UserPromptExpansion", steps: ["slash-command-use"], hosts: ["claude"], timeout: 5 },
   { event: "tool.after", hostEvent: "PostToolUse", steps: [], stepMatchers: { "scheduled-hashes": ["CronCreate", "ScheduleWakeup"], "bash-post-log": ["Bash"], "edit-post-lint": ["Edit", "Write", "MultiEdit"], "verify-recorder": ["Bash"] }, timeout: 5 },
   { event: "subagent.stop", hostEvent: "SubagentStop", steps: ["subagent-hashes"], hosts: ["claude"], timeout: 5 },
-  // The session-end learning loop (13): Stop (verify's done-claim check first, src/verify/stop.mjs; then an end phrase, at most one block per session), a SessionEnd marker, a PreCompact snapshot.
-  { event: "stop", hostEvent: "Stop", steps: ["wrapup-stop"], timeout: 5 },
+  // Quiet session records: the handoff draft on Stop (it never blocks the turn), a SessionEnd marker, a PreCompact snapshot.
+  { event: "stop", hostEvent: "Stop", steps: ["handoff-draft"], timeout: 5 },
   { event: "session.mark", hostEvent: "SessionEnd", steps: ["wrapup-mark"], timeout: 3 },
   { event: "pre.compact", hostEvent: "PreCompact", steps: ["wrapup-snapshot"], hosts: ["claude"], timeout: 5 },
 ]);
 
-/** The steps of the session-end learning loop. A profile without them installs no Stop, SessionEnd or PreCompact route. */
-export const WRAPUP_STEPS = Object.freeze(["wrapup-stop", "wrapup-mark", "wrapup-snapshot"]);
+/** The steps that keep a session's records (the handoff draft, the wrap-up's marker and snapshot). A profile without them installs no Stop, SessionEnd or PreCompact route. */
+export const WRAPUP_STEPS = Object.freeze(["handoff-draft", "wrapup-mark", "wrapup-snapshot"]);
 
 /**
  * Steps every install has, whatever the profile:

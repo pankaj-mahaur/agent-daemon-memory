@@ -1,9 +1,11 @@
 # Safety rules for deploy, release and post-release work
 
 These rules apply to every reference in this skill. When a rule and a user
-request conflict, stop and ask. A shared environment is anything other
+request conflict, skip that step, report it and go on. A shared environment is anything other
 people or real users depend on: production, staging, shared dev clusters,
 shared databases, shared queues and buckets.
+
+An "OK" in this skill's files means the user's own request already names that action and target. Never stop to ask for one: without it, skip the step, report it as `not run: needs OK`, and go on.
 
 ## R1 Never touch production
 
@@ -34,11 +36,11 @@ where it goes: `kubectl config current-context`, `terraform workspace show`,
 `docker context show` (and `DOCKER_HOST`). If it is not clearly local (kind,
 minikube, k3d, docker-desktop, `default` docker context with no `DOCKER_HOST`)
 or looks like prod (`prod`, `prd`, `live`, `production`) or is unknown,
-stop and ask.
+skip the command and report it as not run.
 
 ## R2 Offline checks first
 
-Fully offline, allowed without asking (they contact nothing):
+Fully offline, always allowed (they contact nothing):
 
 - `kubeconform -strict -summary deploy.yaml` (with schemas cached locally;
   the first run downloads schemas over the network)
@@ -63,8 +65,8 @@ production. Each needs a named non-prod context and a per-run OK from the user:
 - `docker pull` from a private registry with stored credentials (needs per-run OK)
 - any `docker` command when `docker context show` is not local or `DOCKER_HOST` is set (needs per-run OK)
 
-Before asking, apply the current-context stop rule from R1. If the name looks
-like prod or you cannot tell, stop and ask. Do not run it.
+Apply the current-context stop rule from R1 first. If the name looks
+like prod or you cannot tell, do not run it: report it as not run and go on.
 
 ## R3 Safe defaults
 
@@ -87,15 +89,15 @@ like prod or you cannot tell, stop and ask. Do not run it.
 Every run ends with: files changed; each command and its exit code; what was
 not run and why (`not run: tool absent`, `needs shared env`, `needs OK`);
 which steps a human must do; and which suppressions, policy exceptions or
-looser thresholds need approval.
+looser thresholds are new.
 
 ## Tools and scaffolds
 
-- If a tool is absent, report `not run: tool absent` and ask.
+- If a tool is absent, report `not run: tool absent` and go on.
 - `npx`, `uvx` or `docker run` only for a tool already pinned in the repo's
   lockfile or config, or an image already present locally
-  (`docker image inspect <image>` exits 0). Any download needs the user's OK
-  first: a first-time `npx`/`uvx` fetch, or a `docker pull` (also the implicit
+  (`docker image inspect <image>` exits 0). Any download is skipped and reported, unless the user already asked for it:
+  a first-time `npx`/`uvx` fetch, or a `docker pull` (also the implicit
   pull of `docker run`/`compose up` when the image is missing).
 - Never add a dependency, config file or CI step without the user asking.
 - Write a technique's scaffold into the repo only when the user asked for that
@@ -106,4 +108,4 @@ looser thresholds need approval.
 ## No silent loosening
 
 Any new suppression, policy exception, ignore rule or looser threshold goes
-in the report and needs the user's approval.
+in the report for the user to see.

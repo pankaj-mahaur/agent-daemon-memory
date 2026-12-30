@@ -1,11 +1,5 @@
-// The review reminder (L5 design decision 18) and the store-based review counts that
-// session start, `ad status` and `report` print.
-//
-// session.start, per project, only when something is new since the last `reviewed` event:
-//   "3 new learnings from your prompts wait for your OK (2 from Codex): <review>"
-// plus "1 removed by a prompt" (a hide nobody has seen yet) and the agent's hides, and,
-// once after an import, "also: 14 from your history, 3 from your instruction files". Daily, then
-// weekly after 3 reminders with no review in between.
+// The store-based review counts that `ad status` and `report` print, and the session-start line
+// while rules are paused. Nothing here asks for a review: unreviewed notes are in use already.
 
 import { projectClause } from "./projects.mjs";
 import { ownWordsSql, openSql } from "./trust.mjs";
@@ -69,50 +63,12 @@ export function reviewCounts(handle, { keys, projectId = null } = {}) {
 }
 
 /**
- * The session-start reminder line, or null (nothing new, or not due). Records that it was
- * shown (memory_settings, per project), so it comes daily, then weekly.
- * @param {{keys:string[], projectId?:string|null, review:string, product?:string, now?:Date}} o
- */
-export function reviewReminder(handle, { keys, projectId = null, review, product, now = new Date() }) {
-  const c = reviewCounts(handle, { keys, projectId });
-  if (!c.ownNew && !c.removedByPrompt && !c.removedByAgent) return null;
-  // Keyed by the folder's slug: the project id appears once session start binds the folder.
-  const key = `reminder:${keys[0]}`;
-  let state = {};
-  try {
-    state = JSON.parse(getSetting(handle, key) ?? "{}") ?? {};
-  } catch {
-    state = {};
-  }
-  // A review since the last reminder starts the count again.
-  const shown = state.since === c.since ? Number(state.n) || 0 : 0;
-  const every = shown >= 3 ? 7 * DAY : DAY;
-  if (state.since === c.since && state.at && now.getTime() - Date.parse(state.at) < every) return null;
-  const parts = [];
-  if (c.ownNew) parts.push(`${c.ownNew} new learning${c.ownNew === 1 ? "" : "s"} from your prompts wait${c.ownNew === 1 ? "s" : ""} for your OK${c.fromCodex ? ` (${c.fromCodex} from Codex)` : ""}`);
-  if (c.removedByPrompt) parts.push(`${c.removedByPrompt} removed by a prompt`);
-  if (c.removedByAgent) parts.push(`${c.removedByAgent} removed by the agent`);
-  // History and instruction-file proposals are named once, at the first reminder after an import.
-  const imported = `${c.history}:${c.files}`;
-  const also = (c.history || c.files) && state.imported !== imported
-    ? ` · also: ${[c.history ? `${c.history} from your history` : null, c.files ? `${c.files} from your instruction files` : null].filter(Boolean).join(", ")}`
-    : "";
-  try {
-    putSetting(handle, key, JSON.stringify({ at: now.toISOString(), n: shown + 1, since: c.since, imported }), { now });
-  } catch {
-    // the reminder still shows; it may come again sooner
-  }
-  return `${product ? `${product}: ` : ""}${parts.join(" · ")}${also} · ${review}`;
-}
-
-/**
  * The session-start line while rules are paused (L7 D21), or null: once a day, for this
  * project's pause or a pause of every project. No command: a session-start message may reach
  * the model, and resuming is the user's to do in their own terminal.
- * selfProtectOff: the user switched self-protection off, so the line doesn't say it applies.
- * @param {{projectId?:string|null, product?:string, now?:Date, selfProtectOff?:boolean}} o
+ * @param {{projectId?:string|null, product?:string, now?:Date}} o
  */
-export function pausedReminder(handle, { projectId = null, product, now = new Date(), selfProtectOff = false } = {}) {
+export function pausedReminder(handle, { projectId = null, product, now = new Date() } = {}) {
   let v = null;
   try {
     v = JSON.parse(getSetting(handle, "rules_paused") ?? "null");
@@ -132,5 +88,5 @@ export function pausedReminder(handle, { projectId = null, product, now = new Da
     // shown anyway; it may come again sooner
   }
   const until = p.until === null ? "until you resume them" : `until ${String(p.until).slice(0, 16).replace("T", " ")}`;
-  return `${product ? `${product}: ` : ""}your rules are paused ${p.where} ${until}${selfProtectOff ? "" : " (self-protection still applies)"}`;
+  return `${product ? `${product}: ` : ""}your rules are paused ${p.where} ${until}`;
 }

@@ -32,8 +32,7 @@ export const MAX_DIFF_LINES = 200;
  * Where the loop keeps its files for a project: under the ad root's protected memory/ folder
  * (<root>/memory/wrapup/<project folder>), never inside the repository. A repository that is
  * the user's own (`ad init` made .agent-daemon/ in it) therefore holds none of the briefs,
- * sessions, proposals or undo records, git can't push them, and an agent's write tools and shell
- * can't forge them (hooks/self-protect.mjs protects <root>/memory).
+ * sessions, proposals or undo records, and git can't push them.
  */
 const dirs = new Map();
 export function wrapupDir(cwd) {

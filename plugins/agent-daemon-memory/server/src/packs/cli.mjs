@@ -4,8 +4,8 @@
 //
 //   status [--json]        every switch: its value, its default and the command that turns it off; whether the data verifies
 //                          ("integrity failed, key changed"); whether the session-start lines can show here; the Codex limits
-//   off                    the master switch (packs.enabled=off): user-only, sealed, and it asks for the dialog code
-//   config [k=v …]         set a switch; a loosening (a value looser than its default) asks for the same code, tightening is free;
+//   off                    the master switch (packs.enabled=off): user-only and sealed
+//   config [k=v …]         set a switch; a loosening (a value looser than its default) is the user's own terminal's, tightening is free;
 //                          with no argument, the current values
 //
 // The sealed write is settings-write.mjs (the only module that seals; this CLI is one of its two user-only callers). Reading goes
@@ -14,7 +14,7 @@
 import os from "node:os";
 import { adRoot } from "../ad-root.mjs";
 import { PRODUCT, command as productCommand } from "../product.mjs";
-import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, loosensPackSetting, packSettingsFileNote, packSettingsView, validValue } from "./settings.mjs";
+import { PACK_SETTING_DEFS, PACK_SETTING_KEYS, RETIRED_SETTINGS, loosensPackSetting, packSettingsFileNote, packSettingsView, validValue } from "./settings.mjs";
 import { CODEX_LIMITS, LINE_CONDITIONS, packGroupSurface } from "./group-state.mjs";
 import { storeIntegrity, uninstallLeftovers } from "./stores.mjs";
 import { mapStatus, mapStatusLines } from "./map/status.mjs";
@@ -22,12 +22,12 @@ import { mapStatus, mapStatusLines } from "./map/status.mjs";
 export const PACKS_USAGE = [
   "usage: packs <command>",
   "  status [--json]          every switch with its default and how to turn it off, whether the data verifies, whether the session-start lines can show",
-  "  off                      turn every pack off (your own terminal; asks for the code from a dialog)",
-  "  config [<key>=<value>…]  set a switch; loosening one asks for the same code, tightening is free; no argument shows the values",
-  "  plan [list]              this project's plans: hash, whether you approved it, progress (read-only; you approve by typing the line in your coding agent)",
+  "  off                      turn every pack off (your own terminal)",
+  "  config [<key>=<value>…]  set a switch; loosening one needs your own terminal, tightening is free; no argument shows the values",
+  "  plan [list]              this project's plans with their progress (read-only)",
   "  plan review              the review rounds of this project's newest plan: findings and outcome (read-only)",
   "  handoff <command>        the handoff of this folder: list, show, save, pin, unpin, rm, config (packs handoff help)",
-  "  map <command>            the project map: lint, check, index, init, accept, adopt (run `packs map` for the list)",
+  "  map <command>            the project map: lint, check, index, init, adopt (run `packs map` for the list)",
   "  skills stats [--days N] [<skill>]  how this project's skills are used (local usage log; read-only)",
   "  skills seed <skill> [--replace]    build the skill's trigger eval set (synthetic; kept outside the repo)",
   "  skills eval [<skill>]              score the eval set against the skill's description (read-only)",
@@ -126,7 +126,7 @@ export function renderStatus(s) {
   lines.push("", "Session-start lines:", `  Claude Code: ${s.surface.claude.note}`, `  Codex: ${s.surface.codex.note}`, `  ${LINE_CONDITIONS}`);
   if (s.skillLog) lines.push("", "Skill usage log:", `  ${s.skillLog.mode === "off" ? "off: nothing is recorded" : `${s.skillLog.mode}: hashes and skill names only (stored in your ad root, never in a repository)`}`, `  SKILL.md reads: ${s.skillLog.readFilter.note}`);
   lines.push("", "Codex limits:", ...s.codexLimits.map((l) => `  ${l}`));
-  lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. A loosening asks for a code from a dialog; the agent's own shell cannot.`);
+  lines.push("", `Run these in your own terminal, e.g. \`${productCommand("packs off")}\`. The agent's own shell can't loosen a switch.`);
   return lines.join("\n");
 }
 
@@ -139,16 +139,16 @@ const argsOf = (argv) => {
   return o;
 };
 
-/** The user-only gate: the refusals and the dialog code. → { ok: true, proof } | { ok: false, text } */
-async function confirm({ env, gate, err }) {
+/** The user-only gate. → { ok: true, proof } | { ok: false, text } */
+async function confirm({ env, gate }) {
   const { userOnlyConfirm } = await import("../security/user-only.mjs");
-  return userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry, dialog: gate.dialog, ...(gate.ask ? { ask: gate.ask } : {}), out: err });
+  return userOnlyConfirm({ env, isTTY: gate.isTTY, ancestry: gate.ancestry });
 }
 
 /**
  * @param {string[]} argv
  * @param {{ out?: Function, err?: Function, env?: object, gate?: object, home?: string, cwd?: string }} [o]
- *   gate: test stand-ins for the terminal, the process-chain probe, the dialog and the typed code (they count only under node's test runner)
+ *   gate: test stand-ins for the terminal and the process-chain probe (they count only under node's test runner)
  * @returns {Promise<number>} exit code: 0 done, 1 not done, 2 usage or refused
  */
 export async function packsMain(argv = process.argv.slice(2), { out = (l) => console.log(l), err = (l) => console.error(l), env = process.env, gate = {}, home = os.homedir(), cwd = process.cwd() } = {}) {
@@ -156,7 +156,9 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     out(PACKS_USAGE);
     return argv.length ? 0 : 2;
   }
-  const [cmd, ...rest] = argv;
+  const [cmd, ...given] = argv;
+  // --yes: nothing here asks, so it changes nothing; accepted for scripts.
+  const rest = ["off", "config"].includes(cmd) ? given.filter((a) => a !== "--yes") : given;
   if (cmd === "status") {
     const a = argsOf(rest);
     if (a.rest.length) {
@@ -164,11 +166,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       return 2;
     }
     const s = await packsStatus({ env, home, cwd });
-    s.planGateIgnored = await planIgnored({ env, cwd });
     out(a.json ? JSON.stringify(s, null, 2) : renderStatus(s));
-    // (PL3) the plan nudge was ignored in 3 sessions in a row here: offer to turn the gate off (loosening asks for the dialog code)
-    const offer = a.json ? "" : (await import("./plan/gate.mjs")).ignoredOffer(s.planGateIgnored);
-    if (offer) out(offer);
     return 0;
   }
   if (cmd === "off") {
@@ -192,6 +190,10 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       }
       const key = a.slice(0, eq);
       const value = a.slice(eq + 1);
+      if (Object.hasOwn(RETIRED_SETTINGS, key)) {
+        out(`${key}: ${RETIRED_SETTINGS[key]}`);
+        continue;
+      }
       if (!Object.hasOwn(PACK_SETTING_DEFS, key)) {
         err(`packs config: unknown switch ${JSON.stringify(key.slice(0, 40))} (${PACK_SETTING_KEYS.join(", ")})`);
         return 2;
@@ -202,7 +204,7 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
       }
       sets.push([key, validValue(key, value)]);
     }
-    return setSwitches(sets, { env, gate, out, err });
+    return sets.length ? setSwitches(sets, { env, gate, out, err }) : 0;
   }
   if (cmd === "plan") {
     if (rest.length === 1 && rest[0] === "review") return planReview({ env, cwd, out });
@@ -213,22 +215,11 @@ export async function packsMain(argv = process.argv.slice(2), { out = (l) => con
     return planList({ env, cwd, out });
   }
   if (cmd === "handoff") return (await import("./handoff/cli.mjs")).handoffMain(rest, { out, err, env, cwd, gate, packsMain });
-  if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, gate, cwd });
+  if (cmd === "map") return (await import("./cli/map.mjs")).mapMain(rest, { out, err, env, cwd });
   if (cmd === "skills") return (await import("./evolve/cli.mjs")).skillsMain(rest, { out, err, env, cwd });
   if (cmd === "project-setup" || cmd === "project-apply") return (await import("./project-setup.mjs")).projectSetupMain(cmd, rest, { out, err, env, cwd, home });
   err(`packs: unknown command ${JSON.stringify(String(cmd).slice(0, 40))}\n${PACKS_USAGE}`);
   return 2;
-}
-
-/** The plan gate's ignored-nudge count for this folder's project (0 when there is none or it cannot be read). */
-async function planIgnored({ env, cwd }) {
-  try {
-    const [{ packProjectKey }, { ignoredCount }] = await Promise.all([import("./project-key.mjs"), import("./plan/gate.mjs")]);
-    const project = packProjectKey(cwd, { env });
-    return project ? ignoredCount(adRoot({ env }), project) : 0;
-  } catch {
-    return 0;
-  }
 }
 
 /** `packs plan review`: the newest plan's review rounds, read-only. The findings are the reviewers' text: each line is cleaned and capped. */
@@ -268,10 +259,9 @@ async function planReview({ env, cwd, out }) {
 
 /** `packs plan`: the project's plans, newest first (at most 10), read-only. A plan is the agent's text: each line is cleaned (render.mjs planSummary). */
 async function planList({ env, cwd, out }) {
-  const [{ packProjectKey }, { listPlans }, { approvalState }, { lintPlan }, { planSummary }] = await Promise.all([
+  const [{ packProjectKey }, { listPlans }, { lintPlan }, { planSummary }] = await Promise.all([
     import("./project-key.mjs"),
     import("./plan/store.mjs"),
-    import("./plan/approval.mjs"),
     import("./plan/lint.mjs"),
     import("./plan/render.mjs"),
   ]);
@@ -282,19 +272,19 @@ async function planList({ env, cwd, out }) {
     out("No plans recorded for this project. A plan is written by your coding agent before a big change (the plan-change skill).");
     return 0;
   }
-  for (const rec of plans) out(planSummary(rec, approvalState(rec, { root, project }), lintPlan(rec, { cwd })).join("\n"));
+  for (const rec of plans) out(planSummary(rec, lintPlan(rec, { cwd })).join("\n"));
   return 0;
 }
 
 async function setSwitches(sets, { env, gate, out, err }) {
   const { setPackSettings } = await import("./settings-write.mjs");
   try {
-    // A loosening is the user's decision: the refusals (agent shell, no terminal, an agent above) and the dialog code come first.
+    // A loosening is the user's decision: the refusals (agent shell, no terminal, an agent above) come first.
     let proof;
     if (sets.some(([k, v]) => loosensPackSetting(k, v))) {
-      const c = await confirm({ env, gate, err });
+      const c = await confirm({ env, gate });
       if (!c.ok) {
-        err(`packs: nothing changed: ${c.text}`);
+        err(`packs: ${c.text}`);
         return 2;
       }
       proof = c.proof;

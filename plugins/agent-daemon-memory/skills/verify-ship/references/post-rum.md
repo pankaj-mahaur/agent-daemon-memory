@@ -14,9 +14,9 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Steps
 
-0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, stop and ask. Live-cluster or state commands need a named non-production context and the user's OK for that run.
-0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and ask.
-0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) needs the user's OK first.
+0. Check `kubectl config current-context` and the terraform workspace before any cluster or state command; if it looks like production or is unknown, skip the step and report it as not run. Live-cluster or state commands need a named non-production context that the user's request already allows; without it, skip them and report it.
+0. Use only tools, dependencies and config the repo already has, unless the user asked for this technique. If a tool is absent, report "not run: tool absent" and go on.
+0. npx, uvx or docker only for tools already pinned in the repo's lockfile or config, or images already present locally. Any download (first-time npx or uvx fetch, docker pull, a profiler install) is skipped and reported, unless the user already asked for it.
 1. Get a privacy and consent sign-off before collection starts: what is sent, where, retention, cookie banner rules. A human signs it off.
 2. Collect Core Web Vitals (LCP, INP, CLS) and JS errors with release and route template; use the `web-vitals` library or the vendor SDK.
 3. Session replay, if used: mask all text and inputs by default, block media; unmask only named safe elements.
@@ -26,7 +26,7 @@ Shared rules: [_safety.md](../references/_safety.md) · [_core.md](../../verify-
 
 ## Trust check
 
-- Any alert silencing, sampling change or redaction exception in the diff is listed in the report and needs user approval.
+- Any alert silencing, sampling change or redaction exception in the diff is listed in the report for the user to see.
 - A test shows the event payload has no raw input values, emails or query strings.
 - Masking defaults are on in the committed config (grep the config for the mask flags).
 - Sampling is set and below 100%.

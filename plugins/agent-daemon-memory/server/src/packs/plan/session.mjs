@@ -7,14 +7,12 @@
 //                ({session, source, at}) and a pointer from a `clear` or `resume` start newer than the server's start that names
 //                another session wins, when the hook's parent process is the server's own parent (a plain startup, or a /clear, in a second
 //                terminal does not move this server)
-// With no id the tools refuse (plan_write) or fall back to the project's newest plan (plan_get). The typed commands' hook has the
-// session in the payload (`session_id`).
+// With no id plan_write stores nothing and plan_get falls back to the project's newest plan.
 //
 // State files (small JSON, 0600, link-safe through packs/store.mjs), all under <ad root>/state/packs/:
 //   current/<session hash>.json          {planId, project, at}   the session's plan
 //   current-session/<project hash>.json  {session, source, at}   the newest session started in the project
-//   snooze/<session hash>               "plan snooze": the nudge is off for this session (PL3 reads it)
-// A reader treats anything unreadable as absent. Nothing here is authority: an approval is a user-seal record inside the plan itself.
+// A reader treats anything unreadable as absent. Nothing here is authority.
 
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -98,27 +96,6 @@ export function wrappedPointerCount(root) {
     return 0;
   }
 }
-
-/**
- * `plan status` was just shown for this session (a second hook entry running the same prompt must not show it again): the hash of what was shown
- * and when. The same screen inside `windowMs` counts as shown; a changed plan is another screen.
- */
-export function markStatusShown(root, session, text, now = Date.now()) {
-  if (!validSession(session)) return false;
-  return writeJson(root, "status-shown", `${sha(session)}.json`, { h: sha(text), at: now });
-}
-export function statusShownRecently(root, session, text, { now = Date.now(), windowMs = 30_000 } = {}) {
-  if (!validSession(session)) return false;
-  const v = readJson(root, "status-shown", `${sha(session)}.json`);
-  return Boolean(v && v.h === sha(text) && Number.isFinite(v.at) && Math.abs(now - v.at) < windowMs);
-}
-
-/** `plan snooze`: the nudge stays quiet for this session. */
-export function snoozeSession(root, session, now = Date.now()) {
-  if (!validSession(session)) return false;
-  return writeJson(root, "snooze", `${sha(session)}.json`, { at: now });
-}
-export const isSnoozed = (root, session) => (validSession(session) ? readJson(root, "snooze", `${sha(session)}.json`) !== null : false);
 
 /**
  * The session id the MCP server should use for this call: Codex's per-call `_meta.sessionId`, else Claude Code's env id, unless the

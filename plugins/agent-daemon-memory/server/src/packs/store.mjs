@@ -209,9 +209,7 @@ export function readTextInside(root, dirSegs, fileName, { maxBytes }) {
 }
 
 // A record is bound to where it lives (store, project, name) and nothing else: the MAC does not say how new it is. An older sealed
-// copy put back in the same place still verifies. Nothing the packs record needs more than that ("a record exists"); a gate or an
-// approval that must not be replayed carries a sealed counter of its own (plan part PL2), the way protectEpoch does for the
-// self-protection switch, and the user-seal records of the plan (approval, map accepted) are never kept here.
+// copy put back in the same place still verifies. Nothing the packs record needs more than that ("a record exists").
 
 /** The record as the file holds it: format 1 and a MAC bound to its place. */
 const bindOf = (rel) => `v1:${rel}`;

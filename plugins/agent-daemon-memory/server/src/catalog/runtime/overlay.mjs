@@ -3,7 +3,8 @@
 // the powers check before it is written. Pure.
 import { findSecrets } from "../../security/secret-patterns.mjs";
 import { powersIn, powerProblem } from "../../packs/evolve/powers.mjs";
-import { hasHidden, hasLoneCR, injectionFlags } from "../../wrapup/screen.mjs";
+import { injectionFlags } from "../../memory/injection-flags.mjs";
+import { hasHidden, hasLoneCR } from "../../wrapup/screen.mjs";
 import { frontOf, renderInstall } from "./files.mjs";
 import { commandForm, frontMatterExtras } from "./hosts.mjs";
 import { bodyOf, normalise } from "./item.mjs";
