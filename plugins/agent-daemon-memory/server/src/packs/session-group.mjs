@@ -188,6 +188,8 @@ async function takeOver(file, now) {
       if (Date.now() < deadline) continue; // the lock went away (or another renderer cleared it) meanwhile: try again
     }
     if (Date.now() >= deadline) {
+      // Reading the lock can take long (a busy Windows disk): look once more, the holder may have claimed meanwhile.
+      if (claimed()) return { ok: false, created: false, took: false };
       // Still held: fail open. Refresh the marker too (best effort, no lock) so later renderers of this start are refused.
       try {
         const sec = now / 1000;

@@ -2,7 +2,7 @@
 
 Typed presets for Claude Code: `/flow:build`, `/flow:iterate`, `/flow:critique`, `/flow:parallel`, `/flow:fix`, `/flow:project`. A run works in its own git worktree under `.claude/worktrees/`, made from a snapshot of your current state; a run you typed goes to its end without a question and applies its result when the checks pass. Apply takes an undo point, writes per file (checked right before each write), skips files you changed meanwhile, leaves out files that git, a hook runner, an agent, an editor or your shell would run by itself (hooks, `.claude/settings.json`, `.mcp.json`, `.env` and similar) and lists both. Undo it with `/flow:undo`.
 
-Version 3.6.0-beta.2. It needs the agent-daemon memory plugin (agent-daemon-memory), which Claude Code installs with it.
+Version 3.6.0-beta.3. It needs the agent-daemon memory plugin (agent-daemon-memory), which Claude Code installs with it.
 
 ```
 /plugin marketplace add pankaj-mahaur/agent-daemon-memory

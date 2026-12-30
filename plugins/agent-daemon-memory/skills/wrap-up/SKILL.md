@@ -14,4 +14,4 @@ The user typed /agent-daemon-memory:wrap-up, maybe followed by skip or --last.
 - Draft at most 8 proposals exactly as the schema at the end of the brief says, and only what the session shows. No secrets, no personal data, no hooks, settings, CI or .env files.
 - Call wrapup_submit once with the brief_id and the proposals. It checks them, keeps the clean notes for this project and stores the rest as drafts; it changes no file.
 - Do not edit any file, run any command or apply anything yourself. End with one short line: what the submit tool said.
-- If the tools aren't available here, tell the user the wrap-up needs the agent-daemon memory server, and that `npx -y agent-daemon-memory@3.6.0-beta.2 doctor` in their own terminal shows why.
+- If the tools aren't available here, tell the user the wrap-up needs the agent-daemon memory server, and that `npx -y agent-daemon-memory@3.6.0-beta.3 doctor` in their own terminal shows why.
