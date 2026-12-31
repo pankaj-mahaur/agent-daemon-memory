@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.6.0-beta.4 (beta)
 
 - **The Claude Code plugin lists the catalog's tools by itself.** Your own `packs config catalog.serve=off` (or `packs off`) turns them off
   there. Other hosts and the installer's entries work as before: off until `install --catalog` ([install](docs/install.md#the-catalogs-tools-optional)).
