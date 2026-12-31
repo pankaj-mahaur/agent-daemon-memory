@@ -313,7 +313,7 @@ The Claude Code plugin lists them, until you set `catalog.serve=off` or turn the
 
 ### `catalog_search` — Search the catalog
 
-Find reviewed procedures, templates, agents and checklists for a task. Returns short cards; pick by their use-when and not-for lines, then catalog_get.
+Find reviewed procedures, templates, agents and checklists for a task. Returns short cards, plus the start of the text of a clear match; pick by their use-when and not-for lines, then catalog_get.
 
 Annotations: read-only, idempotent, local only.
 

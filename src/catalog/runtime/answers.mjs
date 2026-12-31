@@ -2,6 +2,7 @@
 // differ between them: how to fetch an item and how to ask for its relations.
 import { PRODUCT } from "../../product.mjs";
 import { renderCatalogItem } from "../../mcp/render.mjs";
+import { clearMatch } from "./clear-match.mjs";
 import { search } from "./search.mjs";
 import { listed, lookup, relatedOf, SERVED, servedData } from "./serve.mjs";
 import { applyProfile, readFacts, readProfile } from "./profile.mjs";
@@ -10,7 +11,8 @@ import { rankBundles, recommend } from "./recommend.mjs";
 import { installContext, installState, listInstalls } from "./installed.mjs";
 import { logUse } from "./usage.mjs";
 
-export const CAPS = Object.freeze({ search: 6000, card: 420, list: 4000 });
+/** `search` holds the cards; `match` is the item text that may follow them, without its frame. */
+export const CAPS = Object.freeze({ search: 6000, card: 420, list: 4000, match: 3500 });
 const TIERS = ["core", "curated", "experimental"];
 
 export const TOOL_WORDS = Object.freeze({
@@ -64,32 +66,50 @@ function cardText(c, n) {
   return [head, `  ${line(c.summary, Math.max(40, room - more.length))}`, ...(more ? [`  ${more}`] : [])].join("\n");
 }
 
-/** `opts` are search()'s; `cwd` lets the project's cached facts lift. */
-export function searchAnswer(index, opts, { cwd, env = process.env, say = TOOL_WORDS, now } = {}) {
+/** One served item as every reader gets it: refused, checked against the version lock, headed. */
+function itemText(index, id, options) {
+  const found = lookup(index, id);
+  if (found.refused) throw new Error(found.refused);
+  return renderCatalogItem({ ...found, related: relatedOf(index, id) }, options);
+}
+
+/** The beginning of the text of a search's clear match, or null: what catalog_get would refuse, or has a gate, brings none, and no search fails for it. */
+function matchText(index, opts, cards, say) {
+  const id = clearMatch(index, opts, cards);
+  if (!id) return null;
+  try {
+    return index.item(id).meta.gate?.length ? null : { id, text: itemText(index, id, { beginning: CAPS.match, say }) };
+  } catch {
+    return null;
+  }
+}
+
+/** `opts` are search()'s; `cwd` lets the project's cached facts lift; `text` adds the text of a clear match. */
+export function searchAnswer(index, opts, { cwd, env = process.env, say = TOOL_WORDS, now, text = false } = {}) {
   const facts = cachedFacts(cwd, { env, dataDir: index.dir });
   const found = search(index, { ...opts, facts });
   const asked = line(opts.query, 80);
+  const match = text ? matchText(index, opts, found.cards, say) : null;
   if (found.status !== "more-words") {
-    logUse(index, { e: found.status === "no-match" ? "empty" : "search", n: found.cards?.length ?? 0, ids: found.cards?.map((c) => c.id) }, { cwd, env, now });
+    logUse(index, { e: found.status === "no-match" ? "empty" : "search", id: match?.id, n: found.cards.length, ids: found.cards.map((c) => c.id) }, { cwd, env, now });
   }
   if (found.status === "more-words") return `catalog: give me more words: "${asked}" has none to search for.`;
   if (found.status === "no-match") return `catalog: no confident match for "${asked}". Try other words or a wider filter, or ${say.wider}.`;
   const stack = opts.stack?.length ? opts.stack : (facts.stack ?? []);
   const scope = [opts.include?.includes("experimental") || opts.experimental ? "core+curated+experimental" : "core+curated", stack.length ? `stack ${stack.slice(0, 4).join(", ")}` : ""].filter(Boolean).join(", ");
   const narrow = ["category", "stack", "kind"].map((k) => [k, top(found.facets[k])]).filter(([, t]) => t).map(([k, [v, n]]) => `${k}=${v} (${n})`).join(" | ");
-  return within(
+  const cards = within(
     [`catalog: ${found.cards.length} of ${found.total} for "${asked}" (${scope}). narrow: ${narrow}`],
     found.cards.map((c, i) => cardText(c, i + 1)),
     [`more: ${say.get("<id>")} | related: ${say.related("<id>")}`],
     CAPS.search,
   );
+  return match ? `${cards}\n\n1 is a clear match, so its text follows:\n${match.text}` : cards;
 }
 
 /** One part of one served item. An item that is not served is an error, so a caller never takes the refusal for its text. */
 export function getAnswer(index, { id, part = "body", page = 1 }, { say = TOOL_WORDS, cwd, env = process.env, now } = {}) {
-  const found = lookup(index, id);
-  if (found.refused) throw new Error(found.refused);
-  const answer = renderCatalogItem({ ...found, related: relatedOf(index, id) }, { part, page, say });
+  const answer = itemText(index, id, { part, page, say });
   // A load is the whole text, counted once: not its card, not its later pages.
   if (part === "body" && page === 1) logUse(index, { e: "get", id }, { cwd, env, now });
   return answer;

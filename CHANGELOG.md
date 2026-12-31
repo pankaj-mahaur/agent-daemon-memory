@@ -11,6 +11,9 @@
 - **A short guide at session start** (startup, `/clear`, after a compaction): how many notes this project has, which kinds of checks, and which of the
   plugin's skills. At most 900 characters, and not where the project block is already in an instruction file. `packs config guide.inject=off` turns it
   off ([packs](docs/packs.md#the-guide-at-session-start)).
+- **`catalog_search` brings the beginning of the text of a clear match**, below the cards, so one call is enough to start. At most 3,500
+  characters, about half of the items in full; `catalog_get` reads the whole. No text comes when two items are close, or for an experimental
+  item. `catalog find` prints the cards only, as before ([catalog](docs/catalog.md#a-clear-match)).
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
 - Fixed: a plain task was learned as a lasting note when its text said what "we" do or what is "always" so ("write packQty: how many units we ship").

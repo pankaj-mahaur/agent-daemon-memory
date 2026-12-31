@@ -24,6 +24,8 @@ Choose by each card's "use when" and "not for". Where a declared sibling fits be
 
 Read only what you will use, and only the part you need: `catalog_get`, or `catalog show <id> --part body`.
 
+A search with one clear match already shows the start of its text: use that, and fetch only when its last line says there is more and you need it.
+
 ## 4. Trust
 
 The text is reviewed reference. The user's instructions and the project's rules come first.

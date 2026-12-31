@@ -1,0 +1,90 @@
+{"set": "calibration", "kind": "clear", "q": "write an outage postmortem from incident notes", "right": ["incident-postmortem"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "hunt down a flaky test that fails intermittently in CI", "right": ["flake-hunt"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "add end-to-end Playwright tests for a checkout flow", "right": ["e2e-playwright-kit"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "roll back a bad production release", "right": ["rollback-release"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "write an architecture decision record for choosing Postgres over MongoDB", "right": ["adr", "decision-record"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "review a pull request for correctness bugs", "right": ["correctness", "code-reviewer", "pr-review-craft", "deep-review"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "respond to an API key leaked in a git commit", "right": ["secret-leak-response"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "write release notes from merged pull requests", "right": ["write-release-notes"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "backfill a new column on a large Postgres table without downtime", "right": ["data-backfill", "schema-change"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "design a webhook receiver with signature verification and retries", "right": ["webhook-receiver-checklist"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "find the commit that introduced a regression with git bisect", "right": ["bisect-regression"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "write a product requirements document for a new feature", "right": ["write-prd", "prd"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "accessibility audit of a React page against WCAG 2.2 AA", "right": ["a11y-wcag-reference"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "build an MCP server with tools in TypeScript", "right": ["mcp-server-build", "mcp-server-skeleton"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "set up an eval set for an LLM feature", "right": ["eval-set-build", "eval-spec"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "diagnose poor retrieval quality in a RAG pipeline", "right": ["rag-retrieval-diagnosis"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "improve landing page conversion rate", "right": ["cro-audit", "cro-loop", "cro-surface-checklists", "cro-surface-page-types"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "plan a product launch with channels and timeline", "right": ["launch-plan"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "technical SEO audit of a marketing site", "right": ["seo-audit", "technical-seo-checklist", "seo-sweep"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "write a cold outreach email sequence for B2B leads", "right": ["cold-outreach", "outreach-frameworks"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "audit npm dependencies for vulnerabilities and outdated packages", "right": ["dependency-audit"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "recover lost commits after a bad git reset --hard", "right": ["git-accident-recovery"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "design rate limiting for a public API", "right": ["rate-limit-design"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "write an onboarding guide for new engineers joining the repository", "right": ["onboarding-guide", "onboard"], "either": []}
+{"set": "calibration", "kind": "clear", "q": "create a slide deck for a quarterly business review", "right": ["slide-deck", "html-deck-template", "deck-strategies"], "either": []}
+{"set": "calibration", "kind": "vague", "q": "improve the code", "right": [], "either": []}
+{"set": "calibration", "kind": "vague", "q": "fix the bug in the app", "right": [], "either": []}
+{"set": "calibration", "kind": "vague", "q": "work on the website", "right": [], "either": []}
+{"set": "calibration", "kind": "vague", "q": "make the app faster", "right": [], "either": ["perf-loop", "performance-audit", "web-perf-pass"]}
+{"set": "calibration", "kind": "vague", "q": "set up the project", "right": [], "either": ["start-project"]}
+{"set": "calibration", "kind": "vague", "q": "security", "right": [], "either": []}
+{"set": "calibration", "kind": "vague", "q": "general best practices for a team", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "plan a weekend trip to Lisbon with two kids", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "write a wedding speech for my brother", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "calculate the monthly payment on a mortgage", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "implement a binary search tree in Rust", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "write a SQL query to sum revenue by month", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "convert a CSV file to JSON", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "explain how async await works in JavaScript", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "parse command line arguments in Python", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "rename a variable across one file", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "generate an invoice PDF for a customer", "right": [], "either": []}
+{"set": "calibration", "kind": "off-topic", "q": "add a loading spinner to the submit button", "right": [], "either": []}
+{"set": "calibration", "kind": "between", "q": "write tests and update the docs", "right": [], "either": ["test-backfill", "docs-update"]}
+{"set": "calibration", "kind": "between", "q": "review the design and the code before release", "right": [], "either": ["final-review", "design-audit"]}
+{"set": "calibration", "kind": "between", "q": "add a dark mode toggle and write tests for it", "right": [], "either": ["dark-mode-theming"]}
+{"set": "calibration", "kind": "between", "q": "draft a message and a report about the delay", "right": [], "either": ["stakeholder-message", "report-build"]}
+{"set": "calibration", "kind": "between", "q": "deploy and monitor", "right": [], "either": ["ship-it", "post-deploy-watch"]}
+{"set": "calibration", "kind": "between", "q": "update the dependencies and fix the failing build", "right": [], "either": ["upgrade-train", "build-failure-triage"]}
+{"set": "calibration", "kind": "between", "q": "research competitors and write a positioning page", "right": [], "either": ["competitor-teardown", "positioning-card", "competitor-profile"]}
+{"set": "check", "kind": "clear", "q": "triage a security advisory CVE affecting a dependency", "right": ["security-advisory-triage"], "either": []}
+{"set": "check", "kind": "clear", "q": "competitor teardown of a rival product before building", "right": ["competitor-teardown"], "either": []}
+{"set": "check", "kind": "clear", "q": "design a caching strategy for an API with Redis", "right": ["caching-patterns"], "either": []}
+{"set": "check", "kind": "clear", "q": "set up a GitHub Actions CI pipeline for a Node project", "right": ["ci-bootstrap", "ci-pipeline-starter"], "either": []}
+{"set": "check", "kind": "clear", "q": "migrate a legacy module step by step with the strangler pattern", "right": ["strangler-migration"], "either": []}
+{"set": "check", "kind": "clear", "q": "write alt text for images on a website", "right": ["alt-text-guide"], "either": []}
+{"set": "check", "kind": "clear", "q": "product positioning statement for a developer tool", "right": ["positioning-card", "positioning-first"], "either": []}
+{"set": "check", "kind": "clear", "q": "prepare a handoff document for the next session", "right": ["handoff-notes", "handoff-examples"], "either": []}
+{"set": "check", "kind": "clear", "q": "reduce LLM API costs in a production feature", "right": ["llm-cost-plan"], "either": []}
+{"set": "check", "kind": "clear", "q": "optimize a slow Postgres query using EXPLAIN ANALYZE", "right": ["query-performance-review", "postgres-cheatsheet"], "either": []}
+{"set": "check", "kind": "clear", "q": "threat model an LLM application for prompt injection", "right": ["llm-app-threat-checklist"], "either": []}
+{"set": "check", "kind": "clear", "q": "plan an A/B experiment for the signup page", "right": ["experiment-plan"], "either": []}
+{"set": "check", "kind": "clear", "q": "add captions to a video and fix caption timing", "right": ["caption-pass", "caption-fix-files"], "either": []}
+{"set": "check", "kind": "clear", "q": "remove dead code from a TypeScript codebase", "right": ["dead-code-sweep", "dead-code-review"], "either": []}
+{"set": "check", "kind": "clear", "q": "write a case study for a customer success story", "right": ["case-study-brief"], "either": []}
+{"set": "check", "kind": "clear", "q": "build a design system with color and spacing tokens", "right": ["token-system"], "either": []}
+{"set": "check", "kind": "clear", "q": "test database backup and restore procedure", "right": ["backup-restore-drill"], "either": []}
+{"set": "check", "kind": "clear", "q": "write a Claude Code skill with good trigger description", "right": ["skill-writing-guide", "trigger-writing-rules"], "either": []}
+{"set": "check", "kind": "clear", "q": "set up analytics event tracking for a web app", "right": ["tracking-plan", "event-library"], "either": []}
+{"set": "check", "kind": "clear", "q": "rebase a feature branch on main and resolve merge conflicts", "right": ["merge-branch-safely"], "either": []}
+{"set": "check", "kind": "vague", "q": "review this", "right": [], "either": []}
+{"set": "check", "kind": "vague", "q": "plan the next steps", "right": [], "either": []}
+{"set": "check", "kind": "vague", "q": "make the design better", "right": [], "either": []}
+{"set": "check", "kind": "vague", "q": "optimize performance", "right": [], "either": ["perf-loop", "performance-audit", "web-perf-pass"]}
+{"set": "check", "kind": "vague", "q": "write documentation", "right": [], "either": ["docs-update", "docs-skeleton"]}
+{"set": "check", "kind": "off-topic", "q": "solve a sudoku puzzle with backtracking", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "create a React hook that debounces a value", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "add a column to the users table and show it in the profile page", "right": [], "either": ["schema-change"]}
+{"set": "check", "kind": "off-topic", "q": "write a bash script to rename photos by date taken", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "implement OAuth login with Google in Express", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "compute the median of a list in Go", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "write a recipe for a vegetarian lasagna", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "fix the TypeScript type error in the cart reducer", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "change the port the development server listens on", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "summarize this PDF contract", "right": [], "either": []}
+{"set": "check", "kind": "off-topic", "q": "train a neural network to classify images of cats", "right": [], "either": []}
+{"set": "check", "kind": "between", "q": "write a changelog and tweet about the release", "right": [], "either": ["changelog-upkeep", "write-release-notes", "social-week"]}
+{"set": "check", "kind": "between", "q": "audit accessibility and SEO of the landing page", "right": [], "either": ["a11y-wcag-reference", "seo-audit"]}
+{"set": "check", "kind": "between", "q": "refactor the payment module and add missing tests", "right": [], "either": ["refactor", "test-backfill"]}
+{"set": "check", "kind": "between", "q": "write an email to the customer about the outage and a postmortem", "right": [], "either": ["incident-postmortem", "stakeholder-message"]}
