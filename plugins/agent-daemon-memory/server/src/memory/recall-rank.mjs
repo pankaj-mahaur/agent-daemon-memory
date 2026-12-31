@@ -222,7 +222,7 @@ export const freshness = (note, now, halfLife = 365) => 0.5 + 0.5 * Math.pow(0.5
 // correction has one.)
 const CHANGE_CUE = /\b(?:now|no longer|not anymore|anymore|instead|replac\w*|moved?|migrat\w*|switch\w*|upgrad\w*|deprecat\w*|supersed\w*|since v?\d[\w.]*|as of|gone|removed|dropped|retired|ignored)\b/i;
 
-export const SUPERSEDE = Object.freeze({ overlap: 0.25, overlapWithCue: 0.2, minDays: 180, nearDuplicate: 0.85 });
+export const SUPERSEDE = Object.freeze({ denied: 0.15, overlap: 0.25, overlapWithCue: 0.2, minDays: 180, nearDuplicate: 0.85 });
 
 // Standing in the trust model (02 §2): an accepted note may replace an accepted or a
 // provisional one, a provisional note (or the user's own typed words, not reviewed yet) only
@@ -232,12 +232,25 @@ const LEVEL = { active: 2, "forget-requested": 2, provisional: 1 };
 const levelOf = (n) => (n.status === undefined ? 2 : n.status === "pending" && n.own ? 1 : LEVEL[n.status] ?? 0);
 const replacerLevel = (n) => (n.status === "forget-requested" ? 0 : levelOf(n));
 
+const DENIES = /\b(?:not|instead of|rather than|no longer|nahi)\s+(?:(?:on|the|a|an|port|version|at|in|to|use|using)\s+){0,3}([\p{L}\p{N}][\p{L}\p{N}._/:@#-]{1,40})/giu;
+const VAGUE = /^(?:the|this|that|it|be|do|use|using|to|in|on|at|for|and|or|any|all|just|only|always|never|sure|yet|now|here|there|with|from|more|less|than|same|other|right|good|new|old|first|last|way|case|even|really|very|so|if|we|you|i)$/i;
+
+/** Does `newer` say no to a value that `older` gives ("port 5440 now, not 5433" to "the database is on 5433")? */
+export function denies(newer, older) {
+  const had = new Set(String(older).toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}._/:@#-]*/gu)?.map((w) => w.replace(/[._/:#-]+$/, "")));
+  for (const m of String(newer).slice(0, 2000).matchAll(DENIES)) {
+    const w = m[1].toLowerCase().replace(/[._/:#-]+$/, "");
+    if (w.length > 1 && !VAGUE.test(w) && had.has(w)) return true;
+  }
+  return false;
+}
+
 /**
  * Notes that a newer note of the same project replaces → Map(id → {by, overlap}).
  * Same subject = the idf-weighted overlap coefficient of their terms. A note written
  * ≥ 180 days later (by `written`, the creation time, never the accept time) replaces
  * it at ≥ 0.25, or at ≥ 0.2 when it says things changed; a near-duplicate replaces it at
- * any age. Only a note of the same or higher standing replaces another, and a note in
+ * any age, and so does one that says no to the value the older one gives ("5440 now, not 5433"). Only a note of the same or higher standing replaces another, and a note in
  * the user's own words (`own`) only by a near-duplicate or a newer own-words note.
  * only: the ids to check; by: the notes allowed to replace them — the ones shown, so a
  * note is dropped only where its replacement is shown instead (spike S-L6-RANK: an
@@ -264,6 +277,10 @@ export function supersededNotes(ix, { only = null, by = null, opts = SUPERSEDE }
         // The user's own correction gives way only to their own newer words.
         if (a.note.own && !b.note.own) continue;
         const days = (tb - ta) / DAY;
+        if (overlap >= opts.denied && denies(b.note.text, a.note.text)) {
+          out.set(a.note.id, { by: b.note.id, overlap });
+          break;
+        }
         if (!(days >= opts.minDays && (overlap >= opts.overlap || (CHANGE_CUE.test(b.note.text) && overlap >= opts.overlapWithCue)))) continue;
       }
       out.set(a.note.id, { by: b.note.id, overlap });

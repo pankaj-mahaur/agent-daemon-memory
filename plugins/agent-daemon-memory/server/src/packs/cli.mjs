@@ -272,7 +272,7 @@ async function planList({ env, cwd, out }) {
     out("No plans recorded for this project. A plan is written by your coding agent before a big change (the plan-change skill).");
     return 0;
   }
-  for (const rec of plans) out(planSummary(rec, lintPlan(rec, { cwd })).join("\n"));
+  for (const rec of plans) out(planSummary(rec, lintPlan(rec, { cwd, planned: rec.files })).join("\n"));
   return 0;
 }
 
@@ -301,6 +301,6 @@ async function setSwitches(sets, { env, gate, out, err }) {
     out(`${k}=${x.value}${x.value === sets.find(([key]) => key === k)[1] ? "" : ` (the ${x.source} says ${x.value}: that is tighter, so it stays)`}`);
   }
   if (sets.some(([k, v]) => k === "packs.enabled" && v === "off")) out("Every pack is off. Turn them back on with: packs config packs.enabled=on");
-  if (sets.some(([k]) => k === "catalog.serve")) out("The server reads this when it starts: reconnect it or start a new session.");
+  if (sets.some(([k]) => k === "catalog.serve" || k === "guide.tools")) out("The server reads this when it starts: reconnect it or start a new session.");
   return 0;
 }

@@ -5,7 +5,7 @@ import path from "node:path";
 import { CATALOG_TOOLS } from "../../mcp/catalog-tools.mjs";
 import { ownVersion } from "../../memory/own-version.mjs";
 import { metaOfText } from "../../packs/skill-index.mjs";
-import { packSetting } from "../../packs/settings.mjs";
+import { packSetting, packSettingSet } from "../../packs/settings.mjs";
 import { drifted, statusRows } from "./drift.mjs";
 import { LIVE_HOSTS, SCOPES, baseText, fromAnchor, installState, listInstalls, liveText, nameOf, placeOf, shown } from "./installed.mjs";
 import { LISTED_MAX, LISTED_MAX_CHARS, checkedRecord, listedInstalls } from "./install.mjs";
@@ -125,7 +125,10 @@ export function doctorRows(ctx, { now = new Date() } = {}) {
   const { index, env } = ctx;
 
   const serve = packSetting("catalog.serve", { env });
-  add("catalog.serve", true, `catalog.serve=${serve}${serve === "on" ? `, ${CATALOG_TOOLS.length} read tools` : " (the server's --packs catalog lists the tools too)"}`);
+  const off = packSettingSet("catalog.serve", { env })
+    ? " (your setting: the Claude Code plugin lists no catalog tools; an entry with --packs catalog still does)"
+    : " (the default: the Claude Code plugin and an entry with --packs catalog list the tools)";
+  add("catalog.serve", true, `catalog.serve=${serve}${serve === "on" ? `, ${CATALOG_TOOLS.length} read tools` : off}`);
 
   let damaged = null;
   try {

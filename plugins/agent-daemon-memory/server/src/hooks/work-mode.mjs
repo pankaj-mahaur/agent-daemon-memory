@@ -176,10 +176,13 @@ function pruneOld({ root, now }) {
 /* What the user and the agent see                                    */
 /* ------------------------------------------------------------------ */
 
-/** The context the agent reads: ≤ 2 short lines; nothing while auto stays auto. */
-export function contextLines(modes, { changed = false } = {}) {
-  if (!modes.length && !changed) return null;
-  const first = `Work mode: ${label(modes)} (${meaning(modes)}).`;
+/**
+ * The context the agent reads: ≤ 2 short lines; nothing while auto stays auto. `asked`: the user typed the mode command, so there is always
+ * an answer (its skill reads "no line" as "the hook isn't running"). `unknown`: what they typed is no mode, so nothing changed.
+ */
+export function contextLines(modes, { changed = false, asked = false, unknown = false } = {}) {
+  if (!modes.length && !changed && !asked) return null;
+  const first = `${unknown ? `What the user typed is not a work mode (${MODE_NAMES.join(", ")}, or off), so nothing changed. ` : ""}Work mode: ${label(modes)} (${meaning(modes)}).`;
   const second = changed ? `Say in one line that you are now working in ${label(modes)} mode. ${HARD_RULE}` : HARD_RULE;
   return `${first}\n${second}`;
 }
@@ -203,12 +206,12 @@ export function promptStep({ prompt, session, host, typed, generated = false, ba
   if (cmd !== null) {
     if (!typed) return null;
     const p = parseModeArgs(cmd);
-    if (p.action === "get") return { systemMessage: statusLine(before.modes, { source: before.source, added: before.toolModes }), context: contextLines(before.modes) };
+    if (p.action === "get") return { systemMessage: statusLine(before.modes, { source: before.source, added: before.toolModes }), context: contextLines(before.modes, { asked: true }) };
     if (p.action === "off") {
       writeMode(session, [], "user", { root, now });
-      return { systemMessage: statusLine([]), context: contextLines([], { changed: before.modes.length > 0 }) };
+      return { systemMessage: statusLine([]), context: contextLines([], { changed: before.modes.length > 0, asked: true }) };
     }
-    if (!p.modes.length) return { systemMessage: `${PRODUCT.displayName}: unknown work mode ${p.bad.join(", ")}. Modes: ${MODE_NAMES.join(", ")}, or off.`, context: null };
+    if (!p.modes.length) return { systemMessage: `${PRODUCT.displayName}: unknown work mode ${p.bad.join(", ")}. Modes: ${MODE_NAMES.join(", ")}, or off.`, context: contextLines(before.modes, { asked: true, unknown: true }) };
     const c = combine(p.modes);
     writeMode(session, c.modes, "user", { root, now });
     const note = [p.bad.length ? `unknown: ${p.bad.join(", ")}` : null, c.note].filter(Boolean).join("; ") || null;

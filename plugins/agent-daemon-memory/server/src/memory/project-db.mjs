@@ -14,6 +14,7 @@
 // from `ad memory migrate`, `ad doctor --fix`, and long-lived processes at start.
 
 import { addColumn, PROJECT_TABLES } from "./tables.mjs";
+import { localPath } from "./project-lookup.mjs";
 import { canonicalDir, collidedSlugs, readRegistry, resolveProject } from "./projects.mjs";
 import { moveToIdFolder } from "./project-dir.mjs";
 
@@ -118,11 +119,15 @@ export function syncProjectKeys(raw, { env = process.env } = {}) {
 export function backfillProjectIds(handle, { env = process.env, platform = process.platform, batch = 5000 } = {}) {
   // 1. Every folder ad has seen, by its canonical path; slugs that two folders had.
   const folders = new Map(); // canonical → path
+  const spellings = new Map(); // canonical → Set(path as recorded)
   const slugPaths = new Map(); // slug → Set(canonical)
-  const seen = (p, slug) => {
-    if (!p) return;
-    const c = canonicalDir(p, { platform });
-    if (!folders.has(c)) folders.set(c, p);
+  const seen = (recorded, slug) => {
+    // A folder the store knows from another system: its place here, or no project of this machine (its notes are found by their slug).
+    if (!recorded) return;
+    const p = localPath(recorded, { platform });
+    const c = p ? canonicalDir(p, { platform }) : `elsewhere ${recorded}`;
+    if (p && !folders.has(c)) folders.set(c, p);
+    if (p) spellings.set(c, (spellings.get(c) ?? new Set()).add(recorded));
     if (slug) slugPaths.set(slug, (slugPaths.get(slug) ?? new Set()).add(c));
   };
   for (const r of handle.all("SELECT DISTINCT project_path, project_slug FROM sessions")) seen(r.project_path, r.project_slug);
@@ -157,12 +162,13 @@ export function backfillProjectIds(handle, { env = process.env, platform = proce
   };
   // 2. sessions and learnings by the folder they recorded.
   for (const [c, id] of idOf) {
-    const p = folders.get(c);
-    assign("sessions", id, "project_path = ?", [p]);
-    try {
-      assign("learnings", id, "project_path = ?", [p]);
-    } catch {
-      // no project_path column
+    for (const p of spellings.get(c)) {
+      assign("sessions", id, "project_path = ?", [p]);
+      try {
+        assign("learnings", id, "project_path = ?", [p]);
+      } catch {
+        // no project_path column
+      }
     }
   }
   handle.transaction(() => {

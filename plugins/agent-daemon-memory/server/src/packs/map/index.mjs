@@ -7,7 +7,7 @@
 //                          (an unresolved anchor refuses the proposal) and, after an apply, rebuilds the index (augment.mjs). Loaded on first use: wrap-up needs `resolve` synchronously, so it is required, not imported
 //   briefBlocks            the wrap-up brief's map block: the stale sections and what changed under their anchors (block.mjs, drift.mjs), at most 1,500 chars
 //   sessionLines           the map line at session start (slot "map"); it says "may be stale" when drift finds a stale section
-//   skills                 map-write (typed only; the map has no model-invocable router)
+//   skills                 map-write (a step the typed map command reads, in no menu; the map has no model-invocable router)
 //   stores                 the map's record folder is in packs/store.mjs RECORD_STORES (and so in the privacy lists)
 // This file imports pure modules only: the registry is read by the MCP server's tool list, the installers and the prompt hook.
 

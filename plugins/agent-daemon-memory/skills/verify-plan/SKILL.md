@@ -12,7 +12,7 @@ The user typed /agent-daemon-memory:verify-plan. Run this command once from the 
 node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" plan
 ```
 
-- It runs nothing: it prints which techniques fit the diff, which are skipped and why, and the work mode.
+- It runs nothing: it prints which techniques fit the diff, which are skipped and why, what the engine does not check, and the work mode.
 - Never call a check passed that the output doesn't show as passed.
 - If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: "The verification engine is not installed yet: update the package." Don't try to run checks another way.
-- If it fails for another reason, show the error and suggest `npx -y agent-daemon-memory@3.6.0-beta.3 doctor` in the user's own terminal.
+- If it fails for another reason, show the error and suggest `npx -y agent-daemon-memory@3.6.0-beta.4 doctor` in the user's own terminal.

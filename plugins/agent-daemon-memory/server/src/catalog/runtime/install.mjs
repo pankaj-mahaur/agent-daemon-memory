@@ -136,7 +136,9 @@ export function planInstall(ctx, req) {
     const { meta } = record;
     const no = (why) => plan.refusals.push(`${id}: ${why}`);
     if (row.tier === "experimental" && !allowExperimental) {
-      no("it is experimental: add --allow-experimental to take it");
+      // Named by the user: say no. One of a bundle's items: the others are still what the user asked for.
+      if (direct || !bundle) no("it is experimental: add --allow-experimental to take it");
+      else plan.skips.push({ id, why: "it is experimental (--allow-experimental takes it too)" });
       continue;
     }
     const lacking = (meta.needs ?? []).filter((n) => needSupport(host, n) === "unverified");

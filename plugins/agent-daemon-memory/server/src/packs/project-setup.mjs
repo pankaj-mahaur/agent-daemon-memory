@@ -29,12 +29,10 @@ import { openContext } from "../wrapup/instr.mjs";
 import { effectiveMode } from "../wrapup/config.mjs";
 import { packSettingsView } from "./settings.mjs";
 import { mapStatus } from "./map/status.mjs";
-import { LINE_IDS, addBlock, eolOf, findBlocks, judgeBlock, readBlock, removeBlock, renderBlock, replaceBlock } from "./project-block.mjs";
+import { AGENTS_FILES, CLAUDE_FILES, CODEX_FILES, LINE_IDS, addBlock, eolOf, findBlocks, judgeBlock, readBlock, removeBlock, renderBlock, replaceBlock } from "./project-block.mjs";
 
 export const HOSTS = Object.freeze(["claude-code", "codex", "other"]);
-const CLAUDE_FILES = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"];
-const AGENTS_FILES = ["AGENTS.md", ".claude/AGENTS.md"];
-const FILES = { "claude-code": [...CLAUDE_FILES, ...AGENTS_FILES], codex: ["AGENTS.override.md", "AGENTS.md"] };
+const FILES = { "claude-code": [...CLAUDE_FILES, ...AGENTS_FILES], codex: CODEX_FILES };
 /** What --file may name. */
 const NAMABLE = { "claude-code": [...CLAUDE_FILES, "AGENTS.md"], codex: FILES.codex };
 /** The only files a link may lead to. */

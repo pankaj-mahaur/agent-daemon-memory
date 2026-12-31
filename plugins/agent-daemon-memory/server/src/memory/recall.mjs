@@ -32,6 +32,24 @@ const later = (a, b) => {
 const iso = (s) => (typeof s === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? `${s.replace(" ", "T")}Z` : s);
 
 /**
+ * Is an old note a piece broken out of a sentence? The first versions cut notes out of an answer's text by pattern and kept things such as
+ * "being a query", "don't Commit" or "the port lives in `config". Only for notes nobody has looked at since (accepted_by "legacy", set once at the upgrade): what is written today is whole.
+ * They stay in the store and memory_search finds them; recall doesn't push them at anyone.
+ */
+export function isFragment(text) {
+  const s = String(text ?? "").trim();
+  const words = s.split(/\s+/);
+  if (words.length < 4) return true;
+  // The cut fell inside `code` or **bold**.
+  if ((s.match(/`/g)?.length ?? 0) % 2 || (s.match(/\*\*/g)?.length ?? 0) % 2) return true;
+  // "don't" put before a sentence that has nothing to do with it.
+  if (/^don't [^a-z\s]/.test(s)) return true;
+  if (/(?:[,(\u2013\u2014-]|\b(?:the|a|an|and|or|of|to|for|with|in|on|is|are|that))$/i.test(s)) return true;
+  // It starts in the middle and is too short to say something: no rule, no fact.
+  return /^[a-z]/.test(s) && words.length < 8 && !/^(?:use|never|always|don't|do not|run|keep|prefer|avoid|commit|push|add|write|set|put|check|ask|test|call|read|only|when|if|before|after)\b/.test(s);
+}
+
+/**
  * The rows recall may serve, shaped for the ranker:
  *   {id, text, evidence, status, created, written, own, standing, provenance, global}
  * @param {object} handle  an open store
@@ -45,7 +63,7 @@ export function recallRows(handle, keys, { now = Date.now(), global = false, fts
   if (!handle || !Array.isArray(keys) || !keys.length) return [];
   const strict = isStrict(handle);
   const vis = learningVisibility("l", keys, "project");
-  const cols = `l.id, l.text, l.evidence, ${statusSql("l")} AS status, ${provisionalSql("l")} AS prov, l.created_at, l.status_at, l.provenance, l.origin, l.accepted_at, ${OWN_SQL} AS own`;
+  const cols = `l.id, l.text, l.evidence, ${statusSql("l")} AS status, ${provisionalSql("l")} AS prov, l.created_at, l.status_at, l.provenance, l.origin, l.accepted_at, l.accepted_by, ${OWN_SQL} AS own`;
   const params = [...vis.params];
   const where = `${recallSql("l", { strict })} AND ${vis.sql}`;
   const total = handle.get(`SELECT COUNT(*) AS n FROM learnings l WHERE ${where}`, params)?.n ?? 0;
@@ -69,6 +87,7 @@ export function recallRows(handle, keys, { now = Date.now(), global = false, fts
     const g = learningVisibility("l", keys, "global");
     rows = rows.concat(handle.all(`SELECT ${cols} FROM learnings l WHERE ${recallSql("l", { strict: true })} AND ${g.sql} ORDER BY COALESCE(l.accepted_at, l.created_at) DESC LIMIT ${PREFILTER_TOP}`, g.params).map((r) => ({ ...r, global: true })));
   }
+  rows = rows.filter((r) => r.accepted_by !== "legacy" || !isFragment(r.text));
   const recentFrom = now - RECENT_DAYS * DAY;
   return rows.map((r) => {
     const since = Date.parse(iso(r.accepted_at ?? r.created_at) ?? "");

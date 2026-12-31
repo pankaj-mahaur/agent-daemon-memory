@@ -105,6 +105,8 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
   }
 
   /** The project folder: Claude Code's CLAUDE_PROJECT_DIR (only there: elsewhere it is an outer session's), else the payload's cwd. */
+  // The project of a session, not the folder its shell happens to be in: Claude Code's `cwd` follows every `cd`, and what is learned three
+  // folders down belongs to the project all the same (recall and the memory server read by the project folder too).
   const projectDir = (input, host) => (host === "claude" ? process.env.CLAUDE_PROJECT_DIR : null) || input?.cwd || null;
 
   async function main() {
@@ -136,7 +138,7 @@ async function dispatchOne(event, input = {}, { host: hostFlag = null, plugin = 
       case "stop": {
         // Quiet work at the end of a turn (hooks/stop-steps.mjs, the "stop" table). No step can block it or say anything.
         if (!(await pluginSkips("handoff-draft", host))) {
-          const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());
+          const cwd = String(projectDir(input, host) || process.cwd());
           await quietly(async () => (await import("./stop-steps.mjs")).runStopSteps({ input, cwd, env: process.env, host, fromProcessStart: processStart }));
         }
         break;

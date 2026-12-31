@@ -171,7 +171,7 @@ export function supersedeLearnings(handle, token, clusters) {
       const extraObserved = c.duplicates.reduce((a, d) => a + (d.observed_count || 1), 0);
       handle.run("UPDATE learnings SET observed_count = observed_count + ? WHERE id = ?", [extraObserved, c.survivor.id]);
       for (const d of c.duplicates) {
-        superseded += handle.run("UPDATE learnings SET status = 'superseded', superseded_by = ?, status_at = ? WHERE id = ? AND status = 'active'", [c.survivor.id, iso(), d.id]).changes;
+        superseded += handle.run("UPDATE learnings SET status = 'superseded', superseded_by = ?, status_at = ? WHERE id = ? AND status IN ('active', 'pending')", [c.survivor.id, iso(), d.id]).changes;
       }
     }
   });
@@ -191,7 +191,7 @@ export function archiveStale(handle, token, ids, { projectSlug = null } = {}) {
       // an older store with no rules table
     }
     // projectSlug (the wrap-up's stale mark): only a note of that project, whatever id the caller names.
-    for (const id of ids) if (!ruled.has(Number(id))) archived += handle.run(`UPDATE learnings SET status = 'archived', status_at = ? WHERE id = ? AND status = 'active'${projectSlug ? " AND project_slug = ?" : ""}`, projectSlug ? [iso(), id, projectSlug] : [iso(), id]).changes;
+    for (const id of ids) if (!ruled.has(Number(id))) archived += handle.run(`UPDATE learnings SET status = 'archived', status_at = ? WHERE id = ? AND status IN ('active', 'pending')${projectSlug ? " AND project_slug = ?" : ""}`, projectSlug ? [iso(), id, projectSlug] : [iso(), id]).changes;
   });
   return archived;
 }

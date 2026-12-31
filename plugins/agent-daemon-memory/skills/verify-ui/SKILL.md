@@ -3,6 +3,7 @@ name: verify-ui
 description: "UI/component/page/style change, user-visible feature, accessibility, visual change, end-to-end flow, before showing a UI as done. Use after editing markup, components, styles, routes or copy a user sees, and before saying a page, screen or flow is done. Proves it works: acceptance criteria as given/when/then checks, visual regression with human-approved baselines, axe accessibility scans and keyboard checks, a browser smoke of the critical paths, and a usability checklist handed to a human."
 when_to_use: "A UI file changed this session and nothing user-facing was checked since; the user says check the page, does it look right, is it accessible, test the flow. Skip for backend-only, docs-only or test-only diffs (use verify-tests)."
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Verify a UI change
@@ -11,11 +12,11 @@ Goal: evidence that a real user can see, reach and use the change. A UI is not d
 
 ## Engine first
 
-If the verification engine is installed (`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), let it detect the repo and run the checks:
+If the verification engine is installed (`<plugin>/server/verify.mjs` in the Claude Code plugin, where `<plugin>` is the folder this file's `skills/` is in: you read it as `<plugin>/skills/verify-ui/SKILL.md`; `dist/bin/verify.mjs` in the installed npm package), let it detect the repo and run the checks:
 
 ```
-node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" --help   # probe the verbs first
-node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" run      # plan + run on the current diff
+node "<plugin>/server/verify.mjs" --help   # probe the verbs first
+node "<plugin>/server/verify.mjs" run      # plan + run on the current diff
 ```
 
 The engine runs repo scripts first and writes evidence under its own state folder. Read its summary; do not re-run the same commands by hand. No engine: follow the references below by hand.
