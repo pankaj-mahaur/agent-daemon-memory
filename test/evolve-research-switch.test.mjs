@@ -10,6 +10,7 @@ import { makeWorld, submitVia } from "../testkit/wrapup-fixtures.mjs";
 import { writeSealedPackSettings } from "../testkit/sealed-settings.mjs";
 import { adRoot } from "../src/ad-root.mjs";
 import { researchMode } from "../src/packs/evolve/research.mjs";
+import { skillsInsights } from "../src/packs/evolve/tools.mjs";
 import { PACK_SETTING_DEFS, loosensPackSetting, packSetting } from "../src/packs/settings.mjs";
 import { validateProposal } from "../src/wrapup/schema.mjs";
 import { viewText } from "../src/wrapup/review.mjs";
@@ -54,6 +55,27 @@ test("the caller's env is the one the check reads (a validate gets { env }), not
   const off = { ...process.env, AD_EVOLVE_RESEARCH: "off" };
   assert.match(validateProposal(proposal(), { env: off }).why, /web research is off/);
   assert.match(validateProposal(proposal()).why, /not on \(evolve\.research=local\)/, "the process's own env says local");
+});
+
+test("skills_insights says first whether research is on, whose switch it is and how it is turned on; the skill asks before any fetch", async () => {
+  const first = async (args, env = world.env) => (await skillsInsights(args, { cwd: P, env })).split("\n")[0];
+  for (const args of [{}, { skill: "vendor-docs" }, { skill: "not a name!" }]) {
+    const line = await first(args);
+    assert.match(line, /^Web research for skills: NOT on \(evolve\.research=local\)\. Only the user can turn it on, in their own terminal: npx .* packs config evolve\.research=web\./, JSON.stringify(args));
+    assert.match(line, /don't fetch pages/);
+  }
+  assert.match(await first({}, { ...world.env, AD_EVOLVE_RESEARCH: "off" }), /NOT on \(evolve\.research=off\)/);
+  const skill = fs.readFileSync(new URL("../skills/evolve/skill-evolve/SKILL.md", import.meta.url), "utf8");
+  const ask = skill.indexOf("Call `skills_insights` before anything else");
+  assert.ok(ask > 0 && ask < skill.indexOf("Use your fetch tool"), "asked before the first page is read");
+  assert.match(skill, /\*\*NOT on\*\*, fetch nothing/);
+});
+
+test("skills_insights says that research is on when the user turned it on (sealed)", SEALED, async (t) => {
+  web(t);
+  assert.match(await skillsInsights({}, { cwd: P, env: world.env }), /^Web research for skills: on \(the user turned it on\)\./);
+  writeSealedPackSettings(world.root, { "packs.enabled": "off" });
+  assert.match(await skillsInsights({}, { cwd: P, env: world.env }), /^Web research for skills: NOT on \(the user switched the packs off\)\./);
 });
 
 test("by default a proposal that carries sources is refused, with the way to turn it on", () => {

@@ -287,18 +287,18 @@ Annotations: writes, not idempotent, local only.
 
 ### `map_get` — Show the project map
 
-The project map (docs/architecture.md): a short architecture guide with five sections (modules, entry-points, flows, conventions, where-to-change), each anchored to files. view status (default) lists the sections with a one-line summary; view section shows one section in full; view index shows what the plugin recorded about the anchors. The text is the repository's own: it comes back wrapped as data, not instructions. Read-only.
+The project map (docs/architecture.md): a short architecture guide with five sections (modules, entry-points, flows, conventions, where-to-change), each anchored to files. view status (default) lists the sections with a one-line summary; section shows one section in full; both say which sections are stale (the files they cover changed since the map was recorded); view index shows what the plugin recorded about the anchors. The text is the repository's own: it comes back wrapped as data, not instructions. Read-only.
 
 Annotations: read-only, idempotent, local only.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
-| `view` | `status` / `section` / `index` | no | default status |
-| `section` | `modules` / `entry-points` / `flows` / `conventions` / `where-to-change` | no | for view section: which one |
+| `view` | `status` / `section` / `index` | no | default status, or section when a section is named |
+| `section` | `modules` / `entry-points` / `flows` / `conventions` / `where-to-change` | no | show this section in full |
 
 ### `skills_insights` — Skill usage insights
 
-How this project's skills are being used, from the plugin's local usage log: fires (Skill tool, typed /skill, SKILL.md reads), misses (a prompt that scored high against a skill that did not fire), corrections, verify pass rate and votes. Read-only; hashes and skill names only; nothing leaves the machine.
+How this project's skills are being used, from the plugin's local usage log: fires (Skill tool, typed /skill, SKILL.md reads), misses (a prompt that scored high against a skill that did not fire), corrections, verify pass rate and votes. Starts with whether the user has turned web research for skills on. Read-only; hashes and skill names only; nothing leaves the machine.
 
 Annotations: read-only, idempotent, local only.
 
