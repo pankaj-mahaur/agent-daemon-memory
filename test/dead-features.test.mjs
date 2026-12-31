@@ -87,6 +87,7 @@ test("feedback, profile, timeline and repeats work on notes nobody reviewed", as
   assert.ok(!("capture_ref" in t.learning));
   const again = findRepeat(await db(), { keys, text: "use pnpm, not npm", captureRef: "another-session" });
   assert.equal(again?.row?.id, a, "said again in a later session: a repeat, reviewed or not");
+  assert.equal(findRepeat(await db(), { keys, text: "an agent says the release branch is called next", captureRef: "another-session" }), null, "an agent's own note is no earlier word of the user's");
   assert.ok((await searchLearnings("pnpm", { projectKeys: keys, includePending: true })).length);
 });
 
@@ -104,4 +105,16 @@ test("what is said while the shell is in a subfolder belongs to the project", as
   }
   const slugs = (await db()).all("SELECT project_slug AS s FROM learnings WHERE text LIKE '%yarn%'").map((r) => r.s);
   assert.deepEqual(slugs, [projectSlug(dir)]);
+});
+
+test("a repeat is counted on the note that was reviewed, not on the copy an earlier repeat left", async () => {
+  const dir = project();
+  const keys = [projectSlug(dir)];
+  const h = await db();
+  const id = await insertLearning({ projectSlug: keys[0], category: "correction", text: "no, run migrations with the db tool not by hand", origin: "user", captureRef: "S0", confidence: 0.5 });
+  h.run("UPDATE learnings SET status = 'active', accepted_by = 'cli', created_at = '2026-10-01 00:00:00' WHERE id = ?", [id]);
+  for (const ref of ["R1", "R2", "R3"]) {
+    assert.equal(findRepeat(h, { keys, text: "run migrations with the db tool not by hand", captureRef: ref })?.row?.id, id, ref);
+    await say(dir, "no, run migrations with the db tool not by hand", ref);
+  }
 });

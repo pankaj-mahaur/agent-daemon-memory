@@ -28,7 +28,7 @@ export const CASES = [
   C("no colon in a doc path", "colon", "wrapup/docs.mjs", "/[\\0:]/.test(rel)", "/[\\0]/.test(rel)", { applied: true }, { applied: false }),
   C("undo removes only the folders the proposal made", "dirs", "wrapup/apply.mjs", "while (!fs.existsSync(d) && d !== path.dirname(d)) {", "while (d !== path.dirname(d) && d !== path.resolve(process.env.HOME)) {", { keepGone: true }, { keepGone: false }),
   C("evidence quotes need 15 characters", "evidence", "wrapup/submit.mjs", "const quotes = p.evidence.filter((q) => q.length >= MIN_QUOTE);", "const quotes = p.evidence;", { flagged: false }, { flagged: true }),
-  C("the brief refuses when two sessions are active", "ambig", "wrapup/tools.mjs", 'if (active.length > 1 && !last) return "wrapup_brief: more than one', 'if (false) return "wrapup_brief: more than one', { refused: false }, { refused: true }),
+  C("the brief refuses when two sessions are active", "ambig", "wrapup/tools.mjs", 'if (active.length > 1) return "wrapup_brief: more than one', 'if (false) return "wrapup_brief: more than one', { refused: false }, { refused: true }),
   C("a deleted settings file reads as offer", "config-missing", "wrapup/config.mjs", 'return everRan({ env }) ? { mode: "offer"', 'return false ? { mode: "offer"', { widened: true }, { widened: false }),
   C("the generated-prompt check matches the whole reason", "generated", "hooks/generated-prompts.mjs", "WRAPUP_REASON_RE.test(unlabelled.trim())", 'unlabelled.startsWith("Session wrap-up (once).")', { generated: true }, { generated: false }),
   // ---- phase 2 ----------------------------------------------------------------------------------------------------------

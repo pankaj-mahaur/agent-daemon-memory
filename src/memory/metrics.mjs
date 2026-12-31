@@ -23,7 +23,7 @@
 
 import { normKey } from "./sqlite.mjs";
 import { learningVisibility } from "./episodic.mjs";
-import { acceptedSql, recallSql } from "./trust.mjs";
+import { acceptedSql, ownWordsAnySql, unreviewedSql } from "./trust.mjs";
 import { isStrict } from "./review-mode.mjs";
 import { idOfKeys, projectClause, slugOfKeys } from "./projects.mjs";
 
@@ -223,10 +223,12 @@ export function dropFromFile(content, text) {
   return kept.length === lines.length ? null : kept.join("");
 }
 
-// The notes in use here (what recall serves: reviewed or not, unless the user reviews first), as candidates for a repeat.
+// What the user has said before, as candidates for a repeat: the reviewed notes, and (unless the user reviews first) the unreviewed ones in
+// their own words. A note that an agent wrote and nobody reviewed is no earlier word of the user's.
 function candidates(handle, keys) {
   const vis = learningVisibility("l", keys, "any");
-  return { sql: `${recallSql("l", { strict: isStrict(handle) })} AND (l.project_slug IS NOT NULL OR l.global_accepted_at IS NOT NULL) AND ${vis.sql}`, params: vis.params };
+  const said = isStrict(handle) ? acceptedSql("l") : `(${acceptedSql("l")} OR (${unreviewedSql("l")} AND ${ownWordsAnySql("l")}))`;
+  return { sql: `${said} AND (l.project_slug IS NOT NULL OR l.global_accepted_at IS NOT NULL) AND ${vis.sql}`, params: vis.params };
 }
 
 function earlier(row, captureRef, now) {
@@ -235,29 +237,35 @@ function earlier(row, captureRef, now) {
   return now - Date.parse(String(row.created_at).replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(row.created_at) ? "" : "Z")) >= EARLIER_MS;
 }
 
-/** The note in use that a correction repeats, or null: {row, kind}. */
+/**
+ * The note that a correction repeats, or null: {row, kind}. A reviewed note comes before the unreviewed copy that an earlier repeat of it
+ * left (else its own count would stop at one), then the same words before similar ones, then the oldest.
+ */
 export function findRepeat(handle, { keys, text, captureRef, now = Date.now() }) {
   const c = candidates(handle, keys);
   const nk = normKey(text);
-  const exact = handle.all(`SELECT l.id, l.text, l.capture_ref, l.session_id, l.created_at FROM learnings l WHERE l.norm_key = ? AND ${c.sql} ORDER BY l.id`, [nk, ...c.params]);
+  const cols = `l.id, l.text, l.capture_ref, l.session_id, l.created_at, ${acceptedSql("l")} AS reviewed`;
+  const exact = handle.all(`SELECT ${cols} FROM learnings l WHERE l.norm_key = ? AND ${c.sql} ORDER BY reviewed DESC, l.id`, [nk, ...c.params]);
   const hit = exact.find((r) => earlier(r, captureRef, now));
-  if (hit) return { row: hit, kind: "exact" };
+  const same = hit ? { row: hit, kind: "exact" } : null;
+  if (hit?.reviewed) return same;
   // The longest few content words: a cheap stand-in for the rarest, so a hook
   // doesn't rank every row of a large store. The first hits that pass win.
   const words = [...contentWords(text)].sort((a, b) => b.length - a.length).slice(0, 6);
-  if (!words.length) return null;
+  if (!words.length) return same;
   let tops = [];
   try {
     tops = handle.all(
-      `SELECT l.id, l.text, l.capture_ref, l.session_id, l.created_at FROM learnings_fts JOIN learnings l ON l.id = learnings_fts.rowid
+      `SELECT ${cols} FROM learnings_fts JOIN learnings l ON l.id = learnings_fts.rowid
         WHERE learnings_fts MATCH ? AND ${c.sql} ORDER BY bm25(learnings_fts) LIMIT 5`,
       [words.map((w) => `"${w.replace(/"/g, '""')}"`).join(" OR "), ...c.params]
     );
   } catch {
-    return null;
+    return same;
   }
-  const top = tops.find((t) => jaccard(t.text, text) >= SIMILAR && earlier(t, captureRef, now));
-  return top ? { row: top, kind: "similar" } : null;
+  const like = tops.filter((t) => jaccard(t.text, text) >= SIMILAR && earlier(t, captureRef, now));
+  const top = like.find((t) => t.reviewed) ?? (same ? null : like[0]);
+  return top ? { row: top, kind: "similar" } : same;
 }
 
 /**

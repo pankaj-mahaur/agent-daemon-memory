@@ -166,7 +166,7 @@ test("gate: all, through the whole flow: pending proposals only, and the store's
   assert.equal(again.code, 0, again.text);
   assert.equal(again.saved, false);
   assert.match(again.text, /Nothing new to review/);
-  assert.doesNotMatch(again.text, /Saved for your review|Review them:/);
+  assert.doesNotMatch(again.text, /Saved, and in use|Review them:/);
   closeDb();
 });
 
@@ -253,7 +253,7 @@ test("a store that can't be written: one line saying so, code 1, no stack", asyn
   assert.equal(r.code, 1);
   assert.equal(r.saved, false);
   assert.match(r.text, /couldn't be written.*database is locked/);
-  assert.doesNotMatch(r.text, /Saved for your review/);
+  assert.doesNotMatch(r.text, /Saved, and in use/);
 });
 
 test("the history saves, then the files fail: the saved part is summed up, the failure named, code 1", async () => {
@@ -276,7 +276,7 @@ test("the history saves, then the files fail: the saved part is summed up, the f
   assert.ok(r.history?.proposed >= 1, JSON.stringify(r.history));
   assert.equal(r.files, undefined);
   assert.equal(r.saved, true);
-  assert.match(r.text, /Saved for your review/);
+  assert.match(r.text, /Saved, and in use/);
   assert.match(r.text, /Review them: ad review/);
   assert.match(r.text, /couldn't be written.*disk full/);
 });
