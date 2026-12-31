@@ -85,7 +85,7 @@ export function renderTimeline(tl) {
 
 /** user_facts_list. */
 export function renderFacts(rows) {
-  if (!rows.length) return "(no user facts recorded yet)";
+  if (!rows.length) return "(no user facts recorded: they come from a session digest that only some setups run; memory_profile says what this project's notes add up to)";
   return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category}${factTagOf(r) ? ` (${factTagOf(r)})` : ""} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text, { origin: r.origin ?? null })}`).join("\n")), MAX_DETAIL_BYTES);
 }
 
@@ -101,19 +101,42 @@ export const CATALOG_PAGE_CHARS = 10000;
 
 const thousands = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}k`);
 
-/** Pages of at most `max` characters, broken before a heading, else at a blank line or a line. */
-export function pagesOf(text, max) {
+/** Pages of at most `max` and at least `least` characters, broken before a heading, else at a blank line or a line. */
+export function pagesOf(text, max, least = max / 4) {
   const out = [];
   let rest = text;
   while (rest.length > max) {
     const window = rest.slice(0, max + 1);
-    const last = (re) => [...window.matchAll(re)].reduce((n, m) => (m.index >= max / 4 ? m.index : n), -1);
+    const last = (re) => [...window.matchAll(re)].reduce((n, m) => (m.index >= least ? m.index : n), -1);
     let cut = [/\n(?=#{1,6} )/g, /\n\n/g, /\n/g].reduce((found, re) => (found > 0 ? found : last(re)), -1);
     if (cut <= 0) cut = /[\uD800-\uDBFF]/.test(rest[max - 1]) ? max - 1 : max;
     out.push(rest.slice(0, cut).trimEnd());
     rest = rest.slice(cut).replace(/^\n+/, "");
   }
   return [...out, rest];
+}
+
+/** The code block still open at the end of `text`: { at: where it starts, close: the line that ends it }, or null. */
+function openBlock(text) {
+  let open = null;
+  let at = 0;
+  for (const line of text.split("\n")) {
+    const [, indent, mark, rest] = /^(\s*)(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    if (mark && !open && !(mark[0] === "`" && rest.includes("`"))) open = { at, mark, close: `${indent}${mark}` };
+    else if (mark && open && mark[0] === open.mark[0] && mark.length >= open.mark.length && !rest.trim()) open = null;
+    at += line.length + 1;
+  }
+  return open;
+}
+
+/** A text of at most `max` characters whole; of a longer one its beginning, which ends before a code block or closes it. */
+export function beginningOf(text, max) {
+  if (text.length <= max) return text;
+  const cut = pagesOf(text, max, max / 2)[0];
+  const open = openBlock(cut);
+  if (open && open.at < max / 2) return `${cut}\n${open.close}`;
+  // A heading left with nothing under it goes too.
+  return cut.slice(0, open?.at).trimEnd().replace(/(\n+#{1,6} [^\n]*)+$/, "");
 }
 
 function metaText(meta) {
@@ -147,8 +170,9 @@ const relatedText = (r) =>
 /**
  * One part of one served item: the header, the parts, one page of text, what to do next.
  * `row` is the index card, `record` the shard line, `related` its relations; `say` words the pointers.
+ * `beginning`: at most about this many characters of the text instead of a page, for a search's clear match.
  */
-export function renderCatalogItem({ row, record, related }, { part = "body", page = 1, say }) {
+export function renderCatalogItem({ row, record, related }, { part = "body", page = 1, beginning, say }) {
   if (!isRecordOf(row, record)) {
     throw new Error(`catalog item ${row.id}: its text does not match the version lock, so nothing is served. The catalog data is damaged: run catalog doctor.`);
   }
@@ -171,6 +195,11 @@ export function renderCatalogItem({ row, record, related }, { part = "body", pag
   // The items are signed text, some written for a person at the keyboard: this line tells an agent working alone how to read them.
   const alone = "if a step says to ask or wait: pick the sensible default, note it and go on; pushes, deploys, deletions and spending follow the user's own rules";
   const done = "next: use it from here; no install is needed.";
+  if (beginning) {
+    const shown = beginningOf(text, beginning);
+    const rest = shown === text ? "next: that is the whole text; use it from here, no install is needed." : `next: that is only the beginning, about ${thousands(shown.length)} of ${thousands(text.length)} characters; ${say.get(row.id)} reads the whole text.`;
+    return [header, alone, parts, "---", shown, "---", rest].join("\n");
+  }
   // Room for the frame, with the longest "next" line a further page could need.
   const pages = pagesOf(text, CATALOG_PAGE_CHARS - header.length - alone.length - parts.length - done.length - say.part(row.id, part, 99).length - 81);
   if (page > pages.length) throw new Error(`catalog item ${row.id}: ${part} has ${pages.length} page${pages.length === 1 ? "" : "s"}`);

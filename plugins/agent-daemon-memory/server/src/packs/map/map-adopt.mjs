@@ -6,11 +6,13 @@
 //
 // ARCHITECTURE.md becomes a new docs/architecture.md with the markers added; the root file stays as it is.
 //
-// What decides a section: a level-2 heading whose words name one of the five ids, and at least one backticked path in the text under it that is
-// a tracked file or folder (that is the anchor). A heading that names an id already taken, or that has no resolvable path, gets no marker: its text
-// stays in the section above it. The doc must end up inside the caps (8,000 characters).
+// What decides a section: a level-2 heading whose words name one of the five ids, and at least one path in the text under it that is a tracked
+// file or folder. A heading that says modules or structure outright wins over a broad one ("Overview", "Architecture"), wherever it stands. A
+// heading that names an id already taken, or that has no resolvable path, gets no marker: its text stays in the section above it. The anchors are
+// every path the whole section names, up to the next marker, so a change to any of them shows as drift; more than MAX_ANCHORS are folded into
+// the folders they share. The doc must end up inside the caps (8,000 characters).
 
-import { MAP_DOC, MAX_ANCHORS, MAX_DOC_CHARS, SECTION_IDS, parseMap, pathsInLine, renderMarker } from "./sections.mjs";
+import { MAP_DOC, MAX_ANCHORS, MAX_DOC_CHARS, SECTION_IDS, cleanPath, parseMap, pathsInLine, renderMarker } from "./sections.mjs";
 import { resolveAnchor } from "./tree.mjs";
 import { lintMap } from "./lint.mjs";
 
@@ -23,6 +25,9 @@ const WORDS = [
   ["modules", /\bmodule|\bcomponent|\bstructure|\blayout|\bpackage|\bdirector|\bfolder|\barchitecture|\boverview|\bcode ?base|\bsource\b/i],
 ];
 export const idForHeading = (heading) => WORDS.find(([, re]) => re.test(heading))?.[0] ?? null;
+/** `modules` by a broad word only: such a section is taken when no other heading names the modules. */
+const NAMES_MODULES = /\bmodule|\bcomponent|\bstructure|\blayout|\bpackage|\bdirector|\bfolder/i;
+const isBroad = (h) => h.id === "modules" && !NAMES_MODULES.test(h.text);
 
 /** The level-2 headings outside code fences: [{ line (0-based index), text, body: [lines until the next H2 or the end] }]. */
 function headings(lines) {
@@ -37,11 +42,32 @@ function headings(lines) {
   return out;
 }
 
-/** The anchors a block of text supports: the backticked paths that resolve, files before folders, at most MAX_ANCHORS, no path inside another. */
-function anchorsOf(bodyLines, files) {
+/** The paths a line names: the backticked ones, and any other word with a slash (a link's target, a folder tree in a code block). */
+const pathWords = (line) => [...pathsInLine(line), ...(line.match(/[\w@.][\w@.+/-]*\/[\w@.+/-]*/g) ?? []).map((w) => cleanPath(w.replace(/^(?:\.{1,2}\/)+/, "").replace(/[.,;:]+$/, ""))).filter(Boolean)];
+/** No path inside another one of the list. */
+const outermost = (list) => list.filter((p) => !list.some((q) => q !== p && q.endsWith("/") && p.startsWith(q)));
+const parentOf = (p) => p.replace(/[^/]*\/?$/, "");
+
+/** The anchors a block of text supports: every path it names that is tracked (a folder ends in a slash), none inside another. */
+function anchorsOf(lines, files) {
   const found = [];
-  for (const l of bodyLines) for (const p of pathsInLine(l)) if (!found.includes(p) && resolveAnchor(files, p).length) found.push(p);
-  const kept = found.filter((p) => !found.some((q) => q !== p && q.endsWith("/") && p.startsWith(q)));
+  for (const l of lines) for (const p of pathWords(l)) {
+    if (!resolveAnchor(files, p).length) continue;
+    const a = files.has(p) ? p : `${p.replace(/\/+$/, "")}/`;
+    if (!found.includes(a)) found.push(a);
+  }
+  let kept = outermost(found);
+  // Too many for one marker: the deepest folder two or more of them share stands for those, so that none is left out.
+  while (kept.length > MAX_ANCHORS) {
+    const parents = kept.flatMap((p) => {
+      const up = [];
+      for (let d = parentOf(p); d; d = parentOf(d)) up.push(d);
+      return up;
+    });
+    const shared = [...new Set(parents)].filter((d) => parents.filter((x) => x === d).length > 1).sort((a, b) => b.split("/").length - a.split("/").length)[0];
+    if (!shared) break;
+    kept = outermost([...new Set(kept.map((p) => (p.startsWith(shared) ? shared : p)))]);
+  }
   return kept.slice(0, MAX_ANCHORS);
 }
 
@@ -54,18 +80,15 @@ export function planAdopt({ text, rel = MAP_DOC, files }) {
   if (existing.problems.length) return { ok: false, why: `${rel}: ${existing.problems[0].msg}` };
   if (src.length > MAX_DOC_CHARS) return { ok: false, why: `${rel} is ${src.length} characters; a map is at most ${MAX_DOC_CHARS}. Trim it, or have the agent write a short one (the map command with init)` };
   const lines = src.split("\n");
-  const taken = new Set();
-  const marks = [];
-  for (const h of headings(lines)) {
-    if (marks.length >= SECTION_IDS.length) break;
-    const id = idForHeading(h.text);
-    if (!id || taken.has(id)) continue;
-    const anchors = anchorsOf(h.body, files);
-    if (!anchors.length) continue;
-    taken.add(id);
-    marks.push({ id, anchors, line: h.line, marker: renderMarker({ id, anchors }) });
-  }
-  if (!marks.length) return { ok: false, why: `no section of ${rel} has a heading that names a map section (modules, entry points, flows, conventions, where to change) and a \`path\` in backticks that is a tracked file or folder: there is nothing to anchor a section to. Add the paths, or have the agent write a map (the map command with init)` };
+  const named = headings(lines)
+    .map((h) => ({ ...h, id: idForHeading(h.text) }))
+    .filter((h) => h.id && anchorsOf([h.text, ...h.body], files).length);
+  const chosen = named.filter((h) => h === (named.find((x) => x.id === h.id && !isBroad(x)) ?? named.find((x) => x.id === h.id)));
+  const marks = chosen.map((h, i) => {
+    const anchors = anchorsOf(lines.slice(h.line, chosen[i + 1]?.line ?? lines.length), files);
+    return { id: h.id, anchors, line: h.line, marker: renderMarker({ id: h.id, anchors }) };
+  });
+  if (!marks.length) return { ok: false, why: `no section of ${rel} has a heading that names a map section (modules, entry points, flows, conventions, where to change) and a path under it that is a tracked file or folder: there is nothing to anchor a section to. Add the paths, or have the agent write a map (the map command with init)` };
   const at = new Map(marks.map((m) => [m.line, m.marker]));
   const newText = lines.flatMap((l, i) => (at.has(i) ? [at.get(i), l] : [l])).join("\n");
   if (newText.length > MAX_DOC_CHARS) return { ok: false, why: `with the markers the doc would be ${newText.length} characters (the cap is ${MAX_DOC_CHARS}): trim it` };

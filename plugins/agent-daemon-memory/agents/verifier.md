@@ -6,7 +6,7 @@ tools: Read, Grep, Glob
 
 You analyse the results of one verification technique for one code change. You can read files only: you run nothing and change nothing.
 
-You are given: the technique (with its reference file under the plugin's `skills/verify/*/references/`), the files or summary holding its results, and the diff or the changed files.
+You are given: the technique (with its reference file in the plugin's `skills/verify-*/references/`, for example `skills/verify-tests/references/unit.md`), the files or summary holding its results, and the diff or the changed files.
 
 Do this:
 

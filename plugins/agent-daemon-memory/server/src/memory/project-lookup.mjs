@@ -12,6 +12,56 @@ export const PROJECT_ID_RE = /^prj_[0-9A-HJKMNP-TV-Z]{26}$/;
 /** The same slug episodic.projectSlug makes (kept here so this module has no DB import). */
 export const episodicSlug = (absPath) => path.normalize(absPath).replace(/[\\/:]/g, "-");
 
+const WINDOWS_PATH = /^[A-Za-z]:[\\/]/;
+const DRIVE_MOUNT = /^\/mnt\/([A-Za-z])(?=\/|$)/;
+
+/**
+ * The same folder as the other system writes it: a drive under Linux (WSL, or one disk with two systems) is `/mnt/d/work/shop`, under Windows
+ * `D:\work\shop`. A store that moved between the two holds notes under both. -> the other spellings (both cases of the drive letter), or [].
+ */
+export function otherSystemPaths(dir, { platform = process.platform } = {}) {
+  if (platform === "win32") return WINDOWS_PATH.test(dir) ? [`/mnt/${dir[0].toLowerCase()}/${dir.slice(3).replaceAll("\\", "/")}`] : [];
+  const m = platform === "linux" ? DRIVE_MOUNT.exec(dir) : null;
+  if (!m || dir.length <= m[0].length + 1) return [];
+  const rest = `:${dir.slice(m[0].length).replaceAll("/", "\\")}`;
+  return [m[1].toUpperCase() + rest, m[1].toLowerCase() + rest];
+}
+
+/**
+ * A recorded folder as a path of this system: as it is, from the other system's spelling when that folder is here, else null. Without this
+ * `path.resolve` puts `D:\work\shop` inside the folder the process happens to run in.
+ */
+export function localPath(p, { platform = process.platform, exists = liveDir } = {}) {
+  if (typeof p !== "string" || !p) return null;
+  const foreign = platform === "win32" ? DRIVE_MOUNT.test(p) : WINDOWS_PATH.test(p) || p.startsWith("\\\\");
+  if (!foreign) return p;
+  const here = platform === "win32" ? `${p[5].toUpperCase()}:\\${p.slice(7).replaceAll("/", "\\")}` : platform === "linux" && WINDOWS_PATH.test(p) ? `/mnt/${p[0].toLowerCase()}/${p.slice(3).replaceAll("\\", "/")}` : null;
+  return here && exists(here) ? here : null;
+}
+
+const slugOf = (p) => p.replace(/[\\/:]/g, "-");
+
+/**
+ * The slugs a folder's notes have from the other system. One that also fits another folder that is here (`shop-web` and `shop/web` give
+ * the same slug) is left out.
+ */
+export function otherSystemSlugs(dir, registry, { platform = process.platform } = {}) {
+  const slugs = otherSystemPaths(dir, { platform }).map(slugOf);
+  if (!slugs.length) return [];
+  const canon = canonicalDir(dir, { platform });
+  const taken = new Set();
+  for (const p of registry?.projects ?? []) {
+    for (const x of p.paths ?? []) {
+      // An entry of the other system, also one an earlier version put behind a folder of this one.
+      const other = platform === "win32" ? x.path : (/[A-Za-z]:\\.*$/s.exec(x.path)?.[0] ?? x.path);
+      const here = localPath(other, { platform });
+      if (!here || !path.isAbsolute(here) || canonicalDir(here, { platform }) === canon) continue;
+      for (const o of otherSystemPaths(here, { platform })) if (liveDir(here)) taken.add(slugOf(o));
+    }
+  }
+  return slugs.filter((s) => !taken.has(s));
+}
+
 /** A folder's identity for "is this the same folder?": its real path, case-folded on Windows and macOS. */
 export function canonicalDir(p, { platform = process.platform } = {}) {
   let out = path.resolve(p);

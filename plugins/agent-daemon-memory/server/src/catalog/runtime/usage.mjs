@@ -4,6 +4,8 @@
 //   <ad root>/memory/catalog-usage/<projectKey>/<yyyy-mm>.jsonl   120 bytes a line, 1 MB a month, a year kept
 //   { t: <unix seconds>, e: "search"|"empty"|"get"|"install", id?, v?, n?: rows returned, rk?: rank in the search before }
 //
+// A search's `id` is the clear match whose text its answer carried. That is shown, not asked for, so it is no "get".
+//
 // It follows the skill usage log's switch: evolve.log=off or packs.enabled=off writes nothing. A log
 // that can't be written never fails what it logs.
 import fs from "node:fs";
@@ -57,8 +59,8 @@ function append(root, key, line, now) {
 }
 
 /**
- * Log one event of this project. `rec`: { e, id?, n?, ids? } where `ids` is what a search showed, in
- * order. A folder ad has not met has no log.
+ * Log one event of this project. `rec`: { e, id?, n?, ids? } where `ids` is what a search listed, in
+ * order, and its `id` the one item whose text it showed. A folder ad has not met has no log.
  */
 export function logUse(index, { e, id, n, ids }, { cwd, env = process.env, now = Date.now() } = {}) {
   try {

@@ -1,13 +1,14 @@
-// The catalog's MCP tools: read-only, and listed only when the server was started with `--packs catalog` or the user set
-// `catalog.serve=on`, so the default tools/list (and its reviewed golden) is unchanged. The catalog code loads on the
-// first call. There is no write path: installing is not a tool.
+// The catalog's MCP tools: read-only, and listed only when the server was started with `--packs catalog` (the Claude Code
+// plugin's entry has it) or the user set `catalog.serve=on`, so the default tools/list (and its reviewed golden) is
+// unchanged. The catalog code loads on the first call. There is no write path: installing is not a tool.
 
 import { MAX_QUERY } from "./tools.mjs";
 
 /** At most this many tools and characters of tools/list JSON for the whole set. */
 export const CATALOG_BUDGET = Object.freeze({ tools: 4, chars: 3000 });
-/** One more sentence of the server's instructions while the tools are listed. */
-export const CATALOG_INSTRUCTIONS = "The catalog serves reviewed procedures: search it before inventing one.";
+/** The end of the server's instructions (tools.mjs serverInstructions) while the tools are listed. */
+export const CATALOG_INSTRUCTIONS =
+  "Before a task of several steps (debugging, review, planning, a release, design, docs): one catalog_search, with the task in plain words, finds reviewed procedures; catalog_get reads one that fits. If none fits, go on without it.";
 
 const KINDS = ["skill", "workflow", "preset", "agent", "template", "learning", "rule", "reference"];
 const ID = { type: "string", pattern: "^[a-z][a-z0-9-]{2,39}$" };
@@ -20,7 +21,7 @@ export const CATALOG_TOOLS = Object.freeze([
   tool(
     "catalog_search",
     "Search the catalog",
-    "Find reviewed procedures, templates, agents and checklists for a task. Returns short cards; pick by their use-when and not-for lines, then catalog_get.",
+    "Find reviewed procedures, templates, agents and checklists for a task. Returns short cards, plus the start of the text of a clear match; pick by their use-when and not-for lines, then catalog_get.",
     closed(
       {
         query: { type: "string", minLength: 1, maxLength: MAX_QUERY, description: "the task in plain words (at most 32 different words)" },
@@ -66,7 +67,7 @@ export async function callCatalogTool(name, args, { cwd = null, env = process.en
   const [{ openCatalog }, answers] = await Promise.all([import("../catalog/runtime/serve.mjs"), import("../catalog/runtime/answers.mjs")]);
   // Read once per process: a plugin update starts a new one.
   const index = dirs ? openCatalog({ env, dirs, version }) : (opened ??= openCatalog({ env }));
-  if (name === "catalog_search") return answers.searchAnswer(index, args, { cwd, env });
+  if (name === "catalog_search") return answers.searchAnswer(index, args, { cwd, env, text: true });
   if (name === "catalog_get") return answers.getAnswer(index, args, { cwd, env });
   if (name === "catalog_suggest") return answers.suggestAnswer(index, { cwd, env });
   return answers.listAnswer(index, args, { cwd, env });

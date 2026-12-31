@@ -3,6 +3,7 @@ name: verify-ship
 description: "Use when a change is deploy/release/rollout work: k8s/helm/terraform/Docker change, feature flag, canary, monitoring/alerts/SLO, logging/tracing/Sentry, load/soak/chaos test, traffic shaping or mirroring, A/B test, profiling, RUM, audit events, runbook/on-call. Verifies a change on its way to and in production without touching production: writes and dry-runs manifests, scripts and policies locally, and hands every live action to a human."
 when_to_use: "Before saying a deploy config, Dockerfile, chart or plan is valid; when a change adds or edits a flag, alert, dashboard, SLO, log field, span, error tracker or rollout step; when someone asks for a load, soak, chaos, canary, shadow or tap-compare test; when writing a runbook or on-call note."
 disable-model-invocation: true
+user-invocable: false
 license: MIT
 ---
 
@@ -53,7 +54,7 @@ Full rules with forbidden-command examples: [references/_safety.md](references/_
 ## Engine first
 
 If the verification engine is installed
-(`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), use it before doing anything by hand:
+(`<plugin>/server/verify.mjs` in the Claude Code plugin, where `<plugin>` is the folder this file's `skills/` is in: you read it as `<plugin>/skills/verify-ship/SKILL.md`; `dist/bin/verify.mjs` in the installed npm package), use it before doing anything by hand:
 
 - `node <engine>/verify.mjs plan` shows which techniques the diff needs and why.
 - `node <engine>/verify.mjs run` runs the local, safe ones and writes one summary.

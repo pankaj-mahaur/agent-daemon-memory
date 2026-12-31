@@ -16,6 +16,8 @@ import {
   searchLearningsByFile,
 } from "./episodic.mjs";
 import { db } from "./episodic.mjs";
+import { indexNotes, supersededNotes } from "./recall-rank.mjs";
+import { saidByUser } from "./trust.mjs";
 import { mcpCaptureRef, recordInjections } from "./metrics.mjs";
 
 /** An integer 1..max; anything else (negative, NaN, a string, huge) → dflt or max. */
@@ -24,6 +26,14 @@ export function clampLimit(v, max, dflt = max) {
   if (!Number.isFinite(n)) return Math.min(dflt, max);
   return Math.max(1, Math.min(max, Math.trunc(n)));
 }
+
+/** Search ranks by words: a note that a newer one of the results replaces goes behind the others. */
+export function currentFirst(rows) {
+  if (!rows?.length || rows.length < 2) return rows;
+  const replaced = supersededNotes(indexNotes(rows.map((r) => ({ id: r.id, text: r.text, status: r.status, created: iso(r.created_at), own: saidByUser(r.provenance) }))));
+  return replaced.size ? [...rows.filter((r) => !replaced.has(r.id)), ...rows.filter((r) => replaced.has(r.id))] : rows;
+}
+const iso = (s) => (typeof s === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? `${s.replace(" ", "T")}Z` : s);
 
 const scopeArg = (s) => (["project", "global", "any"].includes(s) ? s : "any");
 const ids = (list, max) => (Array.isArray(list) ? list : []).filter((v) => Number.isInteger(v) && v > 0).slice(0, max);
@@ -44,9 +54,9 @@ export function createMemoryService({ scope, host = null, maxResults = 5, maxTim
   };
   return {
     // Every pull tool also sees this project's unreviewed notes, labelled (render.mjs).
-    search: async ({ query, scope: s, limit } = {}) => shown(await searchLearnings(String(query ?? ""), { projectKeys, scope: scopeArg(s), limit: clampLimit(limit, maxResults), includePending: true }), "mcp-search"),
+    search: async ({ query, scope: s, limit } = {}) => shown(currentFirst(await searchLearnings(String(query ?? ""), { projectKeys, scope: scopeArg(s), limit: clampLimit(limit, maxResults), includePending: true })), "mcp-search"),
     recent: ({ limit } = {}) => listRecentLearnings({ projectKeys, limit: clampLimit(limit, maxResults), includePending: true }),
-    files: ({ path, scope: s, limit } = {}) => searchLearningsByFile(String(path ?? ""), { projectKeys, scope: scopeArg(s), limit: clampLimit(limit, maxResults), includePending: true }),
+    files: ({ path, scope: s, limit } = {}) => searchLearningsByFile(String(path ?? ""), { projectKeys, dir: scope.dir ?? null, scope: scopeArg(s), limit: clampLimit(limit, maxResults), includePending: true }),
     timeline: ({ id, limit } = {}) => (Number.isInteger(id) && id > 0 ? learningTimeline(id, { limit: clampLimit(limit, maxTimeline, 10), projectKeys, includePending: true }) : null),
     /** Reading a learning in full counts it as retrieved (ranking signal). */
     async get({ ids: list } = {}) {
@@ -60,7 +70,7 @@ export function createMemoryService({ scope, host = null, maxResults = 5, maxTim
       }
       return rows;
     },
-    profile: () => buildUserRepresentation({ projectKeys }),
+    profile: () => buildUserRepresentation({ projectKeys, includePending: true }),
     stats: () => projectStats({ projectKeys }),
     userFacts: () => listUserFacts({ projectKeys }),
     /** → {changed} ; throws on bad input (the tool's message). */

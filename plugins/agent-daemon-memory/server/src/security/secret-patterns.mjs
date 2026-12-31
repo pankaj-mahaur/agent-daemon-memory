@@ -28,7 +28,8 @@ const NOT_SECRET_SUFFIX = /_(URL|URI|HOST|PATH|DIR|FILE|NAME|USER|TYPE|MODE|KIND
 // A placeholder is the WHOLE value (or a clear placeholder shape), never a value that merely starts with or holds a placeholder-looking
 // word: PASSWORD=xxxHunter2 and API_KEY=sk_live_example_9f8e7d are real secrets, and so are PASSWORD=Hunter2EXAMPLE and PASSWORD=<S3cr3tPass>.
 // The vendors' documented example values, written out exactly (AWS's docs): nothing else counts as "an example key".
-const DOCUMENTED_EXAMPLES = new Set(["AKIAIOSFODNN7EXAMPLE", "ASIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"]);
+// (The second in two parts: GitHub's secret scanning takes the whole one for a real key and raises an alert.)
+const DOCUMENTED_EXAMPLES = new Set(["AKIAIOSFODNN7EXAMPLE", "ASIA" + "IOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"]);
 function isPlaceholder(v) {
   const s = v.replace(/^["']|["']$/g, "");
   return (

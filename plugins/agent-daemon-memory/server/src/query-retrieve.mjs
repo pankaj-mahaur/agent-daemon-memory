@@ -50,7 +50,7 @@ export function injectedThisSession(handle, sessionId) {
  * The notes relevant to one UserPromptSubmit payload, as markdown, or null (the hook
  * dispatcher merges it with the other prompt-time context).
  * @param {object} input  the hook payload
- * @param {{ cwd?: string, verbose?: boolean, now?: number }} [opts]
+ * @param {{ cwd?: string, verbose?: boolean, now?: number, except?: (number|null)[] }} [opts]  except: notes this very prompt just made
  */
 export async function queryRetrieveContext(input, opts = {}) {
   const prompt = String(input?.prompt || "");
@@ -79,6 +79,7 @@ export async function queryRetrieveContext(input, opts = {}) {
   const rows = recallRows(handle, projectKeys, { now, global: true, ftsQuery: words.length ? words.join(" OR ") : null });
   const sessionId = input?.session_id || null;
   const already = injectedThisSession(handle, sessionId);
+  for (const id of opts.except ?? []) if (id !== null && id !== undefined) already.add(Number(id));
   const picked = selectPrompt(rows, prompt, { own, opts: { ...PROMPT, max: MAX_PICK + already.size } })
     .filter((r) => !already.has(r.note.id))
     .slice(0, MAX_PICK);
