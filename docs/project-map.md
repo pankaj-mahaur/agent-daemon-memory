@@ -38,7 +38,8 @@ Text before the first marker is the doc's preamble (a title, a sentence). A sect
   commit it unless you asked for a commit.
 - **Adopt what you have.** If `docs/architecture.md` or `ARCHITECTURE.md` exists, `packs map adopt` turns it into a map in one step, with no
   question asked: it puts a marker in front of each heading that names a section and has a tracked path under it, changes no other text,
-  and builds the index. `--check` prints the text it would write and changes nothing. A root `ARCHITECTURE.md` becomes a new
+  and builds the index. A heading like "Modules" or "Project structure" wins over a broad "Overview", and every tracked path the section names
+  becomes an anchor (more than 8 are folded into the folders they share). `--check` prints the text it would write and changes nothing. A root `ARCHITECTURE.md` becomes a new
   `docs/architecture.md`; the root file stays. A doc over 8,000 characters is refused with the reason: trim it, or have the agent write a
   short one.
 - **In a wrap-up.** A wrap-up proposal ([session end](session-end.md)) can write or patch the map too; the same lint judges it.
@@ -60,7 +61,7 @@ name runs) and compares.
   whose files changed is stale. When the recorded commit is not an ancestor of HEAD (or is not in a shallow clone) the check says so in
   its `history` (rewritten, unknown) and goes on. It never fails: no map, no verified index, git not answering or no time left is "not
   checked".
-- **Where you see it.** `packs map check` lists the stale sections and what changed. The session-start line adds `may be stale: modules`
+- **Where you see it.** `packs map check` lists the stale sections and what changed. `map_get` says which sections are stale, above the map's text. The session-start line adds `may be stale: modules`
   when HEAD has moved since the index was built and a section is stale (one more git call, inside the start's time limit; never the doc's
   words). The end-of-session brief gets a "project map: stale sections" block of at most 1,500 characters: only the stale sections, with
   paths JSON-quoted and a path with an unusual character left out. With no stale section there is no block.

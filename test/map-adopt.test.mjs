@@ -79,10 +79,29 @@ test("it refuses with a reason: already a map, nothing to anchor, over the cap, 
 test("a heading that names a section twice gets one marker, at the first; and a path that is not tracked is not an anchor", () => {
   const twice = "# T\n\n## Modules\n\n`src/hooks/`\n\n## Modules\n\n`src/wrapup/apply.mjs`\n";
   const plan = planAdopt({ text: twice, files: FILES });
-  assert.deepEqual(plan.sections, [{ id: "modules", anchors: ["src/hooks/"] }]);
+  assert.deepEqual(plan.sections, [{ id: "modules", anchors: ["src/hooks/", "src/wrapup/apply.mjs"] }], "the second one's text is part of the first one's section, so its path is an anchor too");
   assert.equal(plan.newText.indexOf("<!-- map:section"), twice.indexOf("## Modules"));
   const ghost = "# T\n\n## Modules\n\nSee `src/ghost/x.mjs` and `src/hooks/dispatch.mjs`.\n";
   assert.deepEqual(planAdopt({ text: ghost, files: FILES }).sections[0].anchors, ["src/hooks/dispatch.mjs"]);
+});
+
+test("the heading that names the modules wins over a broad one above it, and every path of the section is an anchor", () => {
+  const files = new Map(["src/app.mjs", "src/api/orders.mjs", "src/api/users.mjs", "src/db/pool.mjs", "src/ui/cart.mjs", "bin/cli.mjs"].map((p, i) => [p, blob(i + 1)]));
+  const doc = "# Shop\n\n## Overview\n\nA shop. It starts in `src/app.mjs`.\n\n## Project structure\n\n- `src/api` holds the routes\n- [the pool](../src/db/pool.mjs)\n\n```\nsrc/ui/   the pages\n```\n\nand/or nothing else.\n\n## Storage\n\nSee `bin/cli.mjs`.\n";
+  const plan = planAdopt({ text: doc, files });
+  assert.deepEqual(plan.sections, [{ id: "modules", anchors: ["src/api/", "src/db/pool.mjs", "src/ui/", "bin/cli.mjs"] }]);
+  assert.ok(plan.newText.indexOf("<!-- map:section id=modules") > plan.newText.indexOf("## Overview"), "the marker is on the structure heading");
+  const only = planAdopt({ text: "# Shop\n\n## Overview\n\nIt starts in `src/app.mjs`, routes in `src/api/orders.mjs`.\n", files });
+  assert.deepEqual(only.sections, [{ id: "modules", anchors: ["src/app.mjs", "src/api/orders.mjs"] }], "with no better heading the broad one is taken");
+});
+
+test("more paths than a marker holds are folded into the folders they share: none is left out", () => {
+  const paths = [...Array.from({ length: 6 }, (_, i) => `src/api/r${i}.mjs`), ...Array.from({ length: 6 }, (_, i) => `src/ui/p${i}.mjs`), "bin/cli.mjs"];
+  const plan = planAdopt({ text: `# T\n\n## Modules\n\n${paths.map((p) => `- \`${p}\``).join("\n")}\n`, files: new Map(paths.map((p, i) => [p, blob(i + 1)])) });
+  const { anchors } = plan.sections[0];
+  assert.ok(anchors.length <= 8, anchors.join(" "));
+  for (const p of paths) assert.ok(anchors.some((a) => a === p || (a.endsWith("/") && p.startsWith(a))), `${p}: ${anchors.join(" ")}`);
+  assert.ok(!anchors.includes("src/"), "the deepest shared folder, not the whole tree");
 });
 
 test("packs map adopt --check on a real repo: the preview is the text it would write, and nothing is written", async () => {
