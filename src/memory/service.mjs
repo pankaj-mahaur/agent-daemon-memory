@@ -17,6 +17,7 @@ import {
 } from "./episodic.mjs";
 import { db } from "./episodic.mjs";
 import { indexNotes, supersededNotes } from "./recall-rank.mjs";
+import { saidByUser } from "./trust.mjs";
 import { mcpCaptureRef, recordInjections } from "./metrics.mjs";
 
 /** An integer 1..max; anything else (negative, NaN, a string, huge) → dflt or max. */
@@ -29,7 +30,7 @@ export function clampLimit(v, max, dflt = max) {
 /** Search ranks by words: a note that a newer one of the results replaces goes behind the others. */
 export function currentFirst(rows) {
   if (!rows?.length || rows.length < 2) return rows;
-  const replaced = supersededNotes(indexNotes(rows.map((r) => ({ id: r.id, text: r.text, status: r.status, created: iso(r.created_at), own: ["user-prompt", "prompt", "user-cli"].includes(r.provenance) }))));
+  const replaced = supersededNotes(indexNotes(rows.map((r) => ({ id: r.id, text: r.text, status: r.status, created: iso(r.created_at), own: saidByUser(r.provenance) }))));
   return replaced.size ? [...rows.filter((r) => !replaced.has(r.id)), ...rows.filter((r) => replaced.has(r.id))] : rows;
 }
 const iso = (s) => (typeof s === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? `${s.replace(" ", "T")}Z` : s);

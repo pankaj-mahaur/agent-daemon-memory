@@ -41,7 +41,7 @@ export function sessionKind(env = process.env, input = {}) {
  * Called for a prompt the user typed (the dispatcher passes the prompt-source verdict).
  * Records the session's counters.
  */
-export async function promptStep({ input, source, cwd, env = process.env, now = Date.now() }) {
+export async function promptStep({ input, source, cwd, command = false, env = process.env, now = Date.now() }) {
   return guard(async () => {
     if (effectiveMode({ env }) === "off") return null;
     const sid = input?.session_id;
@@ -52,7 +52,8 @@ export async function promptStep({ input, source, cwd, env = process.env, now = 
     ensureConfig({ env });
     const cmd = wrapCommand(prompt);
     let corrected = false;
-    if (!cmd) {
+    // A prompt that a typed command claimed (`command`) counts as typed, and is no correction.
+    if (!cmd && !command) {
       // The same ear as the notes learned from prompts (memory/capture-prompt.mjs).
       const { classifyPrompt } = await import("../mistakes/classify.mjs");
       corrected = classifyPrompt(prompt).correction;

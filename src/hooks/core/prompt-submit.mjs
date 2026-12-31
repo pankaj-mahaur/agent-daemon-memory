@@ -143,7 +143,7 @@ export async function promptSubmit(ctx) {
     // The session-end learning loop (src/wrapup/): the session's counters, the typed
     // /wrap-up command. One small file; no model, no store, no network.
     if (remember === null && !verbCmd && recallCmd === null) {
-      const wrap = await quietly(async () => (await import("../../wrapup/hooks.mjs")).promptStep({ input, source, cwd: (await import("./wrapup.mjs")).wrapupProject(ctx), env: process.env }));
+      const wrap = await quietly(async () => (await import("../../wrapup/hooks.mjs")).promptStep({ input, source, command: Boolean(ctx.suppress || modeCmd), cwd: (await import("./wrapup.mjs")).wrapupProject(ctx), env: process.env }));
       if (wrap?.systemMessage) receipt = { systemMessage: receipt?.systemMessage ? `${receipt.systemMessage}\n${wrap.systemMessage}` : wrap.systemMessage, context: receipt?.context ?? null };
     }
     // The agent's hides and forget requests, once, on the next typed Claude Code prompt.
