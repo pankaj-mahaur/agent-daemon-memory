@@ -87,3 +87,19 @@ test("feedback, profile, timeline and repeats work on notes nobody reviewed", as
   assert.ok((await searchLearnings("pnpm", { projectKeys: keys, includePending: true })).length);
   assert.equal(typeof insertLearning, "function");
 });
+
+test("what is said while the shell is in a subfolder belongs to the project", async () => {
+  const { dispatchHook } = await import("../src/hooks/dispatch.mjs");
+  const dir = project();
+  const sub = path.join(dir, "src", "deep");
+  fs.mkdirSync(sub, { recursive: true });
+  process.env.CLAUDE_PROJECT_DIR = dir;
+  try {
+    const out = (await dispatchHook("prompt.submit", { session_id: "sub-1", cwd: sub, hook_event_name: "UserPromptSubmit", prompt: "no, use yarn, not npm" }, { host: "claude-code", plugin: true })).output;
+    assert.match(out.systemMessage ?? "", /Learned/);
+  } finally {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  }
+  const slugs = (await db()).all("SELECT project_slug AS s FROM learnings WHERE text LIKE '%yarn%'").map((r) => r.s);
+  assert.deepEqual(slugs, [projectSlug(dir)]);
+});

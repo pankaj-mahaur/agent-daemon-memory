@@ -81,6 +81,8 @@ export const SESSION_START_TAIL = [
   { name: "packs-group", run: (a) => import("../packs/session-group.mjs").then((m) => m.packGroupTail(a)) },
   // The guide (packs/guide.mjs): what this plugin has in this project. A few file reads; nothing is worked out here.
   { name: "guide", run: (a) => import("../packs/guide.mjs").then((m) => m.guideTail(a)) },
+  // One line, once, about an earlier session that ended without a wrap-up (wrapup/waiting.mjs). A few file reads.
+  { name: "wrapup-waiting", run: (a) => import("../wrapup/waiting.mjs").then((m) => m.waitingTail(a)) },
   // The skill index's only builder (packs-2 4.4): a stat of the skill folders, a rebuild only on a change; it adds no text.
   { name: "skill-index-refresh", run: (a) => import("../packs/evolve/hooks.mjs").then((m) => m.refreshTail(a)) },
 ];

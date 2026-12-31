@@ -1,9 +1,10 @@
 // The wrap-up loop's settings (13 §8): `config wrapup <off|offer|auto>`, per-kind opt-outs,
 // AD_WRAPUP=off. A small JSON file in ad's own memory folder (<root>/memory).
 //
-// The default is `auto` (owner decision, 9 Dec 2026): a pass runs by itself once per
-// non-trivial session and only stores PENDING proposals; nothing is applied until the user
-// accepts it in their own terminal. Narrowing (off, offer, a kind switched off) needs
+// auto (the default): the user's command, and one line at the start of a new Claude Code session
+// that an earlier one is waiting (waiting.mjs); the agent may then make the pass by itself.
+// offer: only the user's command. off: nothing. Whatever starts a pass, it saves unreviewed notes
+// and PENDING drafts; no draft is applied until the user does it in their own terminal. Narrowing (off, offer, a kind switched off) needs
 // nothing. Widening (auto from a narrower mode, a kind switched back on) needs the review
 // token, the same rule as `config review`. A damaged file reads as `offer`: it never
 // widens.
@@ -51,9 +52,10 @@ export function readConfig({ env = process.env } = {}) {
 
 const seenFile = ({ env = process.env } = {}) => path.join(adRoot({ env }), "memory", "wrapup.seen");
 const dataRoot = ({ env = process.env } = {}) => path.join(adRoot({ env }), "memory", "wrapup");
+// (Not wrapup.key: `setup` and the packs' settings make that key too, before any session, and the default was then never in force.)
 const everRan = ({ env = process.env } = {}) => {
   try {
-    return fs.existsSync(dataRoot({ env })) || fs.existsSync(path.join(adRoot({ env }), "memory", "wrapup.key")) || fs.existsSync(seenFile({ env }));
+    return fs.existsSync(dataRoot({ env })) || fs.existsSync(seenFile({ env }));
   } catch {
     return false;
   }

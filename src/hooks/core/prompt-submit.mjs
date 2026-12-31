@@ -107,7 +107,7 @@ export async function promptSubmit(ctx) {
   if (verbCmd && (plugin || host !== "claude")) {
     receipt = await quietly(async () => {
       const { ownVersion } = await import("../../memory/own-version.mjs");
-      const r = await (await import("../memory-command.mjs")).runMemoryVerb({ ...verbCmd, input, source, host, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), version: ownVersion() });
+      const r = await (await import("../memory-command.mjs")).runMemoryVerb({ ...verbCmd, input, source, host, cwd: String(projectDir(input, host) || process.cwd()), version: ownVersion() });
       return r?.receipt ?? null;
     });
   }
@@ -116,7 +116,7 @@ export async function promptSubmit(ctx) {
     const { ownVersion } = await import("../../memory/own-version.mjs");
     // The extractor goes to an older ad's entry, which would capture the prompt too: one capture, its.
     if (plugin && (await pluginSkips("user-prompt-extract", host)) && !(await R.adEntriesKnowRemember())) receipt = R.rememberReceipt({ text: remember, why: R.OLDER_AD, host });
-    else receipt = (await R.captureRemember({ text: remember, input, source, host, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), version: ownVersion() })).receipt;
+    else receipt = (await R.captureRemember({ text: remember, input, source, host, cwd: String(projectDir(input, host) || process.cwd()), version: ownVersion() })).receipt;
   }
   if (!(await pluginSkips("user-prompt-extract", host))) {
     // L5: what the user's prompt teaches goes through the capture library (screen,
@@ -125,7 +125,7 @@ export async function promptSubmit(ctx) {
     if (remember === null && !verbCmd && recallCmd === null && !receipt && !modeCmd && !ctx.suppress) {
       receipt = await quietly(async () => {
         const { capturePrompt, captureReceipt } = await import("../../memory/capture-prompt.mjs");
-        const r = await capturePrompt(input, { source, host, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()) });
+        const r = await capturePrompt(input, { source, host, cwd: String(projectDir(input, host) || process.cwd()) });
         // Text held back by the screen, or holding a secret, stays out without a word (the user didn't ask to save it).
         if (!["pending", "provisional", "journal", "repeat", "deleted-before"].includes(r.status)) return null;
         // What the user has just said is no news to the agent: recall leaves it out of this prompt's notes.
@@ -143,14 +143,14 @@ export async function promptSubmit(ctx) {
     // The session-end learning loop (src/wrapup/): the session's counters, the typed
     // /wrap-up command. One small file; no model, no store, no network.
     if (remember === null && !verbCmd && recallCmd === null) {
-      const wrap = await quietly(async () => (await import("../../wrapup/hooks.mjs")).promptStep({ input, source, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), env: process.env }));
+      const wrap = await quietly(async () => (await import("../../wrapup/hooks.mjs")).promptStep({ input, source, cwd: (await import("./wrapup.mjs")).wrapupProject(ctx), env: process.env }));
       if (wrap?.systemMessage) receipt = { systemMessage: receipt?.systemMessage ? `${receipt.systemMessage}\n${wrap.systemMessage}` : wrap.systemMessage, context: receipt?.context ?? null };
     }
     // The agent's hides and forget requests, once, on the next typed Claude Code prompt.
     if (host === "claude" && source?.typed) {
       const notice = await quietly(async () => {
         const { ownVersion } = await import("../../memory/own-version.mjs");
-        return (await import("../memory-command.mjs")).agentActionsNotice({ cwd: String(input?.cwd || projectDir(input, host) || process.cwd()), version: ownVersion() });
+        return (await import("../memory-command.mjs")).agentActionsNotice({ cwd: String(projectDir(input, host) || process.cwd()), version: ownVersion() });
       });
       if (notice) receipt = { systemMessage: receipt?.systemMessage ? `${receipt.systemMessage}\n${notice}` : notice, context: receipt?.context ?? null };
     }
