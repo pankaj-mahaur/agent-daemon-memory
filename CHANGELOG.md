@@ -11,6 +11,10 @@
 - **A short guide at session start** (startup, `/clear`, after a compaction): how many notes this project has, which kinds of checks, and which of the
   plugin's skills. At most 900 characters, and not where the project block is already in an instruction file. `packs config guide.inject=off` turns it
   off ([packs](docs/packs.md#the-guide-at-session-start)).
+- **Notes about a file come up when Claude touches it** (the Claude Code plugin): a saved note that names a file is shown when Claude opens, changes or
+  deletes that file, once per session. Text only, nothing is blocked. `packs config guide.files=off` turns it off
+  ([packs](docs/packs.md#notes-about-a-file)).
+- `memory_files` also finds notes that name the file in their text, not only those tagged with it.
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.

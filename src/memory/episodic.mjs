@@ -635,7 +635,8 @@ export async function learningTimeline(id, opts = {}) {
  * digest pipeline tags each learning with the files in play that session
  * (normalized to forward slashes), so this matches either the full normalized
  * path or just the basename. Deterministic LIKE over the JSON-serialized tags
- * column — no FTS tokenizer surprises on paths with dots/slashes.
+ * column — no FTS tokenizer surprises on paths with dots/slashes. Notes that name
+ * the file in their own words come first: a tag only says it was open that day.
  *
  * @param {string} file                              - path or basename
  * @param {{projectSlug?: string, scope?: 'project'|'global'|'any', limit?: number, status?: string}} [opts]
@@ -655,17 +656,23 @@ export async function searchLearningsByFile(file, opts = {}) {
   // LIKE wildcards in the path are literal ("%" must not match every tagged row).
   const lit = (v) => v.replace(/[\\%_]/g, (c) => "\\" + c);
   const st = keys || status === "active" ? servedStatus("", keys, opts.includePending, handle) : { sql: "status = ?", params: [status] };
-  const where = `tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql}`;
-  const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...st.params, ...vis.params];
-
-  return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, ${originSql()} AS origin, provenance, ${statusSql()} AS status
+  const tagged = `(tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\'))`;
+  const tags = [`%${lit(norm)}%`, `%"${lit(base)}"%`];
+  const rows = handle.all(
+    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, ${originSql()} AS origin, provenance, ${statusSql()} AS status, ${tagged} AS is_tagged
        FROM learnings
-      WHERE ${where}
+      WHERE (${tagged} OR text LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql}
       ORDER BY confidence DESC, created_at DESC
       LIMIT ?`,
-    [...params, limit]
+    [...tags, ...tags, `%${lit(base)}%`, ...st.params, ...vis.params, Math.max(500, limit)]
   );
+  // A note that only names the file in its words: the same reading as the notes shown beside a call (packs/file-notes.mjs).
+  const { cleanName, filesNamed, sameFile } = await import("../packs/file-names.mjs");
+  const asked = cleanName(norm);
+  const names = (r) => filesNamed(r.text).some((n) => sameFile(asked, n));
+  const inWords = rows.filter(names);
+  const seen = new Set(inWords.map((r) => r.id));
+  return [...inWords, ...rows.filter((r) => r.is_tagged && !seen.has(r.id))].slice(0, limit).map(({ is_tagged, ...r }) => r);
 }
 
 /* ------------------------------------------------------------------ */

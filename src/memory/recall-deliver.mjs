@@ -21,9 +21,10 @@ export const CLAIM_MS = 60_000;
 
 /**
  * Claim the delivery of `event` for `session` (and `what`). → true when this process
- * may deliver, false when another entry delivered it in the last 60 seconds.
+ * may deliver, false when another entry delivered it in the last 60 seconds (`windowMs`: a
+ * longer time, for something said once in a while; markers are kept for a day).
  */
-export function claimDelivery({ session, event, what = "" }, { root = adRoot(), now = Date.now() } = {}) {
+export function claimDelivery({ session, event, what = "" }, { root = adRoot(), now = Date.now(), windowMs = CLAIM_MS } = {}) {
   if (!session) return true;
   const dir = path.join(root, "recall", "served");
   // Old markers go now and then (the context job prunes too, but not every user has a repo).
@@ -47,7 +48,7 @@ export function claimDelivery({ session, event, what = "" }, { root = adRoot(), 
     return false; // removed between the two calls: another entry is replacing it
   }
   const age = now - mtime;
-  if (age >= 0 && age < CLAIM_MS) return false; // another entry of this start delivered
+  if (age >= 0 && age < windowMs) return false; // another entry of this start delivered
   // A stale marker: of the entries that found it, only the one that creates the
   // replacement token for this very marker replaces it.
   try {

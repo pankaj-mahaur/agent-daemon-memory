@@ -21,7 +21,7 @@ test("step-table: every row has the documented shape, a core id and a unique nam
     for (const r of rows) {
       assert.deepEqual(Object.keys(r).sort(), ROW_KEYS, `${event}/${r.name}`);
       // core rows carry `core.<name>`; a pack's rows (packs/step-rows.mjs, or inline for the evolve pack) carry `<pack>.<name>`
-      assert.match(r.id, /^(core|handoff|evolve|plan)\./);
+      assert.match(r.id, /^(core|handoff|evolve|plan|guide)\./);
       assert.equal(r.id, `${r.id.split(".")[0]}.${r.name}`);
       assert.equal(typeof r.run, "function");
       assert.ok(r.hosts === null || Array.isArray(r.hosts));

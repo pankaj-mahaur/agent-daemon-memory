@@ -33,6 +33,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `evolve.research` | local (repo files and results only; `web` adds cited web research) | `packs config evolve.research=off` |
 | `catalog.serve` | off (`on` lists the catalog's four read-only tools from the next server start, [catalog.md](catalog.md)). The Claude Code plugin lists them while you have not set this switch; your `off` turns them off there too | `packs config catalog.serve=off` |
 | `guide.inject` | on ([the guide](#the-guide-at-session-start): a few lines at session start) | `packs config guide.inject=off` |
+| `guide.files` | on ([notes about a file](#notes-about-a-file): shown to Claude when it opens, changes or deletes that file; the Claude Code plugin) | `packs config guide.files=off` |
 | `guide.tools` | on (Claude Code 2.1.285 or later loads `memory_search`, `handoff_get` and `catalog_search` at the start of a session, about 700 tokens; the other tools load on request. Read at server start; other hosts are not affected) | `packs config guide.tools=off` |
 
 The settings are one file, sealed with your own key (`<ad root>/memory/pack-settings.json`). A file that was copied from another
@@ -65,6 +66,24 @@ agent-daemon-memory in this project:
 - **Not shown** when recall is off for the project, or when an instruction file the session loads (the project's or your own) already has
   [the project block](#the-project-block).
 - **Off:** `packs config guide.inject=off`.
+
+## Notes about a file
+
+When Claude opens, changes, moves or deletes a file that a saved note names, the note comes with that call:
+
+```
+## agent-daemon memory: notes about src/legacy-sync.mjs
+- #4 (55 d) src/legacy-sync.mjs is started by a cron job on the old server. It has to stay until the end of March.
+```
+
+- **Text only.** The call runs as it would have; nothing is blocked, asked or changed.
+- **At most 3 notes, once per session and file.** A subagent gets them too, because it has not seen what the session saw. After four hours they may
+  come again.
+- **What counts as naming a file:** a path or a file name in the note's own words. Names every folder has (`package.json`, `index.js`, `README.md`) mean the
+  one at the top of the project unless the note gives the path. In a shell command, the files it names count, and so does a folder it deletes or moves.
+- **Where:** the Claude Code plugin. The memory server keeps the list of names (`state/packs/files/`, names only); the notes are read from the store
+  only when a call matches, so a note you forgot is not shown.
+- **Off:** `packs config guide.files=off`. Recall switched off for a project covers it too.
 
 ## The project block
 

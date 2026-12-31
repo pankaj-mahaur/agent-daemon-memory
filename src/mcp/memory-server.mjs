@@ -181,6 +181,13 @@ setTimeout(async () => {
   } catch {
     // the guide shows its general lines
   }
+  // And the names of the files its notes mention (packs/file-notes.mjs), for the hook that must not open the store to look.
+  try {
+    const s = await memoryScope();
+    if (s.kind === "project" && s.dir) await (await import("../packs/file-notes-index.mjs")).refreshFileNames({ cwd: s.dir, keys: s.keys });
+  } catch {
+    // the notes about a file are not shown
+  }
 }, 2000).unref();
 
 let SERVICE = null;

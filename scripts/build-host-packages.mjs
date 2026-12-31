@@ -422,7 +422,7 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
       // trust guard (the test-path check is inside the hook; no run active → node start and one file read). Both pass
       // through when setup's tool.before entry runs them, so nothing runs twice.
       PreToolUse: [
-        { matcher: "^(Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$", hooks: [claudeHook_("tool.before", 5)] },
+        { matcher: "^(Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$", hooks: [claudeHook_("tool.before", 5)] },
         // The skill usage log (packs-2 E1, docs/skill-evolution.md): a Skill tool call, and a SKILL.md Read through Claude Code's own `if`
         // filter (a read of any other file costs no process; spike S2). Exec form only: the shell-form marketplace serves Claude Code
         // before 2.1.314. The row is own-only and hash-only; evolve.log=off makes it write nothing.

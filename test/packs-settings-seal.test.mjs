@@ -46,7 +46,7 @@ test("defaults: packs on, handoff and map on, log on, research local (D3, D4, D8
     "handoff.inject": "on",
     "map.inject": "on",
     "evolve.log": "on",
-    "evolve.research": "local", "catalog.serve": "off", "guide.inject": "on", "guide.tools": "on",
+    "evolve.research": "local", "catalog.serve": "off", "guide.inject": "on", "guide.files": "on", "guide.tools": "on",
   });
   assert.equal(packSettingsFileNote(c), null);
   assert.equal(fs.existsSync(c.file), false);

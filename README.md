@@ -83,12 +83,14 @@ Restart the host. `$CLAUDE_CONFIG_DIR` is used when it is set.
 
 With the plugin, Claude Code (2.1.285 or later) has `memory_search`, `handoff_get` and `catalog_search` from the start of each
 session, and loads the other tools when it needs them. A new session also gets [a few lines](docs/packs.md#the-guide-at-session-start)
-on what is there: how many notes, which checks, which skills. Three switches, read when a session starts:
+on what is there: how many notes, which checks, which skills. And when Claude opens, changes or deletes a file that a saved note names,
+[that note comes with the call](docs/packs.md#notes-about-a-file). Four switches:
 
 ```sh
 npx agent-daemon-memory packs config guide.tools=off      # load those three on request too
 npx agent-daemon-memory packs config catalog.serve=off    # no catalog tools in the plugin
 npx agent-daemon-memory packs config guide.inject=off     # no such lines
+npx agent-daemon-memory packs config guide.files=off      # no notes when a file is touched
 ```
 
 ### `codex`

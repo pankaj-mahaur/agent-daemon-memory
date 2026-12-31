@@ -31,14 +31,14 @@ export async function runQueryRetrieve(opts = {}) {
   return 0;
 }
 
-/** The learning ids this session already received since its latest session start. */
-export function injectedThisSession(handle, sessionId) {
+/** The learning ids this session already received since its latest session start (`surface`: only those sent by that one). */
+export function injectedThisSession(handle, sessionId, { surface = null } = {}) {
   if (!handle || !sessionId) return new Set();
   try {
     const rows = handle.all(
       `SELECT learning_id FROM injections WHERE capture_ref = ?
-         AND ts >= COALESCE((SELECT MAX(ts) FROM injections WHERE capture_ref = ? AND surface = 'session-start'), '')`,
-      [sessionId, sessionId]
+         AND ts >= COALESCE((SELECT MAX(ts) FROM injections WHERE capture_ref = ? AND surface = 'session-start'), '')${surface ? " AND surface = ?" : ""}`,
+      surface ? [sessionId, sessionId, surface] : [sessionId, sessionId]
     );
     return new Set(rows.map((r) => r.learning_id));
   } catch {

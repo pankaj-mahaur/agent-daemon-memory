@@ -39,7 +39,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$",
+        "matcher": "^(Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$",
         "hooks": [
           {
             "type": "command",

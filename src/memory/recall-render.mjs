@@ -15,6 +15,7 @@ import { safeNoteText, WITHHELD } from "./render-safe.mjs";
 export const BRIEF_BUDGET = 1200;
 export const PROMPT_BUDGET = 400;
 export const RECALL_BUDGET = 800;
+export const FILE_BUDGET = 320;
 export const NOTE_CHARS = 240;
 export const BRIEF_MARK = "<!-- memory brief -->";
 export const UNTRUSTED_LINE =
@@ -121,6 +122,13 @@ export function renderBrief({ standing = [], work = [], branch = null, fallback 
 /** The prompt-time block (≤ 3 notes chosen by the caller), or null. */
 export function renderPrompt({ notes = [], product, budget = PROMPT_BUDGET, now = Date.now() }) {
   const out = fit([`## ${product}: learnings that may help with this prompt`, UNTRUSTED_LINE], [{ title: null, rows: notes }], [], budget, now);
+  return out.empty ? null : out;
+}
+
+/** The notes about a file the agent is opening or changing (packs/file-notes.mjs), or null. `files`: names as the notes wrote them. */
+export function renderFileNotes({ notes = [], files = [], product, budget = FILE_BUDGET, now = Date.now() }) {
+  const named = files.filter((f) => /^[A-Za-z0-9_.@+~/-]{1,120}$/.test(f)).slice(0, 2);
+  const out = fit([`## ${product}: notes about ${named.length ? named.join(" and ") : "this file"}`, UNTRUSTED_LINE], [{ title: null, rows: notes }], [], budget, now);
   return out.empty ? null : out;
 }
 
