@@ -7,7 +7,7 @@
 
 const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}'’_./:@#+-]*/gu;
 /** Tied to the moment: its time. */
-const NOW = /\b(?:now|today|tonight|tomorrow|yesterday|currently|right away|for the moment|this time|abhi|aaj|kal|filhal)\b/i;
+const NOW = /^(?:now|and now)\b|\b(?:right now|for now|now (?:please|go|do|then)|today|tonight|tomorrow|yesterday|currently|right away|for the moment|this time|abhi|aaj|kal|filhal)\b/i;
 /** Or the state of the work and its order: fine inside a sentence that says "always". */
 const ORDER = /\b(?:until i|till i|once (?:this|that|you|the|it|these)|after (?:this|that)|again|already|still|first of all|then we|(?<!se )(?:pehle|phele)|fir|phir|ab|bas|dobara|yet|earlier|pls|please)\b/i;
 /** A stand-in for something said before, not followed by the thing itself. */
@@ -48,13 +48,15 @@ export function standsAlone(sentence, { why = null } = {}) {
     .trim();
   const lasts = LASTS.test(s);
   if (dangles(rest)) return false;
-  if (NOW.test(rest) && !/\bfrom now on\b/i.test(rest)) return false;
+  if (NOW.test(rest)) return false;
   if (!lasts && ORDER.test(rest)) return false;
   // How the user wants to be answered: "reply short" is complete.
   if (why === "communication") return n >= 2 && n <= 14;
   // Short enough to be one rule; long enough to name what it is about.
+  const tool = /^(?:use|run) (?!(?:agents?|workflows?|subagents?|them|that|this|both|all|it)$)[\w@./:-]{3,40}$/i.test(rest);
+  if (tool || /^no (?!(?:one|need|problem|idea)\b)[a-z-]{3,20}s\b/i.test(s)) return true;
   if (n < 3 || n > 32) return false;
-  if (TELLS.test(rest) && !/^i(?:'d| would)? (?:rather|prefer|want|like|always|never)\b/i.test(rest)) return false;
+  if (TELLS.test(rest) && !/^(?:i(?:'d| would)? (?:rather|prefer|want|like|always|never)|you (?:should|must)(?:n't| not| never| always)?)\b/i.test(rest)) return false;
   if (/^(?:don'?t|do not) (?:know|think|see|have|understand|worry|hurry)\b/i.test(rest)) return false;
   // "the /reports/ only": a choice between things that were on the table.
   if (n < 6 && /\bonly$/i.test(rest)) return false;

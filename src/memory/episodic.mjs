@@ -14,7 +14,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
-import { acceptedSql, factTagOf, originSql, pendingSql, statusSql, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
+import { acceptedSql, factTagOf, originSql, pendingSql, recallSql, statusSql, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
 import { isStrict } from "./review-mode.mjs";
 import { discardedBefore } from "./l5-tables.mjs";
 import { withheldReason } from "./render-safe.mjs";
@@ -604,7 +604,7 @@ export async function learningTimeline(id, opts = {}) {
   const st = servedStatus("", keys, opts.includePending, handle);
 
   const learning = handle.get(
-    `SELECT id, session_id, project_slug, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
+    `SELECT id, session_id, capture_ref, project_slug, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
        FROM learnings WHERE id = ? AND ${st.sql} AND ${vis.sql} LIMIT 1`,
     [lid, ...st.params, ...vis.params]
   );
@@ -612,22 +612,26 @@ export async function learningTimeline(id, opts = {}) {
 
   let session = null;
   let neighbors = [];
-  if (learning.session_id) {
-    session = handle.get(
-      `SELECT id, project_slug, started_at, ended_at, digest_status, transcript_path
+  // A note learned from a prompt names its session in capture_ref (its row in `sessions` may not exist).
+  const { capture_ref: ref, ...shown } = learning;
+  const from = learning.session_id ?? ref ?? null;
+  if (from) {
+    session =
+      handle.get(
+        `SELECT id, project_slug, started_at, ended_at, digest_status, transcript_path
          FROM sessions WHERE id = ? LIMIT 1`,
-      [learning.session_id]
-    ) || null;
+        [from]
+      ) || null;
     neighbors = handle.all(
       `SELECT id, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
          FROM learnings
-        WHERE session_id = ? AND id != ? AND ${st.sql} AND ${nvis.sql}
+        WHERE (session_id = ? OR capture_ref = ?) AND id != ? AND ${st.sql} AND ${nvis.sql}
         ORDER BY created_at ASC, id ASC
         LIMIT ?`,
-      [learning.session_id, lid, ...st.params, ...nvis.params, limit]
+      [from, from, lid, ...st.params, ...nvis.params, limit]
     );
   }
-  return { learning, session, neighbors };
+  return { learning: shown, session, neighbors };
 }
 
 /**
@@ -995,7 +999,9 @@ export async function recordFeedback({ id, verdict, projectKeys }) {
   if (!delta) return { changed: false };
   const keys = keysOf({ projectKeys }) ?? [];
   const vis = learningVisibility("", keys);
-  const row = handle.get(`SELECT id, project_slug FROM learnings WHERE id = ? AND ${acceptedSql()} AND ${vis.sql}`, [lid, ...vis.params]);
+  // Every note the tools show can be judged, reviewed or not.
+  const st = servedStatus("", keys, true, handle);
+  const row = handle.get(`SELECT id, project_slug FROM learnings WHERE id = ? AND ${st.sql} AND ${vis.sql}`, [lid, ...st.params, ...vis.params]);
   if (!row) return { changed: false };
   // Bounded per note: a loop of calls can't grow the feedback table or pin one note's usefulness. After MAX_FEEDBACK_PER_ID verdicts
   // from this project the note takes no more.
@@ -1069,7 +1075,9 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
     : servedFacts(handle, keys, factLimit).map((f) => (factTagOf(f) ? { ...f, text: `${f.text} [${factTagOf(f)}]` } : f));
 
   const vis = learningVisibility("", keys, scope);
-  const where = `${inUse} AND confidence >= 0.6 AND ${vis.sql}`;
+  // What recall serves here, reviewed or not (review-first: only reviewed); a note typed by the user is saved with 0.5.
+  const served = scope === "global" ? inUse : recallSql("", { strict: isStrict(handle) });
+  const where = `${served} AND confidence >= 0.5 AND ${vis.sql}`;
   const params = [...vis.params];
   // Explicit (stated) facts first, then by confidence + reinforcement.
   const learnings = handle.all(

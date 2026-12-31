@@ -379,6 +379,15 @@ const CONTENTLESS = /^(?:\W*(?:ugh|argh|seriously|again|bro|yaar|come on)\W*)*(?
  * @param {string} prompt
  * @returns {{correction:boolean, sentence:string|null, why:string}}
  */
+// The plainest corrections have no other mark than their first word: "no, use pnpm", "actually, run it with bun", "no semicolons please",
+// "you should not commit on main", "pnpm use karo, npm nahi". Looked at last, and only at a whole short sentence.
+const PLAIN_CORRECTION = [
+  /^(?:(?:no|nope|nah|nahi|wrong)[,.!:]|actually[,:]?)\s+(?:please )?(?:use|run (?:it|them|tests?) with|we use)\s+[\w@./:-]{2,40}(?:\s+(?:for|in|with|instead|here)\b[^?]{0,60})?$/i,
+  /^no\s+(?!(?:problem|issues?|need|worries|idea|wait|doubt|changes?|one|more|longer|way|thanks?|errors?|response|reply|use|its|it)\b)[a-z-]{3,20}s(?:\s+(?:please|pls|here|in\b[^?]{0,40}|at\b[^?]{0,40}))?$/i,
+  /^(?:you|we)\s+(?:should|must)(?:\s+(?:not|never)|n'?t)\s+(?:commit|push|merge|deploy|edit|delete|use|hard-?code|publish|import)\b[^?]{3,90}$/i,
+  /^(?:bro |bhai |yaar )?[\w@./-]{2,30}\s+use\s+(?:karo|karna|kro|kiya karo)\b[ ,]+(?:aur )?[\w@./-]{2,30}\s+(?:nahi|nhi|mat)\b[^?]{0,30}$/i,
+];
+
 export function classifyPrompt(prompt) {
   const raw = String(prompt ?? "");
   const quoted = quotedLines(raw);
@@ -415,6 +424,10 @@ export function classifyPrompt(prompt) {
     }
     const sentence = CONTENTLESS.test(c) && judged[i + 1] ? judged[i + 1].c : c;
     return { correction: true, sentence: tidy(sentence), why: j.why };
+  }
+  if (!turnBound && !list.some((c) => /\?\s*$/.test(c))) {
+    const plain = list.find((c) => PLAIN_CORRECTION.some((r) => r.test(c.replace(/[\s.!]+$/, ""))));
+    if (plain) return { correction: true, sentence: /^no\s+[a-z-]/i.test(plain) ? plain.replace(/[\s.!]+$/, "") : tidy(plain), why: "x-not-y" };
   }
   return { correction: false, sentence: null, why: last };
 }

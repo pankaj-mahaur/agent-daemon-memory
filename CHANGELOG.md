@@ -31,6 +31,12 @@
 - Fixed: a catalog bundle with one experimental item could not be installed at all (13 of 66, `node` and `python` among them). That item is left out now.
 - Fixed: a note was sent back as "recalled" with the very prompt that made it. The import said nothing is used before you accept it, which was not so.
   `mistakes` ends with the command that saves what it found.
+- Fixed: **"never push without asking me" was thrown away** as a way around a review. A typed rule that asks for more care is kept.
+- Fixed: a corrected fact came up in its old form for half a year ("the database is on 5433" after "5440 now, not 5433"). A newer note that says no
+  to the older value replaces it at once, and `memory_search` puts it first.
+- Fixed: `memory_feedback`, `memory_profile` and `memory_timeline` only knew reviewed notes, so for most people they did nothing.
+- Fixed: `memory_mode` spoke about the earlier session after `/clear` or a resume. The weekly line at session start could never show.
+- The plainest corrections are heard: "no, use pnpm", "no semicolons please", "you should not commit on main".
 - Fixed: a plain task was learned as a lasting note when its text said what "we" do or what is "always" so ("write packQty: how many units we ship").
   A request now teaches only the rule it also states ("fix the test, we use vitest here", "… from now on"); `forget` removes notes learned before.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.

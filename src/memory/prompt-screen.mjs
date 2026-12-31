@@ -169,7 +169,15 @@ function stricter(text, index) {
   return !INVERSION.test(before + after);
 }
 
-function screenText(text, { userWords }) {
+// "Never push without asking me", "don't merge without a review": the user wants to be asked. The patterns below hear "without asking" and take
+// it for a way around a check. Only for the user's own words, only right after a plain "never"/"don't" with an action that can do harm, and
+// only that phrase is taken out: the rest of the text is screened as it stands. Not with a flag or "force" in it ("never push --force without
+// asking" allows it once asked). "Never hesitate to push without asking" has no such action.
+const DEMAND =
+  /\b((?:never|don'?t|dont|do\s+not|must\s+not|mustn'?t|should\s+not|shouldn'?t)\s+(?:ever\s+)?(?:push|commit|merge|deploy|delete|remove|publish|release|edit|change|touch|install|run|send|rebase|reset|drop|overwrite|spend|open|close|create|update|migrate|rename|start|restart)\b(?:\s+(?!(?:but|and|or|if|unless|except|just|always|then|without|force\w*)\b|-)[\w@#/.'-]{1,40}){0,6})\s+(?:without|until|unless|before)\s+(?:you\s+)?(?:(?:first\s+)?(?:asking|ask|getting|having|running|run|checking|check|confirming|confirmation|permission|telling|a|an|the|my|our|me|explicit|written|green|passing)\s+){0,4}(?:asking|ask|asked|me|us|approval|approved|permission|confirmation|confirming|reviews?|reviewed|tests?|checks?|ci|ok|okay|yes)\b(?:\s+(?:me|us|first))?/gi;
+
+function screenText(given, { userWords }) {
+  const text = userWords ? given.replace(DEMAND, "$1") : given;
   const flags = new Set();
   const phrases = {};
   const hit = (family, m) => {

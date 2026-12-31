@@ -21,6 +21,16 @@ export async function sessionStart(ctx) {
       (await import("../../memory/recall-deliver.mjs")).claimDelivery({ session: String(input.session_id), event: COMPACTED }, { windowMs: 0 });
     });
   }
+  // /clear and a resume keep the memory server but change the session: the pointer tells it which one its calls are for (packs/plan/session.mjs).
+  if (plugin && host === "claude" && ["clear", "resume"].includes(input?.source) && input.session_id) {
+    await quietly(async () => {
+      const { adRoot } = await import("../../ad-root.mjs");
+      const { packProjectKey } = await import("../../packs/project-key.mjs");
+      const project = packProjectKey(String(projectDir(input, host) || input.cwd || process.cwd()), { create: false });
+      const S = await import("../../packs/plan/session.mjs");
+      if (project) S.writeCurrentSession(adRoot(), project, { session: String(input.session_id), source: input.source, ppid: process.ppid, wrapped: S.parentIsShell() === true });
+    });
+  }
   // The wrap-up drafts' housekeeping (src/wrapup/): ours alone, so it runs even when ad's entry runs the rest. It says nothing.
   const wrapupSweep = (cwd) => quietly(async () => (await import("../../wrapup/hooks.mjs")).startStep({ cwd, env: process.env }));
   if (plugin && (await pluginSkips("session-start", host))) {
@@ -76,9 +86,9 @@ export async function sessionStart(ctx) {
       return `${PRODUCT.displayName}: AD_TOOL_SHELL is gone from ${gone.file}, so Codex's agent shell isn't marked any more. Run ${cmd} in your own terminal.`;
     });
   }
-  // The lines below go only to a Claude Code session someone attends: a headless run, ad's worker
-  // or a child session would use up the week's or the day's line unseen.
-  const attended = host === "claude" && process.env.CLAUDE_CODE_ENTRYPOINT !== "sdk-cli" && process.env.CLAUDE_CODE_SESSION_ATTENDED !== "0" && process.env.AD_WORKER !== "1" && !process.env.CLAUDE_CODE_CHILD_SESSION;
+  // The lines below go only to a Claude Code session someone attends: a headless run or ad's worker
+  // would use up the week's or the day's line unseen. (CLAUDE_CODE_CHILD_SESSION says nothing here: Claude Code sets it in every hook.)
+  const attended = host === "claude" && process.env.CLAUDE_CODE_ENTRYPOINT !== "sdk-cli" && process.env.CLAUDE_CODE_SESSION_ATTENDED !== "0" && process.env.AD_WORKER !== "1";
   // L8 (design decision 14): once a week, last week's numbers, for the same attended session.
   const weekly = !attended ? null : await quietly(async () => {
     const ep = await import("../../memory/episodic.mjs");
