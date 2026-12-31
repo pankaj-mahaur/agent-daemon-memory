@@ -70,7 +70,7 @@ export function createMemoryService({ scope, host = null, maxResults = 5, maxTim
       }
       return rows;
     },
-    profile: () => buildUserRepresentation({ projectKeys }),
+    profile: () => buildUserRepresentation({ projectKeys, includePending: true }),
     stats: () => projectStats({ projectKeys }),
     userFacts: () => listUserFacts({ projectKeys }),
     /** → {changed} ; throws on bad input (the tool's message). */

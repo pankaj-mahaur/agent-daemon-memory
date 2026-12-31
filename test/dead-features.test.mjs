@@ -77,7 +77,10 @@ test("feedback, profile, timeline and repeats work on notes nobody reviewed", as
   assert.deepEqual(await recordFeedback({ id: a, verdict: "useful", projectKeys: keys }), { changed: true });
   assert.ok((await db()).get("SELECT usefulness AS u FROM learnings WHERE id = ?", [a]).u > 0);
   assert.equal((await recordFeedback({ id: a, verdict: "useful", projectKeys: ["another"] })).changed, false, "another project can't");
-  const profile = JSON.stringify(await buildUserRepresentation({ projectKeys: keys }));
+  assert.equal(await buildUserRepresentation({ projectKeys: keys }), null, "the package's own call keeps to reviewed notes");
+  await insertLearning({ projectSlug: keys[0], category: "fact", text: "an agent says the release branch is called next", confidence: 0.9, origin: "user", provenance: "buffered" });
+  const profile = JSON.stringify(await buildUserRepresentation({ projectKeys: keys, includePending: true }));
+  assert.match(profile, /release branch is called next \[unreviewed\]","origin":"unknown"|"origin":"unknown","text":"an agent says the release branch is called next \[unreviewed\]"/, "tagged, and not taken for the user's own");
   assert.ok(profile.includes("pnpm") && profile.includes("Tuesdays"), profile);
   const t = await learningTimeline(a, { projectKeys: keys, includePending: true });
   assert.deepEqual(t.neighbors.map((r) => r.id), [b], "what was learned in the same session");
@@ -85,7 +88,6 @@ test("feedback, profile, timeline and repeats work on notes nobody reviewed", as
   const again = findRepeat(await db(), { keys, text: "use pnpm, not npm", captureRef: "another-session" });
   assert.equal(again?.row?.id, a, "said again in a later session: a repeat, reviewed or not");
   assert.ok((await searchLearnings("pnpm", { projectKeys: keys, includePending: true })).length);
-  assert.equal(typeof insertLearning, "function");
 });
 
 test("what is said while the shell is in a subfolder belongs to the project", async () => {

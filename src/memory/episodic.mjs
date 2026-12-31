@@ -14,7 +14,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
-import { acceptedSql, factTagOf, originSql, pendingSql, recallSql, statusSql, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
+import { acceptedSql, factTagOf, originSql, pendingSql, statusSql, tagOf, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
 import { isStrict } from "./review-mode.mjs";
 import { discardedBefore } from "./l5-tables.mjs";
 import { withheldReason } from "./render-safe.mjs";
@@ -1057,7 +1057,7 @@ export function usefulnessFactor(alias, keys) {
  *   scope "global" (session start, L6): global notes only; this project's come through the brief, tagged
  * @returns {Promise<{identity:string[],preferences:string[],tools:string[],conventions:string[],gotchas:string[],counts:object,ids:number[]}|null>}
  */
-export async function buildUserRepresentation({ projectSlug, projectKeys, factLimit = 8, learningLimit = 12, scope = "any" } = {}) {
+export async function buildUserRepresentation({ projectSlug, projectKeys, factLimit = 8, learningLimit = 12, scope = "any", includePending = false } = {}) {
   const handle = await db();
   if (!handle) return null;
   const keys = keysOf({ projectKeys, projectSlug });
@@ -1075,19 +1075,22 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
     : servedFacts(handle, keys, factLimit).map((f) => (factTagOf(f) ? { ...f, text: `${f.text} [${factTagOf(f)}]` } : f));
 
   const vis = learningVisibility("", keys, scope);
-  // What recall serves here, reviewed or not (review-first: only reviewed); a note typed by the user is saved with 0.5.
-  const served = scope === "global" ? inUse : recallSql("", { strict: isStrict(handle) });
-  const where = `${served} AND confidence >= 0.5 AND ${vis.sql}`;
-  const params = [...vis.params];
+  // Reviewed notes. With includePending (the memory_profile tool) also this project's unreviewed ones, as in the other tools: with their tag, and
+  // not when the user chose review-first. A note the user typed is saved with 0.5.
+  const pending = includePending && scope !== "global" && !isStrict(handle);
+  const st = pending ? servedStatus("", keys, true, handle) : { sql: inUse, params: [] };
+  const where = `${st.sql} AND confidence >= ${pending ? "(CASE WHEN accepted_by IS NULL THEN 0.5 ELSE 0.6 END)" : "0.6"} AND ${vis.sql}`;
+  const params = [...st.params, ...vis.params];
   // Explicit (stated) facts first, then by confidence + reinforcement.
-  const learnings = handle.all(
-    `SELECT id, category, text, origin FROM learnings
+  const rows = handle.all(
+    `SELECT id, category, text, ${originSql()} AS origin, provenance, ${statusSql()} AS status FROM learnings
       WHERE ${where}
       ORDER BY (CASE WHEN derivation = 'explicit' THEN 1 ELSE 0 END) DESC,
                confidence DESC, observed_count DESC
       LIMIT ?`,
     [...params, learningLimit]
   );
+  const learnings = rows.map((l) => (pending && tagOf(l) ? { ...l, text: `${l.text} [${tagOf(l)}]` } : l));
 
   const profile = { identity: [], preferences: [], tools: [], conventions: [], gotchas: [], counts: {} };
   for (const f of facts) {
