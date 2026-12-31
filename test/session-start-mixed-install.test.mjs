@@ -14,6 +14,7 @@ import { closeDb } from "../src/memory/episodic.mjs";
 import * as handoffPack from "../src/packs/handoff/index.mjs";
 import { packGroupSurface, CANNOT_SHOW_OLDER_AD } from "../src/packs/group-state.mjs";
 import { GROUP_HEADER } from "../src/packs/session-group.mjs";
+import { guideText } from "../src/packs/guide.mjs";
 import { applyEnv, buildTemplate, newRoot, writeAdEntries } from "../testkit/dispatch-golden.mjs";
 
 const root = newRoot();
@@ -91,18 +92,27 @@ test("mixed install: the plugin's early branch sends the group as context and ke
   const state = { plugin: true, ad: "legacy", launched: false, host: "claude" };
   fresh(state);
   const r = await startOnce(state);
-  assert.equal(r.json.hookSpecificOutput.additionalContext, `${GROUP_HEADER}\n${LINE}`, "only the group: ad's own entry sends the brief");
+  const guide = guideText({ skills: ["verify-change", "plan-change"] });
+  assert.equal(r.json.hookSpecificOutput.additionalContext, `${GROUP_HEADER}\n${LINE}\n\n${guide}`, "only the group and the guide: ad's own entry sends the brief");
   assert.ok(!r.ctx.includes("How this user works"));
 });
 
-test("mixed install: two renderers of one start add the group once, whichever goes first", { timeout: 60_000 }, async () => {
+const GUIDE_HEAD = guideText().split("\n")[0];
+
+test("mixed install: two renderers of one start add the group and the guide once, whichever goes first", { timeout: 60_000 }, async () => {
   // The plugin's early branch and a newer ad entry that has the tail hook too (the same session, the same source).
   for (const order of [["plugin", "ad"], ["ad", "plugin"]]) {
     const state = { plugin: true, ad: "own", launched: false, host: "claude" };
     fresh(state);
     let total = 0;
-    for (const who of order) total += (await startOnce(state, {}, { host: null, plugin: who === "plugin", memoryOnly: false })).count;
+    let guides = 0;
+    for (const who of order) {
+      const r = await startOnce(state, {}, { host: null, plugin: who === "plugin", memoryOnly: false });
+      total += r.count;
+      guides += r.ctx.split(GUIDE_HEAD).length - 1;
+    }
     assert.equal(total, 1, `${order.join(" then ")}: ${total} renders`);
+    assert.equal(guides, 1, `${order.join(" then ")}: ${guides} guides`);
   }
 });
 

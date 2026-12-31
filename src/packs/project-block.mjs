@@ -12,6 +12,12 @@
 import { createHash } from "node:crypto";
 import { PRODUCT } from "../product.mjs";
 
+/** The instruction files a host reads in a project, by name. */
+export const CLAUDE_FILES = Object.freeze(["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"]);
+export const AGENTS_FILES = Object.freeze(["AGENTS.md", ".claude/AGENTS.md"]);
+/** The first one there is the one Codex reads. */
+export const CODEX_FILES = Object.freeze(["AGENTS.override.md", "AGENTS.md"]);
+
 /** Bump it whenever a line below changes: an install with a lower number leaves a newer block alone. */
 export const TEMPLATE_REVISION = 4;
 

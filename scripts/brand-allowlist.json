@@ -1596,6 +1596,28 @@
       "reason": "project setup: names the user's own Codex CLI as a host (its --host value, its instruction files and its 32 KiB limit); not ad's engine"
     },
     {
+      "path": "src/packs/project-block.mjs",
+      "rules": [
+        "A"
+      ],
+      "match": "CODEX_FILES|is the one Codex reads",
+      "reason": "project setup and the session guide: the names of the instruction files the user's own Codex CLI reads; not ad's engine"
+    },
+    {
+      "path": "src/packs/guide.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the guide at session start: the user's own Codex CLI as a host (its instruction files and its skills folder); not ad's engine"
+    },
+    {
+      "path": "test/session-guide.test.mjs",
+      "rules": [
+        "A"
+      ],
+      "reason": "the guide at session start: the Codex host's cases (the user's own Codex CLI)"
+    },
+    {
       "path": "test/project-setup.test.mjs",
       "rules": [
         "A"

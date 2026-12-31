@@ -203,7 +203,7 @@ async function start(opts = {}) {
 }
 
 test("the default tail is the pack group and the skill index's builder (which adds no text); with no pack line the output is what it was", async () => {
-  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "skill-index-refresh"]);
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "guide", "skill-index-refresh"]);
   const none = await start({ tail: [] });
   assert.equal(await start({ sessionId: "s-none" }), none);
 });

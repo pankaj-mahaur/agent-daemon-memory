@@ -30,6 +30,7 @@ export const PACK_SETTING_DEFS = Object.freeze({
   "map.inject": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_MAP_INJECT", what: "the one-line project map index at session start" }),
   "evolve.log": Object.freeze({ values: Object.freeze(["off", "on", "snippets"]), default: "on", env: "AD_EVOLVE_LOG", what: "the skill usage log: on keeps hashes, skill names and outcome codes; snippets also keeps prompt text" }),
   "catalog.serve": Object.freeze({ values: Object.freeze(["off", "on"]), default: "off", env: "AD_CATALOG_SERVE", what: "the catalog's search and read tools in the memory server (read at server start); the Claude Code plugin lists them until you set this to off" }),
+  "guide.inject": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_GUIDE_INJECT", what: "the short guide at session start: the notes, checks and skills this project has" }),
   "guide.tools": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_GUIDE_TOOLS", what: "Claude Code loads memory_search, handoff_get and catalog_search at the start of a session instead of on request (read at server start)" }),
   "evolve.research": Object.freeze({ values: Object.freeze(["off", "local", "web"]), default: "local", env: "AD_EVOLVE_RESEARCH", what: "research for skills: local uses repo files and results; web adds cited web research" }),
 });

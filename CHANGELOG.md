@@ -8,6 +8,9 @@
   behind Claude Code's tool search. It costs about 700 tokens per session; `packs config guide.tools=off` turns it off.
 - The server's instructions now say when to use which tool: before relying on a project fact, when continuing earlier work, before saying a change
   works, and that small edits need none of them.
+- **A short guide at session start** (startup, `/clear`, after a compaction): how many notes this project has, which kinds of checks, and which of the
+  plugin's skills. At most 900 characters, and not where the project block is already in an instruction file. `packs config guide.inject=off` turns it
+  off ([packs](docs/packs.md#the-guide-at-session-start)).
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.

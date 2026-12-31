@@ -298,10 +298,11 @@ Review and accept notes in your own terminal: \`${pinnedCommand("review", versio
 
 ## Tools
 
-The agent can search the catalog (\`catalog_search\`): reviewed procedures, templates, agents and checklists. \`memory_search\`, \`handoff_get\` and \`catalog_search\` are loaded at the start of a session (Claude Code 2.1.285 or later), the other tools when they are needed. Two switches, read when a session starts:
+The agent can search the catalog (\`catalog_search\`): reviewed procedures, templates, agents and checklists. \`memory_search\`, \`handoff_get\` and \`catalog_search\` are loaded at the start of a session (Claude Code 2.1.285 or later), the other tools when they are needed. A new session also gets a few lines on what is there: how many notes, which checks, which skills. Three switches, read when a session starts:
 
 - \`${pinnedCommand("packs config catalog.serve=off", version)}\`: no catalog tools.
 - \`${pinnedCommand("packs config guide.tools=off", version)}\`: those three load on request too.
+- \`${pinnedCommand("packs config guide.inject=off", version)}\`: no such lines.
 
 ## Requirements
 

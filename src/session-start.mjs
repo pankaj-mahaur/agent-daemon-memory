@@ -20,10 +20,11 @@ const PRODUCT_BUDGET = BRIEF_BUDGET;
 
 /**
  * @param {{ cwd: string, outputJson?: boolean, verbose?: boolean, sessionId?: string, source?: string|null,
- *           systemMessage?: string, host?: string|null, recall?: boolean,
+ *           systemMessage?: string, host?: string|null, recall?: boolean, plugin?: boolean,
  *           now?: number, spawnContextJob?: Function, verifyEngine?: boolean, tail?: {name: string, run: Function}[],
  *           packLines?: {pack: string, item: object}[] }} opts
  *   verifyEngine: whether the verify engine ships (default: detected; tests set it)
+ *   plugin: run by the Claude Code plugin's own hook, so its skills are there (the guide names them)
  *   tail: tail hooks (default SESSION_START_TAIL, hooks/step-table.mjs): see below
  *   packLines: the pack group's providers (default: the packs registry; tests inject their own)
  */
