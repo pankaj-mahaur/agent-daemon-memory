@@ -79,6 +79,23 @@ test("command: set, get, off, unknown; a user-set mode wins over a detected one"
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test("the typed command always gives the model a line: bare in auto, off in auto, an unknown name", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ad-mode-asked-"));
+  try {
+    const step = (args) => WM.promptStep({ prompt: `/${PRODUCT.plugin}:mode${args}`, session: "s-asked", host: "claude", typed: true, root });
+    for (const args of ["", " off"]) assert.match(step(args).context, /^Work mode: auto \(.+\)\.\n/, args);
+    const bad = step(" bogus");
+    assert.match(bad.context, /^What the user typed is not a work mode \(.*read-only.*, or off\), so nothing changed\. Work mode: auto \(/);
+    assert.doesNotMatch(bad.context, /bogus/, "the typed word is not echoed to the model");
+    step(" read-only");
+    assert.match(step(" bogus").context, /nothing changed\. Work mode: read-only \(/, "the mode that holds is named");
+    assert.match(step("").context, /^Work mode: read-only \(/);
+    assert.equal(WM.promptStep({ prompt: "hello there", session: "s-none", host: "claude", typed: true, root }), null, "a plain prompt in auto still adds nothing");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10 });
+  }
+});
+
 test("detection records for the session; generated and untyped prompts never set a mode", () => {
   const root = tmp();
   const step = (session, prompt, o = {}) => WM.promptStep({ prompt, session, host: "claude", typed: true, root, ...o });
@@ -108,6 +125,7 @@ test("context: at most 2 short lines, and every line keeps the hard rule; no mod
     assert.doesNotMatch(WM.MODES[m], /\b(?:may|can|allowed to|permission to) (?:commit|push|deploy)/i, m);
   }
   assert.equal(WM.contextLines([]), null, "auto adds nothing");
+  for (const c of [WM.contextLines([], { asked: true }), WM.contextLines([], { asked: true, unknown: true })]) assert.ok(c.split("\n").length === 2 && c.includes(WM.HARD_RULE), c);
   assert.match(WM.MODES["commit-each"], /never push/);
 });
 
