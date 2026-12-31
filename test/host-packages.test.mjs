@@ -126,24 +126,24 @@ test("Claude Code: the command skills (typed only), the memory skill (model-invo
   const PACK = ["verify-change", "verify-quality", "verify-security", "verify-ship", "verify-tests", "verify-ui"];
   for (const p of PACK) {
     const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
-    // The router is the pack's one model-invocable skill; the technique skills are read through it (plan v16.2).
-    if (p === "verify-change") assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);
-    else assert.match(fm, /^disable-model-invocation: true$/m, `${p}: reached through the router`);
+    // The router is the pack's one model-invocable skill; the technique skills are read through it (plan v16.2), and are not in the user's menu.
+    if (p === "verify-change") assert.doesNotMatch(fm, /disable-model-invocation|user-invocable/, `${p}: the model picks it`);
+    else assert.match(fm, /^disable-model-invocation: true\nuser-invocable: false$/m, `${p}: reached through the router`);
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
   }
-  // The plan pack's skills (packs/plan/index.mjs): the router is model-invocable, the others are typed only (plan-review is Claude Code only).
+  // The plan pack's skills (packs/plan/index.mjs): the router is model-invocable, the others are steps it reads, in no menu (plan-review is Claude Code only).
   const PLAN_PACK = ["plan-change", "plan-write", "plan-track", "plan-review"];
   for (const p of PLAN_PACK) {
     const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
-    if (p === "plan-change") assert.doesNotMatch(fm, /disable-model-invocation/, `${p}: the model picks it`);
-    else assert.match(fm, /^disable-model-invocation: true$/m, `${p}: reached through the router`);
+    if (p === "plan-change") assert.doesNotMatch(fm, /disable-model-invocation|user-invocable/, `${p}: the model picks it`);
+    else assert.match(fm, /^disable-model-invocation: true\nuser-invocable: false$/m, `${p}: reached through the router`);
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
   }
-  // The map pack's skill: typed only.
+  // The map pack's skill: a step the typed map command reads, in no menu.
   const MAP_PACK = ["map-write"];
   for (const p of MAP_PACK) {
     const fm = front(path.join(CC_PLUGIN, "skills", p, "SKILL.md"));
-    assert.match(fm, /^disable-model-invocation: true$/m, `${p}: typed only`);
+    assert.match(fm, /^disable-model-invocation: true\nuser-invocable: false$/m, `${p}: read by the map command`);
     assert.match(fm, new RegExp(`^name: ${p}$`, "m"));
   }
   // The evolve pack's skill: typed only (web research on request, E4).

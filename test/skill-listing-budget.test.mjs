@@ -38,7 +38,7 @@ const skills = find(SKILLS)
   .map((f) => {
     const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(f, "utf8"))[1];
     const get = (k) => new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm)?.[1] ?? "";
-    return { file: f, dir: path.basename(path.dirname(f)), name: get("name"), size: get("name").length + get("description").length + get("when_to_use").length, typed: /^disable-model-invocation: true$/m.test(fm) };
+    return { file: f, dir: path.basename(path.dirname(f)), name: get("name"), size: get("name").length + get("description").length + get("when_to_use").length, typed: /^disable-model-invocation: true$/m.test(fm), hidden: /^user-invocable: false$/m.test(fm) };
   });
 const listed = skills.filter((s) => !s.typed);
 
@@ -70,6 +70,16 @@ test("five names are listed, and the catalog router keeps its entry to 450 chara
   assert.equal(listed.length, 5, listed.map((s) => s.dir).join(", "));
   const guide = skills.find((s) => s.dir === "catalog-guide");
   assert.ok(guide.size <= 450, `catalog-guide: ${guide.size} characters`);
+});
+
+test("a skill that is only a step of another one is out of the user's menu too, and that other one names its file", () => {
+  // Neither the model's listing nor the menu shows these nine: a router or a typed command opens them by path (../<name>/SKILL.md).
+  const STEPS = ["map-write", "plan-review", "plan-track", "plan-write", ...VERIFY_PACK_SKILLS.filter((s) => s !== ROUTER)].sort();
+  const own = skills.filter((s) => s.file.split(path.sep).join("/").includes(`/plugins/${NAME}/skills/`));
+  assert.deepEqual(own.filter((s) => s.hidden).map((s) => s.dir).sort(), STEPS);
+  assert.ok(own.filter((s) => s.hidden).every((s) => s.typed));
+  const shown = own.filter((s) => !s.hidden).map((s) => fs.readFileSync(s.file, "utf8")).join("\n");
+  for (const s of STEPS) assert.ok(shown.includes(`../${s}/SKILL.md`) || (s.startsWith("verify-") && /`\.\.\/<name>\/SKILL\.md`/.test(shown) && shown.includes(`**${s}**`)), `${s}: named by a skill the user or the model can start`);
 });
 
 test(`each pack router takes at most ${PACK_ROUTER_BUDGET} characters of the listing`, () => {
