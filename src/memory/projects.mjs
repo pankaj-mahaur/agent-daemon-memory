@@ -29,7 +29,7 @@ import crypto from "node:crypto";
 import { adRoot } from "../ad-root.mjs";
 import { acquireLock } from "../lock.mjs";
 import { ulid } from "../ids.mjs";
-import { PROJECT_ID_RE, canonicalDir, episodicSlug, findProject, liveDir, markerPath, readMarker, readRegistry, registryPath } from "./project-lookup.mjs";
+import { PROJECT_ID_RE, canonicalDir, episodicSlug, findProject, liveDir, localPath, markerPath, otherSystemSlugs, readMarker, readRegistry, registryPath } from "./project-lookup.mjs";
 import { gitTracksAnyUnder } from "./git-tracked.mjs";
 
 export { ulid };
@@ -230,7 +230,9 @@ export function collidedSlugs(registry) {
  * @param {string} cwd an absolute folder
  */
 export function resolveProject(cwd, { create = true, env = process.env, platform = process.platform, now = new Date() } = {}) {
-  const dir = path.resolve(cwd);
+  const here = localPath(cwd, { platform });
+  if (!here) return null; // the other system's path of a folder that is not here
+  const dir = path.resolve(here);
   // Never a project: a filesystem root, the home folder, ad's own folder (no entry, no marker).
   const canon = canonicalDir(dir, { platform });
   const own = canonicalDir(adRoot({ env }), { platform });
@@ -323,14 +325,17 @@ export function withProjectId(scope, opts = {}) {
   }
   if (!p) return scope;
   const slug = p.slug;
+  const reg = readRegistry(opts);
+  // The notes this folder got while the store was on the other system (WSL, a disk shared by Windows and Linux). Last: writers take the first.
+  const moved = otherSystemSlugs(scope.dir, reg, opts);
   if (scope.kind === "collision" || p.collided) {
     // Only this folder's own aliases that nobody else claims stay readable.
-    const reg = readRegistry(opts);
     const shared = collidedSlugs(reg);
     const own = scope.keys.filter((k) => !shared.has(k) && k !== slug);
-    return { ...scope, kind: "project", collided: true, keys: [`~${slug}`, ...own, p.id] };
+    return { ...scope, kind: "project", collided: true, keys: [`~${slug}`, ...own, p.id, ...moved.filter((k) => !own.includes(k))] };
   }
-  return { ...scope, keys: [...scope.keys.filter((k) => !isProjectId(k)), p.id] };
+  const plain = scope.keys.filter((k) => !isProjectId(k));
+  return { ...scope, keys: [...plain, p.id, ...moved.filter((k) => !plain.includes(k))] };
 }
 
 /** The project id of a folder (create: false by default → null when unknown). */

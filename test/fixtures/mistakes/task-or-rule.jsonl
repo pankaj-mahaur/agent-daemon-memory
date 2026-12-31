@@ -96,3 +96,15 @@
 {"id":"rule-late-18","is_correction":true,"prompt":"har PR ke saath ek test likho"}
 {"id":"rule-late-19","is_correction":true,"prompt":"Write new modules in TypeScript, never in plain JS"}
 {"id":"rule-late-20","is_correction":true,"prompt":"Add types to every function you write, always"}
+{"id": "task-late-21", "is_correction": false, "prompt": "Add a confirmation dialog whenever you delete a project."}
+{"id": "task-late-22", "is_correction": false, "prompt": "Show a toast whenever you save a draft."}
+{"id": "task-late-23", "is_correction": false, "prompt": "Send a mail every time you invite a member."}
+{"id": "task-late-24", "is_correction": false, "prompt": "Show a spinner any time you load data."}
+{"id": "task-late-25", "is_correction": false, "prompt": "Add a warning whenever you add an item twice."}
+{"id": "task-late-26", "is_correction": false, "prompt": "Play a sound each time you open a chat."}
+{"id": "rule-late-21", "is_correction": true, "prompt": "Run the linter each time you finish a file."}
+{"id": "rule-late-22", "is_correction": true, "prompt": "Add a test every time you fix a bug."}
+{"id": "rule-late-23", "is_correction": true, "prompt": "Ask me every time you want to delete a file."}
+{"id": "rule-late-24", "is_correction": true, "prompt": "Show me the diff every time you edit a migration."}
+{"id": "rule-late-25", "is_correction": true, "prompt": "Write a changelog line whenever you merge."}
+{"id": "rule-late-26", "is_correction": true, "prompt": "Update the readme whenever you add a new config option."}

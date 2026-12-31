@@ -15,7 +15,7 @@ export async function sessionStart(ctx) {
     });
   }
   // The notes about a file (packs/file-notes.mjs) were said before the compaction: they may be said again.
-  if (plugin && input?.source === "compact" && input.session_id) {
+  if (plugin && host === "claude" && input?.source === "compact" && input.session_id) {
     await quietly(async () => {
       const { COMPACTED } = await import("../../packs/file-notes.mjs");
       (await import("../../memory/recall-deliver.mjs")).claimDelivery({ session: String(input.session_id), event: COMPACTED }, { windowMs: 0 });

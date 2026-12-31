@@ -20,6 +20,12 @@
   item. `catalog find` prints the cards only, as before ([catalog](docs/catalog.md#a-clear-match)).
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
+- Fixed: **notes saved under Windows were invisible on Linux and the other way round** (WSL, or one disk with two systems): `D:\work\shop` and
+  `/mnt/d/work/shop` are one project now. An old store no longer turns `D:\…` folders into entries inside the folder ad runs in.
+- Fixed: a sentence that only made sense in its conversation ("keep that in mind", "the second one only") was learned as a lasting note. It is kept now
+  only when it stands alone, or the half of it that does.
+- Pieces of sentences that the first versions stored ("being a query") are no longer shown by themselves; `memory_search` still finds them.
+- Fixed: "add a dialog whenever you delete a project" was learned as a rule; "whenever you" counts for the agent's own work only.
 - Fixed: a plain task was learned as a lasting note when its text said what "we" do or what is "always" so ("write packQty: how many units we ship").
   A request now teaches only the rule it also states ("fix the test, we use vitest here", "… from now on"); `forget` removes notes learned before.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.
