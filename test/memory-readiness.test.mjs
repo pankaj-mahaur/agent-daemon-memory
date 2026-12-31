@@ -101,7 +101,8 @@ test("doctor: the project row and the all-projects row name their scope, so this
   const all = await readiness(t.ctx, { cwd: t.h, claudeVersion: null, have: () => false });
   const learnings = line(all, "cursor", "learnings").text;
   // Unreviewed notes are in use here, and only this project's enter its context.
-  assert.match(recall, /enter your agent's context at each session start here, .*; learnings #1, #2 ·/);
+  // In either order: the newer note goes first when the clock ticked between the two writes.
+  assert.match(recall, /enter your agent's context at each session start here, .*; learnings (?:#1, #2|#2, #1) ·/);
   assert.equal(learnings, "3 learnings accepted, 3 not reviewed (in use in their project) (all projects)");
   // Under review-first nothing here is in use until it is accepted, and both rows say so.
   const db2 = await open({ dbPath: path.join(t.env.AD_ROOT, "episodic.db"), prefer: "node:sqlite" });
