@@ -18,6 +18,10 @@ Home, a filesystem root, system folders and ad's own folders never bind. Inside 
 
 Legacy clients (`initialize`, protocol 2024-11-05 to 2025-11-25) and clients of the 2026-07-28 revision (`server/discover`, no handshake, `_meta` on every request) are both served.
 
+## Loaded at the start (Claude Code)
+
+Claude Code keeps most MCP tools behind a search until they are needed. With `--host claude-code` the server marks `memory_search`, `handoff_get`, `catalog_search` (`_meta`: `anthropic/alwaysLoad`) to be there from the start; Claude Code 2.1.285 and later honour it. Other hosts get no mark. `packs config guide.tools=off` turns it off, from the next server start.
+
 ## Reading tools
 
 ### `memory_search` — Search memory
@@ -305,7 +309,7 @@ Annotations: read-only, idempotent, local only.
 
 ## Catalog tools (optional)
 
-Not listed by default. They are listed when the server is started with `--packs catalog`, or when you set `catalog.serve=on` (with the packs on) in your own terminal, from the next server start (docs/catalog.md). All only read, the answers are capped, and an item's text comes headed as reviewed reference text that grants no permission.
+The Claude Code plugin lists them, until you set `catalog.serve=off` or turn the packs off. Elsewhere they are listed when the server is started with `--packs catalog`, or when you set `catalog.serve=on` (with the packs on) in your own terminal, from the next server start (docs/catalog.md). All only read, the answers are capped, and an item's text comes headed as reviewed reference text that grants no permission.
 
 ### `catalog_search` — Search the catalog
 

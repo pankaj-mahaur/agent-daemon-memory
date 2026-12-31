@@ -23,6 +23,8 @@ Local memory for your coding agents.
   result, and apply it to your tree when the checks pass, with an undo point first (`/flow:critique` only
   reviews). A preset you typed runs to its end without a question and lists the choices it made. Each starts in
   the stricter of its own default and your work mode. Flows needs the memory plugin. [How presets use modes](#work-modes).
+- **Catalog.** Reviewed procedures, templates, agents and checklists the agent can look up (`catalog_search`) and use at once.
+  On in the Claude Code plugin; elsewhere `install --catalog` adds it. [The catalog's tools](docs/install.md#the-catalogs-tools-optional).
 - **Session-end learning.** Type the wrap-up command and one pass turns the session into notes this project uses
   at once, and drafts (a skill, a doc edit, a test gap) that change nothing until you apply them. [Session-end learning](docs/session-end.md).
 - **A delete block.** An agent's call that would delete, move away or empty `~/.claude` or the memory
@@ -78,6 +80,14 @@ npx agent-daemon-memory install --host claude-code --no-plugin
 ```
 
 Restart the host. `$CLAUDE_CONFIG_DIR` is used when it is set.
+
+With the plugin, Claude Code (2.1.285 or later) has `memory_search`, `handoff_get` and `catalog_search` from the start of each
+session, and loads the other tools when it needs them. Two switches, read when a session starts:
+
+```sh
+npx agent-daemon-memory packs config guide.tools=off      # load those three on request too
+npx agent-daemon-memory packs config catalog.serve=off    # no catalog tools in the plugin
+```
 
 ### `codex`
 

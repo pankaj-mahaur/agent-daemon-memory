@@ -85,7 +85,11 @@ One route per host for Claude Code: with the memory plugin enabled, install leav
 
 ## The catalog's tools (optional)
 
-`install --catalog` adds `--packs catalog` to the memory server's entry in each host, so from the next
+**The Claude Code plugin lists them by itself.** To turn them off there, run
+`npx agent-daemon-memory packs config catalog.serve=off` (`packs off` turns them off too), then start a new
+session. `catalog.serve=on`, in your own terminal, brings them back.
+
+Everywhere else they are optional. `install --catalog` adds `--packs catalog` to the memory server's entry in each host, so from the next
 start the server lists the [catalog](catalog.md)'s read-only MCP tools:
 
 ```sh
@@ -97,8 +101,19 @@ npx agent-daemon-memory install --catalog
   you added a `--packs` value by hand and have not run `install` since, Codex, Cursor, VS Code and
   Gemini keep your entry and lose only `catalog`; Claude Code's entry is removed whole.
 - A flag you removed by hand shows in `doctor` (`entry.catalog`), and `repair` puts it back.
-- With the Claude Code plugin the installer adds no entry. Run
-  `npx agent-daemon-memory packs config catalog.serve=on` in your own terminal instead (the packs on).
+- With the Claude Code plugin the installer adds no entry, so `--catalog` and `--no-catalog` change nothing there.
+- In an entry with the flag, the flag decides: `catalog.serve=off` does not hide the tools, `--no-catalog` does.
+
+### Loaded at the start (Claude Code)
+
+Claude Code hides most MCP tools behind a search until a session asks for them. The server marks three of its
+tools to be there from the start: `memory_search`, `handoff_get` and, when the catalog's tools are listed,
+`catalog_search`. That costs about 700 tokens per session. It works on both routes (plugin and `--no-plugin`) and needs Claude Code
+2.1.285 or later; an older one ignores the mark, and no other host gets it.
+
+```sh
+npx agent-daemon-memory packs config guide.tools=off    # all of them on request again, from the next session
+```
 
 ## Setup: the hooks (Claude Code, Codex)
 

@@ -1,13 +1,14 @@
-// The catalog's MCP tools: read-only, and listed only when the server was started with `--packs catalog` or the user set
-// `catalog.serve=on`, so the default tools/list (and its reviewed golden) is unchanged. The catalog code loads on the
-// first call. There is no write path: installing is not a tool.
+// The catalog's MCP tools: read-only, and listed only when the server was started with `--packs catalog` (the Claude Code
+// plugin's entry has it) or the user set `catalog.serve=on`, so the default tools/list (and its reviewed golden) is
+// unchanged. The catalog code loads on the first call. There is no write path: installing is not a tool.
 
 import { MAX_QUERY } from "./tools.mjs";
 
 /** At most this many tools and characters of tools/list JSON for the whole set. */
 export const CATALOG_BUDGET = Object.freeze({ tools: 4, chars: 3000 });
-/** One more sentence of the server's instructions while the tools are listed. */
-export const CATALOG_INSTRUCTIONS = "The catalog serves reviewed procedures: search it before inventing one.";
+/** The end of the server's instructions (tools.mjs serverInstructions) while the tools are listed. */
+export const CATALOG_INSTRUCTIONS =
+  "Before a task of several steps (debugging, review, planning, a release, design, docs): one catalog_search, with the task in plain words, finds reviewed procedures; catalog_get reads one that fits. If none fits, go on without it.";
 
 const KINDS = ["skill", "workflow", "preset", "agent", "template", "learning", "rule", "reference"];
 const ID = { type: "string", pattern: "^[a-z][a-z0-9-]{2,39}$" };

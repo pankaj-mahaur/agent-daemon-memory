@@ -296,6 +296,13 @@ Then, in a project, tell your agent: *set up the ${PRODUCT.package} plugin*. It 
 
 Review and accept notes in your own terminal: \`${pinnedCommand("review", version)}\`.
 
+## Tools
+
+The agent can search the catalog (\`catalog_search\`): reviewed procedures, templates, agents and checklists. \`memory_search\`, \`handoff_get\` and \`catalog_search\` are loaded at the start of a session (Claude Code 2.1.285 or later), the other tools when they are needed. Two switches, read when a session starts:
+
+- \`${pinnedCommand("packs config catalog.serve=off", version)}\`: no catalog tools.
+- \`${pinnedCommand("packs config guide.tools=off", version)}\`: those three load on request too.
+
 ## Requirements
 
 ${requirement(form)}
@@ -399,7 +406,8 @@ function buildClaudeCode(out, version, { hookForm = "exec", dir = "claude-code",
   writeJson(path.join(plugin, ".mcp.json"), {
     // ${VAR:-} so a session without the variable isn't a config error; the server
     // then falls back to CLAUDE_PROJECT_DIR in its environment, then the working folder.
-    mcpServers: { [PRODUCT.mcpServerKey]: { command: "node", args: [...NODE_ARGS, "${CLAUDE_PLUGIN_ROOT}/server/server.mjs", "serve", "--host", "claude-code", "--capture", "hooks", "--project", "${CLAUDE_PROJECT_DIR:-}"] } },
+    // --packs catalog lists the catalog's tools; with --plugin it is only the default, so the user's catalog.serve=off wins.
+    mcpServers: { [PRODUCT.mcpServerKey]: { command: "node", args: [...NODE_ARGS, "${CLAUDE_PLUGIN_ROOT}/server/server.mjs", "serve", "--host", "claude-code", "--capture", "hooks", "--packs", "catalog", "--plugin", "--project", "${CLAUDE_PROJECT_DIR:-}"] } },
   });
   // The same routes as ad init's (hooks/routes.mjs), memory steps only: tool.after and
   // subagent.stop record the prompts the model scheduled and the subagents' reports, so

@@ -109,6 +109,7 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
   const server = json(path.join(CC_PLUGIN, ".mcp.json")).mcpServers[NAME];
   assert.ok(server.args.includes("${CLAUDE_PLUGIN_ROOT}/server/server.mjs"));
   assert.deepEqual(server.args.slice(-2), ["--project", "${CLAUDE_PROJECT_DIR:-}"], "a default, so a missing variable isn't a config error");
+  assert.deepEqual(server.args.slice(-5, -2), ["--packs", "catalog", "--plugin"], "the catalog's tools, as a default the user can turn off");
   assert.ok(fs.existsSync(path.join(CC_PLUGIN, "skills", NAME, "SKILL.md")));
 });
 

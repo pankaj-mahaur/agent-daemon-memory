@@ -117,7 +117,7 @@ its place (store, project, name) and to nothing else, so an older sealed copy pu
 still verifies: it says "this install wrote a record here", not how new it is. Anything that must not be
 replayed needs more than this seal.
 
-The pack switches (`packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`) are sealed by the
+The pack switches (`packs.enabled`, `handoff.*`, `map.inject`, `evolve.*`, `catalog.serve`, `guide.tools`) are sealed by the
 user's signer in `memory/pack-settings.json`, with a sealed counter in `hooks/pack-settings-epoch.json`
 that the settings must carry, so an old sealed copy fails, and a high-water mark inside the settings record (`hwm`, never below its epoch) so a writer's counter never falls back to a number an old copy carries, even with the epoch record deleted or rolled back. Putting back an older settings file and an older epoch record together is two writes into two folders self-protect denies an agent, so that case is bounded by the write protection on `hooks/` and `memory/`, not by the seal. Both folders are guarded against an agent's
 writes, both files are read without following a link (a link, a hard link or a file over 16 KB reads as

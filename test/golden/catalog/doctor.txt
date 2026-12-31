@@ -1,5 +1,5 @@
 catalog doctor
-ok   catalog.serve | catalog.serve=off (the server's --packs catalog lists the tools too)
+ok   catalog.serve | catalog.serve=off (the default: the Claude Code plugin and an entry with --packs catalog list the tools)
 ok   catalog.index | data <version>, 11 items, texts match the lock
 ok   catalog.budget | claude-code: listed 0 of 1200 characters, 0 of 6 entries; typed skills: 1 project, 0 user
 ok   catalog.installed | 1 installed: 1 current, 0 edited, 0 behind, 0 deprecated, 0 not checked for 9 months

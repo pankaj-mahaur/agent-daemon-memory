@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PACK_TOOLS, RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
+import { ALWAYS_LOAD, PACK_TOOLS, RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
 import { CATALOG_TOOLS } from "../src/mcp/catalog-tools.mjs";
 import { PRODUCT } from "../src/product.mjs";
 
@@ -69,6 +69,10 @@ export function renderToolsDoc() {
     "",
     "Legacy clients (`initialize`, protocol 2024-11-05 to 2025-11-25) and clients of the 2026-07-28 revision (`server/discover`, no handshake, `_meta` on every request) are both served.",
     "",
+    "## Loaded at the start (Claude Code)",
+    "",
+    `Claude Code keeps most MCP tools behind a search until they are needed. With \`--host claude-code\` the server marks ${ALWAYS_LOAD.map((n) => `\`${n}\``).join(", ")} (\`_meta\`: \`anthropic/alwaysLoad\`) to be there from the start; Claude Code 2.1.285 and later honour it. Other hosts get no mark. \`packs config guide.tools=off\` turns it off, from the next server start.`,
+    "",
     "## Reading tools",
     "",
     ...TOOLS.flatMap((t) => [section(t), ""]),
@@ -89,7 +93,7 @@ export function renderToolsDoc() {
     ...PACK_TOOLS.flatMap((t) => [section(t), ""]),
     "## Catalog tools (optional)",
     "",
-    "Not listed by default. They are listed when the server is started with `--packs catalog`, or when you set `catalog.serve=on` (with the packs on) in your own terminal, from the next server start (docs/catalog.md). All only read, the answers are capped, and an item's text comes headed as reviewed reference text that grants no permission.",
+    "The Claude Code plugin lists them, until you set `catalog.serve=off` or turn the packs off. Elsewhere they are listed when the server is started with `--packs catalog`, or when you set `catalog.serve=on` (with the packs on) in your own terminal, from the next server start (docs/catalog.md). All only read, the answers are capped, and an item's text comes headed as reviewed reference text that grants no permission.",
     "",
     ...CATALOG_TOOLS.flatMap((t) => [section(t), ""]),
   ].join("\n");
