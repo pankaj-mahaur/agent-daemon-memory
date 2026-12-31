@@ -21,21 +21,29 @@ export async function sessionStart(ctx) {
     await wrapupSweep(early);
     // The pack group (packs-2 3.5): ad's own entry runs the session start, so the plugin renders the group itself and sends it as context
     // (ours alone, like the wrap-up line). A `wx` marker in renderPackGroup keeps a second renderer of this start from adding it again.
-    const group = await quietly(async () => {
-      const G = await import("../../packs/session-group.mjs");
-      if (!G.hasPackLines()) return null;
+    const start = await quietly(async () => {
       const { contextHost } = await import("../host-capabilities.mjs");
       const recallHost = contextHost(input, { flag: hostFlag, plugin });
-      return G.renderPackGroup({
+      return {
         early: true, // one of two renderers of a mixed install: it claims the start even without a session id
         cwd: early,
         source: typeof input?.source === "string" ? input.source : null,
         sessionId: input?.session_id ?? null,
         host: recallHost === "unknown" ? null : recallHost,
-        recallOff: await G.packGroupRecallOff({ cwd: early, recall: recallHost !== "unknown" }),
-      });
+      };
     });
-    print({ ...(pluginNote ? { systemMessage: pluginNote } : {}), ...(group ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: group } } : {}) });
+    const group = await quietly(async () => {
+      const G = await import("../../packs/session-group.mjs");
+      if (!start || !G.hasPackLines()) return null;
+      return G.renderPackGroup({ ...start, recallOff: await G.packGroupRecallOff({ cwd: early, recall: start.host !== null }) });
+    });
+    // The guide, the same way: its own marker, and its own recall lookup once there is something to show.
+    const guide = await quietly(async () => {
+      const { guideRecallOff, renderGuide } = await import("../../packs/guide.mjs");
+      return start && renderGuide({ ...start, plugin: true, recallOff: () => guideRecallOff({ cwd: early }) });
+    });
+    const context = [group, guide].filter(Boolean).join("\n\n");
+    print({ ...(pluginNote ? { systemMessage: pluginNote } : {}), ...(context ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } } : {}) });
     return 0;
   }
   // L7 (D3): the rules snapshot's refresh, detached through the launcher, while rules may exist.
@@ -88,6 +96,6 @@ export async function sessionStart(ctx) {
   // Recall (plan L6): only into a host that honours it, named by a positive signal.
   const { contextHost } = await import("../host-capabilities.mjs");
   const recallHost = contextHost(input, { flag: hostFlag, plugin });
-  await runSessionStart({ write: ctx.write, cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, recall: recallHost !== "unknown" });
+  await runSessionStart({ write: ctx.write, cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, plugin, recall: recallHost !== "unknown" });
   return 0;
 }

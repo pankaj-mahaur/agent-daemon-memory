@@ -244,6 +244,13 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     if (removeTree(path.join(idx.dir, `${projectKey}.json`), rm, why)) removed.push("skill-index");
     else (failed.push("skill-index"), (reasons["skill-index"] = why.code ?? "error"));
   }
+  // The guide's cached facts about this project (state/packs/guide/<key>.json: a count and the kinds of checks).
+  const guide = guarded(root, ["state", "packs", "guide"]);
+  if (guide.dir && hasEntry(guide.dir, `${projectKey}.json`)) {
+    const why = {};
+    if (removeTree(path.join(guide.dir, `${projectKey}.json`), rm, why)) removed.push("guide");
+    else (failed.push("guide"), (reasons.guide = why.code ?? "error"));
+  }
   // The catalog's cached facts about this project and the user's profile for it (state/packs/catalog/<key>[.profile].json).
   const facts = guarded(root, ["state", "packs", "catalog"]);
   const names = [`${projectKey}.json`, `${projectKey}.profile.json`];

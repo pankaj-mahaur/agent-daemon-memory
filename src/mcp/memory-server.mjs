@@ -172,7 +172,16 @@ async function bindScope() {
 memoryScope().catch((e) => process.stderr.write(`[agent-daemon memory] scope: ${e.message}\n`));
 // A long-lived process: the one-time memory upkeep runs here, never in a hook.
 // It is synchronous: a short budget, after the first requests (the rest next start).
-setTimeout(() => runMemoryMaintenance({ budgetMs: 1000 }).catch(() => {}), 2000).unref();
+// Then the facts the guide at session start shows (packs/guide.mjs): the next start reads them.
+setTimeout(async () => {
+  await runMemoryMaintenance({ budgetMs: 1000 }).catch(() => {});
+  try {
+    const s = await memoryScope();
+    if (s.kind === "project" && s.dir) await (await import("../packs/guide-facts.mjs")).refreshGuideFacts({ cwd: s.dir, keys: s.keys });
+  } catch {
+    // the guide shows its general lines
+  }
+}, 2000).unref();
 
 let SERVICE = null;
 const SERVER_START = Date.now();

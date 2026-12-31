@@ -39,8 +39,9 @@ For this work (feat/checkout-refunds):
   said about them.
 - **No review needed:** a note is used from the next session on. If you chose
   [review-first](review.md#review-mode), only accepted ones are.
-- **Within a budget:** everything memory adds at session start stays within about 1,200
-  tokens.
+- **Within a budget:** the notes memory adds at session start stay within about 1,200
+  tokens. The packs' lines (500 characters) and [the guide](packs.md#the-guide-at-session-start)
+  (900 characters) come after them.
 - **The repo context** (branch, recent paths, commit messages) is read by a background
   job with git, read-only and offline, and kept in ad's folder. The first session in a
   repository, or on a new branch, uses the freshest learnings until it is ready.

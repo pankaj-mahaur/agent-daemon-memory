@@ -31,7 +31,7 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
 - **Three tools are there from the start** of a session (`memory_search`, `handoff_get`, `catalog_search`); the others load when Claude looks them up. `packs config guide.tools=off` turns that off ([install guide](install.md#loaded-at-the-start-claude-code)).
 - **The hooks** run ad's hook dispatcher in plugin mode (`${CLAUDE_PLUGIN_ROOT}/server/hook.mjs <event> --host claude-code --plugin`):
   - on each prompt (`prompt.submit`), the corrections the user typed go to the capture journal, and notes relevant to the prompt are added;
-  - at session start (`session.start`), the journal is drained and this project's notes are shown;
+  - at session start (`session.start`), the journal is drained and this project's notes are shown, with a short [guide](packs.md#the-guide-at-session-start) to what the plugin has here;
   - prompts the model schedules (CronCreate, ScheduleWakeup) and subagents' reports are remembered (`tool.after`, `subagent.stop`), so when they come back as prompts they aren't taken as the user's words.
 
   There is no end-of-session digest, routing advice or rules check: those need ad itself.
@@ -53,7 +53,7 @@ Then one step in your own terminal, `npx -y agent-daemon-memory@<version> setup`
   - Only ad's own entries count: its dispatcher (`bin/hook.mjs <event>`) or its older commands (`ad …`, `agent-daemon …`, or node with ad's `src/cli.mjs`), never another tool's `session-start.sh` or `hook.mjs`.
   - A hook with an `if` condition doesn't count, since it may not run; nor does one whose script is gone (an `ad init` from a copy of ad that was removed).
   - Plugin versions from before the dispatcher only know ad's older commands. While one is on, `ad init` writes its prompt and session-start hooks with those words after a shell comment, so the plugin still stands aside; `ad doctor` says when it doesn't. Update the plugin, then run `ad init` again.
-- **Session start shows memory only:** what came in since last time, this project's memory file, notes about the files you're changing, recent lessons and how you work. It adds no CLAUDE.md, no other tools' rules and no ad setup hints; the host loads its own.
+- **Session start shows memory only:** what came in since last time, this project's memory file, notes about the files you're changing, recent lessons, how you work, and [the guide](packs.md#the-guide-at-session-start) to the plugin's own tools. It adds no CLAUDE.md, no other tools' rules and no ad setup hints; the host loads its own.
 - **One route per host.** Use the plugin or the installer for Claude Code, not both, or the memory tools appear twice.
   - With the plugin enabled (`enabledPlugins` in `~/.claude/settings.json`), `npx agent-daemon-memory install` leaves Claude Code alone. Before it is enabled, install adds no server there either (it prints the `/plugin` lines), except with `--no-plugin`, `--no-setup`, `--capture tools` or `--capture hooks`, or when `ad init`'s hooks already capture: then it adds its own entry.
   - If the installer's entry came first, `doctor` reports both routes (`route.double`) and says how to keep one.
