@@ -1,0 +1,98 @@
+{"id":"task-01","is_correction":false,"prompt":"Add a function shippingCost(order) that returns what we use as the base rate for each zone."}
+{"id":"task-02","is_correction":false,"prompt":"Fix the rounding in src/invoice.mjs so the total we store matches the total we show."}
+{"id":"task-03","is_correction":false,"prompt":"Rename getRate to fetchRate everywhere in src/rates and update the callers."}
+{"id":"task-04","is_correction":false,"prompt":"Show me where we log failed payments."}
+{"id":"task-05","is_correction":false,"prompt":"Explain how we deploy the worker and which script starts it."}
+{"id":"task-06","is_correction":false,"prompt":"Create a README section that says how we version the API."}
+{"id":"task-07","is_correction":false,"prompt":"Implement retryDelay(attempt): the delay should always be under 30 seconds."}
+{"id":"task-08","is_correction":false,"prompt":"Build a table of the tags we support, one row per tag."}
+{"id":"task-09","is_correction":false,"prompt":"List every endpoint that needs auth and the role each one requires."}
+{"id":"task-10","is_correction":false,"prompt":"Write a test that checks every order has to have at least one line."}
+{"id":"task-11","is_correction":false,"prompt":"Add a validator: all names must be under 64 characters."}
+{"id":"task-12","is_correction":false,"prompt":"Generate a migration that sets the status column to 'open' by default."}
+{"id":"task-13","is_correction":false,"prompt":"Refactor the parser so it never returns null."}
+{"id":"task-14","is_correction":false,"prompt":"Find out why we run the cron twice on Sundays."}
+{"id":"task-15","is_correction":false,"prompt":"Update the settings page to show the plan name, the region we store data in and the renewal date."}
+{"id":"task-16","is_correction":false,"prompt":"Can you add a column for the currency we use in each country?"}
+{"id":"task-17","is_correction":false,"prompt":"I need a script that prints how many orders we ship per week."}
+{"id":"task-18","is_correction":false,"prompt":"Please make the search box always visible on mobile."}
+{"id":"task-19","is_correction":false,"prompt":"Check that the server listens on port 8080 and not 8081 in the docker setup."}
+{"id":"task-20","is_correction":false,"prompt":"Count the files in dist we never import."}
+{"id":"task-21","is_correction":false,"prompt":"Move the helpers we use in two places into src/shared."}
+{"id":"task-22","is_correction":false,"prompt":"Let's add a banner that says we ship worldwide."}
+{"id":"task-23","is_correction":false,"prompt":"Write a SQL query for customers we never billed."}
+{"id":"task-24","is_correction":false,"prompt":"Summarize our API docs: which endpoints our mobile app uses and which are unused."}
+{"id":"task-25","is_correction":false,"prompt":"src/pack.mjs mein ek function banao jo har order ka weight return kare"}
+{"id":"task-26","is_correction":false,"prompt":"Write formatPrice(amount): two decimals, always with the currency symbol."}
+{"id":"task-27","is_correction":false,"prompt":"Draft the release notes: what we dropped, what we moved to the new API."}
+{"id":"task-28","is_correction":false,"prompt":"Fix the bug where every request gets logged twice."}
+{"id":"rule-01","is_correction":true,"prompt":"Never commit to main"}
+{"id":"rule-02","is_correction":true,"prompt":"Use pnpm, not npm"}
+{"id":"rule-03","is_correction":true,"prompt":"Always run the tests before you push"}
+{"id":"rule-04","is_correction":true,"prompt":"Write commit messages in English from now on"}
+{"id":"rule-05","is_correction":true,"prompt":"we ship only on Tuesdays"}
+{"id":"rule-06","is_correction":true,"prompt":"no, use port 5433"}
+{"id":"rule-07","is_correction":true,"prompt":"I told you to keep the changelog short"}
+{"id":"rule-08","is_correction":true,"prompt":"Write tests for every new function, always."}
+{"id":"rule-09","is_correction":true,"prompt":"Add a changelog line every time you change behaviour."}
+{"id":"rule-10","is_correction":true,"prompt":"Write docs in plain English."}
+{"id":"rule-11","is_correction":true,"prompt":"Put new tests under test/unit/, never next to the source."}
+{"id":"rule-12","is_correction":true,"prompt":"we deploy from the release branch, never from main"}
+{"id":"rule-13","is_correction":true,"prompt":"in this repo we write migrations by hand"}
+{"id":"rule-14","is_correction":true,"prompt":"no, we store prices in cents, not in euros"}
+{"id":"rule-15","is_correction":true,"prompt":"From now on add a test with each fix."}
+{"id":"rule-16","is_correction":true,"prompt":"Update the docs whenever you change a flag."}
+{"id":"rule-17","is_correction":true,"prompt":"I already told you, the API runs on port 4100"}
+{"id":"rule-18","is_correction":true,"prompt":"Show me diffs before you commit, every time."}
+{"id":"rule-19","is_correction":true,"prompt":"Explain things in short sentences, please."}
+{"id":"rule-20","is_correction":true,"prompt":"hamesha tests chalao push karne se pehle"}
+{"id":"rule-21","is_correction":true,"prompt":"ab se commit messages English mein likho"}
+{"id":"rule-22","is_correction":true,"prompt":"console.log mat use karo, logger use karo"}
+{"id":"rule-23","is_correction":true,"prompt":"Rename files only with git mv, never with a plain mv."}
+{"id":"rule-24","is_correction":true,"prompt":"Add the order export, and remember we round prices up to the cent."}
+{"id":"rule-25","is_correction":true,"prompt":"Fix the lint error in cart.ts. We use single quotes in this project."}
+{"id":"rule-26","is_correction":true,"prompt":"Create branches from develop, not from main."}
+{"id":"rule-27","is_correction":true,"prompt":"When you add an endpoint, update the OpenAPI file too."}
+{"id":"rule-28","is_correction":true,"prompt":"Stop adding comments to generated files."}
+{"id":"rule-29","is_correction":true,"prompt":"Keep replies under five lines."}
+{"id":"rule-30","is_correction":true,"prompt":"our staging server is on port 8443"}
+{"id":"task-late-01","is_correction":false,"prompt":"Write packQty(quantity) in src/pack.mjs: how many units we ship for an ordered quantity."}
+{"id":"task-late-02","is_correction":false,"prompt":"Write packQty(quantity) in src/pack.mjs. It returns how many units we ship for an ordered quantity."}
+{"id":"task-late-03","is_correction":false,"prompt":"Write packQty(quantity) in src/pack.mjs. It returns the number of units we ship for an order."}
+{"id":"task-late-04","is_correction":false,"prompt":"Write formatPrice(amount):\n- two decimals\n- always with the currency symbol\n- never throws"}
+{"id":"task-late-05","is_correction":false,"prompt":"Write a slug helper that lowercases and always trims the input."}
+{"id":"task-late-06","is_correction":false,"prompt":"Can you write packQty? It returns the units we ship for an order."}
+{"id":"task-late-07","is_correction":false,"prompt":"ok now add a footer that says we never share your data"}
+{"id":"task-late-08","is_correction":false,"prompt":"Next, build the page that lists the plugins we support"}
+{"id":"task-late-09","is_correction":false,"prompt":"i want a page that shows which regions we deploy to"}
+{"id":"task-late-10","is_correction":false,"prompt":"Write a landing page headline: we ship in 24 hours, always on time"}
+{"id":"task-late-11","is_correction":false,"prompt":"Delete the config we don't use any more."}
+{"id":"task-late-12","is_correction":false,"prompt":"Show a tooltip whenever you hover a row."}
+{"id":"task-late-13","is_correction":false,"prompt":"Send an email whenever we ship an order."}
+{"id":"task-late-14","is_correction":false,"prompt":"Explain what happens when you push a branch."}
+{"id":"task-late-15","is_correction":false,"prompt":"Explain the bug to me."}
+{"id":"task-late-16","is_correction":false,"prompt":"Write a short README for the cli."}
+{"id":"task-late-17","is_correction":false,"prompt":"Generate the report using pandas instead of polars."}
+{"id":"task-late-18","is_correction":false,"prompt":"look at how we write tests in packages/core and add one for the cart"}
+{"id":"task-late-19","is_correction":false,"prompt":"Make the sidebar sticky at all times."}
+{"id":"task-late-20","is_correction":false,"prompt":"Check that the staging server is up, then open the config we use there."}
+{"id":"rule-late-01","is_correction":true,"prompt":"fix the test, we use vitest here, not jest"}
+{"id":"rule-late-02","is_correction":true,"prompt":"Fix the test: we use vitest here, not jest"}
+{"id":"rule-late-03","is_correction":true,"prompt":"Refactor this, I prefer early returns over nested ifs"}
+{"id":"rule-late-04","is_correction":true,"prompt":"Add the endpoint. We never return 200 for errors."}
+{"id":"rule-late-05","is_correction":true,"prompt":"Write the migration by hand because we don't use an ORM"}
+{"id":"rule-late-06","is_correction":true,"prompt":"Update the changelog whenever you add a flag"}
+{"id":"rule-late-07","is_correction":true,"prompt":"Rename branches to feat/x style from now on"}
+{"id":"rule-late-08","is_correction":true,"prompt":"Write short commit messages."}
+{"id":"rule-late-09","is_correction":true,"prompt":"Fix the typo and from now on run the spell checker"}
+{"id":"rule-late-10","is_correction":true,"prompt":"Add a test for it and always run the linter before you push"}
+{"id":"rule-late-11","is_correction":true,"prompt":"that's how we name branches: feat/x"}
+{"id":"rule-late-12","is_correction":true,"prompt":"no switch statements in reducers"}
+{"id":"rule-late-13","is_correction":true,"prompt":"no print() in library code, use the logging module"}
+{"id":"rule-late-14","is_correction":true,"prompt":"Handle errors with Result, not exceptions"}
+{"id":"rule-late-15","is_correction":true,"prompt":"Remove debug logs before you commit"}
+{"id":"rule-late-16","is_correction":true,"prompt":"Explain changes in simple words, in hindi"}
+{"id":"rule-late-17","is_correction":true,"prompt":"make sure you never push to main"}
+{"id":"rule-late-18","is_correction":true,"prompt":"har PR ke saath ek test likho"}
+{"id":"rule-late-19","is_correction":true,"prompt":"Write new modules in TypeScript, never in plain JS"}
+{"id":"rule-late-20","is_correction":true,"prompt":"Add types to every function you write, always"}

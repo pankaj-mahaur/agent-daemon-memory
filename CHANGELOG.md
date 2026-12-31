@@ -17,6 +17,8 @@
 - `memory_files` also finds notes that name the file in their text, not only those tagged with it.
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
+- Fixed: a plain task was learned as a lasting note when its text said what "we" do or what is "always" so ("write packQty: how many units we ship").
+  A request now teaches only the rule it also states ("fix the test, we use vitest here", "… from now on"); `forget` removes notes learned before.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.
 - `doctor` checks a server's two protocols at the same time, so it finishes sooner, most of all on Windows.
 
