@@ -32,9 +32,9 @@ test("step-table: every row has the documented shape, a core id and a unique nam
   for (const [event, phase] of Object.entries(PHASES)) assert.equal(phase.core.id, `core.${event === "prompt.submit" ? "prompt-submit" : "session-start"}`);
 });
 
-test("step-table: the typed handlers hold what the packs registered (the handoff's command, the skill log's observer, which never claims a prompt); the session-start tail holds the pack group and the skill index builder", () => {
+test("step-table: the typed handlers hold what the packs registered (the handoff's command, the skill log's observer, which never claims a prompt); the session-start tail holds the pack group, the guide, the line about a waiting session and the skill index builder", () => {
   assert.deepEqual(TYPED_HANDLERS.map((h) => h.name), ["handoff-typed", "skill-log-prompt"]);
-  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "guide", "skill-index-refresh"]);
+  assert.deepEqual(SESSION_START_TAIL.map((h) => h.name), ["packs-group", "guide", "wrapup-waiting", "skill-index-refresh"]);
   assert.ok(SESSION_START_TAIL.every((h) => typeof h.run === "function"));
   assert.equal(PHASES["prompt.submit"].typedHandlers, TYPED_HANDLERS);
   assert.equal(PHASES["session.start"].tail, SESSION_START_TAIL);

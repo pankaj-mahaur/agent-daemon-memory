@@ -110,7 +110,7 @@ test("submit: a valid doc edit is stored pending with its diff and base hash; no
   const { id } = await briefFor(feature());
   const before = fs.readFileSync(path.join(P, "README.md"), "utf8");
   const line = await send(id, [readmeEdit()]);
-  assert.match(line, /^wrapup_submit: saved 1 \(1 doc edit\)\. The drafts change nothing by themselves\. Nothing more to do\.$/);
+  assert.match(line, /^wrapup_submit: saved 1 \(1 doc edit\)\. The draft changes no file until the user applies it with `npx -y agent-daemon-memory@\S+ review --wrapup` in their own terminal\.$/);
   const [p] = listProposals(P);
   assert.equal(p.status, "pending");
   assert.equal(p.flagged, false);
@@ -251,7 +251,7 @@ test("submit: a clean learning is a note in use at once, not a draft; the same o
   const l = { kind: "learning", title: "rename", text: "parse was renamed to parseText in this repo for good", evidence: ["rename parse to parseText"], type: "decision" };
   const line = await send(id, [l, l]);
   assert.match(line, /^wrapup_submit: saved 1 \(1 note\); dropped 1: already waiting\. The notes are in use in this project, marked unreviewed\. Nothing more to do\.$/);
-  assert.match(await send(id, [l]), /nothing stored \(already known, or removed by the user before\)\.$/);
+  assert.match(await send(id, [l]), /nothing stored \(already saved as note #\d+\)\.$/);
   assert.equal(listProposals(P).length, 0, "nothing waits");
   const ep = await import("../src/memory/episodic.mjs");
   const row = (await ep.db()).get("SELECT status, accepted_by, origin, provenance, global_accepted_at FROM learnings WHERE text = ?", [l.text]);

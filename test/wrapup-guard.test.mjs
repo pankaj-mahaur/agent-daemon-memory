@@ -50,7 +50,7 @@ test("only the review command's module reaches the apply engines; hooks, tools, 
     }
     return [...seen].map(rel);
   };
-  for (const start of ["wrapup/hooks.mjs", "wrapup/tools.mjs", "wrapup/submit.mjs", "hooks/stop-steps.mjs", "wrapup/store.mjs", "wrapup/brief.mjs", "wrapup/instr.mjs", "wrapup/places.mjs", "wrapup/notes.mjs", "wrapup/targets.mjs"]) {
+  for (const start of ["wrapup/hooks.mjs", "wrapup/waiting.mjs", "wrapup/tools.mjs", "wrapup/submit.mjs", "hooks/stop-steps.mjs", "wrapup/store.mjs", "wrapup/brief.mjs", "wrapup/instr.mjs", "wrapup/places.mjs", "wrapup/notes.mjs", "wrapup/targets.mjs"]) {
     const r = reach(start);
     assert.ok(!r.includes("wrapup/apply.mjs") && !r.includes("wrapup/review.mjs"), `${start} reaches apply code`);
   }

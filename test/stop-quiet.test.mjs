@@ -1,5 +1,6 @@
 // Nothing stops an agent at the end of a turn or a session: no Stop hook blocks or speaks, no session start
-// reminds of a wrap-up or a review. What stays is quiet: counters, a SessionEnd marker, a PreCompact snapshot.
+// reminds the user of a wrap-up or a review. What stays is quiet: counters, a SessionEnd marker, a PreCompact snapshot,
+// and one line for the next session's agent (wrapup-waiting.test.mjs).
 // Each test runs the real dispatcher in process on a temp HOME.
 
 import { test, after, beforeEach } from "node:test";
@@ -114,7 +115,7 @@ test("PreCompact leaves a snapshot and never blocks", async () => {
   assert.ok(snap.edits.some((e) => e.replace(/\\/g, "/").endsWith("src/parser.js")));
 });
 
-test("session start says nothing about waiting drafts or a session that ended without a wrap-up, and still sweeps", async () => {
+test("session start says nothing to the user about waiting drafts or a session that ended without a wrap-up, and still sweeps", async () => {
   addProposal(P, { kind: "handoff", title: "h", body: hoBody("b"), session: "old", flagged: false, flags: [] });
   addProposal(P, { kind: "doc-update", title: "d", target: "README.md", edits: [], append: "x", session: "old", flagged: false, flags: [], base_sha256: sha256("another text") });
   const transcript_path = editedTranscript();
@@ -123,7 +124,7 @@ test("session start says nothing about waiting drafts or a session that ended wi
   assert.equal(listPending(P).length, 1, "the marker is there for a typed /wrap-up --last");
   sid = "sess-next";
   const r = await run("session.start", { hook_event_name: "SessionStart", source: "startup" });
-  assert.ok(!/wrap-up|review|proposal/i.test(r.systemMessage ?? ""), r.systemMessage);
+  assert.ok(!/wrap-?up|review|proposal|lessons/i.test(r.systemMessage ?? ""), r.systemMessage);
   assert.equal(listProposals(P, { status: "outdated" }).length, 1, "the draft whose file changed went stale by itself");
 });
 

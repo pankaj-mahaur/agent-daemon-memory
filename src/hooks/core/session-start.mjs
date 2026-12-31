@@ -21,11 +21,13 @@ export async function sessionStart(ctx) {
       (await import("../../memory/recall-deliver.mjs")).claimDelivery({ session: String(input.session_id), event: COMPACTED }, { windowMs: 0 });
     });
   }
+  const permissionMode = typeof input?.permission_mode === "string" ? input.permission_mode : null;
   // The wrap-up drafts' housekeeping (src/wrapup/): ours alone, so it runs even when ad's entry runs the rest. It says nothing.
-  const wrapupSweep = (cwd) => quietly(async () => (await import("../../wrapup/hooks.mjs")).startStep({ cwd, env: process.env }));
+  const projectRoot = (await import("./wrapup.mjs")).wrapupProject(ctx);
+  const wrapupSweep = () => quietly(async () => (await import("../../wrapup/hooks.mjs")).startStep({ cwd: projectRoot, env: process.env }));
   if (plugin && (await pluginSkips("session-start", host))) {
     const early = String(input?.cwd || projectDir(input, host) || process.cwd());
-    await wrapupSweep(early);
+    await wrapupSweep();
     // The pack group (packs-2 3.5): ad's own entry runs the session start, so the plugin renders the group itself and sends it as context
     // (ours alone, like the wrap-up line). A `wx` marker in renderPackGroup keeps a second renderer of this start from adding it again.
     const start = await quietly(async () => {
@@ -49,7 +51,12 @@ export async function sessionStart(ctx) {
       const { guideRecallOff, renderGuide } = await import("../../packs/guide.mjs");
       return start && renderGuide({ ...start, plugin: true, recallOff: () => guideRecallOff({ cwd: early }) });
     });
-    const context = [group, guide].filter(Boolean).join("\n\n");
+    // And the line about an earlier session that ended without a wrap-up (said once, whoever renders it).
+    const waiting = await quietly(async () => {
+      const { guideRecallOff } = await import("../../packs/guide.mjs");
+      return start && (await import("../../wrapup/waiting.mjs")).waitingLine({ ...start, cwd: projectRoot, plugin: true, permissionMode, recallOff: () => guideRecallOff({ cwd: early }) });
+    });
+    const context = [group, guide, waiting].filter(Boolean).join("\n\n");
     print({ ...(pluginNote ? { systemMessage: pluginNote } : {}), ...(context ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } } : {}) });
     return 0;
   }
@@ -63,7 +70,7 @@ export async function sessionStart(ctx) {
   const path = await import("node:path");
   const { runSessionStart } = await import("../../session-start.mjs");
   const cwd = String(input?.cwd || projectDir(input, host) || process.cwd());
-  await wrapupSweep(cwd);
+  await wrapupSweep();
   // Codex (L3, D22): the marker setup put in config.toml is gone → say how to put it back.
   let systemMessage;
   if (hostFlag === "codex") {
@@ -103,6 +110,6 @@ export async function sessionStart(ctx) {
   // Recall (plan L6): only into a host that honours it, named by a positive signal.
   const { contextHost } = await import("../host-capabilities.mjs");
   const recallHost = contextHost(input, { flag: hostFlag, plugin });
-  await runSessionStart({ write: ctx.write, cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, plugin, recall: recallHost !== "unknown" });
+  await runSessionStart({ write: ctx.write, cwd, outputJson: true, sessionId: input?.session_id, source: typeof input?.source === "string" ? input.source : null, transcript: input?.transcript_path, systemMessage: message || undefined, host: recallHost === "unknown" ? null : recallHost, plugin, permissionMode, projectRoot, recall: recallHost !== "unknown" });
   return 0;
 }

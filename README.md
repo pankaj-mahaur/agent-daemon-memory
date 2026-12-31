@@ -26,7 +26,8 @@ Local memory for your coding agents.
 - **Catalog.** Reviewed procedures, templates, agents and checklists the agent can look up (`catalog_search`) and use at once.
   On in the Claude Code plugin; elsewhere `install --catalog` adds it. [The catalog's tools](docs/install.md#the-catalogs-tools-optional).
 - **Session-end learning.** Type the wrap-up command and one pass turns the session into notes this project uses
-  at once, and drafts (a skill, a doc edit, a test gap) that change nothing until you apply them. [Session-end learning](docs/session-end.md).
+  at once, and drafts (a skill, a doc edit, a test gap) that change nothing until you apply them. Forgot it? Claude can do it in the next
+  session, without a question. [Session-end learning](docs/session-end.md).
 - **A delete block.** An agent's call that would delete, move away or empty `~/.claude` or the memory
   folder is stopped; the agent goes on with the rest. `protect off` in your own terminal switches it off.
   [The delete block](docs/rules.md#the-delete-block).

@@ -26,7 +26,16 @@
   only when it stands alone, or the half of it that does.
 - Pieces of sentences that the first versions stored ("being a query") are no longer shown by themselves; `memory_search` still finds them.
 - Fixed: "add a dialog whenever you delete a project" was learned as a rule; "whenever you" counts for the agent's own work only.
+- **Session-end learning no longer waits for you to remember the command.** When the last session had a correction or edits and nobody wrapped it up,
+  Claude gets one line about it at the next start (once, for a week) and may save its lessons by itself. Nothing asks you: the line is only there
+  where Claude Code runs the two tools without a question. `config wrapup offer` keeps it to the command
+  ([session end](docs/session-end.md#when-you-forget-the-command)).
 - Fixed: **session-end learning never saw a Claude Code session.** It took a variable that Claude Code sets in every session for the mark of a helper.
+- Fixed: `/wrap-up --last` never found the earlier session, because it looked for the one it was typed in.
+- Fixed: the wrap-up brief always said "git: not available" and "nothing captured yet". It now has the commits and the changed files, in a linked
+  worktree too, and lists the notes the session saved. A lesson the store has is not saved a second time.
+- Fixed: after a wrap-up with drafts the answer said there was nothing more to do. It now names the command that applies them.
+- Fixed: a session that ended while Claude was in a subfolder was not recorded for a wrap-up, and after `setup` the wrap-up settings read as damaged.
 - Fixed: "repeated corrections" in `report` was always 0, because only reviewed notes were looked at; the same for merging and ageing (`consolidate`).
 - Fixed: a catalog bundle with one experimental item could not be installed at all (13 of 66, `node` and `python` among them). That item is left out now.
 - Fixed: a note was sent back as "recalled" with the very prompt that made it. The import said nothing is used before you accept it, which was not so.

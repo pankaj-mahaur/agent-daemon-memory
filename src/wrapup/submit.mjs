@@ -25,11 +25,11 @@ import { addProposal, proposalSignature, duplicateOfPending, flaggedPendingCount
 import { readConfig, kindEnabled, excluded, effectiveMode, backlogFor } from "./config.mjs";
 import { openContext, planRetire, planRule, skillsLeaningOn } from "./instr.mjs";
 import { backlogLine, evalText, memoryTarget, resolveBacklog, resolveEval, resolveRetire, retireDiff } from "./places.mjs";
-import { notesById } from "./notes.mjs";
+import { knownNote, notesById } from "./notes.mjs";
 import { planMemoryAppend } from "../digest/proposals.mjs";
-import { PRODUCT } from "../product.mjs";
+import { PRODUCT, command } from "../product.mjs";
 import { newestBrief, readBrief } from "./brief.mjs";
-import { readSession, recordPass, updateSession } from "./state.mjs";
+import { readPending, readSession, recordPass, updateSession } from "./state.mjs";
 import { MAX_FLAGGED, MAX_NONLEARNING_PER_SESSION, MAX_PENDING, MAX_PER_SESSION, MAX_BODY, normText, readExact, sha256 } from "./util.mjs";
 
 const norm = (s) => String(s ?? "").replace(/⏎/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -128,7 +128,8 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   const named = raw.slice(0, LIMITS.hardProposals).filter((i) => KINDS[i?.kind]?.refTarget).map((i) => String(i.target ?? "").replace(/^#/, ""));
   // The brief is closed BEFORE the first await: a second submit on the same brief, started while this one waits for the store, finds no open
   // brief, so two answers can never each take the session's allowance. (Nothing above this line can fail after the brief is read.)
-  if (session) updateSession(cwd, session, (st) => ({ ...st, brief_open: null }));
+  const touch = !readPending(cwd, session); // a session that has ended is worked on from another one: it is not the one in use
+  if (session) updateSession(cwd, session, (st) => ({ ...st, brief_open: null }), { touch });
   const notes = named.length ? await notesById(cwd, named) : new Map();
 
   // Pass 1: each proposal on its own.
@@ -204,6 +205,12 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
       skip("already waiting", p.title);
       continue;
     }
+    // A lesson the store has already (the prompt that taught it saved it) is not stored twice, nor one the user removed.
+    const known = NOTE_KINDS.includes(p.kind) ? await knownNote(cwd, noteText(p)) : null;
+    if (known) {
+      skip(known, p.title);
+      continue;
+    }
     survivors.push({ p, key, flags, sc, i: survivors.length });
   }
 
@@ -267,7 +274,7 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
         // titles and kinds only, never proposals: what the cap dropped, for the review to name (at most 20 are kept)
         ...(overflow.length ? { overflow: [...(s.overflow ?? []), ...overflow.map((o) => ({ ...o, at: now }))].slice(-20) } : {}),
         brief_open: null,
-      }));
+      }), { touch });
     }
   }
   const by = {};
@@ -277,13 +284,15 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
   for (const s of skipped) why[s.why] = (why[s.why] ?? 0) + 1;
   const flagged = saved.filter((r) => r.flagged).length;
   const noted = saved.filter((r) => r.note !== undefined).length;
+  const drafts = saved.length - noted;
+  const apply = drafts ? `The draft${drafts > 1 ? "s change" : " changes"} no file until the user applies ${drafts > 1 ? "them" : "it"} with \`${command("review --wrapup")}\` in their own terminal.` : "Nothing more to do.";
   // What a kind says about its own left-out or turned proposals (the terminal command for them).
   const hints = [
     ...[...new Set(leftOut.map((p) => p.kind))].flatMap((k) => KINDS[k]?.overflowHint?.(leftOut.filter((p) => p.kind === k)) ?? []),
     ...saved.flatMap((r) => (r.hint ? [r.hint] : [])),
   ];
   const line = saved.length
-    ? `wrapup_submit: saved ${saved.length} (${parts.join(", ")})${flagged ? `, ${flagged} flagged` : ""}${skipped.length ? `; dropped ${skipped.length}: ${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")}` : ""}. ${noted ? "The notes are in use in this project, marked unreviewed. " : ""}${saved.length > noted ? "The drafts change nothing by themselves. " : ""}Nothing more to do.`
+    ? `wrapup_submit: saved ${saved.length} (${parts.join(", ")})${flagged ? `, ${flagged} flagged` : ""}${skipped.length ? `; dropped ${skipped.length}: ${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")}` : ""}. ${noted ? "The notes are in use in this project, marked unreviewed. " : ""}${apply}`
     : `wrapup_submit: nothing stored${skipped.length ? ` (${Object.entries(why).map(([k, n]) => `${k}${n > 1 ? ` x${n}` : ""}`).join("; ")})` : ""}.`;
   const handoffLine = handedOver ? "The handoff notes are saved for the next session (marked as not reviewed)." : null;
   return { ok: true, saved, skipped, handedOver, line: [line, handoffLine, ...hints].filter(Boolean).join(" "), session };
@@ -295,6 +304,9 @@ export async function submit({ cwd, answer, briefId = null, host = "unknown", en
 
 // The kinds that are plain notes. The others change a file or a skill, or retire a note: they stay drafts.
 const NOTE_KINDS = Object.freeze(["learning", "recurring-mistake"]);
+
+/** The text a note kind is stored under. */
+const noteText = (p) => (p.kind === "recurring-mistake" ? `${p.text} (a recurring mistake: seen ${p.count} times)` : p.text);
 
 /** Write a clean learning to this project's memory as the agent's own, unreviewed note. → { ok, id } | { ok: false, why } */
 async function saveNote({ cwd, p, now }) {
@@ -311,7 +323,7 @@ async function saveNote({ cwd, p, now }) {
     projectPath: root,
     projectId: projectIdOf(root),
     category: recurring ? "gotcha" : p.type ?? "pattern",
-    text: recurring ? `${p.text} (a recurring mistake: seen ${p.count} times)` : p.text,
+    text: noteText(p),
     evidence: p.evidence?.[0] ?? null,
     confidence: p.confidence ?? 0.6,
     tags: recurring ? ["wrapup", "recurring-mistake"] : ["wrapup"],
