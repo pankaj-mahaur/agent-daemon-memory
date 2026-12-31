@@ -82,7 +82,7 @@ When Claude opens, changes, moves or deletes a file that a saved note names, the
 - **What counts as naming a file:** a path or a file name in the note's own words. A name every folder has (`package.json`, `index.js`, `README.md`) means the
   one at the top of the project unless the note gives the path. A name with spaces in it is not recognised in a note.
 - **What counts as touching it:** the file tools' path; in a shell command the files it names, seen from the folder it runs in, and the folders it deletes or
-  moves. A pattern (`rm src/*.js`) or a variable is not followed.
+  moves away. A pattern (`rm src/*.js`) or a variable is not followed, and only the first 400 words of a command are read.
 - **Where:** the Claude Code plugin. The memory server writes the list of names (`state/packs/files/`, names only) about two seconds after it starts, so a
   note saved now counts from the next session. The notes are read from the store only when a call matches, so a note you forgot is not shown.
 - **Cost:** the plugin's check before tool calls now also runs before each file read, about 60 ms.

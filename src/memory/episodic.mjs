@@ -663,14 +663,17 @@ export async function searchLearningsByFile(file, opts = {}) {
   const rest = [...st.params, ...vis.params];
   // Named in the note's own words: the same reading as the notes shown beside a call (packs/file-notes.mjs).
   const { filesNamed, sameFile } = await import("../packs/file-names.mjs");
-  const top = opts.dir ? `${String(opts.dir).replace(/\\/g, "/").replace(/\/+$/, "")}/` : null;
-  const asked = top && norm.toLowerCase().startsWith(top.toLowerCase()) ? norm.slice(top.length) : norm.replace(/^(?:\.\/)+/, "");
+  const { foldsCase, projectTops } = await import("../packs/touched-files.mjs");
+  const reads = { tops: opts.dir ? projectTops(opts.dir) : [], ignoreCase: foldsCase() };
+  const top = reads.tops.find((t) => (reads.ignoreCase ? norm.toLowerCase().startsWith(`${t.toLowerCase()}/`) : norm.startsWith(`${t}/`)));
+  const asked = top ? norm.slice(top.length + 1) : norm.replace(/^(?:\.\/)+/, "");
+  // Asked by hand, the path may leave out its first folders as well as the note's may.
   const inWords = handle
     .all(`${select} WHERE text LIKE ? ESCAPE '\\' AND ${st.sql} AND ${vis.sql} ${order}`, [`%${lit(base)}%`, ...rest, 2000])
-    .filter((r) => filesNamed(r.text).some((n) => sameFile(asked, n) || (!asked.includes("/") && n.endsWith(`/${asked}`))));
+    .filter((r) => filesNamed(r.text, reads).some((n) => sameFile(asked, n, reads) || sameFile(n, asked, reads)));
   const tagged = handle.all(
-    `${select} WHERE tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql} ${order}`,
-    [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...rest, limit]
+    `${select} WHERE tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql} ${order}`,
+    [`%${lit(norm)}%`, `%"${lit(asked)}"%`, `%"${lit(base)}"%`, ...rest, limit + inWords.length]
   );
   const seen = new Set(inWords.map((r) => r.id));
   return [...inWords, ...tagged.filter((r) => !seen.has(r.id))].slice(0, limit);

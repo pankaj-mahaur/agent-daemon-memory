@@ -7,6 +7,7 @@ import { FILES_DIR, FILES_MAX_BYTES, readFileNames } from "./file-notes.mjs";
 import { readProjectKey } from "./project-key-read.mjs";
 import { packSetting } from "./settings.mjs";
 import { writeTextInside } from "./store.mjs";
+import { foldsCase, projectTops } from "./touched-files.mjs";
 
 export const FILES_MAX = 1500;
 
@@ -20,9 +21,10 @@ export async function refreshFileNames({ cwd, keys, env = process.env }) {
   if (!handle) return false;
   const vis = learningVisibility("l", keys, "project");
   const names = new Set();
+  const reads = { tops: projectTops(cwd), ignoreCase: foldsCase() };
   // Newest first, so a very large store loses its oldest names.
   for (const row of handle.all(`SELECT l.text FROM learnings l WHERE ${vis.sql} ORDER BY l.id DESC LIMIT 20000`, vis.params)) {
-    for (const n of filesNamed(row.text, { max: 20 })) names.add(n);
+    for (const n of filesNamed(row.text, { max: 20, ...reads })) names.add(n);
     if (names.size >= FILES_MAX) break;
   }
   // Within the file's size: about 60 bytes are the wrapping.

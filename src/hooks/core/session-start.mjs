@@ -14,6 +14,13 @@ export async function sessionStart(ctx) {
       return pluginSessionStart({ input, home: os.homedir(), root: adRoot(), version: ownVersion() });
     });
   }
+  // The notes about a file (packs/file-notes.mjs) were said before the compaction: they may be said again.
+  if (plugin && input?.source === "compact" && input.session_id) {
+    await quietly(async () => {
+      const { COMPACTED } = await import("../../packs/file-notes.mjs");
+      (await import("../../memory/recall-deliver.mjs")).claimDelivery({ session: String(input.session_id), event: COMPACTED }, { windowMs: 0 });
+    });
+  }
   // The wrap-up drafts' housekeeping (src/wrapup/): ours alone, so it runs even when ad's entry runs the rest. It says nothing.
   const wrapupSweep = (cwd) => quietly(async () => (await import("../../wrapup/hooks.mjs")).startStep({ cwd, env: process.env }));
   if (plugin && (await pluginSkips("session-start", host))) {
