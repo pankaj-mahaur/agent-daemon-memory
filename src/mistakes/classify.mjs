@@ -14,7 +14,9 @@
 // clause counts when it carries a rule marker and no disqualifier. Markers are
 // evidence, not proof: "we never got the email" is a status report, "for now,
 // skip the tests" is scoped. Weak markers (an "X, not Y", a bare "always") don't
-// count in a prompt that is otherwise about this turn's work.
+// count in a prompt that is otherwise about this turn's work. A request ("write
+// packQty: how many units we ship") describes the thing to build, so a marker inside
+// it is mostly that description, not a rule (see "requests" below).
 //
 // Tuned on a development set written apart from the held-out corpus
 // (test/fixtures/mistakes/dev-prompts.jsonl); the held-out corpus is only ever
@@ -105,7 +107,8 @@ export function clauses(text) {
 
 // Each alternative is one word, so the repeat can't split a word two ways
 // ("ok so" next to "ok" and "so" made this exponential).
-const LEAD = String.raw`^(?:(?:no|nope|nah|ugh|argh|hey|ok|okay|please|pls|plz|and|also|but|so|again|seriously|look|listen|guys|bro|dude|man|yaar|bhai|wrong|actually|btw|oh|hmm|uh|nm|fyi)[,.!:]*\s+)*`;
+const LEAD_WORDS = "no|nope|nah|ugh|argh|hey|ok|okay|please|pls|plz|and|also|but|so|again|seriously|look|listen|guys|bro|dude|man|yaar|bhai|wrong|actually|btw|oh|hmm|uh|nm|fyi";
+const LEAD = String.raw`^(?:(?:${LEAD_WORDS})[,.!:]*\s+)*`;
 const PROHIBIT = new RegExp(LEAD + String.raw`(?:please\s+|pls\s+)?(don'?t|dont|do not|never|stop|quit|avoid|no more|enough with|cut it out with)\b\s*(?:ever\s+)?([a-z']+)?`, "i");
 
 // After "stop"/"don't": words that make it about this turn only.
@@ -173,15 +176,102 @@ const REVIEW_ATTRIBUTION = /\b(?:reviewer|review comment|code review|pr comment|
 const ADOPTED = /\b(?:follow (?:that|this|it|them)|from now on|going forward|let'?s do that|we'?ll do that|adopt|make (?:it|that|this) a rule|standing rule|treat (?:it|this|that) as a rule|do that everywhere|agree(?:d)?[,.]? (?:let'?s|so|always|never)|that'?s our rule now|apply (?:that|this) everywhere|(?:that|this|the) (?:comment|review|suggestion)(?: from the review)? is right)\b/i;
 const TASK_START = /^(?:please\s+)?(?:refactor|convert|rewrite|update|migrate|change|modify|fix|move|rename|port|switch|make|edit|clean up|redo|implement|create|build|add|write)\b/i;
 
+// ---- requests -------------------------------------------------------------
+//
+// "Write packQty(quantity): how many units we ship", "make the box always visible", "list every
+// endpoint that needs auth" ask for work now; "we ship", "always" and "every … needs" describe the
+// thing asked for. In a request, and in the sentences that go on describing it, a marker counts only
+// when it is about the agent's own behaviour: a standing time ("from now on", "every time you …"), a
+// statement of its own ("fix the test, we use vitest here"), or an "always"/"never" on the request
+// itself ("rename files with git mv, never by hand"). A missed rule is cheaper than a false one.
+
+const REQUEST_VERB = "refactor|convert|rewrite|update|migrate|change|modify|fix|move|rename|port|switch|make(?! sure)|edit|clean up|redo|implement|create|build|add|write|generate|show|explain|describe|tell me|give me|get me|list|find|locate|figure out|look (?:at|into|for|up)|check|count|summari[sz]e|draft|investigate|debug|compute|calculate|print|display|render|extract|delete|remove|replace|insert|design|sketch|compare|review|search|set up|hook up|wire|handle|extend|introduce|expose|scaffold|prepare|produce|translate|document|split|sort|bump|upgrade|open|read|turn|finish|send";
+const REQUEST = new RegExp(
+  // "no print() in library code" bans a thing; "no, print it" and "no add it" ask.
+  String.raw`^(?!no (?!(?:add|make|create|write|rename|remove|delete|convert|rewrite|implement|show|explain|generate|migrate|modify|replace)\b))(?:[-*•]\s+)?(?:(?:${LEAD_WORDS}|now|then|next|first|finally|just|quickly)[,.!:]*\s+)*` +
+    String.raw`(?:(?:(?:(?:can|could|would|will) you|let'?s|let us|help me|go ahead and|i(?: would|'d) like(?: you)? to|(?:i|we) (?:need|want)(?: you)? to)\s+(?:(?:please|pls|also|just|now)\s+)?)?(?:${REQUEST_VERB})\b` +
+    String.raw`|(?:i|we)(?: need| want| would like|'d like)(?= (?:a|an|some)\b))`,
+  "i",
+);
+// About the agent's later turns, whatever the request is.
+const STANDING = /\b(?:from now on|going forward|moving forward|henceforth|hereafter|from here on(?: out)?|standing rule|make (?:it|this|that) a rule|for all future (?:tasks|work|changes|code)|ab se|abhi se|aaj se|aage se)\b|(?:\b(?:in (?:the )?future|next time|every ?(?:single )?time)|, as a (?:general )?rule)\s*(?:[.!]*$|,)/i;
+// "every time you change a flag" is the agent's work; "whenever you hover a row" is the feature's.
+const EACH_TIME = /\b(?:whenever|every ?(?:single )?time|each time|any ?time) (?:you (?!(?:get|can|have|are|hover|click|tap|scroll|press|type|select|drag|swipe|log|sign|resize|visit)\b)|we (?:change|add|touch|edit|rename|bump|release|commit|push|merge|upgrade)\b)/i;
+const ASKS = /\b(?:how|what|which|where|why|who|whose)\b/i;
+// A statement of its own inside a request: "fix the test, we use vitest here".
+const OWN_STATEMENT = /(?:([,:]) (?:because |since |as )?| because )(?=(?:we|our|i prefer|i'd (?:prefer|rather)|in this (?:project|repo|codebase)|this (?:project|repo|codebase)|you (?:keep|always|never)|remember|note that|keep in mind|make sure|only use)\b)/gi;
+const CONTRAST = /\b(?:not|instead of|rather than|here|in this (?:project|repo|codebase))\b/i;
+// What a "never" can forbid the agent, unlike "never empty" or "never throws" of the thing built.
+const AGENT_VERB = /^(?:use|using|commit|push|trust|import|add|write|put|call|mock|hard-?code|log|edit|touch|change|run|skip|store|mutate|disable|merge|deploy|delete|remove|rely|ship|expose|bypass|copy|rename)\b/i;
+// A later sentence about the thing asked for: "it returns the units we ship", "never throws", "always in UTC".
+const DESCRIBES = /^(?:[-*•] )?(?:(?:it|they|these|those|that|this(?! (?:project|repo|codebase|team)\b)|(?:the|each|every) (?:function|helper|method|class|script|command|page|screen|component|button|box|list|table|row|column|field|form|test|report|query|endpoint|result|output|value|file|message|text)) (?!is (?:not )?how\b)|(?:always|never) [a-z]+[^s\W]s\b|always (?:with|in|on|at|as|from|to|the|an?)\b)/i;
+const NOT_A_NAME = /^(?:an?|the|this|that|these|those|its|his|as|one|two|three|some|another|how|what|which|where|why|who|whose|whether|if)$/;
+const RELATIVE = /\b(?:that|which|who|so|where|when|if|it|they|we|to|is|are|be|how|what)\b/i;
+
+/** A clause that asks for work: the words after its verb, and whether they name things in general ("commit messages", not "a test"). Else null. */
+function requestOf(s) {
+  const m = REQUEST.exec(s);
+  if (!m) return null;
+  const rest = s.slice(m[0].length).trim().replace(/^(?:me|us) /, "");
+  const o = /^(?:(?:all|any|every|each|new|our|your) )?([a-z][a-z-]*)(?: ([a-z][a-z-]*))?/.exec(rest);
+  const many = (w) => /[^su]s$/.test(w ?? "") && !NOT_A_NAME.test(w);
+  return { rest, general: Boolean(o) && !NOT_A_NAME.test(o[1]) && (many(o[1]) || many(o[2])) };
+}
+
+/** Is the "always"/"never" on the request itself, not on the thing it asks for ("a box that is always visible")? */
+function onRequest(s, general) {
+  if (/, always[\s.!]*$/.test(s)) return true;
+  return s.split(/[,:] /).some((part, i) => {
+    const m = /\b(?:always|never)\b ?/.exec(part);
+    if (!m) return false;
+    if (general) return !RELATIVE.test(part.slice(0, m.index)) && !DESCRIBES.test(part.slice(m.index));
+    return i > 0 && m.index === 0 && m[0].startsWith("never") && AGENT_VERB.test(part.slice(m[0].length));
+  });
+}
+
+/** Does "we …" say what the team does? Not when a question word or, in a description, a noun owns it: "how many units we ship", "the tags we support". */
+function teamSays(s, described) {
+  const m = WE_RULE.exec(s);
+  if (!m) return false;
+  const before = s.slice(0, m.index).split(/[,;:(]/).pop().trim();
+  if (ASKS.test(before) && !/\b(?:that'?s|this is|here'?s|it'?s|follow|like|match)\b/.test(before)) return false;
+  return !described || !/^(?:an?|the|one|all|any|each|every|some|those|these) /.test(before) || /\b(?:is|are|says?|that|because|so|since|means)\b/.test(before);
+}
+
+/** A request, or a sentence describing what it asks for (req null): the rule it also carries for the agent, if any. */
+function judgeRequest(clause, s, req, nested) {
+  const none = { rule: false, why: "request" };
+  if (STANDING.test(s)) return { rule: true, why: "durable" };
+  const each = EACH_TIME.exec(s) ?? (TASK_START.test(s) ? null : CONDITIONAL.exec(s));
+  if (each && !ASKS.test(s.slice(0, each.index))) return { rule: true, why: "conditional" };
+  if (FRUSTRATED.test(s.replace(/\byou (?:keep|always|never)\b/g, ""))) return { rule: true, why: "repeat" };
+  for (const m of nested ? [] : s.matchAll(OWN_STATEMENT)) {
+    const at = m.index + m[0].length;
+    // After a colon comes the thing's own text ("a banner: we ship worldwide"), unless it sets one choice against another.
+    if (m[1] === ":" && !CONTRAST.test(s.slice(at))) continue;
+    const j = judgeClause(clause.length === s.length ? clause.slice(at) : s.slice(at), { described: true, nested: true });
+    return j.rule ? j : none;
+  }
+  if (!req) return none;
+  // "explain things in short sentences", not "explain the bug to me" or "write a short script".
+  if (COMMUNICATION.test(s) && !ASKS.test(req.rest) && (/^(?:to me|in|short|shorter|brief|concise) /.test(req.rest) || ((req.general || /^(?:the|your) [a-z -]{0,30}s in /.test(req.rest)) && / in (?:plain|simple|short|english|hindi|bullets?)\b/.test(req.rest)))) return { rule: true, why: "communication" };
+  if (PLACE_RULE.test(s) && !NOT_A_NAME.test(req.rest.split(" ")[0])) return { rule: true, why: "convention" };
+  if (onRequest(s, req.general)) return { rule: true, why: "always-never", weak: true };
+  return req.general && !TASK_START.test(s) && xNotY(clause, s) ? { rule: true, why: "x-not-y", weak: true } : none;
+}
+
 // Markers that only count when the rest of the prompt isn't about this turn's work.
 const WEAK = new Set(["x-not-y", "always-never", "hinglish", "remember", "style"]);
 
 /**
  * Judge one clause.
  * @param {string} clause  as written (case kept: camelCase names are code, not tools)
+ * @param {{described?:boolean, listed?:boolean, nested?:boolean}} [o]
+ *   described: a request came before, so this may go on describing what it asked for; listed: an
+ *   item of the list that request opened; nested: a statement inside a request (judged once)
  * @returns {{rule:boolean, why:string, weak?:boolean}}
  */
-export function judgeClause(clause) {
+export function judgeClause(clause, { described = false, listed = false, nested = false } = {}) {
   const lower = clause.toLowerCase();
   const s = POLITE.test(lower) ? lower.replace(POLITE, "").replace(/\?+\s*$/, "") : lower;
   const rhetorical = RHETORICAL.test(s);
@@ -196,6 +286,9 @@ export function judgeClause(clause) {
   if (CODE_STATE.test(s) && !fact) return { rule: false, why: "code-state" };
   const durable = DURABLE.test(s) || /\b(?:again|ever|anymore)\b/i.test(s) || /^\W*(?:always|never)\b/.test(s);
   if ((ONE_OFF_VERB.test(s) || ONE_OFF_REF.test(s)) && !durable) return { rule: false, why: "one-off" };
+
+  const req = requestOf(s);
+  if (req || listed || (described && DESCRIBES.test(s))) return judgeRequest(clause, s, req, nested);
 
   const p = PROHIBIT.exec(s);
   if (p) {
@@ -223,7 +316,7 @@ export function judgeClause(clause) {
       return /^the\s/.test(obj) || /\b(?:instead of|rather than) the\s/.test(s) ? { rule: true, why: "use-instead", weak: true } : { rule: true, why: "use-instead" };
     }
   }
-  if (WE_RULE.test(s) || OUR_FACT.test(s)) return { rule: true, why: "we" };
+  if (teamSays(s, described) || OUR_FACT.test(s)) return { rule: true, why: "we" };
   if (PREFER.test(s)) return { rule: true, why: "preference" };
   if (COMMUNICATION.test(s)) return { rule: true, why: "communication" };
   if (CONDITIONAL.test(s) && !task) return { rule: true, why: "conditional" };
@@ -235,16 +328,20 @@ export function judgeClause(clause) {
   if (REMEMBER.test(s)) return { rule: true, why: "remember", weak: true };
   if (HINGLISH.test(s)) return { rule: true, why: "hinglish", weak: true };
   if (CASE_STYLE.test(s) && !task) return { rule: true, why: "style", weak: true };
-  const xy = X_NOT_Y.exec(s);
-  if (xy && !task) {
-    const [x, y] = [xy[1], xy[2].replace(/^(?:plain|just)\s+/, "")];
-    const aux = /^(?:is|are|was|were|do|does|did|can|could|should|would|will|has|have|had|may|might|must|why|or|if|and|but|it'?s|that'?s|i'?m|its|me|sure|yes|ok|okay|and)$/;
-    const vague = /^(?:sure|yet|now|working|really|a|an|the|quite|that|this|it|so|too|very|bad|good|needed|necessary|required|done|me|you|us|them|there|exactly|always|only|even|much|enough|bad)$/;
-    // "4, not 3" is a value for this task; a port or a version is a fact (handled above).
-    const numbers = /^[\d.,]+$/.test(x) && /^[\d.,]+$/.test(y);
-    if (!hasCodeName(clause, xy[0]) && !numbers && !aux.test(x) && !vague.test(y.split(/\s+/)[0])) return { rule: true, why: "x-not-y", weak: true };
-  }
+  if (!task && xNotY(clause, s)) return { rule: true, why: "x-not-y", weak: true };
   return { rule: false, why: "no marker" };
+}
+
+/** "vitest, not jest": one choice against another, not a value or a name in this turn's code. */
+function xNotY(clause, s) {
+  const xy = X_NOT_Y.exec(s);
+  if (!xy) return false;
+  const [x, y] = [xy[1], xy[2].replace(/^(?:plain|just)\s+/, "")];
+  const aux = /^(?:is|are|was|were|do|does|did|can|could|should|would|will|has|have|had|may|might|must|why|or|if|and|but|it'?s|that'?s|i'?m|its|me|sure|yes|ok|okay|and)$/;
+  const vague = /^(?:sure|yet|now|working|really|a|an|the|quite|that|this|it|so|too|very|bad|good|needed|necessary|required|done|me|you|us|them|there|exactly|always|only|even|much|enough|bad)$/;
+  // "4, not 3" is a value for this task; a port or a version is a fact (judged before).
+  const numbers = /^[\d.,]+$/.test(x) && /^[\d.,]+$/.test(y);
+  return !hasCodeName(clause, xy[0]) && !numbers && !aux.test(x) && !vague.test(y.split(/\s+/)[0]);
 }
 
 // The team's convention, not this turn's code: "we" (our team, in this repo) is the subject of
@@ -283,7 +380,17 @@ export function classifyPrompt(prompt) {
   if (REVIEW_ATTRIBUTION.test(words) && !adopted) return { correction: false, sentence: null, why: "quoted review" };
   const own = adopted ? words : words.replace(QUOTED_SPAN, '""');
   const list = clauses(own);
-  const judged = list.map((c) => ({ c, j: judgeClause(c) }));
+  let described = false; // a request came before
+  let listed = false; // "write formatPrice:" and its "- …" lines
+  const judged = list.map((c) => {
+    listed &&= /^[-*•]\s/.test(c);
+    const j = judgeClause(c, { described, listed });
+    if (requestOf(c.toLowerCase())) {
+      described = true;
+      listed ||= c.endsWith(":");
+    }
+    return { c, j };
+  });
   const turnBound = judged.some(({ j }) => j.why === "one-off") || EXPLAINS_BUG.test(own);
   let last = "no marker";
   for (let i = 0; i < judged.length; i++) {

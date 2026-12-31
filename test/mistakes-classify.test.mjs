@@ -7,10 +7,15 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { classifyPrompt, ownWords } from "../src/mistakes/classify.mjs";
 
-const dev = readFileSync(fileURLToPath(new URL("./fixtures/mistakes/dev-prompts.jsonl", import.meta.url)), "utf8")
-  .trim()
-  .split("\n")
-  .map((l) => JSON.parse(l));
+const fixture = (name) =>
+  readFileSync(fileURLToPath(new URL(`./fixtures/mistakes/${name}.jsonl`, import.meta.url)), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+const dev = fixture("dev-prompts");
+// Requests worded like rules, and rules worded like requests. Lines 1–58 were written before the
+// request check existed and are kept as they were; the "-late-" ones were added with it.
+const taskOrRule = fixture("task-or-rule");
 
 test("development set: precision >= 0.95, recall >= 0.9 (regression guard; it was tuned on)", () => {
   let tp = 0;
@@ -115,6 +120,28 @@ test("adversarial input stays fast (no catastrophic backtracking)", () => {
 test("the shapes the definition names", () => {
   for (const [why, p] of POSITIVE) assert.equal(classifyPrompt(p).correction, true, `${why}: ${p}`);
   for (const [why, p] of NEGATIVE) assert.equal(classifyPrompt(p).correction, false, `${why}: ${p}`);
+});
+
+test("a request for work is not a rule, whatever it says about the thing to build; a rule worded like a request still is", () => {
+  const learned = taskOrRule.filter((x) => !x.is_correction && classifyPrompt(x.prompt).correction).map((x) => x.id);
+  assert.deepEqual(learned, [], "tasks learned as rules");
+  // "Create branches from develop, not from main": never learned so far; "add icons on the left, not the right" has the same shape.
+  const missed = taskOrRule.filter((x) => x.is_correction && !classifyPrompt(x.prompt).correction).map((x) => x.id);
+  assert.deepEqual(missed, ["rule-26"], "rules missed");
+});
+
+test("50,000 characters built against the request patterns are judged in under 50 ms", () => {
+  const long = (unit, pre = "") => (pre + unit.repeat(Math.ceil(50_000 / unit.length))).slice(0, 50_000);
+  classifyPrompt("write a warm-up test, we use vitest here"); // the first call compiles the patterns
+  for (const text of [long("ok so "), long("now please ", "- "), long(", we "), long(": we use ", "write "), long(", always ", "write tests"), long("in future.... ", "write "), long("a-", "write "), long("s", "never "), long("how we ", "show "), long("every time you ", "add ")]) {
+    let best = Infinity; // the fastest of five: a busy machine is not a slow pattern
+    for (let i = 0; i < 5; i++) {
+      const t = performance.now();
+      classifyPrompt(text);
+      best = Math.min(best, performance.now() - t);
+    }
+    assert.ok(best < 50, `${text.slice(0, 30)}… took ${Math.round(best)} ms`);
+  }
 });
 
 test("the sentence is the rule clause, tidied, never the frustration alone", () => {

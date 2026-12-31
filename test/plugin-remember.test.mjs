@@ -103,6 +103,14 @@ test("the plugin: a typed remember → one pending row (journaled, drained `buff
   assert.equal((await rows(w)).length, 1);
 });
 
+test("the plugin: a plain task teaches nothing (no receipt, no note); a rule typed next does", () => {
+  const w = world();
+  const say = (prompt) => out(pluginHook("prompt.submit", w, { session_id: "s1", cwd: w.repo, hook_event_name: "UserPromptSubmit", prompt }));
+  assert.doesNotMatch(JSON.stringify(say("Write packQty(quantity) in src/pack.mjs: how many units we ship for an ordered quantity.")), /Learned/);
+  assert.deepEqual(journal(w), []);
+  assert.match(say("we ship only on Tuesdays").systemMessage ?? "", /Learned .*we ship only on Tuesdays/);
+});
+
 test("Codex: the prompt captured from the pinned engine, through the launcher's argv → one pending row", async () => {
   const w = world();
   const payload = { ...codexFixture.hooks.find((h) => h.label === "UserPromptSubmit").payload, cwd: w.repo, transcript_path: "" };
