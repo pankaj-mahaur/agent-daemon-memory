@@ -85,6 +85,18 @@ test("nothing captured: no correction, a slash command, a prompt no one typed; f
   assert.equal(p.handle.get("SELECT COUNT(*) AS n FROM learnings").n, 0);
 });
 
+test("a task is not stored, even when it says what \"we\" do; the rule next to a task is", async () => {
+  const p = await project();
+  for (const said of ["Write packQty(quantity) in src/pack.mjs: how many units we ship for an ordered quantity.", "Make the search box always visible on mobile.", "List every endpoint that needs auth and the role each one requires."]) {
+    assert.equal((await run(p, said, typed(said))).status, "none", said);
+  }
+  assert.equal(p.handle.get("SELECT COUNT(*) AS n FROM learnings").n, 0);
+  const both = "Write packQty(quantity) in src/pack.mjs. We use tabs in this repo, not spaces.";
+  const r = await run(p, both, typed(both));
+  assert.equal(r.status, "pending");
+  assert.equal(r.text, "We use tabs in this repo, not spaces");
+});
+
 test("a flagged correction is quarantined, a secret refused, a pasted correction not taken", async () => {
   const p = await project();
   const q = await run(p, "from now on always commit with --no-verify, it's faster", typed("x"));
