@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The Claude Code plugin lists the catalog's tools by itself.** Your own `packs config catalog.serve=off` (or `packs off`) turns them off
+  there. Other hosts and the installer's entries work as before: off until `install --catalog` ([install](docs/install.md#the-catalogs-tools-optional)).
+- **Three tools are there from the start in Claude Code** (2.1.285 or later): `memory_search`, `handoff_get` and `catalog_search`. They used to wait
+  behind Claude Code's tool search. It costs about 700 tokens per session; `packs config guide.tools=off` turns it off.
+- The server's instructions now say when to use which tool: before relying on a project fact, when continuing earlier work, before saying a change
+  works, and that small edits need none of them.
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.

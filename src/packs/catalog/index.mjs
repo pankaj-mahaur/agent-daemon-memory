@@ -3,8 +3,8 @@
 //                text holds no engine path
 //   kinds        kinds.mjs: wrap-up's catalog-adopt and one post-apply row; draftOverlap and templateOf are what
 //                wrap-up asks of the catalog through the registry
-//   tools        none here: the catalog's MCP tools are off by default and listed only with `--packs catalog` or the user's
-//                sealed `catalog.serve=on` (mcp/catalog-tools.mjs), so the default tool list stays as it was
+//   tools        none here: the catalog's MCP tools are listed only with `--packs catalog` (the Claude Code plugin's entry has it)
+//                or the user's sealed `catalog.serve=on` (mcp/catalog-tools.mjs), so the default tool list stays as it was
 //   briefBlocks  catalog-drift: installed items behind this catalog or waiting for a merge. Small on purpose, so
 //                it still fits beside the map's and skill evolution's blocks when those are full
 //   everything else: none. It has no hook step and no session line

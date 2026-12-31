@@ -1,5 +1,7 @@
 // The catalog's four MCP tools: closed schemas inside their budget, absent by default, listed with
-// `--packs catalog` or the user's sealed catalog.serve=on, and answering from the built data.
+// `--packs catalog` or the user's sealed catalog.serve=on, and answering from the built data. In the Claude Code
+// plugin's entry (--plugin) the flag is only the default. And what the server says around them: its instructions,
+// and the tools Claude Code loads at the start (guide.tools).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -7,7 +9,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { CATALOG_BUDGET, CATALOG_INSTRUCTIONS, CATALOG_TOOLS, callCatalogTool } from "../src/mcp/catalog-tools.mjs";
 import { KINDS } from "../src/catalog/build/schema.mjs";
-import { CATALOG_TOOL_NAMES, FLOW_TOOL_NAMES, PACK_TOOLS, RECORD_TOOLS, TOOLS, WRAPUP_TOOLS } from "../src/mcp/tools.mjs";
+import { ALWAYS_LOAD, CAPTURE_MODES, CATALOG_TOOL_NAMES, FLOW_TOOL_NAMES, INSTRUCTIONS_MAX, PACK_TOOLS, RECORD_TOOLS, TOOLS, WRAPUP_TOOLS, serverInstructions, toolsFor, withAlwaysLoad } from "../src/mcp/tools.mjs";
+import { LIST_HOSTS } from "../scripts/tools-list.mjs";
 import { packageVersion } from "../src/catalog/build/build.mjs";
 import { PACK_SETTING_DEFS } from "../src/packs/settings.mjs";
 import { build } from "../scripts/build-memory-package.mjs";
@@ -19,7 +22,9 @@ import { PRODUCT } from "../src/product.mjs";
 test("four read-only tools with closed schemas, inside the budget, named like no other tool", () => {
   assert.deepEqual(CATALOG_TOOLS.map((t) => t.name), [...CATALOG_TOOL_NAMES]);
   assert.ok(CATALOG_TOOLS.length <= CATALOG_BUDGET.tools);
-  assert.ok(JSON.stringify(CATALOG_TOOLS).length <= CATALOG_BUDGET.chars, String(JSON.stringify(CATALOG_TOOLS).length));
+  // As Claude Code gets them, the load-at-start mark included.
+  const chars = JSON.stringify(withAlwaysLoad(CATALOG_TOOLS)).length;
+  assert.ok(chars <= CATALOG_BUDGET.chars, String(chars));
   const taken = new Set([...TOOLS, ...RECORD_TOOLS, ...WRAPUP_TOOLS, ...PACK_TOOLS].map((t) => t.name).concat(FLOW_TOOL_NAMES));
   for (const tool of CATALOG_TOOLS) {
     assert.ok(!taken.has(tool.name), tool.name);
@@ -67,8 +72,8 @@ test("catalog_suggest names the reviewed bundles for the bound project and the c
 });
 
 /** One server process: the requests in, the answers by id. */
-function drive(server, env, requests, args = []) {
-  const child = spawn(process.execPath, [server, "serve", "--host", "claude-code", "--capture", "off", ...args], { cwd: path.join(env.HOME, "project"), env, stdio: ["pipe", "pipe", "pipe"] });
+function drive(server, env, requests, args = [], host = "claude-code") {
+  const child = spawn(process.execPath, [server, "serve", "--host", host, "--capture", "off", ...args], { cwd: path.join(env.HOME, "project"), env, stdio: ["pipe", "pipe", "pipe"] });
   return new Promise((resolve, reject) => {
     let out = "";
     let err = "";
@@ -126,6 +131,78 @@ test("in the built package: off by default, on with --packs, and the env can't t
   assert.match(flag.get(5).content[0].text, /no such item/);
 
   assert.deepEqual(catalogNames(await drive(server, { ...env, AD_CATALOG_SERVE: "on" }, [init, list])), []);
+});
+
+const PLUGIN = ["--packs", "catalog", "--plugin"];
+/** The settings file as an unsealed one: enough for a value that is the default or tighter. */
+const writeSettings = (root, values) => writeFiles(root, { "memory/pack-settings.json": JSON.stringify(values) });
+
+test("the plugin's entry: the catalog is on by default, and the user's own off wins there but not over the installer's flag", async (t) => {
+  const { server, root, env } = builtPackage(t);
+  const on = await drive(server, env, [init, list], PLUGIN);
+  assert.deepEqual(catalogNames(on), [...CATALOG_TOOL_NAMES]);
+  assert.ok(on.get(1).instructions.endsWith(CATALOG_INSTRUCTIONS));
+  assert.deepEqual(catalogNames(await drive(server, env, [init, list], ["--plugin"])), [], "--plugin alone lists nothing more");
+
+  assert.deepEqual(catalogNames(await drive(server, { ...env, AD_CATALOG_SERVE: "off" }, [init, list], PLUGIN)), []);
+  writeSettings(root, { "catalog.serve": "off" });
+  const off = await drive(server, env, [init, list, call("catalog_search", { query: "lamp" })], PLUGIN);
+  assert.deepEqual(catalogNames(off), []);
+  assert.equal(off.get(1).instructions, serverInstructions());
+  assert.ok(off.get(3).isError || off.get(3).code, "an unlisted tool is not callable");
+  assert.deepEqual(catalogNames(await drive(server, { ...env, AD_CATALOG_SERVE: "on" }, [init, list], PLUGIN)), [], "the env can't undo the user's off");
+  assert.deepEqual(catalogNames(await drive(server, env, [init, list], ["--packs", "catalog"])), [...CATALOG_TOOL_NAMES], "install --catalog: as before");
+});
+
+const loadedEarly = (got) => got.get(2).tools.filter((x) => x._meta !== undefined);
+
+test("Claude Code loads three tools at the start; no other host gets the mark, and guide.tools=off removes it", async (t) => {
+  const { server, root, env } = builtPackage(t);
+  const early = loadedEarly(await drive(server, env, [init, list], PLUGIN));
+  assert.deepEqual(early.map((x) => x.name).sort(), [...ALWAYS_LOAD].sort());
+  for (const x of early) assert.deepEqual(x._meta, { "anthropic/alwaysLoad": true });
+  assert.deepEqual(loadedEarly(await drive(server, env, [init, list])).map((x) => x.name).sort(), ["handoff_get", "memory_search"], "without the catalog: the two that are listed");
+
+  const others = LIST_HOSTS.filter((h) => h !== "claude-code");
+  assert.ok(others.length >= 7);
+  const got = await Promise.all([...others, "no-such-host"].map((h) => drive(server, env, [init, list], ["--packs", "catalog"], h)));
+  for (const [i, g] of got.entries()) assert.deepEqual(loadedEarly(g), [], others[i]);
+
+  assert.deepEqual(loadedEarly(await drive(server, { ...env, AD_GUIDE_TOOLS: "off" }, [init, list], PLUGIN)), []);
+  writeSettings(root, { "guide.tools": "off" });
+  const off = await drive(server, { ...env, AD_GUIDE_TOOLS: "on" }, [init, list], PLUGIN);
+  assert.deepEqual(loadedEarly(off), [], "the user's off, and the env can't undo it");
+  assert.deepEqual(catalogNames(off), [...CATALOG_TOOL_NAMES], "the tools themselves stay listed");
+});
+
+test("the instructions: memory and checks whole within 512 characters, only tools that are listed, no commanding words", () => {
+  const plain = serverInstructions();
+  const noPacks = serverInstructions({ packs: false });
+  const full = serverInstructions({ catalog: CATALOG_INSTRUCTIONS });
+  assert.equal(INSTRUCTIONS_MAX, 512);
+  for (const text of [plain, noPacks]) {
+    assert.ok(text.length <= INSTRUCTIONS_MAX, String(text.length));
+    assert.doesNotMatch(text, /catalog/);
+    for (const part of ["memory_search", "verify_plan", "Small edits need none of these."]) assert.ok(text.includes(part), part);
+  }
+  assert.ok(plain.includes("handoff_get"));
+  assert.doesNotMatch(noPacks, /handoff/, "with the packs off that tool only says so");
+  assert.equal(full, `${plain} ${CATALOG_INSTRUCTIONS}`);
+  assert.ok(full.length <= 1024, String(full.length));
+  assert.doesNotMatch(full, /\b(?:[A-Z]{2,}|must|always|never|important|critical|required)\b/, "statements, not commands");
+  for (const capture of CAPTURE_MODES) {
+    const listed = new Set([...toolsFor(capture), ...CATALOG_TOOLS].map((x) => x.name));
+    for (const name of full.match(/\b[a-z]+(?:_[a-z]+)+\b/g)) assert.ok(listed.has(name), `${capture}: ${name}`);
+  }
+});
+
+test("packs off in the plugin: no catalog tools, and nothing points at handoff_get, which then only says so", async (t) => {
+  const { server, root, env } = builtPackage(t);
+  writeSealedPackSettings(root, { "packs.enabled": "off" });
+  const got = await drive(server, env, [init, list], PLUGIN);
+  assert.deepEqual(catalogNames(got), []);
+  assert.deepEqual(loadedEarly(got).map((x) => x.name), ["memory_search"]);
+  assert.equal(got.get(1).instructions, serverInstructions({ packs: false }));
 });
 
 // A temp ad root counts only for a child of the test runner outside an agent's shell, so this one can't run there.

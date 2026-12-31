@@ -133,6 +133,10 @@ test("the marker of an installed folder and the doctor rows", async (t) => {
   golden("marker.json", markerFor({ ...a, installedAt: "2026-12-20T00:00:00.000Z" }));
   const rows = doctorText(doctorRows(ctx(), { now: new Date("2026-12-20T00:00:00Z") }));
   golden("doctor.txt", rows.replaceAll(version, "<version>"));
+  // The user's own off is named as theirs: it is what hides the tools in the Claude Code plugin.
+  const off = ctx();
+  const serve = doctorRows({ ...off, env: { ...off.env, AD_CATALOG_SERVE: "off" } }).find((r) => r.code === "catalog.serve");
+  assert.match(serve.note, /^catalog\.serve=off \(your setting: the Claude Code plugin lists no catalog tools/);
 });
 
 test("every golden in the folder is one this file renders: 34 of them", () => {

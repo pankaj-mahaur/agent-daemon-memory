@@ -633,9 +633,13 @@ async function installMcp(ctx, opts) {
     plans = plans.filter((p) => p.action !== "add");
   }
   for (const p of plans) out(planLine(ctx, p));
-  // The plugin starts the server with its own fixed arguments: the catalog's tools have the user's switch there.
-  if (opts.catalog && plans.some((p) => p.action === "plugin" || p.action === "plugin-route")) {
-    out(`  --catalog changes nothing for the Claude Code plugin. To list the catalog tools there, run in your own terminal: ${ctx.command("packs config catalog.serve=on")}`);
+  // The plugin starts the server with its own fixed arguments, --packs catalog among them: the user's switch turns it off there.
+  if (opts.catalog !== undefined && plans.some((p) => p.action === "plugin" || p.action === "plugin-route")) {
+    out(
+      opts.catalog
+        ? `  --catalog changes nothing for the Claude Code plugin: it lists the catalog tools by itself. If you turned them off, run in your own terminal: ${ctx.command("packs config catalog.serve=on")}`
+        : `  --no-catalog changes nothing for the Claude Code plugin. To turn the catalog tools off there, run: ${ctx.command("packs config catalog.serve=off")}`,
+    );
   }
   // Older `ad hook …` entries whose `ad` doesn't resolve never run: capture above doesn't count on them.
   for (const d of deadLegacyHooks(ctx.home, ctx.env).filter((x) => found.some((h) => h.id === x.host))) {

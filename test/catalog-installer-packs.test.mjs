@@ -269,10 +269,13 @@ test("an entry edited in any other way is still left alone", async () => {
   assert.equal(t.codexBytes(), edited);
 });
 
-test("Claude Code with the plugin: --catalog adds no entry and names the plugin's own switch", async () => {
+test("Claude Code with the plugin: --catalog and --no-catalog add no entry and name the plugin's own switch", async () => {
   const t = fakeHome();
   fs.writeFileSync(path.join(t.h, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "agent-daemon-memory@any": true } }));
   assert.equal(await t.run({ hosts: ["claude-code"], catalog: true }), 0, t.text());
   assert.equal(t.claudeWrites(), 0);
-  assert.match(t.text(), /packs config catalog\.serve=on/);
+  assert.match(t.text(), /it lists the catalog tools by itself.*packs config catalog\.serve=on/);
+  assert.equal(await t.run({ hosts: ["claude-code"], catalog: false }), 0, t.text());
+  assert.equal(t.claudeWrites(), 0);
+  assert.match(t.text(), /--no-catalog changes nothing for the Claude Code plugin.*packs config catalog\.serve=off/);
 });
