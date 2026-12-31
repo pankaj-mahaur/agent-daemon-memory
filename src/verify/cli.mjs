@@ -105,6 +105,8 @@ const planJson = (plan) => ({
   techniques: plan.techniques.map((t) => ({ id: t.id, title: t.title, stack: t.stack, reason: t.reason, estimateSeconds: t.estimate, timeBoxSeconds: t.timeBox, commands: t.commands.map((c) => [c.tool, ...c.args]) })),
   skipped: plan.skipped,
   noTests: plan.noTests,
+  unchecked: plan.unchecked,
+  untested: plan.untested,
   notes: plan.notes,
 });
 
@@ -187,12 +189,14 @@ export async function verifyMain(argv = process.argv.slice(2), { out = (l) => co
 export function runHead(ran, { dir, worktree, mode, budget }) {
   const counted = ran.results.filter((r) => r.counts);
   const sum = (k) => counted.reduce((n, r) => n + (r.counts[k] | 0), 0);
+  const open = (ran.plan?.unchecked?.length ?? 0) + (ran.plan?.untested?.length ?? 0);
   return [
     `verdict: ${ran.verdict}${ran.verdict === "pass" ? "" : ` (${verdictLabel(ran.verdict)}; this is not a pass)`}`,
     `counts: ${counted.length ? `${sum("passed")} passed, ${sum("failed")} failed, ${sum("skipped")} skipped` : "unknown"}`,
     `folder: ${dir}${worktree ? " (linked worktree)" : ""}`,
     `session: ${ran.session}`,
     `budget: ${budget}${budget === "agent" ? " (60 s)" : ""}, work mode ${mode.label}`,
+    ...(open ? [`not checked: ${open} thing${open === 1 ? "" : "s"} in this change (listed under "Not checked by the engine")`] : []),
   ].join("\n");
 }
 
@@ -231,7 +235,7 @@ export async function runChecks({ cwd, budget, session = null, detection, plan, 
   const wt = worktreeOf(cwd, env);
   setRunState(cwd, sid, { budget, mode: ranMode, verdict: v, summary: file, sessionSummary, worktreeOf: wt, tree, treeBefore }, { env, now: at });
   writePrivate(lastRunPath(cwd, { env }), JSON.stringify({ format: STATE_FORMAT, at, budget, mode: ranMode, verdict: v, summary: file, worktreeOf: wt, cwd: path.resolve(cwd), session: sid, tree, treeBefore }) + "\n");
-  return { verdict: v, text, file, session: sid, results, at, lessons };
+  return { verdict: v, text, file, session: sid, results, at, lessons, plan };
 }
 
 const flagLine = (f) => `- ${f.file}: ${f.kind ?? f.id ?? f.code ?? "flag"}${f.detail ? ` — ${f.detail}` : ""}`;
