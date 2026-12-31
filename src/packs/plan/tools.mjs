@@ -48,7 +48,7 @@ export async function planGetTool(args = {}, ctx = {}) {
   const sess = resolveSession({ meta: ctx.meta, env: s.env, root: s.root, project: s.project, serverStart: ctx.serverStart });
   const cur = currentPlan(s.root, s.project, sess.session, { adopt: true });
   if (!cur) return "No open plan for this session or project. Write one with plan_write before a big change.";
-  const lint = lintPlan(cur.record, { cwd: s.cwd });
+  const lint = lintPlan(cur.record, { cwd: s.cwd, planned: cur.record.files });
   const header = cur.via === "adopted" ? "(from an earlier session in this project)" : "";
   const review = reviewLine(reviewState(cur.record, { root: s.root, project: s.project }));
   return [planView(cur.record, args.view === "check" || lint.findings.length ? lint : null, { header }), review].filter(Boolean).join("\n");

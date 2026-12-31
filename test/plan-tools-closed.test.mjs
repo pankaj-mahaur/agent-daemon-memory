@@ -104,6 +104,40 @@ test("submit, amend and plan_get say to carry on: no approval, no waiting, the p
   assert.match(bad, /^plan_write: the plan was not accepted: .*leaves the project/);
 });
 
+test("done takes a list or one bare number, through the protocol; what the plan-track skill says to send works", async () => {
+  const session = createSession();
+  const c = { listTools: () => toolsFor("hooks"), callTool: async (name, args) => planWriteTool(args, ctx("s-ticks")), serverInfo: { name: "t", version: "0" }, instructions: "" };
+  await handle(session, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }, c);
+  const call = async (args) => (await handle(session, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "plan_write", arguments: args } }, c)).result;
+  await call({ ...PLAN, checklist: ["one", "two", "three"] });
+  assert.match((await call({ action: "amend", done: 2 })).content[0].text, /in progress 1\/3/);
+  assert.match((await call({ action: "amend", done: [1, 3] })).content[0].text, /done 3\/3/);
+  assert.match((await call({ action: "amend", reopen: 1 })).content[0].text, /in progress 2\/3/);
+  for (const [done, why] of [["2", /arguments\.done must be an array \(got string\)/], [0, /at least 1/], [2.5, /must be an array/]]) {
+    const r = await call({ action: "amend", done });
+    assert.equal(r.isError, true, String(done));
+    assert.match(r.content[0].text, why);
+  }
+  assert.match(checkArguments(PLAN_WRITE.inputSchema, { action: "amend", files: 3 }), /files must be an array/, "only the two tick lists take a bare number");
+  assert.match(await planWriteTool({ action: "amend", done: 9 }, ctx("s-ticks")), /there is no 9/);
+  const skill = fs.readFileSync(new URL("../skills/plan/plan-track/SKILL.md", import.meta.url), "utf8");
+  const shown = [...skill.matchAll(/`done: ([^`]+)`/g)].map((m) => JSON.parse(m[1]));
+  assert.ok(shown.length >= 1 && shown.every((done) => checkArguments(PLAN_WRITE.inputSchema, { action: "amend", done }) === null), JSON.stringify(shown));
+});
+
+test("a new file the plan made is no warning; one that was there before it entered the plan is", async () => {
+  const files = [{ path: "src/a.mjs", mode: "edit" }, { path: "src/made.mjs", mode: "new" }];
+  const get = (view) => planGetTool(view ? { view } : {}, ctx("s-made"));
+  assert.doesNotMatch(await planWriteTool({ ...PLAN, files }, ctx("s-made")), /lint warn/);
+  fs.writeFileSync(path.join(PROJ, "src", "made.mjs"), "x\n");
+  for (const out of [await get(), await get("check"), await planWriteTool({ action: "amend", done: [1] }, ctx("s-made")), await get("check")]) assert.doesNotMatch(out, /already exists/, out);
+  fs.writeFileSync(path.join(PROJ, "src", "older.mjs"), "x\n");
+  const amended = await planWriteTool({ action: "amend", files: [...files, { path: "src/older.mjs", mode: "new" }] }, ctx("s-made"));
+  assert.match(amended, /lint warn: file 3: marked new but it already exists/);
+  assert.doesNotMatch(amended, /file 2: marked new/);
+  assert.match(await planWriteTool({ ...PLAN, files: [{ path: "src/older.mjs", mode: "new" }] }, ctx("s-older")), /file 1: marked new but it already exists/);
+});
+
 test("the tool descriptions ask for no approval", () => {
   assert.match(PLAN_WRITE.description, /nobody has to approve it/);
   assert.doesNotMatch(PLAN_GET.description, /approv/);

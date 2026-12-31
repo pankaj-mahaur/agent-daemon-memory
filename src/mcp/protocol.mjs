@@ -46,6 +46,9 @@ export const MAX_ARGS_BYTES = 64 * 1024;
  */
 export const NUMERIC_STRING_PROPS = Object.freeze(new Set(["limit"]));
 
+/** Lists of numbers a caller may give as one bare number (`done: 2` for a single step): it is read as a list of that one. */
+export const ONE_OR_MORE_PROPS = Object.freeze(new Set(["done", "reopen"]));
+
 const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v);
 const typeOk = (want, v) => (want === "number" ? typeof v === "number" && Number.isFinite(v) : want === "integer" ? Number.isInteger(v) : want === "array" ? Array.isArray(v) : want === "object" ? v !== null && typeof v === "object" && !Array.isArray(v) : typeof v === want);
 
@@ -58,7 +61,8 @@ const typeOk = (want, v) => (want === "number" ? typeof v === "number" && Number
 export function checkArguments(schema, value, at = "arguments", lenient = NUMERIC_STRING_PROPS, prop = null) {
   if (!schema || typeof schema !== "object") return null;
   if (schema.type === "integer" && typeof value === "string" && prop !== null && lenient.has(prop) && /^\s*\d{1,15}\s*$/.test(value)) value = Number(value);
-  if (schema.type && !typeOk(schema.type, value)) return `${at} must be ${schema.type === "integer" ? "an integer" : `a ${schema.type}`} (got ${kindOf(value)})`;
+  if (schema.type === "array" && schema.items?.type === "integer" && ONE_OR_MORE_PROPS.has(prop) && Number.isInteger(value)) value = [value];
+  if (schema.type && !typeOk(schema.type, value)) return `${at} must be ${/^[aeiou]/.test(schema.type) ? "an" : "a"} ${schema.type} (got ${kindOf(value)})`;
   if (schema.enum && !schema.enum.includes(value)) return `${at} must be one of ${schema.enum.join(", ")}`;
   if (typeof value === "string") {
     if (schema.maxLength !== undefined && value.length > schema.maxLength) return `${at} is too long (at most ${schema.maxLength} characters, got ${value.length})`;

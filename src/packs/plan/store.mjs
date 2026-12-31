@@ -80,8 +80,8 @@ export function writePlan(root, project, rec) {
   return writeRecord(root, STORE, project, rec.id, body);
 }
 
-function check(rec, cwd) {
-  const lint = lintPlan(rec, { cwd });
+function check(rec, cwd, planned = null) {
+  const lint = lintPlan(rec, { cwd, planned });
   const errors = lint.findings.filter((f) => f.level === "error");
   if (errors.length) throw new PlanInvalid(errors.map((e) => e.text));
   // (the review rounds are the reviewers' record, capped on their own: they do not count against the plan's size)
@@ -116,7 +116,8 @@ export function submitPlan({ root, project, session, cwd = null, input, now = Da
 }
 
 const indexes = (v, n, what) => {
-  if (v === undefined) return [];
+  if (v === undefined || v === null) return [];
+  if (Number.isInteger(v)) v = [v]; // one step, given as a bare number
   if (!Array.isArray(v) || v.some((i) => !Number.isInteger(i) || i < 1)) throw new PlanInvalid([`${what} must be checklist numbers (1, 2, ...)`]);
   const bad = v.find((i) => i > n);
   if (bad !== undefined) throw new PlanInvalid([`${what}: the checklist has ${n} item${n === 1 ? "" : "s"}, there is no ${bad}`]);
@@ -153,7 +154,7 @@ export function amendPlan({ root, project, session, cwd = null, input, now = Dat
       rec.notes = [...(old.notes ?? []), { text: note, at: now }].slice(-LIMITS.notes);
     }
     rec.updated = now;
-    const lint = check(rec, cwd);
+    const lint = check(rec, cwd, old.files);
     // Another writer may have changed the plan since it was read: look again, and start over if it did.
     const again = readPlan(root, project, old.id);
     if (JSON.stringify(again) !== JSON.stringify(old)) continue;
