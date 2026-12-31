@@ -56,6 +56,20 @@ export async function verifyFacts(cwd, session, env, { deadline } = {}) {
   }
 }
 
+/** The open plan's next step for this session (packs/plan), or null: { id, index (1-based), total, text }. */
+async function planStepFact(cwd, session, env) {
+  try {
+    const [{ adRoot }, { packProjectKey }, S, { progress }] = await Promise.all([import("../../ad-root.mjs"), import("../project-key.mjs"), import("../plan/store.mjs"), import("../plan/model.mjs")]);
+    const project = packProjectKey(cwd, { create: false, env });
+    const rec = project ? S.currentPlan(adRoot({ env }), project, session, { adopt: false })?.record : null;
+    if (!rec || S.isComplete(rec)) return null;
+    const i = (rec.checklist ?? []).findIndex((c) => c.done !== true);
+    return i < 0 ? null : { id: rec.id, index: i + 1, total: progress(rec).total, text: rec.checklist[i].text ?? null };
+  } catch {
+    return null; // no plan pack here, or its state can't be read
+  }
+}
+
 /**
  * The facts of the checkout now. `deadline` is epoch ms. `changed`: also list the files changed since the session began (one more git call;
  * not at Stop). → { facts, dirs } or null when `cwd` is not in a git repository (or git has no time).
@@ -91,8 +105,8 @@ export async function captureFacts({ cwd, session = null, env = process.env, dea
     commonDir: dirs.commonDir,
     verify: v.verify,
     failCount: v.failCount,
-    failing: [],
-    planStep: null,
+    failing: [], // the verify state keeps counts, no test names
+    planStep: await planStepFact(cwd, session, env),
   };
   return { facts, dirs };
 }

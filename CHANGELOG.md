@@ -36,6 +36,7 @@
   to the older value replaces it at once, and `memory_search` puts it first.
 - Fixed: `memory_feedback`, `memory_profile` and `memory_timeline` only knew reviewed notes, so for most people they did nothing.
 - Fixed: `memory_mode` spoke about the earlier session after `/clear` or a resume. The weekly line at session start could never show.
+- The handoff names the open plan's next step, as its description says. It no longer promises test names it doesn't have.
 - The plainest corrections are heard: "no, use pnpm", "no semicolons please", "you should not commit on main".
 - Fixed: a plain task was learned as a lasting note when its text said what "we" do or what is "always" so ("write packQty: how many units we ship").
   A request now teaches only the rule it also states ("fix the test, we use vitest here", "… from now on"); `forget` removes notes learned before.
