@@ -1,6 +1,6 @@
 // The skills the packs ship (plugin-packs-2 plan, 3.6), driven by the registry: packs/<pack>/index.mjs `skills` is
 // [{ name, dir, router }] — `dir` is the skill's source folder in the repo (skills/<pack>/<name>), `router` is true for the one
-// model-invocable entry of a pack (the others are typed only: `disable-model-invocation: true`). Each skill is SKILL.md plus
+// model-invocable entry of a pack (the others are `disable-model-invocation: true`; one that is only a step of another skill is `user-invocable: false` as well). Each skill is SKILL.md plus
 // references/*.md, nothing else.
 //
 // Three consumers, none of which names a pack:

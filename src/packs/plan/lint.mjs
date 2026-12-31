@@ -4,7 +4,7 @@
 // A finding names a file by its number in the plan's list ("file 2"), never by its path: the path is the agent's text, and a lint line is
 // plugin text shown outside the untrusted block (the paths are in the block, one field each: file_2).
 //   error  the plan has no files, no acceptance criteria, a path outside the project, or a new file named by a glob
-//   warn   an `edit` path that does not exist, a `new` path whose folder does not exist (or that already exists), a path listed twice
+//   warn   an `edit` path that does not exist, a `new` path whose folder does not exist (or that already exists when it enters the plan), a path listed twice
 //
 // Errors are rules of the record (a submit with one is refused: the engine refuses an empty file list or no acceptance, so the
 // plan always says something). Warnings are facts about the tree that the plan may be about to change: they are shown and stop nothing.
@@ -41,10 +41,12 @@ export function pathProblem(p) {
 
 /**
  * @param {object} plan  the record's fields (files, acceptance)
- * @param {{ cwd?: string|null }} [o]  the project folder; without it the path checks are skipped
+ * @param {{ cwd?: string|null, planned?: {path?: string, mode: string}[]|null }} [o]  cwd: the project folder; without it the path checks
+ *   are skipped. planned: the files the plan listed when it was last written. One of those marked `new` may be there by now, because the
+ *   work has started: only a file that is new to the plan is warned about.
  * @returns {{ ok: boolean, findings: {level: "error"|"warn", rule: string, text: string}[] }}
  */
-export function lintPlan(plan, { cwd = null } = {}) {
+export function lintPlan(plan, { cwd = null, planned = null } = {}) {
   const findings = [];
   const add = (level, rule, text) => findings.push({ level, rule, text });
   const files = Array.isArray(plan?.files) ? plan.files : [];
@@ -52,6 +54,7 @@ export function lintPlan(plan, { cwd = null } = {}) {
   if (!Array.isArray(plan?.acceptance) || !plan.acceptance.length) add("error", "acceptance-missing", "no acceptance criteria: say how the user will know it is done");
   const root = cwd ? path.resolve(cwd) : null;
   const seen = new Set();
+  const made = new Set((planned ?? []).filter((f) => f?.mode === "new").map((f) => f.path));
   files.forEach((f, i) => {
     const name = f.path ?? f.glob;
     if (!name) return;
@@ -75,7 +78,7 @@ export function lintPlan(plan, { cwd = null } = {}) {
     }
     if (f.mode === "edit" && !exists(abs)) add("warn", "edit-missing", `${at}: marked edit but it does not exist yet`);
     if (f.mode === "new") {
-      if (exists(abs)) add("warn", "new-exists", `${at}: marked new but it already exists`);
+      if (exists(abs)) made.has(name) || add("warn", "new-exists", `${at}: marked new but it already exists`);
       else if (!isDir(path.dirname(abs))) add("warn", "new-parent-missing", `${at}: its folder does not exist yet`);
     }
   });

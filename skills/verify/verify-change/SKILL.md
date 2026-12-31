@@ -18,9 +18,11 @@ Run the engine's plan from the project folder, once:
 node "${CLAUDE_PLUGIN_ROOT}/server/verify.mjs" plan
 ```
 
+If that path starts with a `$`, you opened this file by its path and nothing filled the folder in: this file is `<plugin>/skills/verify-change/SKILL.md`, so put that `<plugin>` folder there.
+
 (Without the plugin: `npx -y agent-daemon-memory verify plan`. The user can type the `verify-plan` command for the same output; where the memory MCP server is connected, the read-only `verify_plan` tool prints it too.)
 
-Read the plan: the techniques that fit the diff, the ones skipped and why, the budget and the work mode. If the plan says "No applicable technique", say so: that is not a pass.
+Read the plan: the techniques that fit the diff, the ones skipped and why, the budget and the work mode. Under "Not checked by the engine" it lists the changed files no command of the engine looks at (a migration, an API document, a Dockerfile, UI, sign-in code, a dependency) with the skill to read, and changed code no test names. Follow those guides, or report each line as not checked: the engine passing says nothing about them. If the plan says "No applicable technique", say so: that is not a pass.
 
 ## 2. Respect the work mode
 

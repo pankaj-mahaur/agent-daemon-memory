@@ -14,7 +14,7 @@ import path from "node:path";
 import { PRODUCT } from "../product.mjs";
 import { codexSkillName } from "./command-skills.mjs";
 
-/** The one model-invocable pack skill (the router). The five technique skills are `disable-model-invocation: true` and are read through it (plan v16.2). */
+/** The one model-invocable pack skill (the router). The five technique skills are `disable-model-invocation: true` and `user-invocable: false`, and are read through it (plan v16.2). */
 export const ROUTER = "verify-change";
 
 /** The pack's skill folders, the router first. Pinned equal to scripts/build-host-packages.mjs's list by test. */
@@ -34,8 +34,9 @@ const program = (launcher) => `node "${String(launcher).replace(/\\/g, "/")}" ve
 export function forLauncher(text, launcher) {
   const p = program(launcher);
   return text
-    .replace(/\(`\$\{CLAUDE_PLUGIN_ROOT\}\/server\/verify\.mjs` in the Claude Code plugin, `dist\/bin\/verify\.mjs` in the installed npm package\)/g, () => `(here: \`${p}\`)`)
-    .replace(/node "\$\{CLAUDE_PLUGIN_ROOT\}\/server\/verify\.mjs"/g, () => p)
+    .replace(/\(`<plugin>\/server\/verify\.mjs` in the Claude Code plugin, [^)]*`dist\/bin\/verify\.mjs` in the installed npm package\)/g, () => `(here: \`${p}\`)`)
+    .replace(/^If that path starts with a `\$`, [^\n]*\n\n/gm, "")
+    .replace(/node "(?:\$\{CLAUDE_PLUGIN_ROOT\}|<plugin>)\/server\/verify\.mjs"/g, () => p)
     .replace(/node <engine>\/verify\.mjs/g, () => p)
     .replace(/`verify\.mjs (?=\w)/g, () => `\`${p} `);
 }
@@ -71,7 +72,7 @@ export function renderPackSkill(skill, { src, launcher, host = "codex" }) {
   // A path with no rewrite is an error (the tests catch a new skill's text at once), not a skill that tells the model to run a file that isn't there.
   const rewrite = (name, text) => {
     const out = forLauncher(text, launcher);
-    const left = /\$\{CLAUDE_PLUGIN_ROOT\}[^\s`"']*|\bverify\.mjs\b/.exec(out);
+    const left = /(?:\$\{CLAUDE_PLUGIN_ROOT\}|<plugin>)[^\s`"']*|\bverify\.mjs\b/.exec(out);
     if (left) throw new Error(`${skill}/${name}: the engine path "${left[0]}" has no rewrite for ${host}`);
     return out;
   };

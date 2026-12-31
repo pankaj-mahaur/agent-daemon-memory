@@ -204,6 +204,35 @@ export function gitChanges(cwd) {
 }
 
 /**
+ * What the change adds to each of these files (relative to cwd): the added lines of a tracked file, all of a
+ * new one. null when cwd isn't a git work tree or git gave no answer.
+ * @returns {Map<string, string> | null}
+ */
+export function changedText(cwd, files) {
+  if (!files.length) return new Map();
+  const head = git(cwd, ["rev-parse", "--verify", "-q", "HEAD"]);
+  const fresh = git(cwd, ["ls-files", "--others", "--exclude-standard", "--", "."]);
+  const diff = git(cwd, ["diff", "--no-color", "--no-textconv", "--no-ext-diff", "--relative", "--unified=0", "--src-prefix=a/", "--dst-prefix=b/", "--diff-filter=ACMR", head ? "HEAD" : "--cached", "--", "."]);
+  if (fresh == null || diff == null) return null;
+  const want = new Set(files);
+  const out = new Map();
+  for (const f of fresh.split(/\r?\n/).filter((x) => want.has(x))) out.set(f, readText(path.join(cwd, f)) ?? "");
+  let file = null;
+  let left = 0; // added lines still to come in this hunk: a line that looks like a header is then text
+  for (const line of diff.split("\n")) {
+    if (left > 0 && line.startsWith("+")) {
+      left--;
+      if (file) out.set(file, `${out.get(file) ?? ""}${line.slice(1)}\n`);
+      continue;
+    }
+    const hunk = line.match(/^@@ -\d+(?:,\d+)? \+\d+(?:,(\d+))? @@/);
+    if (hunk) left = hunk[1] === undefined ? 1 : Number(hunk[1]);
+    else if (left === 0 && line.startsWith("+++ ")) file = want.has(line.slice(6).trimEnd()) ? line.slice(6).trimEnd() : null;
+  }
+  return out;
+}
+
+/**
  * Detect the project at cwd.
  * @param {string} cwd
  * @param {{changed?: string[]|null}} [opts] changed files relative to cwd ("/"); undefined: read git; null: no diff known

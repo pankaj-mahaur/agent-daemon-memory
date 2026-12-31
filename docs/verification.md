@@ -112,7 +112,7 @@ dispatcher's tool.before entry.
   age and summary path, and the last recorded test run. The agent checks it before it
   says a change is done.
 - `verify_plan` (MCP tool, read-only) and `verify plan`: what verify would run for the
-  project's current diff, the techniques, the exact commands and why, and what is skipped.
+  project's current diff, the techniques, the exact commands and why, what is skipped, and what the engine does not check.
   It runs nothing and writes nothing. The tool takes no parameters: it answers for the
   project folder the memory server is bound to, the same one `verify_status` uses, and
   nothing in its arguments can point it elsewhere.
@@ -210,7 +210,7 @@ Settings live in `~/.agent-daemon/verify/settings.json`, sealed by `verify confi
 
 **Where the pack goes.**
 
-- The plugin route carries the six pack skills (`verify-change`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, each with its `references/`), the `verifier` agent, the engine (`server/verify.mjs`) and the guard's hook entry. A plugin update brings the new pack; nothing else is written. Only the router (`verify-change`) is model-invocable; the five technique skills are `disable-model-invocation: true` and the router reads them, so the pack adds one entry to the skill list, not six (a test holds the listing under 5,000 characters). The plugin ships 11 typed commands in all (the memory ones, `mode`, `wrap-up` and the four `verify-*`); a test keeps them at 15 or fewer.
+- The plugin route carries the six pack skills (`verify-change`, `verify-tests`, `verify-quality`, `verify-security`, `verify-ui`, `verify-ship`, each with its `references/`), the `verifier` agent, the engine (`server/verify.mjs`) and the guard's hook entry. A plugin update brings the new pack; nothing else is written. Only the router (`verify-change`) is model-invocable; the five technique skills are `disable-model-invocation: true` and `user-invocable: false` (in neither the model's list nor your `/` menu) and the router reads them, so the pack adds one entry to the skill list, not six (a test holds the listing under 5,000 characters). The plugin ships 11 typed commands in all (the memory ones, `mode`, `wrap-up` and the four `verify-*`); a test keeps them at 15 or fewer.
 - The setup route (the command host without a plugin skills folder) copies the same six skills into that host's own skills folder, beside the typed commands. Each folder gets a marker file with its name, version and a sha256 of its files. The model may pick these six on its own; the typed commands stay explicit-only. The engine on this route is the installed launcher's `verify` verb, and the copied skills name it.
 - **Upgrade** (run setup again): a folder that is ours and unchanged is replaced whole; a folder you edited, or one of the same name that isn't ours, is kept and named in setup's output.
 - **Uninstall** removes only folders that still carry our marker and match their recorded sha256, directly inside the skills folder, and the guard and recorder hook entries setup wrote. A folder you edited, a folder without our marker and anything else in the skills folder stays.
@@ -327,6 +327,19 @@ stopped with its whole process tree and reported as a timeout, never a pass. On 
 `agent` budget the checks run without credential variables in the environment
 (names ending in `_API_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD`).
 Changed files are passed as `./path` and deleted files are skipped.
+
+### What the engine does not check
+
+The engine parses, lints, builds and runs the project's own tests. The plan and the summary end with "Not checked by the engine", which names what
+that leaves open, by the changed files alone:
+
+- a changed migration or schema, API contract, container, deploy or pipeline file, interface file, dependency manifest, or sign-in and access
+  code, each with the technique skill and the reference that covers it (`verify-ship`, `verify-quality`, `verify-ui`, `verify-security`);
+- changed code no test names: a whole file, or the public functions the change adds or touches (`verify-tests`). A name found in a test proves
+  nothing, so the engine only ever says what is missing. It says nothing when it can't read all the tests.
+
+It adds no check and does not change the verdict; a pass with something left open says that it doesn't cover all of the change. A plan says that
+nothing has run yet and how to run it.
 
 ### When nothing applies
 

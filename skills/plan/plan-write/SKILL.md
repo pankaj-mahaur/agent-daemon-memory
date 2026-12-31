@@ -3,6 +3,7 @@ name: plan-write
 description: "Writes the change plan: title, goal, the files to create or edit, a checklist, acceptance criteria and risks, as one plan_write call. Use when the plan-change skill or the user's plan command asks for a plan."
 when_to_use: "A plan is needed before a big change and none exists for this session."
 disable-model-invocation: true
+user-invocable: false
 allowed-tools: mcp__plugin_agent-daemon-memory_agent-daemon-memory__plan_get, mcp__agent-daemon-memory__plan_get, mcp__plugin_agent-daemon-memory_agent-daemon-memory__plan_write, mcp__agent-daemon-memory__plan_write
 ---
 

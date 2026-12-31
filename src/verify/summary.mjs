@@ -3,6 +3,7 @@
 // reads as a pass.
 
 import { BUDGETS } from "./select.mjs";
+import { uncheckedLines } from "./unchecked.mjs";
 
 const where = (s) => (s && s !== "." ? ` (${s})` : "");
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
@@ -32,8 +33,9 @@ export function verdict(plan, results = []) {
  */
 export function renderSummary({ plan, results = [], detection, tools, file, at = Date.now(), ran = true, mode = null }) {
   const v = verdict(plan, results);
+  const open = uncheckedLines(plan);
   const L = [];
-  L.push(`# Verify summary`);
+  L.push(ran ? "# Verify summary" : "# Verify plan (nothing has run)");
   L.push("");
   L.push(`- When: ${new Date(at).toISOString()}`);
   if (detection) L.push(`- Project: ${detection.root}`);
@@ -45,7 +47,8 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
     L.push(`**No applicable technique for ${plan.nothing}; ran nothing.** This is not a pass.`);
   } else {
     const head = { pass: "All selected checks passed.", fail: "**Some checks failed.**", "no-tests": "**No tests found — never a pass.**", incomplete: "**Incomplete: a planned test step did not run.** This is not a pass.", "counts-unknown": "**Ran, exit 0, counts unknown.** The tests ran and exited 0, but the runner printed no counts the engine can read, so the run is not confirmed. This is not a pass.", nothing: "**Nothing was verified.** This is not a pass." }[v];
-    L.push(head);
+    if (!ran) L.push(`**This is only the plan: no check has run yet.**${v === "no-tests" ? " No tests were found in this project." : ""}`);
+    else L.push(v === "pass" && open.length ? `${head} They don't cover all of this change: see "Not checked by the engine" below.` : head);
     L.push("");
     if (ran) {
       L.push("## Ran");
@@ -61,9 +64,10 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
     }
     L.push("");
     L.push("## Skipped");
-    if (!plan.skipped.length) L.push("- (none)");
+    if (!plan.skipped.length) L.push("- (none of the engine's own checks)");
     for (const s of plan.skipped) L.push(`- ${s.id === "*" ? "everything" : s.id}${where(s.stack)} — ${s.reason}`);
   }
+  if (open.length) L.push("", "## Not checked by the engine", ...open);
   if (plan.notes?.length) {
     L.push("");
     for (const n of plan.notes) L.push(`Note: ${n}`);
@@ -74,12 +78,17 @@ export function renderSummary({ plan, results = [], detection, tools, file, at =
   L.push("");
   L.push("## Next step");
   if (plan.nothing) L.push("- Nothing to run for this change. If it does touch behaviour, add or run a test by hand.");
+  else if (!ran && !plan.techniques.length) L.push("- No check fits the budget or this project: say so. That is not a pass.");
+  else if (!ran && mode?.modes?.includes("read-only")) L.push("- Report this plan as it is: the read-only work mode runs nothing.");
+  else if (!ran) L.push("- Run it: the same command with `run` in place of `plan` (`verify run`; add `--budget full` for the full plan). Only a run's summary says what passed.");
   else if (v === "incomplete") L.push(results.some((r) => r.status === "not-set-up") ? "- A toolchain is not set up (see \"to set up\" above). Report the check as not run and go on; installing one is the user's own request." : "- Make the skipped test step runnable (install the project's dependencies or the runner), then run verify again.");
   else if (v === "counts-unknown") L.push("- Use a runner that prints counts (node --test, vitest, jest, pytest, TAP), or read the test output yourself and say that you did.");
   else if (v === "fail") L.push("- Fix the failing checks above, then run verify again.");
   else if (v === "no-tests") L.push(`- No tests found in ${plan.noTests.join(", ")}: add a first test if the change needs one, with the runner the project has (no new dependency), or report that nothing tests it.`);
   else if (plan.skipped.some((s) => s.budget)) L.push("- Run verify-run for the full plan.");
+  else if (open.length) L.push("- The engine's checks are done for this diff.");
   else L.push("- Done for this diff.");
+  if (open.length) L.push("- Go through \"Not checked by the engine\": do what its guides say, or report each line as not checked.");
   if (file) {
     L.push("");
     L.push(`Summary file: ${file}`);

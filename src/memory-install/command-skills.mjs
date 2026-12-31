@@ -169,7 +169,7 @@ function body(host, command, { launcher, cmd }) {
       verifyCommand(host, command, { launcher }),
       "```",
       "",
-      "- Show the summary it prints as it is: techniques run and skipped (with why), pass and fail counts, trust flags, the next step, and the summary file's path.",
+      "- Show the summary it prints as it is: techniques run and skipped (with why), what the engine did not check, pass and fail counts, trust flags, the next step, and the summary file's path.",
       "- Never call a check passed that the summary doesn't show as passed. \"No applicable technique\" or \"no tests\" is not a pass: say so.",
       "- When a check failed, offer to fix the code, not the test. Don't loosen, skip or delete a test to make it pass.",
       "- If it fails because the engine is missing (module not found for verify.mjs, or an unknown `verify` command), tell the user: \"The verification engine is not installed yet: update the package.\" Don't try to run checks another way.",
@@ -196,7 +196,7 @@ function body(host, command, { launcher, cmd }) {
   }
   if (command === "verify-plan" || command === "verify-trust") {
     const what = command === "verify-plan"
-      ? "It runs nothing: it prints which techniques fit the diff, which are skipped and why, and the work mode."
+      ? "It runs nothing: it prints which techniques fit the diff, which are skipped and why, what the engine does not check, and the work mode."
       : "It checks the diff's tests only (time-boxed, no downloads): tamper flags (weakened, skipped or deleted tests) and mutation results on changed lines where a mutation tool is already installed.";
     return [
       `# ${PRODUCT.displayName}: ${command}`,
@@ -260,7 +260,7 @@ function body(host, command, { launcher, cmd }) {
       "",
       `${PRODUCT.displayName}'s prompt hook already set or read the mode and shows the user a line "${PRODUCT.displayName}: work mode …". This turn's context names the mode and its rules.`,
       "",
-      "- Say in one line which mode you are working in now and what it means, then carry on with anything else the user asked.",
+      "- Say in one line which mode you are working in now and what it means (and, when the context says so, that the name they typed is not a mode), then carry on with anything else the user asked.",
       "- A mode never grants permission to commit, push, deploy, delete or spend: name each such action, as always.",
       "- If there is no such line, the hook isn't running here: call the memory_mode tool instead (get, or set). The tool only tightens: it sets read-only or part-by-part, and refuses nonstop, loop, parallel, commit-each, ship and `off` over a mode the user set. If the user asked for one of those, say so and tell them to type the mode command in a host where the prompt hook runs. Suggest `" + doctor + "` in the user's own terminal.",
       "",

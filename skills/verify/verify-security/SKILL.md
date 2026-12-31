@@ -3,6 +3,7 @@ name: verify-security
 description: "Use when there is an auth, session or permissions change, a new endpoint or trust boundary, input parsing or file upload, secrets handling, a dependency added, or before shipping security-relevant code. Checks the change for security bugs with a threat model, static and secret scans, dependency review, local-only dynamic scans and a failing-first test for each fixed vulnerability."
 when_to_use: "Triggers: login, token, cookie, role, ACL, CORS, CSRF, new route or webhook, parser, deserializer, upload, path or shell input, .env or key handling, new package or lockfile change, 'is this secure', 'security check', 'before release'. Skip for pure docs, styling or test-only edits with no new input path."
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # verify-security
@@ -37,7 +38,7 @@ If a step would break a rule, skip that step, report it as not run, and go on.
 ## Steps
 
 1. Read repo config first: existing security CI jobs, `.semgrep.yml`, `.gitleaks.toml`, `bandit` config in `pyproject.toml`, audit settings, SECURITY.md. Use what the repo already runs before adding anything.
-2. If the verification engine is installed (`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), plan and run through it (`node <engine>/verify.mjs run`) so one permission covers the run and evidence is written the standard way. If it is absent, run the same commands by hand and keep evidence per [_evidence.md](../verify-tests/references/_evidence.md).
+2. If the verification engine is installed (`<plugin>/server/verify.mjs` in the Claude Code plugin, where `<plugin>` is the folder this file's `skills/` is in: you read it as `<plugin>/skills/verify-security/SKILL.md`; `dist/bin/verify.mjs` in the installed npm package), plan and run through it (`node <engine>/verify.mjs run`) so one permission covers the run and evidence is written the standard way. If it is absent, run the same commands by hand and keep evidence per [_evidence.md](../verify-tests/references/_evidence.md).
 3. Pick techniques by the change:
 
 | Change | Reference |

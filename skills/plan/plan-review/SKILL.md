@@ -3,6 +3,7 @@ name: plan-review
 description: "Reviews the written plan before the work starts: two read-only reviewers (technical and product) in parallel, fix, record the round, at most 2 rounds, then go on. Claude Code only. Use when the plan-change skill points here."
 when_to_use: "A plan was submitted and the user wants it reviewed, or the change is risky enough to review the plan first."
 disable-model-invocation: true
+user-invocable: false
 allowed-tools: Agent, Read, Grep, Glob, mcp__plugin_agent-daemon-memory_agent-daemon-memory__plan_get, mcp__agent-daemon-memory__plan_get, mcp__plugin_agent-daemon-memory_agent-daemon-memory__plan_write, mcp__agent-daemon-memory__plan_write
 ---
 

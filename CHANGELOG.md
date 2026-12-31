@@ -52,6 +52,20 @@
   A request now teaches only the rule it also states ("fix the test, we use vitest here", "… from now on"); `forget` removes notes learned before.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.
 - `doctor` checks a server's two protocols at the same time, so it finishes sooner, most of all on Windows.
+- Fixed: the Claude Code plugin's skill and the project block sent the agent to two record tools the plugin doesn't have. They now say what
+  happens: the hook saves corrections, and `/agent-daemon-memory:remember` saves what you ask for. Run the project setup again to renew a block.
+- Fixed: the verify plan and summary said "nothing skipped" for a change with a migration, an API document, a Dockerfile, UI, sign-in code or a new
+  dependency. They now list these as not checked by the engine, each with the skill to read, and name changed code that no test mentions.
+- Fixed: a verify plan said "Done for this diff" before anything had run. It says that nothing has run and how to run it.
+- Fixed: `plan_write` refused `done: 2`; one number works now as well as a list. A file the plan itself created is no longer reported as "already exists".
+- Fixed: `/agent-daemon-memory:mode` alone in auto mode, or with a name that is no mode, made Claude say that the hook wasn't running.
+- Fixed: `packs map adopt` could take an "Overview" with one path for the modules, so later changes went unnoticed. A heading that names the modules
+  wins, and every path a section names is watched.
+- `map_get` says which sections are stale, and shows a section when only `section` is given.
+- Fixed: `skill-evolve` read web pages first and learned only then that web research is off. It asks before the first page, and tells you the command.
+- Fixed: the `verifier` agent looked for the technique guides in a folder that doesn't exist, and the verify skills' commands failed when the skill was
+  opened as a file.
+- Nine skills that are only steps of others (`plan-write`, `verify-ui` and the like) are no longer in your `/` menu.
 
 ## 3.6.0-beta.3 (beta)
 

@@ -3,6 +3,7 @@ name: verify-quality
 description: "Use when lint/type errors, static analysis findings, an API/schema contract change, a performance or speed claim, a benchmark or formal invariants come up (state machine, protocol, permission rules) — any time a change must be proven clean, compatible or fast, not just passing tests. Picks the right check, runs the repo's own config first, compares against a baseline and reports evidence the user can trust."
 when_to_use: "Before saying a diff is lint-clean or type-safe; when a shared API, schema, event or file format changes; when someone claims code got faster or scales; when a protocol, state machine or permission model changes; when CI fails on lint, types or a static analyzer."
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Verify quality
@@ -17,7 +18,7 @@ Read the shared rules first: [../verify-tests/references/_core.md](../verify-tes
 ## Engine first
 
 If the verification engine is installed
-(`${CLAUDE_PLUGIN_ROOT}/server/verify.mjs` in the Claude Code plugin, `dist/bin/verify.mjs` in the installed npm package), use it before doing anything by hand:
+(`<plugin>/server/verify.mjs` in the Claude Code plugin, where `<plugin>` is the folder this file's `skills/` is in: you read it as `<plugin>/skills/verify-quality/SKILL.md`; `dist/bin/verify.mjs` in the installed npm package), use it before doing anything by hand:
 
 - `node <engine>/verify.mjs plan` — shows which techniques the diff needs and why.
 - `node <engine>/verify.mjs run` — runs them and writes one summary.

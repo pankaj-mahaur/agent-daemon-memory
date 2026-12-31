@@ -6,6 +6,7 @@
 import { detectProject } from "./detect.mjs";
 import { scrubCommand } from "./evidence.mjs";
 import { BUDGETS, selectTechniques } from "./select.mjs";
+import { uncheckedLines } from "./unchecked.mjs";
 
 const where = (s) => (s && s !== "." ? ` (${s})` : "");
 
@@ -31,9 +32,11 @@ export function verifyPlan(cwd, { budget = "agent" } = {}) {
     }
     L.push("");
     L.push("Skipped:");
-    if (!plan.skipped.length) L.push("- (none)");
+    if (!plan.skipped.length) L.push("- (none of the engine's own checks)");
     for (const s of plan.skipped) L.push(`- ${s.id === "*" ? "everything" : s.id}${where(s.stack)}: ${s.reason}`);
   }
+  const open = uncheckedLines(plan);
+  if (open.length) L.push("", "Not checked by the engine, before or after a run:", ...open);
   for (const n of plan.notes ?? []) L.push(`Note: ${n}`);
   L.push("");
   L.push("Run it with verify-run (the full plan) or `verify run`. A toolchain that is not installed shows as not set up in the run, with the step that would set it up.");

@@ -84,6 +84,31 @@ test("view section shows one section in full; a missing section or none named is
   assert.match(await call(r, { view: "section", section: "flows" }), /no section flows \(it has modules, entry-points\)/);
 });
 
+test("a section named without a view is shown in full", async () => {
+  const r = ready();
+  assert.equal(await call(r, { section: "modules" }), await call(r, { view: "section", section: "modules" }));
+  assert.match(await call(r, { section: "flows" }), /no section flows/);
+});
+
+test("the answer says which sections are stale, and says so when it cannot tell; no path of the repository is in that line", async () => {
+  const r = ready();
+  assert.match(await call(r), /could not be checked \(`packs map check` says why/);
+  const project = packProjectKey(r.cwd, { create: true, env: r.env });
+  assert.equal(rebuildIndex({ cwd: r.cwd, root: r.root, project }).ok, true);
+  assert.match(await call(r), /^Every section matches the files it covers, as they were recorded\.$/m);
+  fs.appendFileSync(path.join(r.cwd, "src/hooks/routes.mjs"), "export const later = 1;\n");
+  commitAll(r.cwd, "a change under modules");
+  const status = await call(r);
+  wrapped(status);
+  assert.match(status, /^STALE: modules \(1 changed\)\. .*read the code, not the map/m);
+  assert.ok(status.indexOf("STALE:") < status.indexOf("<untrusted"), "the plugin's own line, outside the block");
+  assert.doesNotMatch(status.split("\n").find((l) => l.startsWith("STALE:")), /routes/);
+  assert.match(await call(r, { section: "modules" }), /^STALE: modules \(1 changed\)/m);
+  const other = await call(r, { section: "entry-points" });
+  assert.doesNotMatch(other, /STALE/);
+  assert.match(other, /^This section matches the files it covers, as they were recorded\.$/m);
+});
+
 test("view index shows what was recorded about the anchors, or says there is none and how to build it", async () => {
   const r = ready();
   assert.match(await call(r, { view: "index" }), /No index recorded \(absent\): `packs map index` rebuilds it/);
