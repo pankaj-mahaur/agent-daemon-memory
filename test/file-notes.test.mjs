@@ -55,6 +55,9 @@ test("the files a text names", () => {
   assert.deepEqual(filesNamed("app/[id]/page.tsx, src/(auth)/login.tsx (see docs/\u00fcbersicht.md)"), ["app/[id]/page.tsx", "src/(auth)/login.tsx", "docs/\u00fcbersicht.md"]);
   assert.deepEqual(filesNamed("Node.js, e.g. path.join, process.env.HOME, console.log, bob@example.com, example.com, https://x.dev/a/b.html, src/*.mjs, ../x/y.mjs, version 1.2, $HOME/a.sh"), [], "code, addresses, patterns and paths that climb out are none");
   assert.deepEqual(filesNamed("**src/a.mjs** [src/b.mjs](src/c.mjs) fix(src/d.mjs): src/e.mjs#L12, is it src/f.mjs? *src/g.mjs*!"), ["src/a.mjs", "src/b.mjs", "src/c.mjs", "src/d.mjs", "src/e.mjs", "src/f.mjs", "src/g.mjs"], "with the marks of the text around them");
+  assert.deepEqual(filesNamed("_app.tsx, pages/_app.tsx, _build/x.mjs, __init__.py and _src/a.mjs_"), ["_app.tsx", "pages/_app.tsx", "_build/x.mjs", "__init__.py", "src/a.mjs"], "a name may begin with a line");
+  assert.deepEqual(filesNamed("/work/my shop/src/a.mjs and /old/work/my shop/src/b.mjs", { tops: ["/work/my shop"] })[0], "src/a.mjs", "a project folder with a space");
+  assert.deepEqual(filesNamed("/old/work/shop/src/b.mjs", { tops: ["/work/shop"] }), ["/old/work/shop/src/b.mjs"], "another folder that ends the same");
   assert.deepEqual(filesNamed("app.db, server.pem and go.mod must never be deleted"), ["app.db", "server.pem", "go.mod"]);
   assert.deepEqual(filesNamed("/work/shop/src/a.mjs, ~/shop/b.mjs, /other/src/c.mjs", { tops: ["/work/shop", "~/shop"] }), ["src/a.mjs", "b.mjs", "/other/src/c.mjs"], "a full path into the project is given from its top");
   assert.deepEqual(filesNamed("C:\\Work\\Shop\\src\\a.mjs", { tops: ["c:/work/shop"], ignoreCase: true }), ["src/a.mjs"]);
@@ -180,6 +183,10 @@ test("a replaced note gives its place to its replacement, but never to one about
   assert.ok(one.includes("port 4000") && !one.includes("port 3000"), one);
   const two = await read(same, "src/two.mjs", "r1b");
   assert.ok(two.includes("port 3000") && two.includes("port 4000"), `both, for the file only the old one names: ${two}`);
+  assert.ok((await read(same, "src/one.mjs", "r3")).includes("port 4000"));
+  const later = await read(same, "src/two.mjs", "r3");
+  assert.ok(later.includes("port 3000") && later.includes("port 4000"), `the newer one again, so the old one never stands alone: ${later}`);
+  assert.equal(await read(same, "src/two.mjs", "r3"), null);
   const other = await project(["src/orders.mjs is started by a cron job on the server, do not delete it; see src/mail.mjs.", "src/mail.mjs is started by a queue on the new server now, not by a cron job."]);
   await old(other.ids[0]);
   assert.match(await read(other, "src/orders.mjs", "r2"), /notes about src\/orders\.mjs\n[^]*do not delete it/);
@@ -197,6 +204,16 @@ test("a note with the file's full path counts; a subagent's note is not taken fr
   assert.deepEqual((await searchLearningsByFile("src/full.mjs", { projectKeys: p.keys, dir: p.dir, includePending: true })).map((r) => r.id), [full]);
   const q = await project(["src/keep.mjs is the only copy.", ...["a", "b", "c"].map((x) => `src/keep.mjs needs the key ghp_${x.repeat(36)}`)]);
   assert.match((await say(bash(q.dir, "rm src/keep.mjs"), q.dir)) ?? "nothing", /the only copy/);
+});
+
+test("a project folder with a space in its name", async () => {
+  const dir = path.join(home, "my work", `shop ${++n}`);
+  fs.mkdirSync(path.join(dir, ".git"), { recursive: true });
+  const key = packProjectKey(dir, { create: true });
+  await insertLearning({ projectSlug: projectSlug(dir), projectPath: dir, category: "correction", text: `${path.join(dir, "src", "a.mjs")} must stay until March.`, provenance: "user-prompt" });
+  await refreshFileNames({ cwd: dir, keys: await hookProjectKeys(dir) });
+  assert.deepEqual(readFileNames({ root: adRoot(), key }), ["src/a.mjs"]);
+  assert.match(await say(bash(dir, `rm "${path.join(dir, "src", "a.mjs").replaceAll("\\", "/")}"`), dir), /until March/);
 });
 
 test("the plugin's session start after a compaction lets the notes come again", async () => {
@@ -300,6 +317,7 @@ test("memory_files finds a note by the file its words name, before one that was 
   const add = (text, tags, confidence) => insertLearning({ projectSlug: projectSlug(dir), projectPath: dir, category: "gotcha", text, tags, confidence });
   const tagged = await add("The old server has no swap.", ["src/legacy-sync.mjs"], 0.9);
   const top = await add("package.json pins the engine on purpose.", undefined, 0.5);
+  const deep = await add("web/index.html is written by the build.", undefined, 0.5);
   const byTag = await add("The start page loads slowly.", ["web/index.ts"], 0.5);
   const found = async (file, o = {}) => (await searchLearningsByFile(file, { projectKeys: keys, dir, includePending: true, ...o })).map((r) => r.id);
   assert.deepEqual(await found("src/legacy-sync.mjs"), [ids[1], tagged]);
@@ -307,6 +325,7 @@ test("memory_files finds a note by the file its words name, before one that was 
   assert.deepEqual(await found("src/legacy-sync.mjs", { limit: 1 }), [ids[1]]);
   assert.deepEqual(await found("src/nothing.mjs"), []);
   assert.deepEqual([await found("package.json"), await found(path.join(dir, "package.json")), await found("web/package.json")], [[top], [top], []]);
+  assert.deepEqual(await found("index.html"), [deep], "a common name, asked by itself");
   assert.deepEqual(await found(path.join(dir, "web/index.ts")), [byTag], "a tag, asked with the full path");
   assert.ok((await found("legacy-sync.mjs", { limit: 9 })).includes(ids[1]), "asked by its name alone");
 });

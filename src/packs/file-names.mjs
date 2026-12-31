@@ -27,8 +27,10 @@ function bare(token) {
   let s = token;
   for (let i = 0; i < 12 && s; i++) {
     const last = s.at(-1);
-    if (MARKS.includes(last)) s = s.slice(0, -1);
-    else if (s[0] === "*" || (s[0] === "_" && !s.startsWith("__"))) s = s.slice(1);
+    // `_src/a.mjs_` is emphasis, `_app.tsx` a name.
+    if (last === "_" && s[0] === "_") s = s.slice(1, -1);
+    else if (MARKS.includes(last)) s = s.slice(0, -1);
+    else if (s[0] === "*") s = s.slice(1);
     else if (last === ")" && (!s.includes("(") || s[0] === "(")) s = s.slice(0, -1);
     else if (last === ")" && /^[\w-]*\([^()]*\)$/.test(s)) s = s.slice(s.indexOf("(") + 1, -1);
     else if (last === "]" && (!s.includes("[") || s[0] === "[")) s = s.slice(0, -1);
@@ -44,8 +46,10 @@ function bare(token) {
  */
 export function filesNamed(text, { max = 200, tops = [], ignoreCase = false } = {}) {
   const out = new Set();
-  const fold = (s) => (ignoreCase ? s.toLowerCase() : s);
-  for (const word of String(text ?? "").slice(0, MAX_TEXT).split(CUT)) {
+  let all = String(text ?? "").slice(0, MAX_TEXT).replaceAll("\\", "/");
+  // Before the text is cut into words: the project's folder may have a space in its name.
+  for (const top of tops) all = all.replace(new RegExp(`(?<![\\p{L}\\p{N}_.~/-])${top.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/+`, ignoreCase ? "giu" : "gu"), "");
+  for (const word of all.split(CUT)) {
     if (word.length > 2 * MAX_NAME) continue;
     // `[a](src/a.mjs)` is two.
     for (const token of word.split("](")) {
@@ -53,9 +57,7 @@ export function filesNamed(text, { max = 200, tops = [], ignoreCase = false } = 
       // `src/a.mjs:12`, `:12:3`, `:12-40`, `#L12`: the place in the file.
       let name = bare(bare(token).replace(/(?::\d{1,7}(?:[:-]\d{1,7})?|#L\d{1,7}(?:-L?\d{1,7})?)$/, ""));
       if (NO_FILE.test(name)) continue;
-      name = name.replaceAll("\\", "/").replace(/^(?:\.\/)+/, "").replace(/\/{2,}/g, "/");
-      const top = tops.find((t) => fold(name).startsWith(`${fold(t)}/`));
-      if (top) name = name.slice(top.length + 1);
+      name = name.replace(/^(?:\.\/)+/, "").replace(/\/{2,}/g, "/");
       const last = baseOf(name);
       if (!last) continue;
       const known = name.includes("/") || (ENDINGS.has(last.slice(last.lastIndexOf(".") + 1).toLowerCase()) && !NO_NAME.test(last));

@@ -102,7 +102,7 @@ export async function fileNotesText(input, { dir, env = process.env, now = Date.
   const shows = (r) => noteLine(r, { now }) !== null;
   const about = rows.filter((r) => r.files.some((n) => touched.has(n)) && shows(r));
   if (!about.length) return null;
-  const notes = (await current(rows, about, shows)).filter((r) => !said(`note ${r.id}`));
+  const notes = await current(rows, about, { shows, skip: (r) => said(`note ${r.id}`) });
   const { PRODUCT } = await import("../product.mjs");
   const block = notes.length
     ? renderFileNotes({ notes: notes.slice(0, FILES_MAX_NOTES), filesOf: (r) => r.files.filter((n) => touched.has(n)), product: PRODUCT.displayName, now })
@@ -125,10 +125,10 @@ export async function fileNotesText(input, { dir, env = process.env, now = Date.
 
 /**
  * The notes to show for `about`: the user's own words first, then the newest. A note replaced by a newer one about the same touched file is
- * left out. Replaced by one that names another file (the two share a third), it stays, with the newer one after it: which of the two still
- * holds for this file is for the reader.
+ * left out. Replaced by one that names another file (the two share a third), it stays, with the newer one after it, said before or not: which of
+ * the two still holds for this file is for the reader. `skip`: a note this session has.
  */
-async function current(rows, about, shows) {
+async function current(rows, about, { shows, skip }) {
   const { indexNotes, supersededNotes } = await import("../memory/recall-rank.mjs");
   const files = new Set(about.flatMap((r) => r.files));
   const family = new Map(rows.filter((r) => r.files.some((n) => files.has(n)) && shows(r)).map((r) => [r.id, r]));
@@ -137,7 +137,7 @@ async function current(rows, about, shows) {
   const out = new Map();
   for (const r of [...about].sort((a, b) => Number(b.own) - Number(a.own) || String(b.created).localeCompare(String(a.created)))) {
     const by = replaced.get(r.id)?.by;
-    if (ids.has(by)) continue;
+    if (ids.has(by) || skip(r)) continue;
     out.set(r.id, r);
     if (by !== undefined) out.set(by, family.get(by));
   }

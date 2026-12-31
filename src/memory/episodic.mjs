@@ -670,7 +670,7 @@ export async function searchLearningsByFile(file, opts = {}) {
   // Asked by hand, the path may leave out its first folders as well as the note's may.
   const inWords = handle
     .all(`${select} WHERE text LIKE ? ESCAPE '\\' AND ${st.sql} AND ${vis.sql} ${order}`, [`%${lit(base)}%`, ...rest, 2000])
-    .filter((r) => filesNamed(r.text, reads).some((n) => sameFile(asked, n, reads) || sameFile(n, asked, reads)));
+    .filter((r) => filesNamed(r.text, reads).some((n) => sameFile(asked, n, reads) || sameFile(n, asked, reads) || (!asked.includes("/") && n.endsWith(`/${asked}`))));
   const tagged = handle.all(
     `${select} WHERE tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql} ${order}`,
     [`%${lit(norm)}%`, `%"${lit(asked)}"%`, `%"${lit(base)}"%`, ...rest, limit + inWords.length]
