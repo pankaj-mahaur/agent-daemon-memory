@@ -18,7 +18,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { db } from "./episodic.mjs";
-import { acceptedSql } from "./trust.mjs";
+import { recallSql } from "./trust.mjs";
 import { defaultCommandName } from "./command-name.mjs";
 
 const JACCARD_THRESHOLD = 0.8;
@@ -60,7 +60,7 @@ export async function analyzeConsolidation(opts = {}) {
   const handle = await db();
   if (!handle) return { driver: false, scanned: 0, mergeClusters: [], staleCandidates: [], contradictions: [] };
 
-  let where = `${acceptedSql()} AND COALESCE(applied_to, '') NOT LIKE 'quarantined%'`;
+  let where = `${recallSql()} AND COALESCE(applied_to, '') NOT LIKE 'quarantined%'`;
   const params = [];
   if (opts.projectSlug) {
     where += " AND project_slug = ?";
@@ -303,9 +303,9 @@ export async function applyReviewedMerges(merges, token) {
   if (!handle) return 0;
   const clusters = [];
   for (const c of merges) {
-    const survivor = handle.get("SELECT id FROM learnings WHERE id = ? AND status = 'active'", [c.survivor]);
+    const survivor = handle.get(`SELECT id FROM learnings WHERE id = ? AND ${recallSql()}`, [c.survivor]);
     if (!survivor) continue;
-    const duplicates = c.duplicates.map((id) => handle.get("SELECT id, observed_count FROM learnings WHERE id = ? AND status = 'active'", [id])).filter(Boolean);
+    const duplicates = c.duplicates.map((id) => handle.get(`SELECT id, observed_count FROM learnings WHERE id = ? AND ${recallSql()}`, [id])).filter(Boolean);
     if (duplicates.length) clusters.push({ survivor, duplicates });
   }
   const { supersedeLearnings } = await import("./review-service.mjs");

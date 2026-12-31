@@ -8,7 +8,7 @@
 //   renderReport(data, {share}) → text
 
 import { projectClause } from "./projects.mjs";
-import { pendingSql, provisionalSql } from "./trust.mjs";
+import { pendingSql, provisionalSql, unreviewedSql } from "./trust.mjs";
 import { PROVISIONAL_DAYS } from "./purge.mjs";
 import { idOfKeys } from "./projects.mjs";
 import { rulesLines, rulesSection } from "./rules-read.mjs";
@@ -52,8 +52,8 @@ export function memoryReport(handle, { keys, days = 30, now = Date.now(), weeks 
   const fbTotal = (fb.useful ?? 0) + (fb.stale ?? 0) + (fb.wrong ?? 0);
   const pend = scope("project_slug", keys);
   const waiting = handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${pendingSql()} AND ${pend.sql}`, pend.params).n;
-  // L5 decisions 18-19: in use before review (provisional), and how many go back to waiting this week.
-  const inUse = handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${provisionalSql()} AND ${pend.sql}`, pend.params).n;
+  // In use before review: what recall serves without one (and, of the older kind that ran out, how many this week).
+  const inUse = handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${unreviewedSql()} AND ${pend.sql}`, pend.params).n;
   const weekFrom = new Date(now - PROVISIONAL_DAYS * 86_400_000).toISOString();
   const weekTo = new Date(now - (PROVISIONAL_DAYS - 7) * 86_400_000).toISOString();
   const expiringThisWeek = handle.get(`SELECT COUNT(*) AS n FROM learnings WHERE ${provisionalSql()} AND status_at >= ? AND status_at < ? AND ${pend.sql}`, [weekFrom, weekTo, ...pend.params]).n;
@@ -191,9 +191,9 @@ export function renderReport(r, { share = false } = {}) {
   if (r.inUse) lines.push(`  In use before review        ${r.inUse}${r.expiringThisWeek ? `, ${r.expiringThisWeek} expiring this week` : ""}`);
   if (r.removedByPrompt) lines.push(`  Removed by a prompt         ${r.removedByPrompt}${share ? "" : `   (restore in ${review})`}`);
   if (Array.isArray(r.weekly) && r.weekly.length) {
-    lines.push("  Week by week                captured  in use  accepted  recalled  repeated  noted  stopped");
+    lines.push("  Week by week                captured  accepted  recalled  repeated  noted  stopped");
     for (const w of r.weekly) {
-      const cells = [w.captured, w.provisional, w.accepted, w.recalled, w.repeated, w.asked, w.stopped].map((v, i) => String(v ?? "–").padStart([8, 8, 10, 10, 10, 7, 9][i]));
+      const cells = [w.captured, w.accepted, w.recalled, w.repeated, w.asked, w.stopped].map((v, i) => String(v ?? "–").padStart([8, 10, 10, 10, 7, 9][i]));
       lines.push(`    ${`${w.week} (from ${String(w.from).slice(5, 10)})`.padEnd(24)}${cells.join("")}`);
     }
     if (r.weekly.some((w) => w.asked === null)) lines.push("    (– : the rule events log keeps only its most recent entries)");

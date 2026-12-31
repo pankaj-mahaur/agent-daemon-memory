@@ -90,6 +90,7 @@ export async function promptSubmit(ctx) {
   const { contextHost } = await import("../host-capabilities.mjs");
   const recallHost = contextHost(input, { flag: hostFlag, plugin });
   let receipt = null;
+  let justSaved = null;
   if (recallCmd !== null && (plugin || host !== "claude")) {
     receipt = await quietly(async () => {
       if (recallHost === "unknown") return null;
@@ -127,6 +128,8 @@ export async function promptSubmit(ctx) {
         const r = await capturePrompt(input, { source, host, cwd: String(input?.cwd || projectDir(input, host) || process.cwd()) });
         // Text held back by the screen, or holding a secret, stays out without a word (the user didn't ask to save it).
         if (!["pending", "provisional", "journal", "repeat", "deleted-before"].includes(r.status)) return null;
+        // What the user has just said is no news to the agent: recall leaves it out of this prompt's notes.
+        if (r.status !== "repeat") justSaved = r.id ?? null;
         const { PRODUCT, pinnedCommand } = await import("../../product.mjs");
         const { ownVersion } = await import("../../memory/own-version.mjs");
         const v = ownVersion();
@@ -163,7 +166,7 @@ export async function promptSubmit(ctx) {
   // Prompt-time recall (plan L6): only into a host that honours it, named by a positive
   // signal; a typed recall already answered.
   if (recallHost !== "unknown" && recallCmd === null && !(await pluginSkips("query-retrieve", host))) {
-    parts.push(await quietly(async () => (await import("../../query-retrieve.mjs")).queryRetrieveContext(input, { cwd: projectDir(input, host) || undefined })));
+    parts.push(await quietly(async () => (await import("../../query-retrieve.mjs")).queryRetrieveContext(input, { cwd: projectDir(input, host) || undefined, except: [justSaved] })));
   }
   print({ ...(receipt?.systemMessage ? { systemMessage: receipt.systemMessage } : {}), ...context("UserPromptSubmit", parts.filter(Boolean).join("\n\n")) });
   return 0;

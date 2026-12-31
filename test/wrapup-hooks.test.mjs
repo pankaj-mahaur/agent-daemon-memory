@@ -43,6 +43,17 @@ test("a subagent's or a worker's prompt records nothing", async () => {
   assert.equal(readSession(P, sid), null, "nor does a worker's");
 });
 
+test("a session the user sits in front of is recorded with the variable Claude Code sets in every hook", async () => {
+  process.env.CLAUDE_CODE_CHILD_SESSION = "1";
+  try {
+    await prompt("no, use pnpm, not npm", { transcript_path: editedTranscript() });
+  } finally {
+    delete process.env.CLAUDE_CODE_CHILD_SESSION;
+  }
+  assert.equal(readSession(P, sid)?.typed, 1);
+  assert.equal(readSession(P, sid)?.corrections, 1, "heard by the same ear as the notes");
+});
+
 test("off writes nothing at all, and AD_WRAPUP=off is the same", async () => {
   const transcript_path = editedTranscript();
   assert.ok((await setMode("off")).ok);

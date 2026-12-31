@@ -95,7 +95,7 @@ test("the consent text comes first and names what is saved; No saves nothing and
   assert.equal(opened, 0, "keys and the store come after consent");
   assert.equal(asked.length, 1);
   assert.match(asked[0], /\[a\]ll \/ \[h\]istory only \/ \[f\]iles only \/ \[N\]o/);
-  const consentAt = r.lines.findIndex((l) => l.includes("Nothing applies until you accept it"));
+  const consentAt = r.lines.findIndex((l) => l.includes("They are used from then on, marked unreviewed"));
   assert.ok(consentAt >= 0, r.text);
   assert.match(r.text, /one redacted sentence per correction you repeated/);
   assert.match(r.text, /CLAUDE\.md/);
@@ -118,7 +118,7 @@ test("no terminal and no import flag: the consent text, then how to say yes; --y
   const r = await run({ isTTY: () => false });
   assert.equal(r.code, 2);
   assert.equal(r.saved, false);
-  assert.match(r.text, /Nothing applies until you accept it/);
+  assert.match(r.text, /used from then on, marked unreviewed/);
   assert.match(r.text, /--import-history/);
   assert.match(r.text, /--import-files/);
   assert.equal(fs.existsSync(root), false);
@@ -137,7 +137,7 @@ test("gate: all, through the whole flow: pending proposals only, and the store's
   assert.equal(r.code, 0, r.text);
   assert.equal(r.saved, true);
   assert.equal(asked.length, 1, "one question; the review is its own command");
-  assert.match(r.text, /Saved for your review\. Nothing applies until you accept it/);
+  assert.match(r.text, /Saved, and in use from the next prompt, marked unreviewed/);
   assert.match(r.text, /Review them: ad review/);
   assert.match(r.text, /archived_sessions/);
   assert.match(r.text, /settings\.json.*config\.toml/);
@@ -200,7 +200,7 @@ test("a flag answers for the user without a terminal: no question is asked", asy
   assert.equal(r.code, 0, r.text);
   assert.equal(r.saved, true);
   assert.ok(r.files && !r.history);
-  assert.match(r.text, /Nothing applies until you accept it/);
+  assert.match(r.text, /used from then on, marked unreviewed/);
 });
 
 test("outside a project (the home folder): nothing is listed or read", async () => {

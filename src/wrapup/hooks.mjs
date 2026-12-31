@@ -23,11 +23,12 @@ const guard = async (fn) => {
   }
 };
 
-/** Facts about how this process was started: a headless run, an ad worker, a flow run, a child session. */
+/** Facts about how this process was started: a headless run, an ad worker, a flow run, a subagent's call. */
 export function sessionKind(env = process.env, input = {}) {
   return {
     headless: env.CLAUDE_CODE_ENTRYPOINT === "sdk-cli" || env.CLAUDE_CODE_SESSION_ATTENDED === "0" || Boolean(env.AD_HEADLESS),
-    worker: env.AD_WORKER === "1" || Boolean(env.CLAUDE_CODE_CHILD_SESSION),
+    // Not CLAUDE_CODE_CHILD_SESSION: Claude Code sets it in every hook, a session the user sits in front of included. A subagent is told by its agent_id.
+    worker: env.AD_WORKER === "1",
     flowRun: Boolean(env.AD_FLOW_RUN),
     subagent: Boolean(input?.agent_id || input?.agent_type),
   };
@@ -51,8 +52,9 @@ export async function promptStep({ input, source, cwd, env = process.env, now = 
     const cmd = wrapCommand(prompt);
     let corrected = false;
     if (!cmd) {
-      const { extractFromText } = await import("../hooks/extractors.mjs");
-      corrected = extractFromText(prompt, { speaker: "user", maxLearnings: 4 }).some((l) => (l.type === "correction" || l.type === "gotcha") && l.confidence >= 0.55);
+      // The same ear as the notes learned from prompts (memory/capture-prompt.mjs).
+      const { classifyPrompt } = await import("../mistakes/classify.mjs");
+      corrected = classifyPrompt(prompt).correction;
     }
     const out = optsOut(prompt);
     const flow = /^\s*\/(?:agent-daemon-flows:|flow:)/i.test(prompt);

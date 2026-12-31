@@ -26,6 +26,11 @@
   only when it stands alone, or the half of it that does.
 - Pieces of sentences that the first versions stored ("being a query") are no longer shown by themselves; `memory_search` still finds them.
 - Fixed: "add a dialog whenever you delete a project" was learned as a rule; "whenever you" counts for the agent's own work only.
+- Fixed: **session-end learning never saw a Claude Code session.** It took a variable that Claude Code sets in every session for the mark of a helper.
+- Fixed: "repeated corrections" in `report` was always 0, because only reviewed notes were looked at; the same for merging and ageing (`consolidate`).
+- Fixed: a catalog bundle with one experimental item could not be installed at all (13 of 66, `node` and `python` among them). That item is left out now.
+- Fixed: a note was sent back as "recalled" with the very prompt that made it. The import said nothing is used before you accept it, which was not so.
+  `mistakes` ends with the command that saves what it found.
 - Fixed: a plain task was learned as a lasting note when its text said what "we" do or what is "always" so ("write packQty: how many units we ship").
   A request now teaches only the rule it also states ("fix the test, we use vitest here", "… from now on"); `forget` removes notes learned before.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.

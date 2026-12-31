@@ -156,9 +156,8 @@ async function observe(prompt, host, source, ctx = {}) {
     // One correction line per fire: a fire already corrected is not counted again by a later correction, and `user:foo` and `foo` are one skill.
     const recent = st.fires.filter((f) => !f.c && st.n - f.n >= 1 && st.n - f.n <= CORRECTION_TURNS);
     if (recent.length && text.length < 4000) {
-      const { extractFromText } = await import("../../hooks/extractors.mjs");
-      const hit = extractFromText(text, { speaker: "user", maxLearnings: 4 }).find((l) => (l.type === "correction" || l.type === "gotcha") && l.confidence >= 0.55);
-      if (hit) {
+      const { classifyPrompt } = await import("../../mistakes/classify.mjs");
+      if (classifyPrompt(text).correction) {
         const done = new Set();
         for (const f of recent) {
           f.c = true;

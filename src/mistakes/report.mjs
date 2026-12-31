@@ -10,10 +10,11 @@ import { classifyPrompt } from "./classify.mjs";
 import { clusterCorrections, clusterLabel } from "./cluster.mjs";
 import { redactSentence } from "./redact.mjs";
 import { HOSTS } from "./history.mjs";
+import { PRODUCT } from "../product.mjs";
 import { ruleForSentences, replayMatches } from "../rules/replay.mjs";
 
-/** Where beta sign-ups go (a Discussions thread in the product repo once it exists). */
-export const BETA_SIGNUP_URL = "https://github.com/pankaj-mahaur/Agent-Daemon/discussions";
+/** The step after the report: the same history, saved as notes. */
+export const SAVE_COMMAND = `npx ${PRODUCT.package} mistakes --save --import-history`;
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -232,7 +233,7 @@ export function renderText(report, { projectName = null, claudeSettings = "setti
   out.push("");
   for (const l of historyLines(report, { claudeSettings })) out.push(l);
   out.push("");
-  out.push(`Want these to stop repeating? The beta turns repeats into rules your agents follow: ${BETA_SIGNUP_URL}`);
+  out.push(`Want these to stop repeating? \`${SAVE_COMMAND}\` saves them as notes your agents get from the next prompt on.`);
   return out.join("\n") + "\n";
 }
 

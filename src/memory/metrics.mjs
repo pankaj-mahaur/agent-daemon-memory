@@ -23,7 +23,8 @@
 
 import { normKey } from "./sqlite.mjs";
 import { learningVisibility } from "./episodic.mjs";
-import { acceptedSql } from "./trust.mjs";
+import { acceptedSql, recallSql } from "./trust.mjs";
+import { isStrict } from "./review-mode.mjs";
 import { idOfKeys, projectClause, slugOfKeys } from "./projects.mjs";
 
 const EARLIER_MS = 10 * 60 * 1000;
@@ -222,10 +223,10 @@ export function dropFromFile(content, text) {
   return kept.length === lines.length ? null : kept.join("");
 }
 
-// Accepted lessons this project may use, as candidates for a repeat.
+// The notes in use here (what recall serves: reviewed or not, unless the user reviews first), as candidates for a repeat.
 function candidates(handle, keys) {
   const vis = learningVisibility("l", keys, "any");
-  return { sql: `${acceptedSql("l")} AND (l.project_slug IS NOT NULL OR l.global_accepted_at IS NOT NULL) AND ${vis.sql}`, params: vis.params };
+  return { sql: `${recallSql("l", { strict: isStrict(handle) })} AND (l.project_slug IS NOT NULL OR l.global_accepted_at IS NOT NULL) AND ${vis.sql}`, params: vis.params };
 }
 
 function earlier(row, captureRef, now) {
@@ -234,7 +235,7 @@ function earlier(row, captureRef, now) {
   return now - Date.parse(String(row.created_at).replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(row.created_at) ? "" : "Z")) >= EARLIER_MS;
 }
 
-/** The accepted lesson a correction repeats, or null: {row, kind}. */
+/** The note in use that a correction repeats, or null: {row, kind}. */
 export function findRepeat(handle, { keys, text, captureRef, now = Date.now() }) {
   const c = candidates(handle, keys);
   const nk = normKey(text);
