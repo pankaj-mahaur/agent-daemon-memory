@@ -34,11 +34,12 @@ const quote = (s) => s.replace(/\r?\n/g, " ⏎ ");
  * @param {string} i.cwd
  * @param {object} i.session  the session record (state.mjs): session, transcript, head, started, prompts, corrections
  * @param {"full"|"lessons"} [i.scope]
- * @param {{entries:object[]}|null} [i.journal]  learnings already captured (the caller reads the journal)
+ * @param {{id:number, text:string, category:string|null}[]} [i.captured]  the notes this session has saved already (notes.mjs notesOfSession)
+ * @param {{entries:object[]}|null} [i.journal]  the learnings that wait in the journal for the store (the caller reads it)
  * @param {string} [i.lastAssistant]  the hook's last_assistant_message when there is no transcript
  * @param {{title:string, text:string}[]} [i.blocks]  the packs' brief blocks (packs/brief-blocks.mjs), already clipped: one section each, after the places
  */
-export function buildBrief({ cwd, session, scope = "full", journal = null, notes = null, lastAssistant = "", blocks = [], env = process.env, now = Date.now() }) {
+export function buildBrief({ cwd, session, scope = "full", captured = [], journal = null, notes = null, lastAssistant = "", blocks = [], env = process.env, now = Date.now() }) {
   const t = readTranscript(session.transcript);
   const git = changedSince(cwd, session.head);
   const touched = [...new Set(t.edits.map((f) => rel(cwd, f)))];
@@ -49,10 +50,10 @@ export function buildBrief({ cwd, session, scope = "full", journal = null, notes
   const final = t.lastAssistant || lastAssistant || "";
 
   // 1. facts
-  const mins = session.started ? Math.max(0, Math.round((now - session.started) / 60000)) : null;
+  const mins = session.started ? Math.max(0, Math.round(((session.ended ?? now) - session.started) / 60000)) : null;
   const facts = [
     `typed prompts: ${typed.length || session.typed || 0}${mins === null ? "" : `, about ${mins} min`}`,
-    `corrections the user made: ${session.corrections ?? 0}`,
+    `corrections the user made: ${Math.max(session.corrections ?? 0, captured.filter((n) => n.category === "correction").length)}`,
     `files the agent edited (${touched.length}): ${touched.slice(0, 25).join(", ") || "none"}`,
     `files changed some other way, treat as the USER's edits (${others.length}): ${others.slice(0, 25).join(", ") || "none"}`,
     git ? `commit made during the session: ${git.headMoved ? "yes" : "no"}` : "git: not available",
@@ -74,9 +75,10 @@ export function buildBrief({ cwd, session, scope = "full", journal = null, notes
     ? scored.slice(0, 14).map(({ s, score }) => `- ${s.name} [${s.scope}] topic-overlap ${Math.round(score * 100)}%: ${quote(s.description).slice(0, 160)}${s.triggers.length ? ` | triggers: ${s.triggers.slice(0, 4).join("; ")}` : ""}`).join("\n")
     : "(no skills found)";
 
-  // 4. already captured this session
-  const mine = (journal?.entries ?? []).filter((e) => [e.session_id, e.sessionId, e.source_session].includes(session.session));
-  const capt = (mine.length ? mine : (journal?.entries ?? []).slice(-6)).slice(-10).map((e) => `- [${e.type ?? e.category ?? "note"}] ${quote(String(e.text ?? "")).slice(0, 200)}`);
+  // 4. already captured this session: its notes in the store, then what still waits in the journal
+  const known = new Set(captured.map((n) => n.text));
+  const waiting = (journal?.entries ?? []).filter((e) => [e.session_id, e.sessionId, e.source_session].includes(session.session) && !known.has(e.text));
+  const capt = [...captured.map((n) => `- #${n.id} [${n.category ?? "note"}] ${quote(n.text).slice(0, 200)}`), ...waiting.map((e) => `- [${e.type ?? e.category ?? "note"}] ${quote(String(e.text ?? "")).slice(0, 200)}`)].slice(-10);
   const capturedText = capt.length ? capt.join("\n") : "(nothing captured yet)";
 
   // 4b. the notes and places a proposal may name (phase 2 kinds): only what exists, so the model is not asked to guess

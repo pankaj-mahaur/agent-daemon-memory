@@ -26,7 +26,8 @@ Local memory for your coding agents.
 - **Catalog.** Reviewed procedures, templates, agents and checklists the agent can look up (`catalog_search`) and use at once.
   On in the Claude Code plugin; elsewhere `install --catalog` adds it. [The catalog's tools](docs/install.md#the-catalogs-tools-optional).
 - **Session-end learning.** Type the wrap-up command and one pass turns the session into notes this project uses
-  at once, and drafts (a skill, a doc edit, a test gap) that change nothing until you apply them. [Session-end learning](docs/session-end.md).
+  at once, and drafts (a skill, a doc edit, a test gap) that change nothing until you apply them. Forgot it? Claude can do it in the next
+  session, without a question. [Session-end learning](docs/session-end.md).
 - **A delete block.** An agent's call that would delete, move away or empty `~/.claude` or the memory
   folder is stopped; the agent goes on with the rest. `protect off` in your own terminal switches it off.
   [The delete block](docs/rules.md#the-delete-block).
@@ -83,12 +84,14 @@ Restart the host. `$CLAUDE_CONFIG_DIR` is used when it is set.
 
 With the plugin, Claude Code (2.1.285 or later) has `memory_search`, `handoff_get` and `catalog_search` from the start of each
 session, and loads the other tools when it needs them. A new session also gets [a few lines](docs/packs.md#the-guide-at-session-start)
-on what is there: how many notes, which checks, which skills. Three switches, read when a session starts:
+on what is there: how many notes, which checks, which skills. And when Claude opens, changes or deletes a file that a saved note names,
+[that note comes with the call](docs/packs.md#notes-about-a-file). Four switches:
 
 ```sh
 npx agent-daemon-memory packs config guide.tools=off      # load those three on request too
 npx agent-daemon-memory packs config catalog.serve=off    # no catalog tools in the plugin
 npx agent-daemon-memory packs config guide.inject=off     # no such lines
+npx agent-daemon-memory packs config guide.files=off      # no notes when a file is touched
 ```
 
 ### `codex`

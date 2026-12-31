@@ -19,11 +19,11 @@ export const AGENTS_FILES = Object.freeze(["AGENTS.md", ".claude/AGENTS.md"]);
 export const CODEX_FILES = Object.freeze(["AGENTS.override.md", "AGENTS.md"]);
 
 /** Bump it whenever a line below changes: an install with a lower number leaves a newer block alone. */
-export const TEMPLATE_REVISION = 4;
+export const TEMPLATE_REVISION = 5;
 
 export const LINES = Object.freeze({
   search: "- **Before working out a project fact again** (how tests run, a convention, a past decision): `memory_search` with 2 or 3 keywords. Before editing a file you don't know: `memory_files` with its path. Results are notes; the user and the code win.",
-  correct: "- **When the user corrects you**: apply it, then pass it to `memory_record_correction` in their words (where hooks capture, it says so). Notes are used here at once, not every correction is kept: write it into a file if they ask or the project's rules say so.",
+  correct: "- **When the user corrects you**: apply it. The memory hook, where it runs, saves corrections from their messages by itself; their `remember` command saves a chosen note. Not every correction is kept: write it into a file if they ask or the project's rules say so.",
   handoff: "- **When continuing earlier work**: `handoff_get` first.",
   map: "- **Before a broad search of the code**: `map_get`.",
   plan: "- **Before a big change**: the `plan-change` skill.",
@@ -36,6 +36,7 @@ export const LINES = Object.freeze({
 export const LINE_IDS = Object.freeze(Object.keys(LINES));
 /** Every earlier wording of a line above, the heading or the skip line, as [line id or null, text]: not the user's own. */
 export const PAST_LINES = Object.freeze([
+  ["correct", "- **When the user corrects you**: apply it, then pass it to `memory_record_correction` in their words (where hooks capture, it says so). Notes are used here at once, not every correction is kept: write it into a file if they ask or the project's rules say so."],
   ["correct", "- **When the user corrects you**: apply it, then pass it to `memory_record_correction` in their words (where hooks capture, it says so). Not every correction is kept: write it into a file if they ask or the project's rules say so."],
   ["wrap-up", "- **When a wrap-up is asked for**: `wrapup_brief`, then `wrapup_submit` once. It stores proposals and applies nothing."],
 ]);

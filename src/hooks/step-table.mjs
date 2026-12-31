@@ -31,11 +31,15 @@ const packRow = (pack, name, o = {}) => ({ id: `${pack}.${name}`, name, own: fal
 
 const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, prefetch: null, ...o });
 
+const FILE_NOTE_TOOLS = Object.freeze(["Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Bash", "PowerShell"]);
+
 export const STEP_TABLE = Object.freeze({
   // One table for both entries: ad's (the delete block and the rules, then the trust guard) and the plugin's (the delete block, then the guard).
   "tool.before": Object.freeze([
     core("rules-check", { selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.rulesCheck(ctx)) }),
     core("verify-guard", { own: true, selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.verifyGuard(ctx)) }),
+    // The saved notes about the file this call opens or changes: text beside the call, never a decision (packs/file-notes.mjs).
+    packRow("guide", "file-notes", { hosts: Object.freeze(["claude"]), plugin: true, selfSkip: true, matcher: FILE_NOTE_TOOLS, run: (ctx) => import("../packs/file-notes.mjs").then((m) => m.fileNotesStep(ctx)) }),
   ]),
   "tool.after": Object.freeze([
     core("scheduled-hashes", { matcher: Object.freeze(["CronCreate", "ScheduleWakeup"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.scheduledHashes(ctx)) }),
@@ -77,6 +81,8 @@ export const SESSION_START_TAIL = [
   { name: "packs-group", run: (a) => import("../packs/session-group.mjs").then((m) => m.packGroupTail(a)) },
   // The guide (packs/guide.mjs): what this plugin has in this project. A few file reads; nothing is worked out here.
   { name: "guide", run: (a) => import("../packs/guide.mjs").then((m) => m.guideTail(a)) },
+  // One line, once, about an earlier session that ended without a wrap-up (wrapup/waiting.mjs). A few file reads.
+  { name: "wrapup-waiting", run: (a) => import("../wrapup/waiting.mjs").then((m) => m.waitingTail(a)) },
   // The skill index's only builder (packs-2 4.4): a stat of the skill folders, a rebuild only on a change; it adds no text.
   { name: "skill-index-refresh", run: (a) => import("../packs/evolve/hooks.mjs").then((m) => m.refreshTail(a)) },
 ];

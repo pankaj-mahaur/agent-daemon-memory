@@ -181,13 +181,33 @@ setTimeout(async () => {
   } catch {
     // the guide shows its general lines
   }
+  // And the names of the files its notes mention (packs/file-notes.mjs), for the hook that must not open the store to look.
+  try {
+    const s = await memoryScope();
+    if (s.kind === "project" && s.dir) await (await import("../packs/file-notes-index.mjs")).refreshFileNames({ cwd: s.dir, keys: s.keys });
+  } catch {
+    // the notes about a file are not shown
+  }
 }, 2000).unref();
 
 let SERVICE = null;
 const SERVER_START = Date.now();
+/** The session a call belongs to: after /clear or a resume no longer the one this process was started for (packs/plan/session.mjs). */
+async function callingSession(cwd, meta) {
+  const own = process.env.CLAUDE_CODE_SESSION_ID || process.env.AD_SESSION_ID || null;
+  try {
+    const [{ resolveSession }, { packProjectKey }, { adRoot }] = await Promise.all([import("../packs/plan/session.mjs"), import("../packs/project-key.mjs"), import("../ad-root.mjs")]);
+    return resolveSession({ meta, root: adRoot(), project: packProjectKey(cwd, { create: false }), serverStart: SERVER_START }).session ?? own;
+  } catch {
+    return own;
+  }
+}
 async function callTool(name, args, { meta = null } = {}) {
   // The work mode lives in ad's state folder, not the store: no scope needed.
-  if (name === "memory_mode") return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd(), session: process.env.CLAUDE_CODE_SESSION_ID || process.env.AD_SESSION_ID || null });
+  if (name === "memory_mode") {
+    const cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    return (await import("../hooks/work-mode.mjs")).modeTool(args ?? {}, { cwd, session: await callingSession(cwd, meta) });
+  }
   const s = await memoryScope();
   if (FLOWS_PACK?.isFlowTool(name)) {
     const h = await db();

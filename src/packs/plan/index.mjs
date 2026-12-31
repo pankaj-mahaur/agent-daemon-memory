@@ -4,7 +4,7 @@
 //   typed                  the typed `plan` command (verbs: submit, status)
 //   tools                  [{ def, call }]: the MCP tools and their handlers (loaded when called)
 //   sessionLines           the plan line at session start (slot "plan")
-//   skills                 plan-change (the one model-invocable router), plan-write and plan-track (typed only), plan-review (typed only, Claude Code only: it runs the reviewer agents)
+//   skills                 plan-change (the one model-invocable router), plan-write and plan-track (steps it reads, in no menu), plan-review (the same, Claude Code only: it runs the reviewer agents)
 //   stores                 the plans record folder is in packs/store.mjs RECORD_STORES (and so in the privacy lists)
 // This file imports pure modules only: the registry is read by the MCP server's tool list and by the installers.
 

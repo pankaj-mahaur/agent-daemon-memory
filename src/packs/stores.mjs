@@ -251,6 +251,13 @@ export function forgetProject(root, projectKey, { rm } = {}) {
     if (removeTree(path.join(guide.dir, `${projectKey}.json`), rm, why)) removed.push("guide");
     else (failed.push("guide"), (reasons.guide = why.code ?? "error"));
   }
+  // The names of the files its notes mention (state/packs/files/<key>.json).
+  const files = guarded(root, ["state", "packs", "files"]);
+  if (files.dir && hasEntry(files.dir, `${projectKey}.json`)) {
+    const why = {};
+    if (removeTree(path.join(files.dir, `${projectKey}.json`), rm, why)) removed.push("file-names");
+    else (failed.push("file-names"), (reasons["file-names"] = why.code ?? "error"));
+  }
   // The catalog's cached facts about this project and the user's profile for it (state/packs/catalog/<key>[.profile].json).
   const facts = guarded(root, ["state", "packs", "catalog"]);
   const names = [`${projectKey}.json`, `${projectKey}.profile.json`];

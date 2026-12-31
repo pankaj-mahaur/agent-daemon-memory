@@ -3,6 +3,7 @@ name: map-write
 description: "Writes the project map, docs/architecture.md: up to five anchored sections (modules, entry-points, flows, conventions, where-to-change). Use when the user's map command asks for init, or a patch to a stale section."
 when_to_use: "The user typed the map command with init, and no project map exists yet, or some of its sections are stale."
 disable-model-invocation: true
+user-invocable: false
 allowed-tools: mcp__plugin_agent-daemon-memory_agent-daemon-memory__map_get, mcp__agent-daemon-memory__map_get
 ---
 

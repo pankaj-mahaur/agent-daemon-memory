@@ -382,7 +382,9 @@ export async function capturePrompt(input, { source, host = "claude", cwd, remem
       if (mine.correction && mine.sentence) c = mine;
       else adopted = true;
     }
-    text = c.sentence;
+    // A sentence that leans on the conversation says nothing in the next one. What the user adopts (a quoted comment) is taken as it is.
+    text = c.why === "adopted" ? c.sentence : (await import("../mistakes/stands-alone.mjs")).lastingPart(c.sentence, { why: c.why });
+    if (!text) return none("leans on the conversation");
   }
   const dir = path.resolve(String(cwd || input?.cwd || workDir()));
   const ep = await import("./episodic.mjs");

@@ -15,6 +15,7 @@ import { safeNoteText, WITHHELD } from "./render-safe.mjs";
 export const BRIEF_BUDGET = 1200;
 export const PROMPT_BUDGET = 400;
 export const RECALL_BUDGET = 800;
+export const FILE_BUDGET = 520;
 export const NOTE_CHARS = 240;
 export const BRIEF_MARK = "<!-- memory brief -->";
 export const UNTRUSTED_LINE =
@@ -122,6 +123,21 @@ export function renderBrief({ standing = [], work = [], branch = null, fallback 
 export function renderPrompt({ notes = [], product, budget = PROMPT_BUDGET, now = Date.now() }) {
   const out = fit([`## ${product}: learnings that may help with this prompt`, UNTRUSTED_LINE], [{ title: null, rows: notes }], [], budget, now);
   return out.empty ? null : out;
+}
+
+/**
+ * The notes about files the agent is opening or changing (packs/file-notes.mjs), or null. filesOf(row): the touched files that note names;
+ * the title holds those of the notes that are shown.
+ */
+export function renderFileNotes({ notes = [], filesOf, product, budget = FILE_BUDGET, now = Date.now() }) {
+  const title = (rows) => {
+    const files = [...new Set(rows.flatMap(filesOf))].filter((f) => /^[\p{L}\p{N}_.@+~()[\]/-]{1,120}$/u.test(f)).slice(0, 2);
+    return `## ${product}: notes about ${files.length ? files.join(" and ") : "this file"}`;
+  };
+  const lay = (rows) => fit([title(rows), UNTRUSTED_LINE], [{ title: null, rows }], [], budget, now);
+  const first = lay(notes);
+  if (first.empty) return null;
+  return lay(notes.filter((r) => first.ids.includes(r.id)));
 }
 
 /**

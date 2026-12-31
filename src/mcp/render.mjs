@@ -85,7 +85,7 @@ export function renderTimeline(tl) {
 
 /** user_facts_list. */
 export function renderFacts(rows) {
-  if (!rows.length) return "(no user facts recorded yet)";
+  if (!rows.length) return "(no user facts recorded: they come from a session digest that only some setups run; memory_profile says what this project's notes add up to)";
   return capBytes(head(rows.map((r) => `[fact ${r.id}] ${r.category}${factTagOf(r) ? ` (${factTagOf(r)})` : ""} (conf ${conf(r.confidence)}, seen ${r.observed_count}×): ${safeNoteText(r.text, { origin: r.origin ?? null })}`).join("\n")), MAX_DETAIL_BYTES);
 }
 

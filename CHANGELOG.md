@@ -11,15 +11,61 @@
 - **A short guide at session start** (startup, `/clear`, after a compaction): how many notes this project has, which kinds of checks, and which of the
   plugin's skills. At most 900 characters, and not where the project block is already in an instruction file. `packs config guide.inject=off` turns it
   off ([packs](docs/packs.md#the-guide-at-session-start)).
+- **Notes about a file come up when Claude touches it** (the Claude Code plugin): a saved note that names a file is shown when Claude opens, changes or
+  deletes that file, once per session. Text only, nothing is blocked. `packs config guide.files=off` turns it off
+  ([packs](docs/packs.md#notes-about-a-file)).
+- `memory_files` also finds notes that name the file in their text, not only those tagged with it.
 - **`catalog_search` brings the beginning of the text of a clear match**, below the cards, so one call is enough to start. At most 3,500
   characters, about half of the items in full; `catalog_get` reads the whole. No text comes when two items are close, or for an experimental
   item. `catalog find` prints the cards only, as before ([catalog](docs/catalog.md#a-clear-match)).
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
+- Fixed: **notes saved under Windows were invisible on Linux and the other way round** (WSL, or one disk with two systems): `D:\work\shop` and
+  `/mnt/d/work/shop` are one project now. An old store no longer turns `D:\…` folders into entries inside the folder ad runs in.
+- Fixed: a sentence that only made sense in its conversation ("keep that in mind", "the second one only") was learned as a lasting note. It is kept now
+  only when it stands alone, or the half of it that does.
+- Pieces of sentences that the first versions stored ("being a query") are no longer shown by themselves; `memory_search` still finds them.
+- Fixed: "add a dialog whenever you delete a project" was learned as a rule; "whenever you" counts for the agent's own work only.
+- **Session-end learning no longer waits for you to remember the command.** When the last session had a correction or edits and nobody wrapped it up,
+  Claude gets one line about it at the next start (once, for a week) and may save its lessons by itself. Nothing asks you: the line is only there
+  where Claude Code runs the two tools without a question. `config wrapup offer` keeps it to the command
+  ([session end](docs/session-end.md#when-you-forget-the-command)).
+- Fixed: **session-end learning never saw a Claude Code session.** It took a variable that Claude Code sets in every session for the mark of a helper.
+- Fixed: `/wrap-up --last` never found the earlier session, because it looked for the one it was typed in.
+- Fixed: the wrap-up brief always said "git: not available" and "nothing captured yet". It now has the commits and the changed files, in a linked
+  worktree too, and lists the notes the session saved. A lesson the store has is not saved a second time.
+- Fixed: after a wrap-up with drafts the answer said there was nothing more to do. It now names the command that applies them.
+- Fixed: a session that ended while Claude was in a subfolder was not recorded for a wrap-up, and after `setup` the wrap-up settings read as damaged.
+- Fixed: "repeated corrections" in `report` was always 0, because only reviewed notes were looked at; the same for merging and ageing (`consolidate`).
+- Fixed: a catalog bundle with one experimental item could not be installed at all (13 of 66, `node` and `python` among them). That item is left out now.
+- Fixed: a note was sent back as "recalled" with the very prompt that made it. The import said nothing is used before you accept it, which was not so.
+  `mistakes` ends with the command that saves what it found.
+- Fixed: **"never push without asking me" was thrown away** as a way around a review. A typed rule that asks for more care is kept.
+- Fixed: a corrected fact came up in its old form for half a year ("the database is on 5433" after "5440 now, not 5433"). A newer note that says no
+  to the older value replaces it at once, and `memory_search` puts it first.
+- Fixed: `memory_feedback`, `memory_profile` and `memory_timeline` only knew reviewed notes, so for most people they did nothing.
+- Fixed: `memory_mode` spoke about the earlier session after `/clear` or a resume. The weekly line at session start could never show.
+- The handoff names the open plan's next step, as its description says. It no longer promises test names it doesn't have.
+- Fixed: what you said while Claude's shell was in a subfolder was saved for that subfolder and never came back in the project.
+- The plainest corrections are heard: "no, use pnpm", "no semicolons please", "you should not commit on main".
 - Fixed: a plain task was learned as a lasting note when its text said what "we" do or what is "always" so ("write packQty: how many units we ship").
   A request now teaches only the rule it also states ("fix the test, we use vitest here", "… from now on"); `forget` removes notes learned before.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.
 - `doctor` checks a server's two protocols at the same time, so it finishes sooner, most of all on Windows.
+- Fixed: the Claude Code plugin's skill and the project block sent the agent to two record tools the plugin doesn't have. They now say what
+  happens: the hook saves corrections, and `/agent-daemon-memory:remember` saves what you ask for. Run the project setup again to renew a block.
+- Fixed: the verify plan and summary said "nothing skipped" for a change with a migration, an API document, a Dockerfile, UI, sign-in code or a new
+  dependency. They now list these as not checked by the engine, each with the skill to read, and name changed code that no test mentions.
+- Fixed: a verify plan said "Done for this diff" before anything had run. It says that nothing has run and how to run it.
+- Fixed: `plan_write` refused `done: 2`; one number works now as well as a list. A file the plan itself created is no longer reported as "already exists".
+- Fixed: `/agent-daemon-memory:mode` alone in auto mode, or with a name that is no mode, made Claude say that the hook wasn't running.
+- Fixed: `packs map adopt` could take an "Overview" with one path for the modules, so later changes went unnoticed. A heading that names the modules
+  wins, and every path a section names is watched.
+- `map_get` says which sections are stale, and shows a section when only `section` is given.
+- Fixed: `skill-evolve` read web pages first and learned only then that web research is off. It asks before the first page, and tells you the command.
+- Fixed: the `verifier` agent looked for the technique guides in a folder that doesn't exist, and the verify skills' commands failed when the skill was
+  opened as a file.
+- Nine skills that are only steps of others (`plan-write`, `verify-ui` and the like) are no longer in your `/` menu.
 
 ## 3.6.0-beta.3 (beta)
 

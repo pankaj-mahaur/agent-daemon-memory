@@ -143,6 +143,8 @@ export function ownWordsAnySql(alias = "") {
 }
 
 const OWN_WORDS = new Set(["user-prompt", "prompt", "user-cli"]);
+/** Did the user say it themselves, by the row's provenance? */
+export const saidByUser = (provenance) => OWN_WORDS.has(provenance);
 
 /**
  * The tag a recalled note carries (L6), or null: an accepted note, or the user's own typed

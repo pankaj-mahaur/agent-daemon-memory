@@ -2,11 +2,12 @@
 // estimated cost. Table-driven: one row per technique says which stack it fits,
 // when it applies, what it costs and how it is started (argv, never a shell line).
 //
-//   selectTechniques(detection, { budget })  ->  { techniques, skipped, nothing, notes, budget }
+//   selectTechniques(detection, { budget })  ->  { techniques, skipped, nothing, notes, budget, unchecked, untested }
 
 import fs from "node:fs";
 import path from "node:path";
 import { isCodePath, isJsTestFile, isPyTestFile, isGoTestFile, isRustTestFile, isJvmTestFile } from "./detect.mjs";
+import { uncheckedAreas, untestedCode } from "./unchecked.mjs";
 
 export const BUDGETS = Object.freeze({
   agent: { seconds: 60, label: "60 s" },
@@ -208,7 +209,7 @@ export function selectTechniques(detection, { budget = "agent" } = {}) {
   if (!BUDGETS[budget]) throw new Error(`unknown budget "${budget}" (agent, full)`);
   const changed = detection.changed;
   const kinds = changed ? changed.map(classifyPath) : null;
-  const out = { budget, techniques: [], skipped: [], nothing: null, notes: [], noTests: [] };
+  const out = { budget, techniques: [], skipped: [], nothing: null, notes: [], noTests: [], unchecked: uncheckedAreas(changed), untested: untestedCode(detection) };
   for (const s of detection.untouched ?? []) out.skipped.push({ id: "*", stack: s.dir, reason: "package not touched by the diff" });
 
   if (changed && changed.length === 0) out.notes.push("no diff against HEAD: verifying the whole project");

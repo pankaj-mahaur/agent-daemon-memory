@@ -59,7 +59,7 @@ export function consentLines({ sources, files, root, tilde = (p) => p, base = "a
   }
   if (files.length) lines.push(`  - the instructions in ${files.map((f) => f.file).join(", ")} (${base}'s own blocks in them are skipped)`);
   lines.push("  Also read: Claude Code's settings.json (how long it keeps history) and Codex's config.toml (which files it loads).");
-  lines.push("Nothing applies until you accept it, and a rejected item is deleted. Offline: no model call, no network.");
+  lines.push("They are used from then on, marked unreviewed; with review-first (config review strict) only once you accept them. A rejected item is deleted. Offline: no model call, no network.");
   return lines;
 }
 
@@ -101,7 +101,7 @@ function summaryLines({ history, files, base }) {
       lines.push(`  ${f.file}: ${parts.join("; ")}`);
     }
   }
-  lines.splice(1, 0, added > 0 ? "Saved for your review. Nothing applies until you accept it." : "Nothing new to review.");
+  lines.splice(1, 0, added > 0 ? "Saved, and in use from the next prompt, marked unreviewed. With review-first, only once you accept them." : "Nothing new to review.");
   if (added > 0) lines.push(`Review them: ${base} review`);
   return { lines, added };
 }

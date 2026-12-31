@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { listSources, readPrompts } from "../src/mistakes/history.mjs";
-import { buildReport, renderText, renderShare, renderJson, weekStart, coverageLine, splitLine, BETA_SIGNUP_URL } from "../src/mistakes/report.mjs";
+import { buildReport, renderText, renderShare, renderJson, weekStart, coverageLine, splitLine, SAVE_COMMAND } from "../src/mistakes/report.mjs";
 import { clusterCorrections, clusterLabel, tokens } from "../src/mistakes/cluster.mjs";
 import { redactSentence, MAX_SENTENCE } from "../src/mistakes/redact.mjs";
 import { ruleCoverage, ruleLines } from "../src/mistakes/coverage.mjs";
@@ -222,7 +222,7 @@ test("text report: both agents, coverage, weekly bars, top repeats, history, sig
   assert.ok(text.indexOf("Corrections per week") < text.indexOf("You corrected your agents 8 times in 10 typed prompts; 2 corrections repeated 3+ times."));
   assert.ok(text.includes("×3 use pnpm, not npm  (Claude Code 2 · Codex 1)"));
   assert.ok(text.includes("Claude Code: 10 days of history, 3 sessions, 6 typed prompts."));
-  assert.ok(text.trimEnd().endsWith(BETA_SIGNUP_URL));
+  assert.ok(text.trimEnd().split("\n").at(-1).includes(SAVE_COMMAND), "it ends with the step that helps");
   assert.ok(!text.includes("cleanupPeriodDays"), "10 days of history is far from the 30-day limit");
   fs.rmSync(base, { recursive: true, force: true });
 });

@@ -1,7 +1,7 @@
 # Session-end learning
 
-When you type the wrap-up command, the memory plugin turns what happened in the session into
-notes and **drafts**. A clean note (a learning, a recurring mistake) is in use in this project at once,
+When you type the wrap-up command, or when Claude takes up a session that ended without one, the
+memory plugin turns what happened in the session into notes and **drafts**. A clean note (a learning, a recurring mistake) is in use in this project at once,
 tagged `unreviewed` for the agent. A draft (a skill, a doc edit, a rule, a test gap) changes nothing until
 you apply it with your own review command; nobody waits for that and nothing reminds you of it.
 
@@ -10,23 +10,43 @@ session's model does the one pass; a deterministic submit step validates, scrubs
 and stores. Cost is bounded: a 6k-token brief, 3k tokens out, one pass per session.
 
 ```
-you type it -> brief (code) -> one pass in your session -> submit (code) -> notes in use, drafts kept
+you type it, or a later session finds one waiting -> brief (code) -> one pass -> submit (code) -> notes in use, drafts kept
 ```
 
 ## When it runs
 
 | Signal | What happens |
 |---|---|
-| You type `/agent-daemon-memory:wrap-up` | The pass runs now, in this session. `skip` skips this session; `--last` wraps up the earlier session that ended without one. |
-| SessionEnd | A marker is written for a session that did something and got no pass, for `--last`. Nothing is shown. |
+| You type `/agent-daemon-memory:wrap-up` | The pass runs now, in this session. `skip` skips this session; `--last` wraps up the newest earlier session that ended without one, never the one you type it in. |
+| SessionEnd | A marker is written for a session that did something and got no pass. Nothing is shown. |
 | PreCompact | A snapshot of the counters and the files touched. It never blocks. |
-| The next session start | Drafts that expired or whose file changed are cleared away. Nothing is shown. |
+| The next session start | Drafts that expired or whose file changed are cleared away. When an earlier session is waiting, Claude gets one line about it (below). You are shown nothing. |
 
 Nothing here runs at the end of a turn: no Stop hook asks for a wrap-up, blocks a reply or prints a line.
 Subagent, headless, `ad` worker and flow-run sessions leave no marker, and neither does a session with
-no edits and no corrections.
+no edits, no commit and no corrections.
 
-`/wrap-up` passes the host's session id, so a brief is always the session you mean. Without a name, `wrapup_brief` works only when exactly one session is active in the project (touched in the last 20 minutes and not yet wrapped up); with two it refuses rather than guess. Cost: about 4-8k tokens.
+`/wrap-up` passes the host's session id, so a brief is always the session you mean. Without a name, `wrapup_brief` works only when exactly one session is open in the project (touched in the last 20 minutes, not ended and not yet wrapped up); with two it refuses rather than guess. Cost: about 4-8k tokens.
+
+**What the brief says.** Your corrections, the files, the commits and `git diff --stat` since the session began, and the notes the session has saved already, by number. A lesson that is in the store is not saved again: `wrapup_submit` answers `already saved as note #12`.
+
+**What you get back.** Notes are in use at once. When there are drafts, the answer ends with the command that applies them, `review --wrapup` ([review](#review)).
+
+### When you forget the command
+
+A new Claude Code session (a fresh start or `/clear`) in the project gets this line, for Claude:
+
+```
+An earlier session here (2 corrections, files edited) ended before its lessons were saved. Optional, after the user's request: `wrapup_brief` with `last: true` gives its brief, `wrapup_submit` saves what is worth keeping. It needs no question to the user and no report.
+```
+
+- **What Claude may do with it** is what the command does: notes marked `unreviewed`, and drafts that change nothing until you apply them.
+- **When:** the newest session that waits had a correction or a file edited, ended at most 7 days ago and still has its transcript. Once
+  for each such session, ever, whether Claude takes it up or not.
+- **Never** in a headless, worker or flow run, on resume, after a compaction, where recall is off, or in mode `offer` or `off`.
+- **Never where Claude Code would ask you** about the two tools. The line is there when your own settings run them unasked: permission mode
+  `auto` or `bypassPermissions` as the `defaultMode` in your user settings, or allow rules for both, which `setup --allow-wrapup` adds. With a
+  rule that asks or denies, or with none of these, nothing is said and the typed command stays the way.
 
 The plugin's one Stop step is the handoff draft ([handoff](handoff.md)): it writes facts to a file and says nothing. Whatever a Stop step returns is dropped (`src/hooks/stop-steps.mjs`), so none can block a turn.
 
@@ -207,8 +227,8 @@ loop never stages, commits or pushes.
 
 ## Modes and opt-outs
 
-`config wrapup off|offer|auto` (default **auto**). `offer` and `auto` do the same now: the pass runs when you
-type the command. Turning it up needs your own terminal; turning it down needs nothing. The first use writes the settings file; a damaged file, or one deleted after that, reads as `offer`, never as the default. Switched off (the setting or `AD_WRAPUP=off`) also means `wrapup_submit` stores nothing, unless you ran the command yourself. At most 8 proposals per session counts across calls, and one brief takes one answer.
+`config wrapup off|offer|auto` (default **auto**). `auto`: the pass runs when you type the command, and Claude may make it for an
+earlier session that ended without one ([above](#when-you-forget-the-command)). `offer`: only when you type the command. Turning it up needs your own terminal; turning it down needs nothing. The first use writes the settings file; a damaged file, or one deleted after that, reads as `offer`, never as the default. Switched off (the setting or `AD_WRAPUP=off`) also means `wrapup_submit` stores nothing, unless you ran the command yourself. At most 8 proposals per session counts across calls, and one brief takes one answer.
 
 `config wrapup backlog <path>|off` chooses or clears the backlog file for the project you are in (choosing needs your own terminal; `off` needs nothing). A damaged or deleted settings file chooses none.
 
@@ -220,16 +240,16 @@ no state and no marker.
 ## Where it lives
 
 Per project, under `<ad root>/memory/wrapup/<project>/`: `sessions/`, `pending/`, `briefs/`,
-`proposals/`, `undo/`, `archive/` (retired skills), `locks/`, `ledger/`. The settings are `<ad root>/memory/wrapup.json`. Accepted test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
+`proposals/`, `undo/`, `archive/` (retired skills), `locks/`, `ledger/`. A session's counters and its marker are deleted after 30 days. The settings are `<ad root>/memory/wrapup.json`. Accepted test gaps are written to the project's `handoffs/` folder (your data folder, or `.agent-daemon/handoffs/` for a repository you ran `ad init` in). The tools are
 `wrapup_brief` and `wrapup_submit` ([tools](tools.md)).
 
 ## Hosts
 
-**Claude Code** gets everything above: the typed command, the SessionEnd marker and the PreCompact snapshot.
+**Claude Code** gets everything above: the typed command, the SessionEnd marker, the line at the next start and the PreCompact snapshot.
 
-**Codex keeps the typed command only**, `$agent-daemon-memory-wrap-up`, written by `setup` as a skill. `setup` writes no Stop, SessionEnd or PreCompact hook for Codex, so a Codex session is wrapped up when you type the skill, with `--last` for the one before.
+**Codex keeps the typed command only**, `$agent-daemon-memory-wrap-up`, written by `setup` as a skill. `setup` writes no Stop, SessionEnd or PreCompact hook for Codex, so a Codex session is wrapped up when you type the skill in it. Without a marker there is nothing for `--last` or for a line at the next start.
 
-**The allow-rule offer (opt-in).** The typed command lists its two tools in its own `allowed-tools`, so it never asks. For a wrap-up you ask for in your own words, `setup --allow-wrapup` adds exactly two allow rules for the route in use (the plugin's tool names, or with `--no-plugin` the plain server's) to `permissions.allow` in your user settings. Each is a ledger item: a rule you had already stays yours, a rule you removed is simply gone, `setup --dry-run` shows what it would add, and `uninstall` takes out only the ones ad added, only from the closed set of those two names, leaving the file as it was byte for byte. Nothing is added unasked.
+**The allow-rule offer (opt-in).** The typed command lists its two tools in its own `allowed-tools`, so it never asks. For a wrap-up you ask for in your own words, `setup --allow-wrapup` adds exactly two allow rules for the route in use (the plugin's tool names, or with `--no-plugin` the plain server's) to `permissions.allow` in your user settings. Each is a ledger item: a rule you had already stays yours, a rule you removed is simply gone, `setup --dry-run` shows what it would add, and `uninstall` takes out only the ones ad added, only from the closed set of those two names, leaving the file as it was byte for byte. Nothing is added unasked. With the two rules the line at the next start is there in every permission mode.
 
 ## Not built yet
 

@@ -53,9 +53,9 @@ the session.
 | `/agent-daemon-memory:plan [submit \| status]` (typed): write a plan, or show it with its progress | Claude Code |
 | `$agent-daemon-memory-plan [submit \| status]` (typed) | Codex |
 | `plan-change`: the one skill the model may pick up on its own, for a big change | both |
-| `plan-write` and `plan-track`: typed only, read through the router | both |
+| `plan-write` and `plan-track`: steps the router reads; not in the `/` menu | both |
 | `packs plan` in a terminal: this project's plans, newest first (read-only) | both |
-| `plan-review`: typed only, two read-only reviewer agents (`plan-reviewer-tech`, `plan-reviewer-product`) | Claude Code |
+| `plan-review`: a step the router reads for a risky change; two read-only reviewer agents (`plan-reviewer-tech`, `plan-reviewer-product`) | Claude Code |
 | `packs plan review` in a terminal: the newest plan's review rounds and findings (read-only) | both |
 
 A plan costs about 1 turn and 1.5k tokens to write. A typed plan line is never captured as a correction.

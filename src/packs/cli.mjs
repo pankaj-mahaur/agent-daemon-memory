@@ -272,7 +272,7 @@ async function planList({ env, cwd, out }) {
     out("No plans recorded for this project. A plan is written by your coding agent before a big change (the plan-change skill).");
     return 0;
   }
-  for (const rec of plans) out(planSummary(rec, lintPlan(rec, { cwd })).join("\n"));
+  for (const rec of plans) out(planSummary(rec, lintPlan(rec, { cwd, planned: rec.files })).join("\n"));
   return 0;
 }
 

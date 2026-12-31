@@ -14,7 +14,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { open, learningContentHash, normKey, scopedContentHash } from "./sqlite.mjs";
 import { redactSecrets } from "../security/secret-patterns.mjs";
 import { idOfKeys, isProjectId, projectClause, projectIdOf, slugOfKeys } from "./projects.mjs";
-import { acceptedSql, factTagOf, originSql, pendingSql, statusSql, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
+import { acceptedSql, factTagOf, originSql, pendingSql, statusSql, tagOf, unreviewedFactSql, unreviewedSql } from "./trust.mjs";
 import { isStrict } from "./review-mode.mjs";
 import { discardedBefore } from "./l5-tables.mjs";
 import { withheldReason } from "./render-safe.mjs";
@@ -604,7 +604,7 @@ export async function learningTimeline(id, opts = {}) {
   const st = servedStatus("", keys, opts.includePending, handle);
 
   const learning = handle.get(
-    `SELECT id, session_id, project_slug, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
+    `SELECT id, session_id, capture_ref, project_slug, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
        FROM learnings WHERE id = ? AND ${st.sql} AND ${vis.sql} LIMIT 1`,
     [lid, ...st.params, ...vis.params]
   );
@@ -612,22 +612,26 @@ export async function learningTimeline(id, opts = {}) {
 
   let session = null;
   let neighbors = [];
-  if (learning.session_id) {
-    session = handle.get(
-      `SELECT id, project_slug, started_at, ended_at, digest_status, transcript_path
+  // A note learned from a prompt names its session in capture_ref (its row in `sessions` may not exist).
+  const { capture_ref: ref, ...shown } = learning;
+  const from = learning.session_id ?? ref ?? null;
+  if (from) {
+    session =
+      handle.get(
+        `SELECT id, project_slug, started_at, ended_at, digest_status, transcript_path
          FROM sessions WHERE id = ? LIMIT 1`,
-      [learning.session_id]
-    ) || null;
+        [from]
+      ) || null;
     neighbors = handle.all(
       `SELECT id, category, text, evidence, confidence, created_at, ${originSql()} AS origin, provenance, ${statusSql()} AS status
          FROM learnings
-        WHERE session_id = ? AND id != ? AND ${st.sql} AND ${nvis.sql}
+        WHERE (session_id = ? OR capture_ref = ?) AND id != ? AND ${st.sql} AND ${nvis.sql}
         ORDER BY created_at ASC, id ASC
         LIMIT ?`,
-      [learning.session_id, lid, ...st.params, ...nvis.params, limit]
+      [from, from, lid, ...st.params, ...nvis.params, limit]
     );
   }
-  return { learning, session, neighbors };
+  return { learning: shown, session, neighbors };
 }
 
 /**
@@ -635,10 +639,12 @@ export async function learningTimeline(id, opts = {}) {
  * digest pipeline tags each learning with the files in play that session
  * (normalized to forward slashes), so this matches either the full normalized
  * path or just the basename. Deterministic LIKE over the JSON-serialized tags
- * column — no FTS tokenizer surprises on paths with dots/slashes.
+ * column — no FTS tokenizer surprises on paths with dots/slashes. Notes that name
+ * the file in their own words come first: a tag only says it was open that day.
  *
  * @param {string} file                              - path or basename
- * @param {{projectSlug?: string, scope?: 'project'|'global'|'any', limit?: number, status?: string}} [opts]
+ * @param {{projectSlug?: string, scope?: 'project'|'global'|'any', limit?: number, status?: string, dir?: string}} [opts]
+ *   dir: the project folder, so a full path is read as one from its top
  * @returns {Promise<Array<object>>}
  */
 export async function searchLearningsByFile(file, opts = {}) {
@@ -655,17 +661,26 @@ export async function searchLearningsByFile(file, opts = {}) {
   // LIKE wildcards in the path are literal ("%" must not match every tagged row).
   const lit = (v) => v.replace(/[\\%_]/g, (c) => "\\" + c);
   const st = keys || status === "active" ? servedStatus("", keys, opts.includePending, handle) : { sql: "status = ?", params: [status] };
-  const where = `tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql}`;
-  const params = [`%${lit(norm)}%`, `%"${lit(base)}"%`, ...st.params, ...vis.params];
-
-  return handle.all(
-    `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, ${originSql()} AS origin, provenance, ${statusSql()} AS status
-       FROM learnings
-      WHERE ${where}
-      ORDER BY confidence DESC, created_at DESC
-      LIMIT ?`,
-    [...params, limit]
+  const select = `SELECT id, category, text, evidence, confidence, project_slug, created_at, tags, ${originSql()} AS origin, provenance, ${statusSql()} AS status
+       FROM learnings`;
+  const order = "ORDER BY confidence DESC, created_at DESC LIMIT ?";
+  const rest = [...st.params, ...vis.params];
+  // Named in the note's own words: the same reading as the notes shown beside a call (packs/file-notes.mjs).
+  const { filesNamed, sameFile } = await import("../packs/file-names.mjs");
+  const { foldsCase, projectTops } = await import("../packs/touched-files.mjs");
+  const reads = { tops: opts.dir ? projectTops(opts.dir) : [], ignoreCase: foldsCase() };
+  const top = reads.tops.find((t) => (reads.ignoreCase ? norm.toLowerCase().startsWith(`${t.toLowerCase()}/`) : norm.startsWith(`${t}/`)));
+  const asked = top ? norm.slice(top.length + 1) : norm.replace(/^(?:\.\/)+/, "");
+  // Asked by hand, the path may leave out its first folders as well as the note's may.
+  const inWords = handle
+    .all(`${select} WHERE text LIKE ? ESCAPE '\\' AND ${st.sql} AND ${vis.sql} ${order}`, [`%${lit(base)}%`, ...rest, 2000])
+    .filter((r) => filesNamed(r.text, reads).some((n) => sameFile(asked, n, reads) || sameFile(n, asked, reads) || (!asked.includes("/") && n.endsWith(`/${asked}`))));
+  const tagged = handle.all(
+    `${select} WHERE tags IS NOT NULL AND (tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${st.sql} AND ${vis.sql} ${order}`,
+    [`%${lit(norm)}%`, `%"${lit(asked)}"%`, `%"${lit(base)}"%`, ...rest, limit + inWords.length]
   );
+  const seen = new Set(inWords.map((r) => r.id));
+  return [...inWords, ...tagged.filter((r) => !seen.has(r.id))].slice(0, limit);
 }
 
 /* ------------------------------------------------------------------ */
@@ -984,7 +999,9 @@ export async function recordFeedback({ id, verdict, projectKeys }) {
   if (!delta) return { changed: false };
   const keys = keysOf({ projectKeys }) ?? [];
   const vis = learningVisibility("", keys);
-  const row = handle.get(`SELECT id, project_slug FROM learnings WHERE id = ? AND ${acceptedSql()} AND ${vis.sql}`, [lid, ...vis.params]);
+  // Every note the tools show can be judged, reviewed or not.
+  const st = servedStatus("", keys, true, handle);
+  const row = handle.get(`SELECT id, project_slug FROM learnings WHERE id = ? AND ${st.sql} AND ${vis.sql}`, [lid, ...st.params, ...vis.params]);
   if (!row) return { changed: false };
   // Bounded per note: a loop of calls can't grow the feedback table or pin one note's usefulness. After MAX_FEEDBACK_PER_ID verdicts
   // from this project the note takes no more.
@@ -1040,7 +1057,7 @@ export function usefulnessFactor(alias, keys) {
  *   scope "global" (session start, L6): global notes only; this project's come through the brief, tagged
  * @returns {Promise<{identity:string[],preferences:string[],tools:string[],conventions:string[],gotchas:string[],counts:object,ids:number[]}|null>}
  */
-export async function buildUserRepresentation({ projectSlug, projectKeys, factLimit = 8, learningLimit = 12, scope = "any" } = {}) {
+export async function buildUserRepresentation({ projectSlug, projectKeys, factLimit = 8, learningLimit = 12, scope = "any", includePending = false } = {}) {
   const handle = await db();
   if (!handle) return null;
   const keys = keysOf({ projectKeys, projectSlug });
@@ -1058,17 +1075,22 @@ export async function buildUserRepresentation({ projectSlug, projectKeys, factLi
     : servedFacts(handle, keys, factLimit).map((f) => (factTagOf(f) ? { ...f, text: `${f.text} [${factTagOf(f)}]` } : f));
 
   const vis = learningVisibility("", keys, scope);
-  const where = `${inUse} AND confidence >= 0.6 AND ${vis.sql}`;
-  const params = [...vis.params];
+  // Reviewed notes. With includePending (the memory_profile tool) also this project's unreviewed ones, as in the other tools: with their tag, and
+  // not when the user chose review-first. A note the user typed is saved with 0.5.
+  const pending = includePending && scope !== "global" && !isStrict(handle);
+  const st = pending ? servedStatus("", keys, true, handle) : { sql: inUse, params: [] };
+  const where = `${st.sql} AND confidence >= ${pending ? "(CASE WHEN accepted_by IS NULL THEN 0.5 ELSE 0.6 END)" : "0.6"} AND ${vis.sql}`;
+  const params = [...st.params, ...vis.params];
   // Explicit (stated) facts first, then by confidence + reinforcement.
-  const learnings = handle.all(
-    `SELECT id, category, text, origin FROM learnings
+  const rows = handle.all(
+    `SELECT id, category, text, ${originSql()} AS origin, provenance, ${statusSql()} AS status FROM learnings
       WHERE ${where}
       ORDER BY (CASE WHEN derivation = 'explicit' THEN 1 ELSE 0 END) DESC,
                confidence DESC, observed_count DESC
       LIMIT ?`,
     [...params, learningLimit]
   );
+  const learnings = rows.map((l) => (pending && tagOf(l) ? { ...l, text: `${l.text} [${tagOf(l)}]` } : l));
 
   const profile = { identity: [], preferences: [], tools: [], conventions: [], gotchas: [], counts: {} };
   for (const f of facts) {
