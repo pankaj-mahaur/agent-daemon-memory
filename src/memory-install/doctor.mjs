@@ -206,9 +206,12 @@ export async function doctor(opts = {}) {
     add("command.exists", Boolean(file && fs.existsSync(file)), file ? ctx.display(file) : "no script in the entry", id);
     // readOnly (accept): the entry would serve the user's own store, so accept probes it against a throw-away one instead.
     if (!opts.readOnly && file && fs.existsSync(file) && fs.existsSync(entry.command)) {
-      const legacy = await smoke(entry, [{ id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "doctor", version: "0" } } }, { id: 2, method: "tools/list" }], { cwd: ctx.home, env: ctx.env });
+      // Side by side: each starts its own server, and a start takes seconds on Windows.
+      const [legacy, modern] = await Promise.all([
+        smoke(entry, [{ id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "doctor", version: "0" } } }, { id: 2, method: "tools/list" }], { cwd: ctx.home, env: ctx.env }),
+        smoke(entry, [{ id: 1, method: "server/discover", params: { _meta: META } }, { id: 2, method: "tools/list", params: { _meta: META } }], { cwd: ctx.home, env: ctx.env }),
+      ]);
       add("smoke.legacy", listsTools(legacy.got?.[2]), legacy.error ? `${legacy.error} ${legacy.stderr ?? ""}`.trim() : "initialize + tools/list answered", id);
-      const modern = await smoke(entry, [{ id: 1, method: "server/discover", params: { _meta: META } }, { id: 2, method: "tools/list", params: { _meta: META } }], { cwd: ctx.home, env: ctx.env });
       add("smoke.modern", listsTools(modern.got?.[2]), modern.error ? `${modern.error} ${modern.stderr ?? ""}`.trim() : "server/discover + tools/list answered", id);
     }
     if (id === "claude-code") {

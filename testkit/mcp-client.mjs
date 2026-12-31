@@ -20,13 +20,19 @@ export function driveServer(env, requests, timeoutMs = 8000, { args = [], cwd } 
       if (done) return;
       done = true;
       clearTimeout(timer);
+      const settle = () => (err ? reject(err) : resolve(Object.defineProperty(responses, "stderr", { value: stderr, enumerable: false })));
+      if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return settle();
+      // Settle once the server is gone (at most 5 s): on Windows a live one keeps its folder locked, and the caller removes it next.
+      const cap = setTimeout(settle, 5000);
+      child.once("close", () => {
+        clearTimeout(cap);
+        settle();
+      });
       try {
         child.kill();
       } catch {
         // gone
       }
-      if (err) reject(err);
-      else resolve(Object.defineProperty(responses, "stderr", { value: stderr, enumerable: false }));
     };
     const timer = setTimeout(() => finish(new Error(`timeout; got ids ${Object.keys(responses).join(",")}; stderr: ${stderr.slice(-400)}`)), timeoutMs);
     child.stderr.on("data", (c) => (stderr += c));

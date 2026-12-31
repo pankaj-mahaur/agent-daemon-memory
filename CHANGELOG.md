@@ -14,6 +14,7 @@
 - Fixed: `update` left flow's skill and agent files (hosts without plugins) at the old version. It now refreshes them where flow is installed, and adds
   no flow where it isn't.
 - Fixed: after an update, `doctor` could keep calling the skill folders old when only their version stamp was.
+- `doctor` checks a server's two protocols at the same time, so it finishes sooner, most of all on Windows.
 
 ## 3.6.0-beta.3 (beta)
 
