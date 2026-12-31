@@ -307,7 +307,8 @@ test("the row: Claude Code's plugin only, beside the call, never a decision, nev
   assert.equal(out.hookSpecificOutput.hookEventName, "PreToolUse");
   assert.match(out.hookSpecificOutput.additionalContext, /cron job on the old server/);
   assert.deepEqual(await run(bash(dir, "rm src/legacy-sync.mjs")), {});
-  const denied = await run(bash(dir, `rm -rf ${path.join(home, ".agent-daemon")} src/legacy-sync.mjs`, { session_id: "deny" }));
+  // (In quotes: an unquoted Windows path loses its backslashes in Bash and names another folder.)
+  const denied = await run(bash(dir, `rm -rf "${path.join(home, ".agent-daemon")}" src/legacy-sync.mjs`, { session_id: "deny" }));
   assert.equal(denied.hookSpecificOutput?.permissionDecision, "deny");
   assert.equal(denied.hookSpecificOutput.additionalContext, undefined);
 });
