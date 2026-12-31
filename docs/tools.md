@@ -20,13 +20,13 @@ Legacy clients (`initialize`, protocol 2024-11-05 to 2025-11-25) and clients of 
 
 ## Loaded at the start (Claude Code)
 
-Claude Code keeps most MCP tools behind a search until they are needed. With `--host claude-code` the server marks `memory_search`, `handoff_get`, `catalog_search` (`_meta`: `anthropic/alwaysLoad`) to be there from the start; Claude Code 2.1.285 and later honour it. Other hosts get no mark. `packs config guide.tools=off` turns it off, from the next server start.
+Claude Code keeps most MCP tools behind a search until they are needed. With `--host claude-code` the server marks `memory_search`, `handoff_get`, `verify_plan`, `catalog_search`, `catalog_get` (`_meta`: `anthropic/alwaysLoad`) to be there from the start; Claude Code 2.1.285 and later honour it. Other hosts get no mark. `packs config guide.tools=off` turns it off, from the next server start.
 
 ## Reading tools
 
 ### `memory_search` — Search memory
 
-Search this project's memory (BM25 + freshness ranking) for past learnings, corrections, gotchas and decisions. Returns compact [id …] lines, the index layer: drill in with memory_timeline(id), then memory_get(ids). Use when you need project history the current context doesn't show.
+What earlier sessions noted about this project: corrections, conventions, gotchas, decisions. Fits before you settle something the code doesn't explain: a value, a rule, the reason a thing is there. Returns compact [id …] lines; memory_get(ids) reads them in full, memory_timeline(id) shows what surrounds one.
 
 Annotations: read-only, idempotent, local only.
 
@@ -166,7 +166,7 @@ Annotations: writes, not idempotent, local only.
 
 ### `verify_plan` — Verify plan
 
-What verify would run for this project's current diff: the techniques, the exact commands and why. Read-only: it runs nothing and writes nothing. Look at it before running verify.
+The checks that fit this project's current diff: which ones, the exact commands and why. Fits after code changed and before it is called done. Read-only: it runs nothing and writes nothing.
 
 Annotations: read-only, idempotent, local only.
 
@@ -313,7 +313,7 @@ The Claude Code plugin lists them, until you set `catalog.serve=off` or turn the
 
 ### `catalog_search` — Search the catalog
 
-Find reviewed procedures, templates, agents and checklists for a task. Returns short cards, plus the start of the text of a clear match; pick by their use-when and not-for lines, then catalog_get.
+Find reviewed procedures, templates and checklists for a task. Fits before a review, migration, bug hunt, release or plan. Returns cards, and the start of a clear match's text.
 
 Annotations: read-only, idempotent, local only.
 
