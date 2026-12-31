@@ -77,12 +77,15 @@ When Claude opens, changes, moves or deletes a file that a saved note names, the
 ```
 
 - **Text only.** The call runs as it would have; nothing is blocked, asked or changed.
-- **At most 3 notes, once per session and file.** A subagent gets them too, because it has not seen what the session saw. After four hours they may
-  come again.
-- **What counts as naming a file:** a path or a file name in the note's own words. Names every folder has (`package.json`, `index.js`, `README.md`) mean the
-  one at the top of the project unless the note gives the path. In a shell command, the files it names count, and so does a folder it deletes or moves.
-- **Where:** the Claude Code plugin. The memory server keeps the list of names (`state/packs/files/`, names only); the notes are read from the store
-  only when a call matches, so a note you forgot is not shown.
+- **At most 3 notes with one call, each once per session.** What did not fit comes with the next call on that file. A subagent gets them too, because it has
+  not seen what the session saw, and after a compaction they may come again.
+- **What counts as naming a file:** a path or a file name in the note's own words. A name every folder has (`package.json`, `index.js`, `README.md`) means the
+  one at the top of the project unless the note gives the path. A name with spaces in it is not recognised in a note.
+- **What counts as touching it:** the file tools' path; in a shell command the files it names, seen from the folder it runs in, and the folders it deletes or
+  moves. A pattern (`rm src/*.js`) or a variable is not followed.
+- **Where:** the Claude Code plugin. The memory server writes the list of names (`state/packs/files/`, names only) about two seconds after it starts, so a
+  note saved now counts from the next session. The notes are read from the store only when a call matches, so a note you forgot is not shown.
+- **Cost:** the plugin's check before tool calls now also runs before each file read, about 60 ms.
 - **Off:** `packs config guide.files=off`. Recall switched off for a project covers it too.
 
 ## The project block

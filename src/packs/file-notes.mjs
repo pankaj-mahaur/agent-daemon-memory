@@ -1,30 +1,27 @@
 // The saved notes about a file, shown to the agent when it opens, changes, moves or deletes that file: the plugin's `tool.before` row
 // (hooks/step-table.mjs), Claude Code only. Text beside the call, never a decision: nothing is blocked, asked or changed.
 //
-// tool.before runs before every edit and shell command, so it never opens the memory store to find out that there is nothing to say:
+// tool.before runs before every edit, read and shell command, so it never opens the memory store to find out that there is nothing to say:
 //
 //   names    <ad root>/state/packs/files/<project key>.json   {"v": 1, "files": ["src/legacy-sync.mjs", "deploy.sh"]}
 //            only the names of files the project's notes mention, written by the memory server shortly after it starts (file-notes-index.mjs)
 //
-// Only when the call names one of them is the store opened, and the text comes from there: a note that was forgotten, replaced or is
-// waiting for a review since the list was written is not shown. A file speaks once per session (and once per subagent, which has not seen
-// what the session saw); again after four hours, when a compaction has most likely dropped it. Anything that throws shows nothing.
+// Only when the call touches one of them (touched-files.mjs) is the store opened, and the text comes from there: a note that was forgotten,
+// replaced or is waiting for a review since the list was written is not shown. A note is said once per session (and once per subagent, which
+// has not seen what the session saw), again after a compaction. What did not fit comes with the next call. Anything that throws shows nothing.
 
-import path from "node:path";
+import os from "node:os";
 import { adRoot } from "../ad-root.mjs";
-import { cleanName, filesNamed, inFolder, pathWords, sameFile } from "./file-names.mjs";
+import { filesNamed, inFolder, sameFile } from "./file-names.mjs";
 import { readProjectKey } from "./project-key-read.mjs";
 import { packSetting } from "./settings.mjs";
 import { readTextInside } from "./store.mjs";
+import { touchedFiles } from "./touched-files.mjs";
 
 export const FILES_DIR = Object.freeze(["state", "packs", "files"]);
 export const FILES_MAX_BYTES = 64 * 1024;
-export const FILES_AGAIN_MS = 4 * 60 * 60 * 1000;
 export const FILES_MAX_NOTES = 3;
-export const FILE_TOOLS = Object.freeze(["Read", "Write", "Edit", "MultiEdit", "NotebookEdit"]);
-export const SHELL_TOOLS = Object.freeze(["Bash", "PowerShell"]);
-/** A command that takes files away: a folder in it stands for the files in it. */
-const TAKES_AWAY = /(?:^|[\s;&|(])(?:rm|rmdir|mv|unlink|shred|del|erase|rd|move|Remove-Item|Move-Item|ri|mi)(?:\.exe)?\s/i;
+const DAY = 24 * 60 * 60 * 1000;
 
 /** The names in a project's list, or []. */
 export function readFileNames({ root, key }) {
@@ -39,28 +36,14 @@ export function readFileNames({ root, key }) {
   }
 }
 
-/** A path from a call, relative to the project; null when it is a full path outside it. */
-export function inProject(raw, dir, { ignoreCase = false } = {}) {
-  const p = cleanName(raw);
-  if (!p || p.startsWith("~")) return null;
-  if (!p.startsWith("/") && !/^[A-Za-z]:\//.test(p)) return p;
-  const base = cleanName(dir).replace(/\/+$/, "");
-  const [a, b] = ignoreCase ? [p.toLowerCase(), base.toLowerCase()] : [p, base];
-  return a.startsWith(`${b}/`) ? p.slice(base.length + 1) : null;
-}
-
 /** Which of `names` does this call touch? In the order of the list. */
-export function touchedNames(input, names, { dir, ignoreCase = process.platform === "win32" } = {}) {
-  const tool = String(input?.tool_name ?? "");
-  const args = input?.tool_input ?? {};
-  const rel = (list) => list.map((p) => inProject(p, dir, { ignoreCase })).filter(Boolean);
-  let files = [];
-  let folders = [];
-  if (FILE_TOOLS.includes(tool)) files = rel([args.file_path ?? args.notebook_path].filter((p) => typeof p === "string" && p));
-  else if (SHELL_TOOLS.includes(tool) && typeof args.command === "string") {
-    files = rel(filesNamed(args.command));
-    if (TAKES_AWAY.test(args.command)) folders = rel(pathWords(args.command));
-  }
+export async function touchedNames(input, names, { dir, platform = process.platform, home = os.homedir() } = {}) {
+  const ignoreCase = platform === "win32" || platform === "darwin";
+  const mentions = (text) => {
+    const t = text.toLowerCase();
+    return names.some((n) => t.includes(n.slice(n.lastIndexOf("/") + 1).toLowerCase()));
+  };
+  const { files, folders } = await touchedFiles(input, { dir, mentions, platform, home });
   if (!files.length && !folders.length) return [];
   return names.filter((n) => files.some((f) => sameFile(f, n, { ignoreCase })) || folders.some((d) => inFolder(d, n)));
 }
@@ -68,17 +51,26 @@ export function touchedNames(input, names, { dir, ignoreCase = process.platform 
 /** The block for one call, or null. */
 export async function fileNotesText(input, { dir, env = process.env, now = Date.now() } = {}) {
   if (!dir || !input || packSetting("guide.files", { env }) === "off") return null;
-  const key = readProjectKey(dir, { env });
-  const names = readFileNames({ root: adRoot({ env }), key });
+  const root = adRoot({ env });
+  const names = readFileNames({ root, key: readProjectKey(dir, { env }) });
   if (!names.length) return null;
-  const hit = touchedNames(input, names, { dir });
+  const hit = await touchedNames(input, names, { dir });
   if (!hit.length) return null;
 
+  // What this session was told since it started or was last compacted. Two kinds of marker: a note that was shown, and a file with nothing
+  // left to say, so touching it again costs no look at the store.
   const session = typeof input.session_id === "string" ? input.session_id : null;
   const agent = typeof input.agent_id === "string" ? input.agent_id : "";
-  const { claimDelivery } = await import("../memory/recall-deliver.mjs");
-  const fresh = hit.filter((n) => claimDelivery({ session, event: "tool.before", what: `${agent}\0${n}` }, { now, windowMs: FILES_AGAIN_MS }));
-  if (!fresh.length) return null;
+  const { claimDelivery, deliveredAt } = await import("../memory/recall-deliver.mjs");
+  const compacted = deliveredAt({ session, event: "session.start", what: "compact" }, { root }) ?? 0;
+  const marker = (what) => ({ session, event: "tool.before", what: `${agent}\0${what}` });
+  const said = (what) => {
+    const at = deliveredAt(marker(what), { root });
+    return at !== null && at > compacted && now - at < DAY;
+  };
+  const say = (what) => claimDelivery(marker(what), { root, now, windowMs: Math.min(DAY, Math.max(0, now - compacted)) });
+  const open = hit.filter((n) => !said(`file ${n}`));
+  if (!open.length) return null;
 
   const { hookProjectKeys } = await import("../memory/scope.mjs");
   const keys = await hookProjectKeys(dir).catch(() => []);
@@ -91,34 +83,47 @@ export async function fileNotesText(input, { dir, env = process.env, now = Date.
   if (!promptRecallAllowed(recallMode(handle, keys.find(isProjectId) ?? null))) return null;
 
   const { recallRows } = await import("../memory/recall.mjs");
-  const { indexNotes, supersededNotes } = await import("../memory/recall-rank.mjs");
-  const words = [...new Set(fresh.flatMap((n) => n.split(/[^A-Za-z0-9]+/)).filter((w) => w.length > 1))].slice(0, 24);
-  const rows = recallRows(handle, keys, { now, ftsQuery: words.map((w) => `"${w}"`).join(" OR ") || null });
-  const { injectedThisSession } = await import("../query-retrieve.mjs");
-  const seen = agent ? new Set() : injectedThisSession(handle, session, { surface: "file-notes" });
-  const about = rows.filter((r) => !seen.has(r.id) && filesNamed(r.text).some((n) => fresh.includes(n)));
+  const words = [...new Set(open.flatMap((n) => n.split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length > 1))].slice(0, 24);
+  const rows = recallRows(handle, keys, { now, ftsQuery: words.map((w) => `"${w}"`).join(" OR ") || null }).map((r) => ({ ...r, files: filesNamed(r.text) }));
+  const touched = new Set(open);
+  const about = rows.filter((r) => r.files.some((n) => touched.has(n)));
   if (!about.length) return null;
-  // As at session start: a replaced note is left out only where its replacement is shown.
-  const ids = new Set(about.map((r) => r.id));
-  const replaced = supersededNotes(indexNotes(rows), { only: ids, by: ids });
-  const notes = about
-    .filter((r) => !replaced.has(r.id))
-    .sort((a, b) => Number(b.own) - Number(a.own) || String(b.created).localeCompare(String(a.created)))
-    .slice(0, FILES_MAX_NOTES);
+  const notes = (await current(rows, about)).filter((r) => !said(`note ${r.id}`));
   const { renderFileNotes } = await import("../memory/recall-render.mjs");
   const { PRODUCT } = await import("../product.mjs");
-  const block = renderFileNotes({ notes, files: fresh, product: PRODUCT.displayName, now });
-  if (!block) return null;
+  const block = notes.length
+    ? renderFileNotes({ notes: notes.slice(0, FILES_MAX_NOTES), filesOf: (r) => r.files.filter((n) => touched.has(n)), product: PRODUCT.displayName, now })
+    : null;
+  // Claimed only now, for what is about to be shown: of two calls at the same moment one shows a note.
+  const mine = block ? block.ids.filter((id) => say(`note ${id}`)) : [];
+  if (!notes.some((r) => !mine.includes(r.id))) for (const n of open.slice(0, 50)) say(`file ${n}`);
+  if (!mine.length) return null;
   try {
     const { markRetrieved } = await import("../memory/episodic.mjs");
     await markRetrieved(block.ids);
     const { recordInjections } = await import("../memory/metrics.mjs");
     const { hostId } = await import("../memory/host-ids.mjs");
-    if (session && !agent) recordInjections(handle, { captureRef: session, keys, ids: block.ids, surface: "file-notes", host: hostId("claude") });
+    if (session) recordInjections(handle, { captureRef: session, keys, ids: block.ids, surface: "file-notes", host: hostId("claude") });
   } catch {
     // counters only
   }
   return block.text;
+}
+
+/** The notes to show for `about`: a replaced one gives its place to its replacement; the user's own words first, then the newest. */
+async function current(rows, about) {
+  const { indexNotes, supersededNotes } = await import("../memory/recall-rank.mjs");
+  const files = new Set(about.flatMap((r) => r.files));
+  const family = rows.filter((r) => r.files.some((n) => files.has(n)));
+  const replaced = supersededNotes(indexNotes(rows), { only: new Set(family.map((r) => r.id)), by: new Set(family.map((r) => r.id)) });
+  const byId = new Map(family.map((r) => [r.id, r]));
+  const out = new Map();
+  for (const r of about) {
+    let id = r.id;
+    for (let i = 0; i < 10 && replaced.has(id); i++) id = replaced.get(id).by;
+    out.set(id, byId.get(id));
+  }
+  return [...out.values()].sort((a, b) => Number(b.own) - Number(a.own) || String(b.created).localeCompare(String(a.created)));
 }
 
 /** The row: adds the block to what the call's earlier rows said. A denied call gets nothing. */

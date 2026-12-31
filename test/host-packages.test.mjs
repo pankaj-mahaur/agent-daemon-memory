@@ -103,7 +103,7 @@ test("Claude Code: marketplace and plugin manifests, ./ paths, the hooks wrapper
   assert.equal(handlers.filter((h) => h.args.includes("skill.use")).length, 3, "Skill, Read with its filter, and the typed /skill");
   // The prompts the model scheduled and the subagents' reports are recorded, so they aren't captured as typed.
   assert.equal(hooks.hooks.PostToolUse[0].matcher, "CronCreate|ScheduleWakeup");
-  assert.equal(hooks.hooks.PreToolUse[0].matcher, "^(Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$");
+  assert.equal(hooks.hooks.PreToolUse[0].matcher, "^(Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell)$");
   assert.ok(hooks.hooks.SubagentStop);
   assert.ok(fs.existsSync(path.join(CC_PLUGIN, "server", "bin", "hook.mjs")), "the dispatcher is in the plugin");
   const server = json(path.join(CC_PLUGIN, ".mcp.json")).mcpServers[NAME];

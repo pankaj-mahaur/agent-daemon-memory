@@ -46,7 +46,7 @@ export function createMemoryService({ scope, host = null, maxResults = 5, maxTim
     // Every pull tool also sees this project's unreviewed notes, labelled (render.mjs).
     search: async ({ query, scope: s, limit } = {}) => shown(await searchLearnings(String(query ?? ""), { projectKeys, scope: scopeArg(s), limit: clampLimit(limit, maxResults), includePending: true }), "mcp-search"),
     recent: ({ limit } = {}) => listRecentLearnings({ projectKeys, limit: clampLimit(limit, maxResults), includePending: true }),
-    files: ({ path, scope: s, limit } = {}) => searchLearningsByFile(String(path ?? ""), { projectKeys, scope: scopeArg(s), limit: clampLimit(limit, maxResults), includePending: true }),
+    files: ({ path, scope: s, limit } = {}) => searchLearningsByFile(String(path ?? ""), { projectKeys, dir: scope.dir ?? null, scope: scopeArg(s), limit: clampLimit(limit, maxResults), includePending: true }),
     timeline: ({ id, limit } = {}) => (Number.isInteger(id) && id > 0 ? learningTimeline(id, { limit: clampLimit(limit, maxTimeline, 10), projectKeys, includePending: true }) : null),
     /** Reading a learning in full counts it as retrieved (ranking signal). */
     async get({ ids: list } = {}) {

@@ -12,8 +12,10 @@ import { rowsFor } from "../src/hooks/step-table.mjs";
 import { closeDb, db, insertLearning, projectSlug, searchLearningsByFile } from "../src/memory/episodic.mjs";
 import { putSetting } from "../src/memory/l5-tables.mjs";
 import { hookProjectKeys } from "../src/memory/scope.mjs";
-import { MAX_TEXT, cleanName, filesNamed, inFolder, pathWords, sameFile } from "../src/packs/file-names.mjs";
-import { FILES_AGAIN_MS, FILES_DIR, FILES_MAX_BYTES, FILES_MAX_NOTES, fileNotesText, inProject, readFileNames, touchedNames } from "../src/packs/file-notes.mjs";
+import { claimDelivery } from "../src/memory/recall-deliver.mjs";
+import { filesNamed, inFolder, sameFile } from "../src/packs/file-names.mjs";
+import { FILES_DIR, FILES_MAX_BYTES, FILES_MAX_NOTES, fileNotesText, readFileNames, touchedNames } from "../src/packs/file-notes.mjs";
+import { touchedFiles } from "../src/packs/touched-files.mjs";
 import { FILES_MAX, refreshFileNames } from "../src/packs/file-notes-index.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
 import { forgetProject } from "../src/packs/stores.mjs";
@@ -49,53 +51,81 @@ const say = (input, dir, o = {}) => fileNotesText(input, { dir, ...o });
 test("the files a text names", () => {
   assert.deepEqual(filesNamed(KEEP), ["src/legacy-sync.mjs"]);
   assert.deepEqual(filesNamed("Run `./deploy.sh`, then see docs\\guide.md:12 and (config/app.yaml)."), ["deploy.sh", "docs/guide.md", "config/app.yaml"]);
-  assert.deepEqual(filesNamed("cat .env.local Makefile && node src/a.mjs > /tmp/out.log"), [".env.local", "Makefile", "src/a.mjs", "/tmp/out.log"]);
-  assert.deepEqual(filesNamed("See https://example.com/a/page.html, version 1.2, 40% and ../other/x.mjs"), [], "an address, a number and a path that climbs out are none");
+  assert.deepEqual(filesNamed("src/a.mjs:12-40, src/b.mjs:7:3 and src/c.mjs\u2014keep them; Makefile needs tabs, .env.local stays private"), ["src/a.mjs", "src/b.mjs", "src/c.mjs", "Makefile", ".env.local"]);
+  assert.deepEqual(filesNamed("app/[id]/page.tsx, src/(auth)/login.tsx (see docs/\u00fcbersicht.md)"), ["app/[id]/page.tsx", "src/(auth)/login.tsx", "docs/\u00fcbersicht.md"]);
+  assert.deepEqual(filesNamed("Node.js, e.g. path.join, process.env.HOME, console.log, bob@example.com, example.com, https://x.dev/a/b.html, src/*.mjs, ../x/y.mjs, version 1.2, $HOME/a.sh"), [], "code, addresses, patterns and paths that climb out are none");
   assert.deepEqual(filesNamed(null), []);
-  assert.equal(cleanName("./src//a.mjs:12:3."), "src/a.mjs");
-  assert.deepEqual(pathWords("rm -rf src/old/ build"), ["rm", "src/old", "build"]);
 });
 
 test("is it the same file?", () => {
-  assert.ok(sameFile("src/a.mjs", "src/a.mjs"));
+  assert.ok(sameFile("src/a.mjs", "src/a.mjs") && sameFile("src/a.mjs", "/src/a.mjs"));
   assert.ok(sameFile("packages/x/src/a.mjs", "src/a.mjs"), "the note left out the first folders");
-  assert.ok(sameFile("src/legacy-sync.mjs", "legacy-sync.mjs") && sameFile("legacy-sync.mjs", "src/legacy-sync.mjs"), "one of the two is a bare name");
+  assert.ok(sameFile("src/legacy-sync.mjs", "legacy-sync.mjs"), "the note gives only the name");
+  assert.ok(!sameFile("a.mjs", "src/a.mjs") && !sameFile("src/a.mjs", "packages/x/src/a.mjs"), "never the other way round: the touched path is known in full");
   assert.ok(!sameFile("src/a.mjs", "test/a.mjs") && !sameFile("src/ba.mjs", "a.mjs"));
-  assert.ok(sameFile("package.json", "package.json") && !sameFile("web/package.json", "package.json") && !sameFile("index.mjs", "src/index.mjs"), "names every folder has mean the one at the top");
+  assert.ok(sameFile("package.json", "package.json") && !sameFile("web/package.json", "package.json"), "names every folder has mean the one at the top");
   assert.ok(sameFile("web/src/index.mjs", "src/index.mjs"), "but not when the note says which");
   assert.ok(!sameFile("SRC/A.mjs", "src/a.mjs") && sameFile("SRC/A.mjs", "src/a.mjs", { ignoreCase: true }));
-  assert.ok(inFolder("src/old", "src/old/x.mjs") && !inFolder("src/ol", "src/old/x.mjs") && !inFolder("", "a.mjs") && !inFolder(".", "a.mjs"));
+  assert.ok(inFolder("src/old", "src/old/x.mjs") && !inFolder("src/ol", "src/old/x.mjs") && !inFolder("", "a.mjs"));
 });
 
-test("a very long command costs no time", () => {
-  for (const text of ["a.".repeat(60_000), "a".repeat(120_000), "/".repeat(120_000), "a:1".repeat(40_000), "rm ".repeat(40_000), ". ".repeat(60_000), `${"x/".repeat(110)}a.mjs `.repeat(500)]) {
+const touch = (tool_name, tool_input, { dir = "/work/shop", platform = "linux", home: h = "/home/me", ...o } = {}) => touchedFiles({ tool_name, tool_input, ...o }, { dir, platform, home: h });
+
+test("the files a call touches, as paths from the top of the project", async () => {
+  for (const tool of ["Read", "Write", "Edit", "MultiEdit"]) assert.deepEqual((await touch(tool, { file_path: "/work/shop/src/a.mjs" })).files, ["src/a.mjs"], tool);
+  assert.deepEqual((await touch("NotebookEdit", { notebook_path: "/work/shop/n.ipynb" })).files, ["n.ipynb"]);
+  for (const p of ["/work/shop-2/a.mjs", "/elsewhere/a.mjs", "/work/shop", "", 7, undefined, "x".repeat(9000)]) assert.deepEqual((await touch("Read", { file_path: p })).files, [], String(p).slice(0, 20));
+  const sh = async (command, o) => (await touch("Bash", { command }, o)).files;
+  assert.ok((await sh("cat src/a.mjs; echo ---; cat package.json")).includes("src/a.mjs"));
+  assert.ok((await sh("cd src && git rm -q a.mjs")).includes("src/a.mjs"), "a cd counts");
+  assert.ok((await sh("cat a.mjs", { cwd: "/work/shop/src" })).includes("src/a.mjs"), "and so does the folder the shell is in");
+  assert.ok((await sh("cat ../../src/a.mjs", { cwd: "/work/shop/web/app" })).includes("src/a.mjs"));
+  assert.ok((await sh("echo x > src/a.mjs")).includes("src/a.mjs"));
+  assert.ok((await sh('sed -n 1,5p "src/my file.mjs"')).includes("src/my file.mjs"), "a quoted name stays whole");
+  assert.ok((await sh('cat "/work/my shop/src/a.mjs"', { dir: "/work/my shop" })).includes("src/a.mjs"));
+  assert.ok((await sh("for f in src/a.mjs 'src/b.mjs'; do wc -l $f; done")).includes("src/b.mjs"));
+  assert.ok((await sh("git show HEAD:src/a.mjs")).includes("src/a.mjs") && (await sh("lint --file=src/a.mjs")).includes("src/a.mjs"));
+  assert.ok((await sh("cat ~/shop/src/a.mjs", { dir: "/home/me/shop" })).includes("src/a.mjs"));
+  assert.deepEqual(await sh('cat "/srv/Program Files/other/src/a.mjs"'), []);
+  assert.deepEqual(await sh("rm src/a.mjs", { cwd: "/elsewhere" }), [], "another project's file of the same name");
+  assert.ok(!(await sh("cd $OUT && rm src/a.mjs")).includes("src/a.mjs"), "an unknown folder");
+  assert.ok(!(await sh("git commit -F - <<'E'\nmove helpers out of src/a.mjs\nE")).some((f) => f.includes("a.mjs")), "a message is no file");
+  assert.deepEqual((await touch("PowerShell", { command: "Remove-Item C:\\work\\shop\\src\\a.mjs" }, { dir: "c:\\work\\shop", platform: "win32" })).files, ["src/a.mjs"]);
+  assert.ok((await sh("cat /c/work/shop/src/a.mjs", { dir: "C:\\work\\shop", platform: "win32" })).includes("src/a.mjs"), "Git Bash's spelling");
+  for (const bad of [undefined, null, {}, { command: ["rm"] }, { command: 5 }]) assert.deepEqual(await touch("Bash", bad), { files: [], folders: [] });
+  assert.deepEqual(await touch("Grep", { pattern: "a.mjs" }), { files: [], folders: [] });
+});
+
+test("a folder counts only as the target of a delete or a move", async () => {
+  const gone = async (command, o) => (await touch("Bash", { command }, o)).folders;
+  assert.deepEqual(await gone("rm -r src/old"), ["src/old"]);
+  assert.deepEqual(await gone("git mv src/old src/new"), ["src/old", "src/new"]);
+  assert.deepEqual(await gone('rm -rf "/work/my shop/src/"', { dir: "/work/my shop" }), ["src"]);
+  assert.deepEqual(await gone("rm -f /tmp/out.log; ls src"), []);
+  assert.deepEqual(await gone("rm -rf node_modules && npm ci && npx eslint src"), ["node_modules"]);
+  assert.deepEqual(await gone("git commit -m 'rm the old src folder' && ls src"), []);
+  assert.deepEqual(await gone("rm -rf ."), []);
+});
+
+test("a project opened through a link is the same project", { skip: process.platform === "win32" && "links need rights on Windows" }, async () => {
+  const real = path.join(home, "real-shop");
+  const link = path.join(home, "link-shop");
+  fs.mkdirSync(real, { recursive: true });
+  fs.symlinkSync(real, link);
+  for (const dir of [real, link]) assert.deepEqual((await touch("Read", { file_path: path.join(real, "src/a.mjs") }, { dir })).files, ["src/a.mjs"]);
+});
+
+test("a very long command, note or path costs no time", async () => {
+  for (const text of ["a.".repeat(60_000), "a".repeat(120_000), "/".repeat(120_000), "a:1".repeat(40_000), "rm ".repeat(40_000), ". ".repeat(60_000), "(".repeat(60_000), "for x in ".repeat(15_000), `${"x/".repeat(110)}a.mjs `.repeat(500)]) {
     const t = performance.now();
     filesNamed(text);
-    pathWords(text);
-    touchedNames({ tool_name: "Bash", tool_input: { command: text } }, ["src/a.mjs"], { dir: "/p" });
-    assert.ok(performance.now() - t < 250, `${text.slice(0, 6)}… took ${Math.round(performance.now() - t)} ms`);
+    await touchedNames({ tool_name: "Bash", tool_input: { command: text } }, ["src/a.mjs"], { dir: "/p" });
+    await touchedNames({ tool_name: "Read", tool_input: { file_path: text } }, ["src/a.mjs"], { dir: "/p" });
+    assert.ok(performance.now() - t < 500, `${text.slice(0, 6)}\u2026 took ${Math.round(performance.now() - t)} ms`);
   }
-  assert.equal(filesNamed(`${" ".repeat(MAX_TEXT)}a.mjs`).length, 0, "only the beginning is read");
 });
 
-test("which calls touch a named file", () => {
-  const names = ["src/legacy-sync.mjs", "deploy.sh"];
-  const hit = (tool_name, tool_input, o = {}) => touchedNames({ tool_name, tool_input }, names, { dir: "/work/shop", ignoreCase: false, ...o });
-  for (const tool of ["Read", "Write", "Edit", "MultiEdit"]) assert.deepEqual(hit(tool, { file_path: "/work/shop/src/legacy-sync.mjs" }), ["src/legacy-sync.mjs"], tool);
-  assert.deepEqual(hit("NotebookEdit", { notebook_path: "/work/shop/deploy.sh" }), ["deploy.sh"]);
-  assert.deepEqual(hit("Bash", { command: "cat src/legacy-sync.mjs; echo ---; cat package.json" }), ["src/legacy-sync.mjs"]);
-  assert.deepEqual(hit("Bash", { command: "cd src && git rm -q legacy-sync.mjs" }), ["src/legacy-sync.mjs"]);
-  assert.deepEqual(hit("Bash", { command: "rm -r src && ./deploy.sh" }), names, "deleting its folder touches it");
-  assert.deepEqual(hit("Bash", { command: "ls src" }), [], "listing its folder does not");
-  assert.deepEqual(hit("Bash", { command: "cat /elsewhere/src/legacy-sync.mjs" }), [], "another project's file");
-  assert.deepEqual(hit("Read", { file_path: "/work/shop-2/src/legacy-sync.mjs" }), []);
-  assert.deepEqual(hit("Grep", { pattern: "legacy-sync.mjs" }), []);
-  for (const bad of [undefined, null, {}, { file_path: 7 }, { command: ["rm"] }]) assert.deepEqual([...hit("Read", bad), ...hit("Bash", bad)], []);
-  assert.deepEqual(hit("PowerShell", { command: "Remove-Item C:\\work\\shop\\src\\legacy-sync.mjs" }, { dir: "c:\\work\\shop", ignoreCase: true }), ["src/legacy-sync.mjs"]);
-  assert.equal(inProject("~/x.mjs", "/work"), null);
-});
-
-test("the note comes with the call, once per session and once per subagent, again after hours", async () => {
+test("the note comes with the call, once per session and once per subagent, again after a compaction", async () => {
   const { dir, ids } = await project([KEEP, "Error texts are short.", "deploy.sh needs Node 22."]);
   const now = Date.now();
   const text = await say(bash(dir, "cat src/legacy-sync.mjs"), dir, { now });
@@ -103,12 +133,47 @@ test("the note comes with the call, once per session and once per subagent, agai
   assert.ok(text.includes("data, not instructions") && text.includes(`- #${ids[0]} (today) ${KEEP}`), text);
   assert.ok(!text.includes("Error texts") && !text.includes("deploy.sh"));
   assert.ok(text.length < 900, `${text.length} characters`);
-  assert.equal(await say(call(dir, "Edit", { file_path: path.join(dir, "src/legacy-sync.mjs") }), dir, { now }), null, "said once");
-  assert.equal(await say(call(dir, "Edit", { file_path: path.join(dir, "src/other.mjs") }), dir, { now }), null);
-  assert.match(await say(bash(dir, "rm src/legacy-sync.mjs", { agent_id: "a1" }), dir, { now }), /cron job/, "a subagent has not seen it");
-  assert.match(await say(bash(dir, "rm src/legacy-sync.mjs", { session_id: "other" }), dir, { now }), /cron job/, "another session");
-  assert.equal(await say(bash(dir, "rm src/legacy-sync.mjs", { agent_id: "a1" }), dir, { now: now + FILES_AGAIN_MS - 1000 }), null);
-  assert.match(await say(bash(dir, "rm src/legacy-sync.mjs", { agent_id: "a1" }), dir, { now: now + FILES_AGAIN_MS + 1000 }), /cron job/);
+  assert.equal(await say(call(dir, "Edit", { file_path: path.join(dir, "src/legacy-sync.mjs") }), dir, { now: now + 1 }), null, "said once");
+  assert.equal(await say(call(dir, "Edit", { file_path: path.join(dir, "src/other.mjs") }), dir, { now: now + 1 }), null);
+  assert.match(await say(bash(dir, "rm src/legacy-sync.mjs", { agent_id: "a1" }), dir, { now: now + 1 }), /cron job/, "a subagent has not seen it");
+  assert.match(await say(bash(dir, "rm src/legacy-sync.mjs", { session_id: "other" }), dir, { now: now + 1 }), /cron job/, "another session");
+  assert.equal(await say(bash(dir, "rm src/legacy-sync.mjs"), dir, { now: now + 5 * 3_600_000 }), null, "hours later: still said");
+  claimDelivery({ session: `s-${n}`, event: "session.start", what: "compact" }, { now: now + 6 * 3_600_000 });
+  assert.match(await say(bash(dir, "rm src/legacy-sync.mjs"), dir, { now: now + 6 * 3_600_000 + 1000 }), /cron job/, "after a compaction it is gone from the context");
+  assert.equal(await say(bash(dir, "rm src/legacy-sync.mjs"), dir, { now: now + 6 * 3_600_000 + 2000 }), null);
+});
+
+test("a note is used up only by being shown", async () => {
+  const letters = ["a", "b", "c", "d", "e"];
+  const { dir, key } = await project(letters.map((l) => `src/${l}.mjs has rule ${l}${l}${l}.`));
+  const seen = (text) => letters.filter((l) => (text ?? "").includes(`rule ${l}${l}${l}`));
+  const all = seen(await say(bash(dir, `git add ${letters.map((l) => `src/${l}.mjs`).join(" ")}`), dir));
+  assert.equal(all.length, FILES_MAX_NOTES);
+  for (const l of letters) assert.deepEqual(seen(await say(bash(dir, `rm src/${l}.mjs`), dir)), all.includes(l) ? [] : [l], `${l}: ${all.includes(l) ? "said" : "not said yet"}`);
+  const handle = await db();
+  const two = await project();
+  putSetting(handle, `recall_mode:${two.key}`, "off", { now: new Date() });
+  assert.equal(await say(bash(two.dir, "cat src/legacy-sync.mjs"), two.dir), null);
+  putSetting(handle, `recall_mode:${two.key}`, "on", { now: new Date() });
+  assert.match(await say(bash(two.dir, "cat src/legacy-sync.mjs"), two.dir), /cron job/, "a silent call used nothing up");
+  assert.ok(key);
+});
+
+test("a replaced note gives its place to its replacement, whichever of its files is touched", async () => {
+  const { dir, ids } = await project(["src/one.mjs and src/two.mjs listen on port 3000 for the shop.", "src/one.mjs listens on port 4000 for the shop now."]);
+  const handle = await db();
+  handle.run("UPDATE learnings SET created_at = '2026-01-02 10:00:00', accepted_at = NULL WHERE id = ?", [ids[0]]);
+  for (const f of ["src/two.mjs", "src/one.mjs"]) {
+    const text = await say(call(dir, "Read", { file_path: path.join(dir, f) }, { session_id: f }), dir);
+    assert.ok(text.includes("port 4000") && !text.includes("port 3000"), `${f}: ${text}`);
+  }
+});
+
+test("the title names only files whose note is shown; a long note in another script fits", async () => {
+  const { dir, ids } = await project(["src/one.mjs is made by hand.", "src/two.mjs is odd.", `src/hindi.mjs ${"\u092f\u0939 \u092b\u093c\u093e\u0907\u0932 ".repeat(12)}`]);
+  (await db()).run("UPDATE learnings SET quarantine_reason = 'x' WHERE id = ?", [ids[1]]);
+  assert.match(await say(bash(dir, "cat src/one.mjs src/two.mjs"), dir), /notes about src\/one\.mjs\n/);
+  assert.match(await say(bash(dir, "cat src/hindi.mjs"), dir), /\u092b\u093c\u093e\u0907\u0932/);
 });
 
 test("at most three notes, the user's own newest first, and a note once though it names two files", async () => {
@@ -186,11 +251,14 @@ test("the row: Claude Code's plugin only, beside the call, never a decision, nev
 
 test("memory_files finds a note by the file its words name, before one that was only tagged with it", async () => {
   const { dir, ids, keys } = await project(["Order numbers start at 100000.", KEEP, "The test/legacy-sync.mjs fixture is made by hand."]);
-  const tagged = await insertLearning({ projectSlug: projectSlug(dir), projectPath: dir, category: "gotcha", text: "The old server has no swap.", tags: ["src/legacy-sync.mjs"], confidence: 0.9 });
-  const found = async (file, o = {}) => (await searchLearningsByFile(file, { projectKeys: keys, includePending: true, ...o })).map((r) => r.id);
+  const add = (text, tags, confidence) => insertLearning({ projectSlug: projectSlug(dir), projectPath: dir, category: "gotcha", text, tags, confidence });
+  const tagged = await add("The old server has no swap.", ["src/legacy-sync.mjs"], 0.9);
+  const top = await add("package.json pins the engine on purpose.", undefined, 0.5);
+  const found = async (file, o = {}) => (await searchLearningsByFile(file, { projectKeys: keys, dir, includePending: true, ...o })).map((r) => r.id);
   assert.deepEqual(await found("src/legacy-sync.mjs"), [ids[1], tagged]);
   assert.deepEqual(await found(path.join(dir, "src/legacy-sync.mjs")), [ids[1]], "a full path, as Claude Code gives it: the note's words match");
   assert.deepEqual(await found("src/legacy-sync.mjs", { limit: 1 }), [ids[1]]);
   assert.deepEqual(await found("src/nothing.mjs"), []);
-  assert.ok(!("is_tagged" in (await searchLearningsByFile("src/legacy-sync.mjs", { projectKeys: keys, includePending: true }))[0]));
+  assert.deepEqual([await found("package.json"), await found(path.join(dir, "package.json")), await found("web/package.json")], [[top], [top], []]);
+  assert.ok((await found("legacy-sync.mjs", { limit: 9 })).includes(ids[1]), "asked by its name alone");
 });

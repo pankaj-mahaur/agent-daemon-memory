@@ -19,6 +19,19 @@ import { adRoot } from "../ad-root.mjs";
 
 export const CLAIM_MS = 60_000;
 
+const markerOf = (root, { session, event, what = "" }) =>
+  path.join(root, "recall", "served", crypto.createHash("sha256").update(`${session}\0${event}\0${what}`).digest("hex").slice(0, 32));
+
+/** When was this delivered, in ms, or null? Reads only. Markers are kept for a day. */
+export function deliveredAt(what, { root = adRoot() } = {}) {
+  if (!what.session) return null;
+  try {
+    return fs.statSync(markerOf(root, what)).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Claim the delivery of `event` for `session` (and `what`). → true when this process
  * may deliver, false when another entry delivered it in the last 60 seconds (`windowMs`: a
@@ -29,7 +42,7 @@ export function claimDelivery({ session, event, what = "" }, { root = adRoot(), 
   const dir = path.join(root, "recall", "served");
   // Old markers go now and then (the context job prunes too, but not every user has a repo).
   if (Math.random() < 0.02) pruneMarkers(dir, now);
-  const file = path.join(dir, crypto.createHash("sha256").update(`${session}\0${event}\0${what}`).digest("hex").slice(0, 32));
+  const file = markerOf(root, { session, event, what });
   const create = () => {
     fs.writeFileSync(file, "", { flag: "wx" });
     fs.utimesSync(file, now / 1000, now / 1000); // the claim's own time (an injected clock in tests)

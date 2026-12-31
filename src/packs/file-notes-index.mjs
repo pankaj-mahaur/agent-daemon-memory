@@ -21,7 +21,7 @@ export async function refreshFileNames({ cwd, keys, env = process.env }) {
   const vis = learningVisibility("l", keys, "project");
   const names = new Set();
   // Newest first, so a very large store loses its oldest names.
-  for (const row of handle.all(`SELECT l.text FROM learnings l WHERE l.text LIKE '%.%' AND ${vis.sql} ORDER BY l.id DESC LIMIT 20000`, vis.params)) {
+  for (const row of handle.all(`SELECT l.text FROM learnings l WHERE ${vis.sql} ORDER BY l.id DESC LIMIT 20000`, vis.params)) {
     for (const n of filesNamed(row.text, { max: 20 })) names.add(n);
     if (names.size >= FILES_MAX) break;
   }
