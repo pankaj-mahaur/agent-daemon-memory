@@ -31,7 +31,8 @@ version lock (`renderCatalogItem` in `src/mcp/render.mjs`). It is not screened l
 refuses hidden and control characters (every code point Unicode marks as ignorable on display among
 them), the known injection phrases and lines that forge the served header or frame, however marked up,
 in item text, `meta.json`, bundles and the taxonomy (CK-63). An agent item's `tools` and `model` are one
-line each, or neither the build nor an install takes them. A search answer is at most 6,000 characters.
+line each, or neither the build nor an install takes them. The cards of a search answer are at most 6,000
+characters; the tool may add the text of a [clear match](#a-clear-match).
 
 The data is looked for beside the running code first. The folder in `CLAUDE_PLUGIN_ROOT` is tried last,
 and only when it is a full path to this product's plugin.
@@ -48,6 +49,26 @@ facts only lift. Every card carries its siblings and its first "not for" line.
 The answer is empty, and says there is no confident match, unless some item is about enough of your words
 and the top score reaches a small floor. A larger catalog asks for more of them, and more still for each word no item knows, unless an item holds every word.
 An item named by its id or title is always found. Question, politeness and filler words and the days do not count.
+
+### A clear match
+
+When one item is clearly the right one, `catalog_search` answers with its cards and, below them, the beginning of that
+item's text, so one call is enough to start. The rule (`src/catalog/runtime/clear-match.mjs`) is strict. A plain search for the
+same words, without the caller's filters and the project's facts, must put the same item first, with a raw score of at
+least 9 and the second item at 0.75 of its score or less. An item named by its id or title needs no score.
+
+- The text is what `catalog_get` serves: the same check against the version lock, the same header. It is at most 3,500
+  characters, about half of the items in full. A longer text ends before a heading, at a blank line or
+  before a code block (one that began early is closed), and the last line says how much is shown and that
+  `catalog_get id=<id>` reads the whole.
+- No text comes with `include` or a `limit` over 10 (the caller is browsing), for an experimental or old item, for one
+  with a `gate` in its `meta.json`, or for one `catalog_get` would refuse. The cards are the same with or without it.
+- `catalog find` prints the cards only.
+- Measured at 665 items. A text came with 427 of the 1,285 dev rows of the query bank, 417 of them of a right item, and
+  with 255 of the 931 frozen ones, 243 right. Requests written as an agent writes them are in
+  `evals/catalog/clear-match.jsonl`, half of them vague, off topic or between two items. The numbers were chosen on 50 of
+  them: 15 brought a text, 13 of the right item and 2 of one of two that fit. Of 40 written afterwards 11 did, 10 right.
+  `test/catalog-clear-match.test.mjs` holds each of the four sets at nine in ten.
 
 ## Detection and bundles
 
@@ -192,14 +213,16 @@ would reject (2 MB, 500 notes, 2,000 characters a note) or hold back as an instr
 ## Usage log
 
 `<ad root>/memory/catalog-usage/<project>/<yyyy-mm>.jsonl` records that a search happened (and whether
-it had a confident match), that an item's text was loaded, and that an item was installed. A line holds
+it had a confident match), that an item's text was loaded, and that an item was installed. A search that
+showed the text of a [clear match](#a-clear-match) names that item, and is not a load. A line holds
 a time, the event, a shipped item id and its version, a count of rows and a rank: no query, no path, no
 name of your own. It is at most 120 bytes, a month at most 1 MB, and a year is kept. It follows the
 skill usage log's switch: `evolve.log=off` (or the packs off) writes nothing. Nothing is sent anywhere,
 export leaves it out, and `report --purge` and `uninstall --purge-data` remove it.
 
 `catalog stats [--days <n>]` (90 by default) reads this project's log: searches and loads, searches with
-no confident match, loads after a search, and items never used. A typed use of an installed skill is
+no confident match, searches that showed a text, loads after a search, and items never used. An item whose
+text was only shown counts neither as loaded nor as never used. A typed use of an installed skill is
 counted from the [skill usage log](packs.md) by its name.
 
 ## Source and build
@@ -245,6 +268,7 @@ The lock and the manifest carry the package version, so a version bump needs a r
 | `src/catalog/runtime/index.mjs` | finds the shipped data of the running version, checks its hashes, reads a shard on first use |
 | `src/catalog/runtime/near.mjs` | what words that stand near each other add to a score |
 | `src/catalog/runtime/search.mjs` | filters, BM25F ranking, priors, kind diversity, shortlist, "no confident match" |
+| `src/catalog/runtime/clear-match.mjs` | whether a search has one clear match, whose text then comes with it |
 | `src/catalog/runtime/serve.mjs` | what may be shown: opens the data, keeps to reviewed items |
 | `src/catalog/runtime/detect.mjs` | stack and field rules over one project tree; the cached `detect` |
 | `src/catalog/runtime/profile.mjs` | fingerprint, fact cache, the user's profile, the hook-side `readFacts` |

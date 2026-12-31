@@ -21,7 +21,7 @@ export const CATALOG_TOOLS = Object.freeze([
   tool(
     "catalog_search",
     "Search the catalog",
-    "Find reviewed procedures, templates, agents and checklists for a task. Returns short cards; pick by their use-when and not-for lines, then catalog_get.",
+    "Find reviewed procedures, templates, agents and checklists for a task. Returns short cards, plus the start of the text of a clear match; pick by their use-when and not-for lines, then catalog_get.",
     closed(
       {
         query: { type: "string", minLength: 1, maxLength: MAX_QUERY, description: "the task in plain words (at most 32 different words)" },
@@ -67,7 +67,7 @@ export async function callCatalogTool(name, args, { cwd = null, env = process.en
   const [{ openCatalog }, answers] = await Promise.all([import("../catalog/runtime/serve.mjs"), import("../catalog/runtime/answers.mjs")]);
   // Read once per process: a plugin update starts a new one.
   const index = dirs ? openCatalog({ env, dirs, version }) : (opened ??= openCatalog({ env }));
-  if (name === "catalog_search") return answers.searchAnswer(index, args, { cwd, env });
+  if (name === "catalog_search") return answers.searchAnswer(index, args, { cwd, env, text: true });
   if (name === "catalog_get") return answers.getAnswer(index, args, { cwd, env });
   if (name === "catalog_suggest") return answers.suggestAnswer(index, { cwd, env });
   return answers.listAnswer(index, args, { cwd, env });
