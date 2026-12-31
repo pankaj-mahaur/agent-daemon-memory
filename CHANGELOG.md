@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **A line at the right moment** (the Claude Code plugin): when what you ask for is a kind of task the catalog has a reviewed procedure for, Claude
+  is told its name; when code changes in a second file, it is told which checks the project has. Once per session each, text only.
+  `packs config guide.moments=off` turns it off ([packs](docs/packs.md#a-line-at-the-right-moment)).
+- The guide at session start names what the catalog is good for, and `verify_plan` and `catalog_get` are there from the start in Claude Code too
+  (about 200 tokens per session).
+
 ## 3.6.0-beta.4 (beta)
 
 - **The Claude Code plugin lists the catalog's tools by itself.** Your own `packs config catalog.serve=off` (or `packs off`) turns them off

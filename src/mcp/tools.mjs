@@ -28,7 +28,7 @@ export const TOOLS = Object.freeze([
   {
     name: "memory_search",
     title: "Search memory",
-    description: "Search this project's memory (BM25 + freshness ranking) for past learnings, corrections, gotchas and decisions. Returns compact [id …] lines, the index layer: drill in with memory_timeline(id), then memory_get(ids). Use when you need project history the current context doesn't show.",
+    description: "What earlier sessions noted about this project: corrections, conventions, gotchas, decisions. Fits before you settle something the code doesn't explain: a value, a rule, the reason a thing is there. Returns compact [id …] lines; memory_get(ids) reads them in full, memory_timeline(id) shows what surrounds one.",
     inputSchema: closed({ query: { type: "string", minLength: 1, maxLength: MAX_QUERY, description: `free-text search query (at most ${MAX_QUERY} characters; only the first ${MAX_QUERY_TOKENS} distinct words count)` }, scope: SCOPE, limit: LIMIT(MAX_RESULTS) }, ["query"]),
     annotations: { title: "Search memory", ...READ_ONLY },
   },
@@ -119,7 +119,7 @@ export const TOOLS = Object.freeze([
   {
     name: "verify_plan",
     title: "Verify plan",
-    description: "What verify would run for this project's current diff: the techniques, the exact commands and why. Read-only: it runs nothing and writes nothing. Look at it before running verify.",
+    description: "The checks that fit this project's current diff: which ones, the exact commands and why. Fits after code changed and before it is called done. Read-only: it runs nothing and writes nothing.",
     inputSchema: closed({}),
     annotations: { title: "Verify plan", ...READ_ONLY },
   },
@@ -234,7 +234,7 @@ export function toolsFor(capture = "auto") {
  * The tools Claude Code loads at the start of a session; every other one waits behind its tool search. Claude Code 2.1.285 and later
  * read the mark, older ones ignore it. Only for `--host claude-code`: another host's list stays without it.
  */
-export const ALWAYS_LOAD = Object.freeze(["memory_search", "handoff_get", "catalog_search"]);
+export const ALWAYS_LOAD = Object.freeze(["memory_search", "handoff_get", "verify_plan", "catalog_search", "catalog_get"]);
 /** The list with that mark. With the packs off, handoff_get only answers that they are off, so it isn't loaded early. */
 export const withAlwaysLoad = (tools, { packs = true } = {}) =>
   tools.map((t) => (ALWAYS_LOAD.includes(t.name) && (packs || t.name !== "handoff_get") ? { ...t, _meta: { "anthropic/alwaysLoad": true } } : t));
@@ -248,7 +248,7 @@ export const INSTRUCTIONS_MAX = 512;
 export const serverInstructions = ({ packs = true, catalog = "" } = {}) =>
   [
     `This project's memory and checks: ${packs ? "lessons, corrections and handoffs" : "lessons and corrections"} from earlier sessions.`,
-    "When a task depends on a project fact (how tests run, a convention, a past decision) or an error looks familiar: memory_search first.",
+    "When a task depends on a project fact (how tests run, a convention, a past decision), a reason you can't see in the code, or an error that looks familiar: memory_search first.",
     packs && "When continuing earlier work: handoff_get.",
     "Before saying a code change works: verify_plan, then run the checks it lists.",
     "Small edits need none of these.",

@@ -32,7 +32,8 @@ export const PACK_SETTING_DEFS = Object.freeze({
   "catalog.serve": Object.freeze({ values: Object.freeze(["off", "on"]), default: "off", env: "AD_CATALOG_SERVE", what: "the catalog's search and read tools in the memory server (read at server start); the Claude Code plugin lists them until you set this to off" }),
   "guide.inject": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_GUIDE_INJECT", what: "the short guide at session start: the notes, checks and skills this project has" }),
   "guide.files": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_GUIDE_FILES", what: "the saved notes about a file, shown to Claude when it opens, changes or deletes that file (the Claude Code plugin)" }),
-  "guide.tools": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_GUIDE_TOOLS", what: "Claude Code loads memory_search, handoff_get and catalog_search at the start of a session instead of on request (read at server start)" }),
+  "guide.moments": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_GUIDE_MOMENTS", what: "one line when a reviewed procedure of the catalog fits what you just asked for, and one naming the project's checks once code has changed in a second file" }),
+  "guide.tools": Object.freeze({ values: Object.freeze(["off", "on"]), default: "on", env: "AD_GUIDE_TOOLS", what: "Claude Code loads the tools it needs most (memory_search, handoff_get, verify_plan, catalog_search, catalog_get) at the start of a session instead of on request (read at server start)" }),
   "evolve.research": Object.freeze({ values: Object.freeze(["off", "local", "web"]), default: "local", env: "AD_EVOLVE_RESEARCH", what: "research for skills: local uses repo files and results; web adds cited web research" }),
 });
 export const PACK_SETTING_KEYS = Object.freeze(Object.keys(PACK_SETTING_DEFS));

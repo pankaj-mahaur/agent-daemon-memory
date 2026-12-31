@@ -92,6 +92,7 @@ npx agent-daemon-memory packs config guide.tools=off      # load those three on 
 npx agent-daemon-memory packs config catalog.serve=off    # no catalog tools in the plugin
 npx agent-daemon-memory packs config guide.inject=off     # no such lines
 npx agent-daemon-memory packs config guide.files=off      # no notes when a file is touched
+npx agent-daemon-memory packs config guide.moments=off    # no line about a fitting procedure or the project's checks
 ```
 
 ### `codex`

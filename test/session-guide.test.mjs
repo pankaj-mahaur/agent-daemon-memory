@@ -14,7 +14,7 @@ import { CATALOG_INSTRUCTIONS } from "../src/mcp/catalog-tools.mjs";
 import { closeDb, db, insertLearning, projectSlug } from "../src/memory/episodic.mjs";
 import { hookProjectKeys } from "../src/memory/scope.mjs";
 import { putSetting } from "../src/memory/l5-tables.mjs";
-import { CHECK_KINDS, GUIDE_DIR, GUIDE_MAX, blockAlreadyLoaded, guideRecallOff, guideText, readGuideFacts, renderGuide } from "../src/packs/guide.mjs";
+import { CATALOG_TOPICS, CHECK_KINDS, GUIDE_DIR, GUIDE_MAX, blockAlreadyLoaded, guideRecallOff, guideText, readGuideFacts, renderGuide } from "../src/packs/guide.mjs";
 import { CHECKS_KEEP_MS, checkKinds, refreshGuideFacts } from "../src/packs/guide-facts.mjs";
 import { renderBlock } from "../src/packs/project-block.mjs";
 import { packProjectKey } from "../src/packs/project-key.mjs";
@@ -43,10 +43,10 @@ const putCache = (key, value) => writeFiles(adRoot(), { [[...GUIDE_DIR, `${key}.
 const FACTS = { v: 1, notes: 23, checks: ["tests", "lint", "types"], checkedAt: 1 };
 const render = (cwd, o = {}) => renderGuide({ cwd, source: "startup", sessionId: `s-${++n}`, host: "claude", plugin: true, home, ...o });
 const HEAD = "agent-daemon-memory in this project:";
-const FILES = "`memory_files` with a path lists the notes about that file, which helps before changing code you don't know.";
+const FILES = "Why a value, a file or a test is the way it is often stands in a note and not in the code. `memory_files` with a path lists the notes about that file.";
 const SKILLS = "- Skills: `verify-change` fits before changed code is called done; `plan-change` fits a change of 6 or more files, or of a schema or config.";
-const FEEDBACK = "- `memory_feedback` marks a note as useful, stale or wrong, which changes how it ranks later.";
-const FULL = [HEAD, `- 23 notes are saved here for \`memory_search\`. ${FILES}`, "- Checks here: tests, lint, types. `verify_plan` names the exact commands for the current diff.", SKILLS, FEEDBACK].join("\n");
+const CATALOG = `- The catalog has reviewed procedures: ${CATALOG_TOPICS}. \`catalog_search\` finds one, \`catalog_get\` reads it.`;
+const FULL = [HEAD, `- 23 notes are saved here for \`memory_search\`. ${FILES}`, CATALOG, "- Checks here: tests, lint, types. `verify_plan` names the exact commands for the current diff.", SKILLS].join("\n");
 
 beforeEach(() => {
   assertFakeHome("session-guide");
@@ -56,20 +56,20 @@ beforeEach(() => {
 
 test("the text: the plugin with and without a cache, and the npm route, which has no skills to name", async () => {
   const dir = folder();
-  assert.equal(await render(dir), [HEAD, `- ${FILES}`, SKILLS, FEEDBACK].join("\n"), "a project ad has not met: the general lines");
+  assert.equal(await render(dir), [HEAD, `- ${FILES}`, CATALOG, SKILLS].join("\n"), "a project ad has not met: the general lines");
   putCache(packProjectKey(dir, { create: true }), FACTS);
   assert.equal(await render(dir), FULL);
-  assert.equal(await render(dir, { plugin: false }), FULL.replace(`${SKILLS}\n`, ""));
+  assert.equal(await render(dir, { plugin: false }), FULL.replace(`${CATALOG}\n`, "").replace(`\n${SKILLS}`, ""), "no skills there, and the catalog only when the user turned it on");
   // A route without the plugin whose host has the skill in its own folder (as setup gives Codex) names that one.
   writeFiles(home, { ".codex/skills/verify-change/SKILL.md": "x" });
-  assert.match(await render(dir, { plugin: false, host: "codex" }), /\n- Skills: `verify-change` fits before changed code is called done\.\n/);
+  assert.match(await render(dir, { plugin: false, host: "codex" }), /\n- Skills: `verify-change` fits before changed code is called done\.$/);
 });
 
 test("the longest text fits in 900 characters, commands nothing and repeats no sentence of the server's instructions", () => {
-  const longest = guideText({ notes: Number.MAX_SAFE_INTEGER, checks: [...CHECK_KINDS], skills: ["verify-change", "plan-change"] });
+  const longest = guideText({ notes: Number.MAX_SAFE_INTEGER, checks: [...CHECK_KINDS], skills: ["verify-change", "plan-change"], catalog: true });
   assert.ok(longest.length <= GUIDE_MAX, String(longest.length));
-  assert.doesNotMatch(longest, /\b(?:must|always|never|important|critical|required|[A-Z]{2,})\b/);
-  assert.doesNotMatch(longest, /handoff|plan_get|map_get|catalog/, "the pack group's lines and the catalog are not this block's");
+  assert.doesNotMatch(longest.replace("SEO", ""), /\b(?:must|always|never|important|critical|required|[A-Z]{2,})\b/);
+  assert.doesNotMatch(longest, /handoff|plan_get|map_get/, "the pack group's lines are not this block's");
   for (const sentence of serverInstructions({ catalog: CATALOG_INSTRUCTIONS }).split(/(?<=\.)\s/)) assert.ok(!longest.includes(sentence), sentence);
   assert.match(guideText({ notes: 1 }), /1 note is saved here/);
   assert.doesNotMatch(guideText({ notes: 0 }), /0 notes|saved here/);

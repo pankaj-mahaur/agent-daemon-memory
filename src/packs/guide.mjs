@@ -1,6 +1,6 @@
 // The guide at session start: one short block that says what this plugin has here, for a session that is new to it (`startup`, `clear`,
 // `compact`; a resumed or forked session has the block in its transcript already). It adds what the server's instructions (mcp/tools.mjs
-// serverInstructions) can't know: how many notes this project has, which kinds of checks it has, and which skills are there. Plain
+// serverInstructions) can't know: how many notes this project has, which kinds of checks it has, which skills are there, and what the catalog is good for. Plain
 // statements, no text of the project's: a number and words from a fixed list.
 //
 //   cache    <ad root>/state/packs/guide/<project key>.json   {"v": 1, "notes": 23, "checks": ["tests", "lint"], "checkedAt": 1767100000000}
@@ -47,20 +47,24 @@ export function readGuideFacts({ root, key }) {
   }
 }
 
-/** The block. `skills`: the names that are there, of verify-change and plan-change. */
-export function guideText({ notes = 0, checks = [], skills = [] } = {}) {
+/** What the catalog is good for, in a few words. Each one is a kind of task in catalog-moments.mjs. */
+export const CATALOG_TOPICS =
+  "flaky tests, database changes, code and security review, merges, upgrades, releases, rollbacks, postmortems, launch plans, slow pages and queries, SEO, articles";
+
+/** The block. `skills`: the names that are there, of verify-change and plan-change. `catalog`: are the catalog's tools listed? */
+export function guideText({ notes = 0, checks = [], skills = [], catalog = false } = {}) {
   const about = {
     "verify-change": "`verify-change` fits before changed code is called done",
     "plan-change": "`plan-change` fits a change of 6 or more files, or of a schema or config",
   };
-  const files = "`memory_files` with a path lists the notes about that file, which helps before changing code you don't know.";
   const listed = Object.keys(about).filter((s) => skills.includes(s)).map((s) => about[s]);
+  const saved = notes > 0 ? `${notes === 1 ? "1 note is" : `${notes} notes are`} saved here for \`memory_search\`. ` : "";
   return [
     `${PRODUCT.package} in this project:`,
-    `- ${notes > 0 ? `${notes === 1 ? "1 note is" : `${notes} notes are`} saved here for \`memory_search\`. ` : ""}${files}`,
+    `- ${saved}Why a value, a file or a test is the way it is often stands in a note and not in the code. \`memory_files\` with a path lists the notes about that file.`,
+    catalog ? `- The catalog has reviewed procedures: ${CATALOG_TOPICS}. \`catalog_search\` finds one, \`catalog_get\` reads it.` : null,
     checks.length ? `- Checks here: ${checks.join(", ")}. \`verify_plan\` names the exact commands for the current diff.` : null,
     listed.length ? `- Skills: ${listed.join("; ")}.` : null,
-    "- `memory_feedback` marks a note as useful, stale or wrong, which changes how it ranks later.",
   ].filter(Boolean).join("\n");
 }
 
@@ -134,7 +138,8 @@ export async function renderGuide({ cwd, source = null, sessionId = null, host =
     if (typeof recallOff === "function" && (await recallOff())) return null;
     const root = adRoot({ env });
     const facts = readGuideFacts({ root, key: readProjectKey(cwd, { env }) });
-    const text = guideText({ ...facts, skills: skillsHere({ host, plugin, env, home, packs: view.get("packs.enabled") !== "off" }) });
+    const { catalogServed } = await import("./catalog-moments.mjs");
+    const text = guideText({ ...facts, skills: skillsHere({ host, plugin, env, home, packs: view.get("packs.enabled") !== "off" }), catalog: await catalogServed({ plugin, env }) });
     if (signal?.aborted) return null;
     if (claim) {
       const { claimPackGroupDetailed, releasePackGroup } = await import("./session-group.mjs");

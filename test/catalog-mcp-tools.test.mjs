@@ -156,12 +156,12 @@ test("the plugin's entry: the catalog is on by default, and the user's own off w
 
 const loadedEarly = (got) => got.get(2).tools.filter((x) => x._meta !== undefined);
 
-test("Claude Code loads three tools at the start; no other host gets the mark, and guide.tools=off removes it", async (t) => {
+test("Claude Code loads five tools at the start; no other host gets the mark, and guide.tools=off removes it", async (t) => {
   const { server, root, env } = builtPackage(t);
   const early = loadedEarly(await drive(server, env, [init, list], PLUGIN));
   assert.deepEqual(early.map((x) => x.name).sort(), [...ALWAYS_LOAD].sort());
   for (const x of early) assert.deepEqual(x._meta, { "anthropic/alwaysLoad": true });
-  assert.deepEqual(loadedEarly(await drive(server, env, [init, list])).map((x) => x.name).sort(), ["handoff_get", "memory_search"], "without the catalog: the two that are listed");
+  assert.deepEqual(loadedEarly(await drive(server, env, [init, list])).map((x) => x.name).sort(), ["handoff_get", "memory_search", "verify_plan"], "without the catalog: the three that are listed");
 
   const others = LIST_HOSTS.filter((h) => h !== "claude-code");
   assert.ok(others.length >= 7);
@@ -201,7 +201,7 @@ test("packs off in the plugin: no catalog tools, and nothing points at handoff_g
   writeSealedPackSettings(root, { "packs.enabled": "off" });
   const got = await drive(server, env, [init, list], PLUGIN);
   assert.deepEqual(catalogNames(got), []);
-  assert.deepEqual(loadedEarly(got).map((x) => x.name), ["memory_search"]);
+  assert.deepEqual(loadedEarly(got).map((x) => x.name), ["memory_search", "verify_plan"]);
   assert.equal(got.get(1).instructions, serverInstructions({ packs: false }));
 });
 

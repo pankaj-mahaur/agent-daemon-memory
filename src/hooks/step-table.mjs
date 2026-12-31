@@ -31,6 +31,7 @@ const packRow = (pack, name, o = {}) => ({ id: `${pack}.${name}`, name, own: fal
 
 const core = (name, o = {}) => ({ id: `core.${name}`, name, own: false, hosts: null, matcher: null, plugin: null, selfSkip: false, minLeftMs: 0, prefetch: null, ...o });
 
+const CHANGE_TOOLS = Object.freeze(["Write", "Edit", "MultiEdit", "NotebookEdit", "Bash"]);
 const FILE_NOTE_TOOLS = Object.freeze(["Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Bash", "PowerShell"]);
 
 export const STEP_TABLE = Object.freeze({
@@ -40,6 +41,8 @@ export const STEP_TABLE = Object.freeze({
     core("verify-guard", { own: true, selfSkip: true, run: (ctx) => import("./core/tool-before.mjs").then((m) => m.verifyGuard(ctx)) }),
     // The saved notes about the file this call opens or changes: text beside the call, never a decision (packs/file-notes.mjs).
     packRow("guide", "file-notes", { hosts: Object.freeze(["claude"]), plugin: true, selfSkip: true, matcher: FILE_NOTE_TOOLS, run: (ctx) => import("../packs/file-notes.mjs").then((m) => m.fileNotesStep(ctx)) }),
+    // The project's checks, named once code has changed in a second file (packs/checks-moment.mjs).
+    packRow("guide", "checks-moment", { hosts: Object.freeze(["claude"]), plugin: true, selfSkip: true, matcher: CHANGE_TOOLS, run: (ctx) => import("../packs/checks-moment.mjs").then((m) => m.checksMomentStep(ctx)) }),
   ]),
   "tool.after": Object.freeze([
     core("scheduled-hashes", { matcher: Object.freeze(["CronCreate", "ScheduleWakeup"]), run: (ctx) => import("./core/tool-after.mjs").then((m) => m.scheduledHashes(ctx)) }),

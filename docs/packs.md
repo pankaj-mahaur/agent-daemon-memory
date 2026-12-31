@@ -34,6 +34,7 @@ Run it as `npx -y agent-daemon-memory@<version> packs <command>` (or `/agent-dae
 | `catalog.serve` | off (`on` lists the catalog's four read-only tools from the next server start, [catalog.md](catalog.md)). The Claude Code plugin lists them while you have not set this switch; your `off` turns them off there too | `packs config catalog.serve=off` |
 | `guide.inject` | on ([the guide](#the-guide-at-session-start): a few lines at session start) | `packs config guide.inject=off` |
 | `guide.files` | on ([notes about a file](#notes-about-a-file): shown to Claude when it opens, changes or deletes that file; the Claude Code plugin) | `packs config guide.files=off` |
+| `guide.moments` | on ([a line at the right moment](#a-line-at-the-right-moment): a catalog item that fits what you asked for, and the project's checks once code has changed in a second file) | `packs config guide.moments=off` |
 | `guide.tools` | on (Claude Code 2.1.285 or later loads `memory_search`, `handoff_get` and `catalog_search` at the start of a session, about 700 tokens; the other tools load on request. Read at server start; other hosts are not affected) | `packs config guide.tools=off` |
 
 The settings are one file, sealed with your own key (`<ad root>/memory/pack-settings.json`). A file that was copied from another
@@ -50,16 +51,17 @@ A new session gets one short block (at most 900 characters) that says what the p
 
 ```
 agent-daemon-memory in this project:
-- 23 notes are saved here for `memory_search`. `memory_files` with a path lists the notes about that file, which helps before changing code you don't know.
+- 23 notes are saved here for `memory_search`. Why a value, a file or a test is the way it is often stands in a note and not in the code. `memory_files` with a path lists the notes about that file.
+- The catalog has reviewed procedures: flaky tests, database changes, code and security review, merges, upgrades, releases, rollbacks, postmortems, launch plans, slow pages and queries, SEO, articles. `catalog_search` finds one, `catalog_get` reads it.
 - Checks here: tests, lint, types. `verify_plan` names the exact commands for the current diff.
 - Skills: `verify-change` fits before changed code is called done; `plan-change` fits a change of 6 or more files, or of a schema or config.
-- `memory_feedback` marks a note as useful, stale or wrong, which changes how it ranks later.
 ```
 
 - **When:** at startup, after `/clear` and after a compaction. Not on resume or in a fork: the transcript already has it. Claude Code
   subagents don't get it.
 - **The skills** are named only where they are: with the Claude Code plugin, or in the host's own skills folder. With the packs off,
   `plan-change` is left out.
+- **The catalog's line** is there only while its tools are listed.
 - **The number and the checks** come from a small file the memory server writes a moment after it starts
   (`<ad root>/state/packs/guide/<project key>.json`): a count and words from a fixed list (tests, lint, types, build), never text of the
   project's. A project's first session gets the block without them. The notes are counted at every server start, the checks looked up once a day.
@@ -87,6 +89,18 @@ When Claude opens, changes, moves or deletes a file that a saved note names, the
   note saved now counts from the next session. The notes are read from the store only when a call matches, so a note you forgot is not shown.
 - **Cost:** the plugin's check before tool calls now also runs before each file read, about 60 ms.
 - **Off:** `packs config guide.files=off`. Recall switched off for a project covers it too.
+
+## A line at the right moment
+
+Two short lines, text only: nothing is blocked, asked or held up.
+
+- **A catalog item that fits what you asked for.** About 30 kinds of task have a pattern of their own (a flaky test, a database change, a merge
+  conflict, a security review, a launch plan and so on). When your prompt matches one, Claude is told the item's id and what it helps with, once per
+  session and item. The patterns read your request only: code blocks, links and quoted text are left out, a prompt of more than 120 words is skipped,
+  and nothing of the prompt is stored or repeated. Only while the catalog's tools are listed.
+- **The project's checks**, once per session, when Claude changes a second code file: which kinds there are and that `verify_plan` names the commands.
+  One changed file passes in silence, and so does a project without checks. The Claude Code plugin only.
+- **Off:** `packs config guide.moments=off`.
 
 ## The project block
 

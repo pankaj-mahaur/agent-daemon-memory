@@ -92,7 +92,7 @@ test("mixed install: the plugin's early branch sends the group as context and ke
   const state = { plugin: true, ad: "legacy", launched: false, host: "claude" };
   fresh(state);
   const r = await startOnce(state);
-  const guide = guideText({ skills: ["verify-change", "plan-change"] });
+  const guide = guideText({ skills: ["verify-change", "plan-change"], catalog: true });
   assert.equal(r.json.hookSpecificOutput.additionalContext, `${GROUP_HEADER}\n${LINE}\n\n${guide}`, "only the group and the guide: ad's own entry sends the brief");
   assert.ok(!r.ctx.includes("How this user works"));
 });

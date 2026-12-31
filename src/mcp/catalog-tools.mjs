@@ -21,7 +21,7 @@ export const CATALOG_TOOLS = Object.freeze([
   tool(
     "catalog_search",
     "Search the catalog",
-    "Find reviewed procedures, templates, agents and checklists for a task. Returns short cards, plus the start of the text of a clear match; pick by their use-when and not-for lines, then catalog_get.",
+    "Find reviewed procedures, templates and checklists for a task. Fits before a review, migration, bug hunt, release or plan. Returns cards, and the start of a clear match's text.",
     closed(
       {
         query: { type: "string", minLength: 1, maxLength: MAX_QUERY, description: "the task in plain words (at most 32 different words)" },

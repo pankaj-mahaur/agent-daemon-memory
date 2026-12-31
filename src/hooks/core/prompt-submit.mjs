@@ -163,6 +163,10 @@ export async function promptSubmit(ctx) {
   if (ctx.typedOut?.context) parts.push(ctx.typedOut.context);
   // F3: the user's own skills that fit the prompt, from the opt-in index only (no index, one stat).
   if (source?.typed !== false) parts.push(await quietly(async () => (await import("../flows-skill-hints.mjs")).skillHintContext(input)));
+  // The catalog item that fits what was asked, by name (packs/catalog-moments.mjs). A command's prompt is no request.
+  if (source?.typed !== false && !ctx.suppress && !modeCmd && remember === null && !verbCmd && recallCmd === null) {
+    parts.push(await quietly(async () => (await import("../../packs/catalog-moments.mjs")).catalogMoment(input, { plugin })));
+  }
   // Prompt-time recall (plan L6): only into a host that honours it, named by a positive
   // signal; a typed recall already answered.
   if (recallHost !== "unknown" && recallCmd === null && !(await pluginSkips("query-retrieve", host))) {
