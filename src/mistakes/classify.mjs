@@ -196,7 +196,7 @@ const REQUEST = new RegExp(
 // About the agent's later turns, whatever the request is.
 const STANDING = /\b(?:from now on|going forward|moving forward|henceforth|hereafter|from here on(?: out)?|standing rule|make (?:it|this|that) a rule|for all future (?:tasks|work|changes|code)|ab se|abhi se|aaj se|aage se)\b|(?:\b(?:in (?:the )?future|next time|every ?(?:single )?time)|, as a (?:general )?rule)\s*(?:[.!]*$|,)/i;
 // "every time you change a flag" is the agent's work; "whenever you hover a row" is the feature's.
-const EACH_TIME = /\b(?:whenever|every ?(?:single )?time|each time|any ?time) (?:you (?!(?:get|can|have|are|hover|click|tap|scroll|press|type|select|drag|swipe|log|sign|resize|visit)\b)|we (?:change|add|touch|edit|rename|bump|release|commit|push|merge|upgrade)\b)/i;
+const EACH_TIME = /\b(?:whenever|every ?(?:single )?time|each time|any ?time) (?:you (?!(?:get|can|have|are|hover|click|tap|scroll|press|type|select|drag|swipe|log|sign|resize|visit)\b)|we (?:change|add|touch|edit|rename|bump|release|commit|push|merge|upgrade|(?:ship|deploy|publish)(?! (?:an?|the|to)\b))\b)/i;
 const ASKS = /\b(?:how|what|which|where|why|who|whose)\b/i;
 // A statement of its own inside a request: "fix the test, we use vitest here".
 const OWN_STATEMENT = /(?:([,:]) (?:because |since |as )?| because )(?=(?:we|our|i prefer|i'd (?:prefer|rather)|in this (?:project|repo|codebase)|this (?:project|repo|codebase)|you (?:keep|always|never)|remember|note that|keep in mind|make sure|only use)\b)/gi;

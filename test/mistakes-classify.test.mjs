@@ -158,3 +158,8 @@ test("own words: private spans, fences, quotes and machine lines go", () => {
   assert.equal(ownWords("    at foo (src/a.js:1:2)\nok"), "ok");
   assert.equal(ownWords("src/a.ts:12:4 - error TS2322: never\nok"), "ok");
 });
+
+test("'every time we ship' is about the work, 'every time we save' about the feature", () => {
+  for (const p of ["Update the changelog every time we ship.", "Run the smoke test every time we deploy.", "Bump the date every time we publish."]) assert.equal(classifyPrompt(p).correction, true, p);
+  for (const p of ["Show a toast every time we save.", "Add a counter that goes up every time we retry."]) assert.equal(classifyPrompt(p).correction, false, p);
+});
